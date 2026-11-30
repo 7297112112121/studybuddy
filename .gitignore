@@ -67,7 +67,7 @@ docs/dev/**/evidence/
 .agents/skills/dev-plan-impl-workspace/
 
 # agent-service（python 侧，uv 管理）
-src/agent-service/.venv
+agent-service/.venv
 __pycache__/
 *.pyc
 
