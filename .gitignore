@@ -68,6 +68,7 @@ docs/dev/**/evidence/
 
 # agent-service（python 侧，uv 管理）
 agent-service/.venv
+agent-service/.workspaces
 __pycache__/
 *.pyc
 

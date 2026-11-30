@@ -1,7 +1,7 @@
 """日历资源半边：统一接口日历端点的路径/参数/载荷形知识与周锚契约校验。
 
 周锚校验为本半边对齐统一接口 isValidWeekStart 的 python 复刻，入参非法
-抛 ValueError（与取数失败臂 InternalApiError 分臂，校验失败不发网络请求）；
+抛 ValueError（与取数失败 InternalApiError 分臂，校验失败不发网络请求）；
 取数经内网 client 通用形（next_client.fetch_ok_data），本文件不发 HTTP。
 """
 
