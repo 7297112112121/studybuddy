@@ -39,9 +39,9 @@ async def fetch_week_entries(week: str, cookie: str) -> list[dict[str, Any]]:
     return await fetch_calendar_entries(week, cookie)
 
 
-def build_calendar_query_tool(credential: dict[str, str]) -> FunctionTool:
-    """组装日历查询工具：凭据经会话闭包注入，只读放行，入参 schema
-    对齐统一接口周锚契约（内嵌闭包使 schema 仅含 week）。"""
+def create_calendar_query_tool(credential: dict[str, str]) -> FunctionTool:
+    """工厂：创建日历查询工具（凭据经会话闭包注入，只读放行，入参 schema
+    对齐统一接口周锚契约；内嵌闭包使 schema 仅含 week）。"""
 
     async def get_calendar_entries(week: str) -> ToolChunk:
         """查询用户指定周（周一为锚）的日历条目列表。
