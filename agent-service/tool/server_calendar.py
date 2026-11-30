@@ -1,14 +1,11 @@
 """服务端查询工具：按周锚查询用户日历条目（FunctionTool，只读免确认）。
 
-week 入参在工具半边先校验（python 半边对齐统一接口 isValidWeekStart），
-取数经 adapters 内网 client 走 Next 统一接口（工具不发 HTTP）；会话凭据
-经会话闭包注入，每请求刷新（见试点轨会话令牌透传裁决）。
+取数与周锚契约校验均归 adapters/calendar 资源半边（入参非法抛 ValueError，
+与取数失败臂分臂）；会话凭据经会话闭包注入，每请求刷新（见试点轨会话
+令牌透传裁决）。本文件只持 AI 协议面：schema/ToolChunk/权限。
 """
 
 import json
-import re
-from datetime import date
-from typing import Any
 
 from agentscope.message import TextBlock, ToolResultState
 from agentscope.permission import PermissionBehavior, PermissionDecision
@@ -16,28 +13,6 @@ from agentscope.tool import FunctionTool, ToolChunk
 
 from adapters.calendar import fetch_calendar_entries
 from adapters.next_client import InternalApiError
-
-_WEEK_FORMAT_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
-
-
-def is_valid_week_start(value: str) -> bool:
-    """python 半边对齐统一接口 isValidWeekStart：合法 "YYYY-MM-DD" 且确为周一。
-
-    正则先行：date.fromisoformat 在 3.11+ 接受紧凑形（YYYYMMDD）等变体，须收紧。"""
-    if not _WEEK_FORMAT_RE.fullmatch(value):
-        return False
-    try:
-        parsed = date.fromisoformat(value)
-    except ValueError:
-        return False
-    return parsed.weekday() == 0  # 周一为 0
-
-
-async def fetch_week_entries(week: str, cookie: str) -> list[dict[str, Any]]:
-    """校验周锚并经 adapters 取数：入参非法抛 ValueError（与契约失败分臂）。"""
-    if not is_valid_week_start(week):
-        raise ValueError("week 必须为合法日期（YYYY-MM-DD）且确为周一")
-    return await fetch_calendar_entries(week, cookie)
 
 
 def create_calendar_query_tool(credential: dict[str, str]) -> FunctionTool:
@@ -51,7 +26,7 @@ def create_calendar_query_tool(credential: dict[str, str]) -> FunctionTool:
             week: 该周周一的日期，格式 "YYYY-MM-DD"。
         """
         try:
-            entries = await fetch_week_entries(week, credential.get("cookie", ""))
+            entries = await fetch_calendar_entries(week, credential.get("cookie", ""))
         except ValueError:
             return ToolChunk(
                 content=[
