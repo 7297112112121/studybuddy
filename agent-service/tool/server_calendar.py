@@ -14,7 +14,8 @@ from agentscope.message import TextBlock, ToolResultState
 from agentscope.permission import PermissionBehavior, PermissionDecision
 from agentscope.tool import FunctionTool, ToolChunk
 
-from adapters.next_client import InternalApiError, fetch_calendar_entries
+from adapters.calendar import fetch_calendar_entries
+from adapters.next_client import InternalApiError
 
 _WEEK_FORMAT_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
