@@ -1,44 +1,31 @@
 "use client";
 
 /**
- * /workbench 承接客户端屏（design 边界 B10：工作台未实现，AXY-12 正式设计
- * 替换；数据流向评审裁决 5a）——会话经 authClient 会话 store 订阅取展示
- * 数据；未登录时 (app) 布局守卫先行承接，本屏不重复判会话。
+ * /workbench 承接客户端屏（工作台正式设计未做，整屏为占位承接，正式设计
+ * 落地时整块替换）——会话经 authClient 会话 store 订阅取展示数据；未登录
+ * 时 (app) 布局守卫先行承接，本屏不重复判会话。
+ *
+ * 退出登录与日历入口已由全局应用壳承接（导航栏右端退出 + 「日程安排」段位），
+ * 本屏只剩承接内容；页面供高改由壳的内容区承接，不再自起满屏。
  */
-import Link from "next/link";
-import { useTranslations } from "next-intl";
-
 import { useStore } from "better-auth/react";
 
 import { authClient } from "@/stores/auth-client";
-import { ROUTES } from "@/common/routes";
-
-import { SignOutButton } from "@/features/auth";
 
 export default function WorkbenchScreen() {
   const { data: session } = useStore(authClient.useSession);
-  const t = useTranslations("calendar");
 
   if (!session) {
     return null;
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-muted p-4">
+    <main className="flex min-h-full flex-1 flex-col items-center justify-center gap-6 bg-muted p-4">
       <h1 className="text-2xl font-bold text-foreground">工作台</h1>
       <p className="text-sm text-muted-foreground">
         当前登录：
         <span data-testid="session-account">{session.user.username}</span>
       </p>
-      <SignOutButton />
-      {/* AXY-22 D-06：仅新增「日程日历」入口链接，不改既有承接行为 */}
-      <Link
-        href={ROUTES.calendar}
-        data-testid="calendar-entry"
-        className="text-sm font-medium underline-offset-4 hover:underline"
-      >
-        {t("entryPoint")}
-      </Link>
     </main>
   );
 }
