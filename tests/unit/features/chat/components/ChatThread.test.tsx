@@ -1,9 +1,16 @@
 /**
- * 聊天线程测试(useChat 桩):双气泡文本渲染、发送接线逐请求附加
- * agent/会话目标、失败态呈现重试行且重试回调接线;流式光标归实现细节。
+ * 聊天线程测试(useChat 桩 + 历史拉取桩):双气泡文本渲染、发送接线逐
+ * 请求附加 agent/会话目标、历史载入写回消息列、失败态呈现重试行;流式
+ * 光标归实现细节。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import ChatThread from "@/features/chat/components/ChatThread";
@@ -16,14 +23,40 @@ const chatState = vi.hoisted(() => ({
     parts: Array<{ type: string; text?: string }>;
   }>,
   sendMessage: vi.fn(),
+  setMessages: vi.fn(),
   status: "ready",
   error: null as unknown,
   regenerate: vi.fn(),
 }));
 
+const chatApi = vi.hoisted(() => ({
+  fetchChatMessages: vi.fn(),
+}));
+
+const contractAspect = vi.hoisted(() => ({
+  useApiFailureHandler: vi.fn(),
+}));
+
 vi.mock("@ai-sdk/react", () => ({
   useChat: () => chatState,
 }));
+
+vi.mock("@/api/chat", () => ({
+  fetchChatMessages: chatApi.fetchChatMessages,
+}));
+
+vi.mock("@/api/contract", () => ({
+  useApiFailureHandler: contractAspect.useApiFailureHandler,
+}));
+
+const handleApiFailure = vi.fn(
+  async (
+    _result: unknown,
+    handlers: { onFailure: () => void },
+  ): Promise<void> => {
+    handlers.onFailure();
+  },
+);
 
 afterEach(() => {
   cleanup();
@@ -31,7 +64,11 @@ afterEach(() => {
   chatState.status = "ready";
   chatState.error = null;
   chatState.sendMessage.mockReset();
+  chatState.setMessages.mockReset();
   chatState.regenerate.mockReset();
+  chatApi.fetchChatMessages.mockReset();
+  contractAspect.useApiFailureHandler.mockReset();
+  contractAspect.useApiFailureHandler.mockReturnValue(handleApiFailure);
 });
 
 function renderThread() {
@@ -43,13 +80,57 @@ function renderThread() {
 }
 
 describe("ChatThread 聊天线程", () => {
-  it("空消息列呈现迎接空态", () => {
+  it("空消息列在历史落定后呈现迎接空态", async () => {
+    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+
     renderThread();
 
-    expect(screen.getByText("嗨,我是你的学习伙伴,聊点什么?")).toBeDefined();
+    expect(
+      await screen.findByText("嗨,我是你的学习伙伴,聊点什么?"),
+    ).toBeDefined();
   });
 
-  it("双气泡按角色渲染文本", () => {
+  it("载入拉取历史:fetchChatMessages 带会话目标,setMessages 写回视图载荷", async () => {
+    const history = [
+      { id: "m-1", role: "user", parts: [{ type: "text", text: "历史一" }] },
+    ];
+    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: history });
+
+    renderThread();
+
+    await waitFor(() =>
+      expect(chatApi.fetchChatMessages).toHaveBeenCalledWith("agt-1", "s-1"),
+    );
+    expect(chatState.setMessages).toHaveBeenCalledWith(history);
+  });
+
+  it("历史装载中不呈现迎接空态", () => {
+    chatApi.fetchChatMessages.mockReturnValue(new Promise(() => {}));
+
+    renderThread();
+
+    expect(
+      screen.queryByText("嗨,我是你的学习伙伴,聊点什么?"),
+    ).toBeNull();
+  });
+
+  it("历史失败呈现重试行,点重试重新拉取", async () => {
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: false,
+      error: "LOAD_FAILED",
+    });
+
+    renderThread();
+
+    expect(await screen.findByText("历史消息加载失败")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "重试" }));
+    await waitFor(() =>
+      expect(chatApi.fetchChatMessages).toHaveBeenCalledTimes(2),
+    );
+  });
+
+  it("双气泡按角色渲染文本", async () => {
+    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
     chatState.messages = [
       { id: "u-1", role: "user", parts: [{ type: "text", text: "在吗" }] },
       { id: "a-1", role: "assistant", parts: [{ type: "text", text: "在的" }] },
@@ -57,11 +138,12 @@ describe("ChatThread 聊天线程", () => {
 
     renderThread();
 
-    expect(screen.getByText("在吗")).toBeDefined();
+    expect(await screen.findByText("在吗")).toBeDefined();
     expect(screen.getByText("在的")).toBeDefined();
   });
 
-  it("发送接线:sendMessage 携文本与 agent/会话目标,输入清空", () => {
+  it("发送接线:sendMessage 携文本与 agent/会话目标,输入清空", async () => {
+    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
     renderThread();
 
     fireEvent.change(screen.getByRole("textbox"), {
@@ -76,7 +158,8 @@ describe("ChatThread 聊天线程", () => {
     expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
   });
 
-  it("失败态呈现重试行,点重试回调 regenerate", () => {
+  it("失败态呈现重试行,点重试回调 regenerate", async () => {
+    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
     chatState.messages = [
       { id: "u-1", role: "user", parts: [{ type: "text", text: "在吗" }] },
       { id: "a-1", role: "assistant", parts: [{ type: "text", text: "" }] },
@@ -85,7 +168,9 @@ describe("ChatThread 聊天线程", () => {
 
     renderThread();
 
-    fireEvent.click(screen.getByRole("button", { name: "重试" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "重试" }),
+    );
 
     expect(chatState.regenerate).toHaveBeenCalledTimes(1);
   });

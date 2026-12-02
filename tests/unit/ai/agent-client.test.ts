@@ -8,6 +8,7 @@ import { AI_ERROR } from "@/ai/error";
 import {
   getSessionEventCursor,
   listAgents,
+  listSessionMessages,
   listSessions,
   subscribeSessionStream,
   triggerChat,
@@ -210,6 +211,92 @@ describe("getSessionEventCursor 取重放位点", () => {
 
     await expect(
       getSessionEventCursor("agt-1", "s-x", "cookie-a=1"),
+    ).rejects.toMatchObject({ code: AI_ERROR.SESSION_MISSING });
+  });
+});
+
+describe("listSessionMessages 取会话历史", () => {
+  it("GET messages 端点默认 limit=10,Msg 裁剪为 UI message 视图(system 与无文本剔除)", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        messages: [
+          {
+            id: "m-s",
+            role: "system",
+            name: "sys",
+            content: [{ type: "text", text: "系统提示" }],
+          },
+          {
+            id: "m-1",
+            role: "user",
+            name: "user",
+            content: [{ type: "text", text: "帮我安排复习" }],
+          },
+          {
+            id: "m-2",
+            role: "assistant",
+            name: "agt",
+            content: [
+              { type: "thinking", thinking: "…" },
+              { type: "text", text: "好的," },
+              { type: "text", text: "先看任务清单。" },
+            ],
+          },
+          { id: "m-3", role: "assistant", name: "agt", content: [] },
+        ],
+        event_cursor: "evt-9",
+        is_running: false,
+        has_more: true,
+      }),
+    );
+
+    const messages = await listSessionMessages("agt-1", "s-1", "cookie-a=1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/sessions/s-1/messages?agent_id=agt-1&limit=10",
+    );
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      headers: { cookie: "cookie-a=1" },
+    });
+    expect(messages).toEqual([
+      {
+        id: "m-1",
+        role: "user",
+        parts: [{ type: "text", text: "帮我安排复习" }],
+      },
+      {
+        id: "m-2",
+        role: "assistant",
+        parts: [
+          { type: "text", text: "好的," },
+          { type: "text", text: "先看任务清单。" },
+        ],
+      },
+    ]);
+  });
+
+  it("limit 选项拼入查询参数", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        messages: [],
+        event_cursor: null,
+        is_running: false,
+        has_more: false,
+      }),
+    );
+
+    await listSessionMessages("agt-1", "s-1", "cookie-a=1", { limit: 25 });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/sessions/s-1/messages?agent_id=agt-1&limit=25",
+    );
+  });
+
+  it("会话不存在(404)折算 AI_SESSION_MISSING 契约码", async () => {
+    stubFetch(jsonResponse({ detail: "Session 's-x' not found." }, 404));
+
+    await expect(
+      listSessionMessages("agt-1", "s-x", "cookie-a=1"),
     ).rejects.toMatchObject({ code: AI_ERROR.SESSION_MISSING });
   });
 });

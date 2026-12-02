@@ -22,3 +22,13 @@ export const chatSessionViewSchema = z.object({
 });
 
 export type ChatSessionView = z.infer<typeof chatSessionViewSchema>;
+
+/** 聊天消息视图:会话历史读端点成功载荷(UI message 的 text 部件子形,
+    客户端 setMessages 直用)。 */
+export const chatMessageViewSchema = z.object({
+  id: z.string(),
+  role: z.enum(["user", "assistant"]),
+  parts: z.array(z.object({ type: z.literal("text"), text: z.string() })),
+});
+
+export type ChatMessageView = z.infer<typeof chatMessageViewSchema>;

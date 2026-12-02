@@ -6,18 +6,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AI_ERROR } from "@/ai/error";
+import type { ChatMessageView } from "@/app/api/chat/response";
 import { getCurrentSession, type AuthSession } from "@/auth";
 import { API_ERROR, ApiError } from "@/common/error";
 import { logger } from "@/common/logger";
 import {
   getSessionEventCursor,
   listAgents,
+  listSessionMessages,
   listSessions,
   subscribeSessionStream,
   triggerChat,
 } from "@/ai/agent-client";
 import { createChatUiMessageStream } from "@/ai/chat-stream";
 import { GET as getAgents } from "@/app/api/chat/agents/route";
+import { GET as getMessages } from "@/app/api/chat/messages/route";
 import { GET as getSessions } from "@/app/api/chat/sessions/route";
 import { POST as postChat } from "@/app/api/chat/route";
 
@@ -28,6 +31,7 @@ vi.mock("@/common/logger", () => ({
 vi.mock("@/ai/agent-client", () => ({
   getSessionEventCursor: vi.fn(),
   listAgents: vi.fn(),
+  listSessionMessages: vi.fn(),
   listSessions: vi.fn(),
   subscribeSessionStream: vi.fn(),
   triggerChat: vi.fn(),
@@ -54,6 +58,7 @@ beforeEach(() => {
   vi.mocked(listAgents).mockReset();
   vi.mocked(listSessions).mockReset();
   vi.mocked(getSessionEventCursor).mockReset();
+  vi.mocked(listSessionMessages).mockReset();
   vi.mocked(subscribeSessionStream).mockReset();
   vi.mocked(triggerChat).mockReset();
   vi.mocked(createChatUiMessageStream).mockReset();
@@ -141,6 +146,91 @@ describe("GET /api/chat/sessions", () => {
       ok: false,
       error: API_ERROR.INVALID_INPUT,
       fieldErrors: { agentId: expect.any(String) },
+    });
+  });
+});
+
+describe("GET /api/chat/messages 会话历史", () => {
+  const history: ChatMessageView[] = [
+    { id: "m-1", role: "user", parts: [{ type: "text", text: "你好" }] },
+  ];
+
+  it("查询在场 → ok 臂携带 UI message 视图载荷,limit 默认 10", async () => {
+    vi.mocked(listSessionMessages).mockResolvedValue(history);
+    const request = new Request(
+      "http://localhost/api/chat/messages?agentId=agt-1&sessionId=s-1",
+      { headers: { cookie: "c=1" } },
+    );
+
+    const response = await getMessages(request);
+    const payload = await response.json();
+
+    expect(listSessionMessages).toHaveBeenCalledWith("agt-1", "s-1", "c=1", {
+      limit: 10,
+    });
+    expect(payload).toEqual({ ok: true, data: history });
+  });
+
+  it("limit 查询透传加工层", async () => {
+    vi.mocked(listSessionMessages).mockResolvedValue([]);
+    const request = new Request(
+      "http://localhost/api/chat/messages?agentId=agt-1&sessionId=s-1&limit=25",
+      { headers: { cookie: "c=1" } },
+    );
+
+    await getMessages(request);
+
+    expect(listSessionMessages).toHaveBeenCalledWith("agt-1", "s-1", "c=1", {
+      limit: 25,
+    });
+  });
+
+  it("sessionId 缺失 → 输入无效(INVALID_INPUT)带字段级错误", async () => {
+    const request = new Request(
+      "http://localhost/api/chat/messages?agentId=agt-1",
+      { headers: { cookie: "c=1" } },
+    );
+
+    const response = await getMessages(request);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: API_ERROR.INVALID_INPUT,
+      fieldErrors: { sessionId: expect.any(String) },
+    });
+  });
+
+  it("无会话 → 未授权(UNAUTHORIZED)", async () => {
+    vi.mocked(getCurrentSession).mockResolvedValue(null);
+    const request = new Request(
+      "http://localhost/api/chat/messages?agentId=agt-1&sessionId=s-1",
+    );
+
+    const response = await getMessages(request);
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: API_ERROR.UNAUTHORIZED,
+    });
+  });
+
+  it("python 会话缺失契约码透传失败臂,状态 404", async () => {
+    vi.mocked(listSessionMessages).mockRejectedValue(
+      new ApiError(AI_ERROR.SESSION_MISSING),
+    );
+    const request = new Request(
+      "http://localhost/api/chat/messages?agentId=agt-1&sessionId=s-1",
+      { headers: { cookie: "c=1" } },
+    );
+
+    const response = await getMessages(request);
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: AI_ERROR.SESSION_MISSING,
     });
   });
 });

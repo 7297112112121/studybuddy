@@ -22,5 +22,9 @@
   "message": {
     "failed": "这条没送达,点一下重试",
     "retry": "重试"
+  },
+  "history": {
+    "loading": "正在载入会话消息…",
+    "loadFailed": "历史消息加载失败"
   }
 }

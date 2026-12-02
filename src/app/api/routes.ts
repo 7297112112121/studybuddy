@@ -10,6 +10,7 @@ export const API_ROUTES = {
   authRegister: "/api/auth/register",
   calendarEntries: "/api/calendar/entries",
   chatAgents: "/api/chat/agents",
+  chatMessages: "/api/chat/messages",
   chatSessions: "/api/chat/sessions",
 } satisfies Record<string, Route>;
 

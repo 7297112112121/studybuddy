@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-import { CHAT_TEXT_MAX } from "@/validation/chat";
+import { CHAT_HISTORY_DEFAULT, CHAT_HISTORY_MAX, CHAT_TEXT_MAX } from "@/validation/chat";
 
 /** transport 线上 UI 消息的消费面(text 部件承载文本,其余部件放行)。 */
 const chatUiMessageSchema = z.object({
@@ -48,4 +48,17 @@ export type ChatTriggerInput = z.infer<typeof chatTriggerSchema>;
 /** 会话列表查询参数契约:目标 agent,读端点入参单一来源。 */
 export const chatSessionsQuerySchema = z.object({
   agentId: z.string().min(1),
+});
+
+/** 会话历史查询参数契约:目标 agent/会话与页容量(query 字符串经 coerce
+    转数值,缺省取默认页容量)。 */
+export const chatMessagesQuerySchema = z.object({
+  agentId: z.string().min(1),
+  sessionId: z.string().min(1),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(CHAT_HISTORY_MAX)
+    .default(CHAT_HISTORY_DEFAULT),
 });

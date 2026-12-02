@@ -8,6 +8,8 @@ import { z } from "zod";
 
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
 import { ApiError } from "@/common/error";
+import type { ChatMessageView } from "@/app/api/chat/response";
+import { CHAT_HISTORY_DEFAULT } from "@/validation/chat";
 
 /** 列 agent:GET /agent/ 响应的消费面(零镜像,只取标识/名称/创建时刻;
     agent 名与展示元数据在 data 嵌套,顶层 id 为资源记录 id,即会话与
@@ -47,6 +49,20 @@ const chatTriggerSchema = z.object({
     checkpoint 时为 null,订阅不传 after 即全量重放——空缓冲无残帧)。 */
 const sessionCursorSchema = z.object({
   event_cursor: z.string().nullable(),
+});
+
+/** 会话历史消息消费面(python Msg 的裁剪形):标识、角色与内容块(只需
+    text 块,其余块放行后滤除),时间与用量等元数据不进消费面。 */
+const sessionMessagesSchema = z.object({
+  messages: z.array(
+    z.object({
+      id: z.string(),
+      role: z.enum(["user", "assistant", "system"]),
+      content: z.array(
+        z.object({ type: z.string(), text: z.string().optional() }),
+      ),
+    }),
+  ),
 });
 
 export type AgentSummary = { id: string; name: string; createdAt: string };
@@ -146,6 +162,38 @@ export async function getSessionEventCursor(
     ),
   );
   return payload.event_cursor;
+}
+
+/** 取会话历史消息最新一页(GET /sessions/{id}/messages):python Msg
+    裁剪为 UI message 视图——只留 user/assistant 的 text 块,system 与
+    无文本消息(错误空回复)不进视图;chronological 正序直出。 */
+export async function listSessionMessages(
+  agentId: string,
+  sessionId: string,
+  cookie: string,
+  options?: { limit?: number },
+): Promise<ChatMessageView[]> {
+  const limit = options?.limit ?? CHAT_HISTORY_DEFAULT;
+  const payload = sessionMessagesSchema.parse(
+    await agentFetchJson(
+      `/sessions/${encodeURIComponent(sessionId)}/messages?agent_id=${encodeURIComponent(agentId)}&limit=${limit}`,
+      cookie,
+      AI_ERROR.SESSION_MISSING,
+    ),
+  );
+  const views: ChatMessageView[] = [];
+  for (const message of payload.messages) {
+    if (message.role === "system") continue;
+    const parts = message.content
+      .filter(
+        (block): block is { type: "text"; text: string } =>
+          block.type === "text" && (block.text ?? "").length > 0,
+      )
+      .map((block) => ({ type: "text" as const, text: block.text }));
+    if (parts.length === 0) continue;
+    views.push({ id: message.id, role: message.role, parts });
+  }
+  return views;
 }
 
 export async function subscribeSessionStream(
