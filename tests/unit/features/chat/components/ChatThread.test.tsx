@@ -1,7 +1,7 @@
 /**
- * 聊天线程测试(useChat 桩 + 历史拉取桩):双气泡文本渲染、发送接线逐
- * 请求附加 agent/会话目标、历史载入写回消息列、失败态呈现重试行;流式
- * 光标归实现细节。
+ * 聊天线程测试(useChat 桩 + 历史拉取桩):双气泡文本渲染(assistant 经
+ * markdown、user 保持纯文本)、发送接线逐请求附加 agent/会话目标、历史
+ * 载入写回消息列、失败态呈现重试行、消息列吸底滚动;流式光标归实现细节。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -11,6 +11,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { NextIntlClientProvider } from "next-intl";
 
 import ChatThread from "@/features/chat/components/ChatThread";
@@ -73,6 +74,14 @@ afterEach(() => {
 
 function renderThread() {
   return render(
+    <NextIntlClientProvider locale="zh-CN" messages={{ chat: chatMessages }}>
+      <ChatThread target={{ agentId: "agt-1", sessionId: "s-1" }} />
+    </NextIntlClientProvider>,
+  );
+}
+
+function rerenderThread(rerender: (ui: ReactElement) => void) {
+  rerender(
     <NextIntlClientProvider locale="zh-CN" messages={{ chat: chatMessages }}>
       <ChatThread target={{ agentId: "agt-1", sessionId: "s-1" }} />
     </NextIntlClientProvider>,
@@ -173,5 +182,47 @@ describe("ChatThread 聊天线程", () => {
     );
 
     expect(chatState.regenerate).toHaveBeenCalledTimes(1);
+  });
+
+  it("assistant 气泡经 markdown 渲染,user 气泡保持纯文本", async () => {
+    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatState.messages = [
+      { id: "u-1", role: "user", parts: [{ type: "text", text: "**在吗**" }] },
+      {
+        id: "a-1",
+        role: "assistant",
+        parts: [{ type: "text", text: "先挑**不会里**第一章" }],
+      },
+    ];
+
+    renderThread();
+
+    expect(await screen.findByText("不会里").then((el) => el.closest("strong"))).not.toBeNull();
+    expect(screen.getByText("**在吗**")).toBeDefined();
+  });
+
+  it("历史落定与流式更新时消息列吸底滚动", async () => {
+    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    const scrollSpy = vi.spyOn(HTMLElement.prototype, "scrollTop", "set");
+    try {
+      const { rerender } = renderThread();
+
+      await screen.findByText("嗨,我是你的学习伙伴,聊点什么?");
+      const settledCalls = scrollSpy.mock.calls.length;
+      expect(settledCalls).toBeGreaterThan(0);
+
+      chatState.status = "streaming";
+      chatState.messages = [
+        { id: "u-1", role: "user", parts: [{ type: "text", text: "在吗" }] },
+        { id: "a-1", role: "assistant", parts: [{ type: "text", text: "在的" }] },
+      ];
+      rerenderThread(rerender);
+
+      await waitFor(() =>
+        expect(scrollSpy.mock.calls.length).toBeGreaterThan(settledCalls),
+      );
+    } finally {
+      scrollSpy.mockRestore();
+    }
   });
 });

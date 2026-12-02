@@ -2,13 +2,16 @@
 
 /**
  * 单会话聊天线程(useChat 托管消息流):页面载入拉取会话历史重放,
- * 双气泡消息列、流式光标、失败重试行与输入区;transport 指向自有触发
- * 端点,agent/会话目标逐请求附加。
+ * 双气泡消息列(assistant 经 markdown 渲染)、流式光标、失败重试行与
+ * 输入区;消息列吸底滚动——载入落定与流式更新跟随底部,用户上滑暂停
+ * 跟随,滑回底部恢复;transport 指向自有触发端点,agent/会话目标逐
+ * 请求附加。
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useTranslations } from "next-intl";
+import Markdown, { type Components } from "react-markdown";
 
 import { fetchChatMessages } from "@/api/chat";
 import { useApiFailureHandler } from "@/api/contract";
@@ -18,6 +21,54 @@ type ChatTarget = { agentId: string; sessionId: string };
 
 type HistoryState = "loading" | "ready" | "failed";
 
+/** 吸底判定:滚动距底小于该像素视为在底部。 */
+const PINNED_GAP = 40;
+
+/** assistant 气泡 markdown 元素映射:气泡内小字号文本的轻量排版。 */
+const markdownComponents: Components = {
+  p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
+  ul: ({ children }) => (
+    <ul className="my-2 list-disc pl-5 last:mb-0">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="my-2 list-decimal pl-5 last:mb-0">{children}</ol>
+  ),
+  li: ({ children }) => <li className="my-1 leading-6">{children}</li>,
+  strong: ({ children }) => (
+    <strong className="font-semibold">{children}</strong>
+  ),
+  em: ({ children }) => <em className="italic">{children}</em>,
+  h1: ({ children }) => (
+    <h1 className="my-2 text-base font-semibold first:mt-0">{children}</h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className="my-2 text-base font-semibold first:mt-0">{children}</h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className="my-2 text-sm font-semibold first:mt-0">{children}</h3>
+  ),
+  code: ({ children }) => (
+    <code className="rounded bg-foreground/10 px-1 py-0.5 font-mono text-[0.85em]">
+      {children}
+    </code>
+  ),
+  pre: ({ children }) => (
+    <pre className="my-2 overflow-x-auto rounded-lg bg-foreground/10 p-3 font-mono text-xs leading-5 [&_code]:rounded-none [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[1em]">
+      {children}
+    </pre>
+  ),
+  a: ({ children, href }) => (
+    <a href={href} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
+      {children}
+    </a>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="my-2 border-l-2 border-border pl-3 text-muted-foreground">
+      {children}
+    </blockquote>
+  ),
+};
+
 export default function ChatThread({ target }: { target: ChatTarget }) {
   const t = useTranslations("chat");
   const { messages, sendMessage, setMessages, status, error, regenerate } =
@@ -26,8 +77,10 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
     });
   const [value, setValue] = useState("");
   const [historyState, setHistoryState] = useState<HistoryState>("loading");
+  const [pinned, setPinned] = useState(true);
   const handleApiFailure = useApiFailureHandler();
   const historyLoadSeq = useRef(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const loadHistory = useCallback(() => {
     const seq = ++historyLoadSeq.current;
@@ -48,6 +101,18 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
     loadHistory();
   }, [loadHistory]);
 
+  const handleScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setPinned(el.scrollHeight - el.scrollTop - el.clientHeight < PINNED_GAP);
+  };
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !pinned) return;
+    el.scrollTop = el.scrollHeight;
+  }, [messages, historyState, pinned]);
+
   const retryHistory = () => {
     setHistoryState("loading");
     loadHistory();
@@ -67,7 +132,11 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
+      >
         {historyState === "loading" ? (
           <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
             {t("history.loading")}
@@ -123,17 +192,21 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
                   </div>
                 ) : (
                   <div
-                    className={`max-w-[70%] whitespace-pre-wrap break-words rounded-xl px-4 py-2 text-sm leading-6 ${
+                    className={`relative max-w-[70%] break-words rounded-xl px-4 py-2 text-sm leading-6 ${
                       isUser
-                        ? "rounded-br-sm bg-primary text-primary-foreground"
+                        ? "whitespace-pre-wrap rounded-br-sm bg-primary text-primary-foreground"
                         : "rounded-bl-sm bg-muted text-foreground"
                     }`}
                   >
-                    {text}
+                    {isUser ? (
+                      text
+                    ) : (
+                      <Markdown components={markdownComponents}>{text}</Markdown>
+                    )}
                     {isStreamingLast && (
                       <span
                         aria-hidden
-                        className="ml-1 inline-block h-4 w-2 animate-pulse bg-primary align-middle"
+                        className="absolute bottom-2 right-3 h-4 w-2 animate-pulse bg-primary"
                       />
                     )}
                   </div>
