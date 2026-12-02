@@ -1,24 +1,23 @@
 /**
- * AI 功能全局侧栏占位测试(src/app/(app)/_shell/AiRail.tsx):侧栏区域
- * 在场(testid)与占位文案(AI 伙伴);纯展示件,无路由/会话桩接。
+ * AI 功能全局侧栏测试(src/app/(app)/_shell/AiRail.tsx):侧栏区域
+ * 在场(testid)与聊天轨组合层挂载;聊天轨内部归 features/chat 自测。
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { NextIntlClientProvider } from "next-intl";
+
 import AiRail from "@/app/(app)/_shell/AiRail";
-import shellMessages from "@/locales/zh-CN/shell.json";
+
+vi.mock("@/features/chat", () => ({
+  ChatRail: () => <div data-testid="chat-rail">CHAT_RAIL</div>,
+}));
 
 afterEach(cleanup);
 
-describe("AiRail 全局侧栏占位", () => {
-  it("侧栏区域与占位文案在场", () => {
-    render(
-      <NextIntlClientProvider locale="zh-CN" messages={{ shell: shellMessages }}>
-        <AiRail />
-      </NextIntlClientProvider>,
-    );
+describe("AiRail 全局侧栏", () => {
+  it("侧栏区域在场并挂载聊天轨组合层", () => {
+    render(<AiRail />);
 
     expect(screen.getByTestId("ai-rail")).toBeDefined();
-    expect(screen.getByText("AI 伙伴")).toBeDefined();
+    expect(screen.getByTestId("chat-rail")).toBeDefined();
   });
 });

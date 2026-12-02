@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 
 import { z } from "zod";
 
+import { AI_ERROR_STATUS, type AiErrorCode } from "@/ai/error";
 import { getCurrentSession, type AuthSession } from "@/auth";
 import { AUTH_ERROR_STATUS, USERNAME_ALREADY_REGISTERED } from "@/auth/error";
 import { logger } from "@/common/logger";
@@ -27,8 +28,11 @@ function directionFromRequest(request: Request): ContractDirection {
   return request.method === "GET" ? "read" : "write";
 }
 
-/** 统一接口错误码全集:公共技术码(ApiErrorCode)+ 各端点族域码(定义于各层 error.ts)。 */
-type ContractErrorCode = ApiErrorCode | typeof USERNAME_ALREADY_REGISTERED;
+/** 统一接口错误码全集:公共技术码(ApiErrorCode)+ 各端点族域码(定义于各层 error.ts,含 AI 域码)。 */
+type ContractErrorCode =
+  | ApiErrorCode
+  | typeof USERNAME_ALREADY_REGISTERED
+  | AiErrorCode;
 
 /** 按方向取技术报错兜底码;兜底码不含输入无效(INVALID_INPUT),后者带字段级错误单独成臂。 */
 function fallbackCode(
@@ -135,4 +139,5 @@ export function respondWith<TError extends ContractErrorCode>(
 const ERROR_STATUS: Record<ContractErrorCode, number> = {
   ...API_ERROR_STATUS,
   ...AUTH_ERROR_STATUS,
+  ...AI_ERROR_STATUS,
 };

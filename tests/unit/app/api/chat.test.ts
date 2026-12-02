@@ -1,0 +1,242 @@
+/**
+ * chat 域端点测试(src/app/api/chat/):agents/sessions 读端点与触发
+ * 流式端点——会话守卫走契约切面真实现(桩 getCurrentSession),python
+ * 半边与流转换全桩,断言 JSON 失败臂与流式成功臂接线。
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AI_ERROR } from "@/ai/error";
+import { getCurrentSession, type AuthSession } from "@/auth";
+import { API_ERROR, ApiError } from "@/common/error";
+import { logger } from "@/common/logger";
+import {
+  getSessionEventCursor,
+  listAgents,
+  listSessions,
+  subscribeSessionStream,
+  triggerChat,
+} from "@/ai/agent-client";
+import { createChatUiMessageStream } from "@/ai/chat-stream";
+import { GET as getAgents } from "@/app/api/chat/agents/route";
+import { GET as getSessions } from "@/app/api/chat/sessions/route";
+import { POST as postChat } from "@/app/api/chat/route";
+
+vi.mock("@/auth", () => ({ getCurrentSession: vi.fn() }));
+vi.mock("@/common/logger", () => ({
+  logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+}));
+vi.mock("@/ai/agent-client", () => ({
+  getSessionEventCursor: vi.fn(),
+  listAgents: vi.fn(),
+  listSessions: vi.fn(),
+  subscribeSessionStream: vi.fn(),
+  triggerChat: vi.fn(),
+}));
+vi.mock("@/ai/chat-stream", () => ({
+  createChatUiMessageStream: vi.fn(),
+}));
+vi.mock("ai", () => ({
+  createUIMessageStreamResponse: vi.fn(({ stream }) => new Response(stream)),
+}));
+
+const session: AuthSession = {
+  user: { id: "user-1", name: "tester", username: "tester" },
+  session: {
+    id: "sess-1",
+    userId: "user-1",
+    expiresAt: new Date("2027-01-01T00:00:00Z"),
+  },
+};
+
+beforeEach(() => {
+  vi.mocked(getCurrentSession).mockReset().mockResolvedValue(session);
+  vi.mocked(logger.error).mockClear();
+  vi.mocked(listAgents).mockReset();
+  vi.mocked(listSessions).mockReset();
+  vi.mocked(getSessionEventCursor).mockReset();
+  vi.mocked(subscribeSessionStream).mockReset();
+  vi.mocked(triggerChat).mockReset();
+  vi.mocked(createChatUiMessageStream).mockReset();
+});
+
+describe("GET /api/chat/agents", () => {
+  it("会话在场 → ok 臂携带 agent 摘要载荷", async () => {
+    vi.mocked(listAgents).mockResolvedValue([
+      {
+        id: "agt-1",
+        name: "student-buddy",
+        createdAt: "2026-12-01T08:00:00.000000",
+      },
+    ]);
+    const request = new Request("http://localhost/api/chat/agents", {
+      headers: { cookie: "c=1" },
+    });
+
+    const response = await getAgents(request);
+    const payload = await response.json();
+
+    expect(listAgents).toHaveBeenCalledWith("c=1");
+    expect(payload).toEqual({
+      ok: true,
+      data: [
+        {
+          id: "agt-1",
+          name: "student-buddy",
+          createdAt: "2026-12-01T08:00:00.000000",
+        },
+      ],
+    });
+  });
+
+  it("无会话 → 未授权(UNAUTHORIZED)", async () => {
+    vi.mocked(getCurrentSession).mockResolvedValue(null);
+    const request = new Request("http://localhost/api/chat/agents");
+
+    const response = await getAgents(request);
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: API_ERROR.UNAUTHORIZED,
+    });
+  });
+});
+
+describe("GET /api/chat/sessions", () => {
+  it("agentId 查询在场 → ok 臂携带会话摘要载荷", async () => {
+    vi.mocked(listSessions).mockResolvedValue([
+      { id: "s-1", name: null, isRunning: false, updatedAt: "2026-12-01T08:00:00Z" },
+    ]);
+    const request = new Request(
+      "http://localhost/api/chat/sessions?agentId=agt-1",
+      { headers: { cookie: "c=1" } },
+    );
+
+    const response = await getSessions(request);
+    const payload = await response.json();
+
+    expect(listSessions).toHaveBeenCalledWith("agt-1", "c=1");
+    expect(payload).toEqual({
+      ok: true,
+      data: [
+        {
+          id: "s-1",
+          name: null,
+          isRunning: false,
+          updatedAt: "2026-12-01T08:00:00Z",
+        },
+      ],
+    });
+  });
+
+  it("agentId 缺失 → 输入无效(INVALID_INPUT)带字段级错误", async () => {
+    const request = new Request("http://localhost/api/chat/sessions", {
+      headers: { cookie: "c=1" },
+    });
+
+    const response = await getSessions(request);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: API_ERROR.INVALID_INPUT,
+      fieldErrors: { agentId: expect.any(String) },
+    });
+  });
+});
+
+describe("POST /api/chat 触发流式端点", () => {
+  const triggerRequest = () =>
+    new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: { cookie: "c=1", "content-type": "application/json" },
+      body: JSON.stringify({
+        agentId: "agt-1",
+        sessionId: "s-1",
+        messages: [
+          { id: "m-1", role: "user", parts: [{ type: "text", text: "你好" }] },
+        ],
+      }),
+    });
+
+  it("触发+订阅接线,成功臂经流转换返回 UI message 流", async () => {
+    const agentBody = new ReadableStream<Uint8Array>();
+    vi.mocked(getSessionEventCursor).mockResolvedValue("evt-9");
+    vi.mocked(triggerChat).mockResolvedValue({
+      status: "queued",
+      sessionId: "s-1",
+      queueItemId: "q-1",
+    });
+    vi.mocked(subscribeSessionStream).mockResolvedValue(agentBody);
+    const uiStream = new ReadableStream({
+      start(controller) {
+        controller.close();
+      },
+    });
+    vi.mocked(createChatUiMessageStream).mockReturnValue(uiStream);
+    const request = triggerRequest();
+
+    const response = await postChat(request);
+
+    expect(getSessionEventCursor).toHaveBeenCalledWith("agt-1", "s-1", "c=1");
+    expect(triggerChat).toHaveBeenCalledWith(
+      { agentId: "agt-1", sessionId: "s-1", text: "你好", senderName: "user" },
+      "c=1",
+    );
+    expect(subscribeSessionStream).toHaveBeenCalledWith(
+      "agt-1",
+      "s-1",
+      "c=1",
+      { signal: request.signal, after: "evt-9" },
+    );
+    expect(createChatUiMessageStream).toHaveBeenCalledWith(agentBody);
+    expect(await response.text()).toBe("");
+  });
+
+  it("python 会话缺失契约码透传失败臂,状态 404", async () => {
+    vi.mocked(triggerChat).mockRejectedValue(
+      new ApiError(AI_ERROR.SESSION_MISSING),
+    );
+
+    const response = await postChat(triggerRequest());
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: AI_ERROR.SESSION_MISSING,
+    });
+  });
+
+  it("文本越界 → 输入无效(INVALID_INPUT)带字段级错误", async () => {
+    const request = new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: { cookie: "c=1", "content-type": "application/json" },
+      body: JSON.stringify({
+        agentId: "agt-1",
+        sessionId: "s-1",
+        messages: [{ id: "m-1", role: "user", parts: [] }],
+      }),
+    });
+
+    const response = await postChat(request);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: API_ERROR.INVALID_INPUT,
+      fieldErrors: { text: "chat.error.textRequired" },
+    });
+  });
+
+  it("无会话 → 未授权(UNAUTHORIZED)", async () => {
+    vi.mocked(getCurrentSession).mockResolvedValue(null);
+
+    const response = await postChat(triggerRequest());
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: API_ERROR.UNAUTHORIZED,
+    });
+  });
+});

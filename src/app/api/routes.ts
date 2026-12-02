@@ -9,6 +9,8 @@ import type { Route } from "next";
 export const API_ROUTES = {
   authRegister: "/api/auth/register",
   calendarEntries: "/api/calendar/entries",
+  chatAgents: "/api/chat/agents",
+  chatSessions: "/api/chat/sessions",
 } satisfies Record<string, Route>;
 
 /** 日历条目端点（动态段 [id]）:路径形状与条目 id 编码单点构造。 */

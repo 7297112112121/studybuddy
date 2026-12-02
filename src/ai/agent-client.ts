@@ -1,0 +1,195 @@
+/**
+ * python agent-service 内网访问端(浏览器→Next→python 的 Next 半边):
+ * 触发聊天、列 agent/会话与订阅会话事件流。会话凭据由调用方注入
+ * (Cookie 头透传),本层不自持身份;传输异常原样上抛交统一接口契约
+ * 切面归一,python 端 404 的缺失语义折算为 AI 域契约码。
+ */
+import { z } from "zod";
+
+import { AI_ERROR, type AiErrorCode } from "@/ai/error";
+import { ApiError } from "@/common/error";
+
+/** 列 agent:GET /agent/ 响应的消费面(零镜像,只取标识/名称/创建时刻;
+    agent 名与展示元数据在 data 嵌套,顶层 id 为资源记录 id,即会话与
+    触发端点认定的 agent_id)。 */
+const listAgentsSchema = z.object({
+  agents: z.array(
+    z.object({
+      id: z.string(),
+      created_at: z.string(),
+      data: z.object({ name: z.string() }),
+    }),
+  ),
+});
+
+/** 列会话:GET /sessions/ 响应的消费面(会话视图裁剪为摘要)。 */
+const listSessionsSchema = z.object({
+  sessions: z.array(
+    z.object({
+      session: z.object({
+        id: z.string(),
+        config: z.object({ name: z.string().nullable() }),
+        updated_at: z.string(),
+      }),
+      is_running: z.boolean(),
+    }),
+  ),
+});
+
+/** 触发响应:fire-and-forget 三元组(状态、会话、队列项)。 */
+const chatTriggerSchema = z.object({
+  status: z.enum(["queued", "started"]),
+  session_id: z.string(),
+  queue_item_id: z.string().nullable(),
+});
+
+/** 消息列表响应的重放消费面:事件流订阅只需持久化重放位点(首轮无
+    checkpoint 时为 null,订阅不传 after 即全量重放——空缓冲无残帧)。 */
+const sessionCursorSchema = z.object({
+  event_cursor: z.string().nullable(),
+});
+
+export type AgentSummary = { id: string; name: string; createdAt: string };
+
+export type ChatSessionSummary = {
+  id: string;
+  name: string | null;
+  isRunning: boolean;
+  updatedAt: string;
+};
+
+export type ChatTrigger = {
+  status: z.infer<typeof chatTriggerSchema>["status"];
+  sessionId: string;
+  queueItemId: string | null;
+};
+
+export async function listAgents(cookie: string): Promise<AgentSummary[]> {
+  const payload = listAgentsSchema.parse(
+    await agentFetchJson("/agent/", cookie, AI_ERROR.AGENT_MISSING),
+  );
+  return payload.agents.map((agent) => ({
+    id: agent.id,
+    name: agent.data.name,
+    createdAt: agent.created_at,
+  }));
+}
+
+export async function listSessions(
+  agentId: string,
+  cookie: string,
+): Promise<ChatSessionSummary[]> {
+  const payload = listSessionsSchema.parse(
+    await agentFetchJson(
+      `/sessions/?agent_id=${encodeURIComponent(agentId)}`,
+      cookie,
+      AI_ERROR.AGENT_MISSING,
+    ),
+  );
+  return payload.sessions.map((view) => ({
+    id: view.session.id,
+    name: view.session.config.name,
+    isRunning: view.is_running,
+    updatedAt: view.session.updated_at,
+  }));
+}
+
+export async function triggerChat(
+  input: {
+    agentId: string;
+    sessionId: string;
+    text: string;
+    senderName: string;
+  },
+  cookie: string,
+): Promise<ChatTrigger> {
+  const payload = chatTriggerSchema.parse(
+    await agentFetchJson(
+      "/chat/",
+      cookie,
+      AI_ERROR.SESSION_MISSING,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          agent_id: input.agentId,
+          session_id: input.sessionId,
+          input: {
+            name: input.senderName,
+            role: "user",
+            content: [{ type: "text", text: input.text }],
+          },
+        }),
+      },
+    ),
+  );
+  return {
+    status: payload.status,
+    sessionId: payload.session_id,
+    queueItemId: payload.queue_item_id,
+  };
+}
+
+/** 取会话事件重放位点(GET /sessions/{id}/messages 的 event_cursor):
+    事件流订阅的 after 起点——run 结束 checkpoint 写入,上一轮残帧全部
+    位于位点之前,订阅只重放本轮事件。 */
+export async function getSessionEventCursor(
+  agentId: string,
+  sessionId: string,
+  cookie: string,
+): Promise<string | null> {
+  const payload = sessionCursorSchema.parse(
+    await agentFetchJson(
+      `/sessions/${encodeURIComponent(sessionId)}/messages?agent_id=${encodeURIComponent(agentId)}&limit=1`,
+      cookie,
+      AI_ERROR.SESSION_MISSING,
+    ),
+  );
+  return payload.event_cursor;
+}
+
+export async function subscribeSessionStream(
+  agentId: string,
+  sessionId: string,
+  cookie: string,
+  options?: { signal?: AbortSignal; after?: string | null },
+): Promise<ReadableStream<Uint8Array>> {
+  const afterQuery = options?.after
+    ? `&after=${encodeURIComponent(options.after)}`
+    : "";
+  const response = await fetch(
+    `${AGENT_SERVICE_URL}/sessions/${encodeURIComponent(sessionId)}/stream?agent_id=${encodeURIComponent(agentId)}${afterQuery}`,
+    { headers: { cookie }, signal: options?.signal },
+  );
+  if (!response.ok || !response.body) {
+    throw new Error(`agent-service 事件流响应状态 ${response.status}`);
+  }
+  return response.body;
+}
+
+const AGENT_SERVICE_URL =
+  process.env.AGENT_SERVICE_URL ?? "http://127.0.0.1:8000";
+
+const JSON_TIMEOUT_MS = 15_000;
+
+/** python 端点 JSON 访问通用形:Cookie 头透传;404 折算调用方指定的缺失
+    契约码,其余非成功状态原样上抛。 */
+async function agentFetchJson(
+  path: string,
+  cookie: string,
+  missingCode: AiErrorCode,
+  init?: RequestInit,
+): Promise<unknown> {
+  const response = await fetch(`${AGENT_SERVICE_URL}${path}`, {
+    ...init,
+    headers: { cookie, ...init?.headers },
+    signal: AbortSignal.timeout(JSON_TIMEOUT_MS),
+  });
+  if (response.status === 404) {
+    throw new ApiError(missingCode);
+  }
+  if (!response.ok) {
+    throw new Error(`agent-service 响应状态 ${response.status}`);
+  }
+  return response.json();
+}
