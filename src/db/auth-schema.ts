@@ -16,6 +16,8 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
+import { USER_ROLE } from "@/validation/admin";
+
 const pgTable = snakeCase.table;
 
 /** 账户名唯一索引名:service 层唯一冲突判定与 schema 测试引用同一常量,防漂移。 */
@@ -36,6 +38,11 @@ export const user = pgTable(
     name: text().notNull(),
     email: text().notNull().unique(),
     emailVerified: boolean().notNull().default(false),
+    // admin 插件 schema 列:角色值域默认同源注入,封禁三列留痕
+    role: text().notNull().default(USER_ROLE),
+    banned: boolean().notNull().default(false),
+    banReason: text(),
+    banExpires: timestamp({ withTimezone: true }),
     image: text(),
     username: text().notNull(),
     agreementVersion: text().notNull(),
@@ -79,6 +86,7 @@ export const session = pgTable("session", {
   expiresAt: timestamp({ withTimezone: true }).notNull(),
   ipAddress: text(),
   userAgent: text(),
+  impersonatedBy: text(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

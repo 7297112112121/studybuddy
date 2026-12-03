@@ -1,12 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+
 import { ROUTES } from "@/common/routes";
 import { authClient } from "@/stores/auth-client";
 import { Button } from "@/components/ui/button";
 
 export default function SignOutButton() {
   const router = useRouter();
+  const t = useTranslations("auth.actions");
 
   async function handleSignOut(): Promise<void> {
     try {
@@ -24,7 +27,7 @@ export default function SignOutButton() {
       variant="outline"
       onClick={() => void handleSignOut()}
     >
-      退出登录
+      {t("signOut")}
     </Button>
   );
 }

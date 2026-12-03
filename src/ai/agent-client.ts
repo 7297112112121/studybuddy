@@ -1,0 +1,402 @@
+/**
+ * python agent-service 内网访问端(浏览器→Next→python 的 Next 半边):
+ * 触发聊天、列 agent/会话与订阅会话事件流。会话凭据由调用方注入
+ * (Cookie 头透传),本层不自持身份;传输异常原样上抛交统一接口契约
+ * 切面归一,python 端 404 的缺失语义折算为 AI 域契约码。
+ */
+import { z } from "zod";
+
+import { AI_ERROR, type AiErrorCode } from "@/ai/error";
+import { API_ERROR, ApiError } from "@/common/error";
+import type { ChatMessageView } from "@/app/api/chat/response";
+import { CHAT_HISTORY_DEFAULT } from "@/validation/chat";
+
+/** 列 agent:GET /agent/ 响应的消费面(零镜像,只取标识/名称/创建时刻;
+    agent 名与展示元数据在 data 嵌套,顶层 id 为资源记录 id,即会话与
+    触发端点认定的 agent_id)。 */
+const listAgentsSchema = z.object({
+  agents: z.array(
+    z.object({
+      id: z.string(),
+      created_at: z.string(),
+      data: z.object({ name: z.string() }),
+    }),
+  ),
+});
+
+/** 列会话:GET /sessions/ 响应的消费面(会话视图裁剪为摘要)。 */
+const listSessionsSchema = z.object({
+  sessions: z.array(
+    z.object({
+      session: z.object({
+        id: z.string(),
+        config: z.object({ name: z.string().nullable() }),
+        updated_at: z.string(),
+      }),
+      is_running: z.boolean(),
+    }),
+  ),
+});
+
+/** 触发响应:fire-and-forget 三元组(状态、会话、队列项)。 */
+const chatTriggerSchema = z.object({
+  status: z.enum(["queued", "started"]),
+  session_id: z.string(),
+  queue_item_id: z.string().nullable(),
+});
+
+/** 消息列表响应的重放消费面:事件流订阅只需持久化重放位点(首轮无
+    checkpoint 时为 null,订阅不传 after 即全量重放——空缓冲无残帧)。 */
+const sessionCursorSchema = z.object({
+  event_cursor: z.string().nullable(),
+});
+
+/** 会话历史消息消费面(python Msg 的裁剪形):标识、角色与内容块(只需
+    text 块,其余块放行后滤除),时间与用量等元数据不进消费面。 */
+const sessionMessagesSchema = z.object({
+  messages: z.array(
+    z.object({
+      id: z.string(),
+      role: z.enum(["user", "assistant", "system"]),
+      content: z.array(
+        z.object({ type: z.string(), text: z.string().optional() }),
+      ),
+    }),
+  ),
+});
+
+/** admin 消费面:agent 管理记录(零镜像——标识、名称、系统提示词、创建
+    时刻与可编辑标志,标志供管理页区分跨属主只读项)。 */
+const adminAgentRecordSchema = z.object({
+  id: z.string(),
+  created_at: z.string(),
+  editable: z.boolean(),
+  data: z.object({ name: z.string(), system_prompt: z.string() }),
+});
+
+const adminListAgentsSchema = z.object({
+  agents: z.array(adminAgentRecordSchema),
+});
+
+/** admin 消费面:创建回执(框架回资源 id)。 */
+const adminAgentCreatedSchema = z.object({ agent_id: z.string() });
+
+export type AgentSummary = { id: string; name: string; createdAt: string };
+
+export type ChatSessionSummary = {
+  id: string;
+  name: string | null;
+  isRunning: boolean;
+  updatedAt: string;
+};
+
+export type ChatTrigger = {
+  status: z.infer<typeof chatTriggerSchema>["status"];
+  sessionId: string;
+  queueItemId: string | null;
+};
+
+export type AdminAgentSummary = {
+  id: string;
+  name: string;
+  systemPrompt: string;
+  createdAt: string;
+  editable: boolean;
+};
+
+export type AdminAgentWriteInput = {
+  name?: string;
+  systemPrompt?: string;
+};
+
+export async function listAgents(cookie: string): Promise<AgentSummary[]> {
+  const payload = listAgentsSchema.parse(
+    await agentFetchJson("/agent/", cookie, AI_ERROR.AGENT_MISSING),
+  );
+  return payload.agents.map((agent) => ({
+    id: agent.id,
+    name: agent.data.name,
+    createdAt: agent.created_at,
+  }));
+}
+
+export async function listSessions(
+  agentId: string,
+  cookie: string,
+): Promise<ChatSessionSummary[]> {
+  const payload = listSessionsSchema.parse(
+    await agentFetchJson(
+      `/sessions/?agent_id=${encodeURIComponent(agentId)}`,
+      cookie,
+      AI_ERROR.AGENT_MISSING,
+    ),
+  );
+  return payload.sessions.map((view) => ({
+    id: view.session.id,
+    name: view.session.config.name,
+    isRunning: view.is_running,
+    updatedAt: view.session.updated_at,
+  }));
+}
+
+export async function triggerChat(
+  input: {
+    agentId: string;
+    sessionId: string;
+    text: string;
+    senderName: string;
+  },
+  cookie: string,
+): Promise<ChatTrigger> {
+  const payload = chatTriggerSchema.parse(
+    await agentFetchJson("/chat/", cookie, AI_ERROR.SESSION_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        agent_id: input.agentId,
+        session_id: input.sessionId,
+        input: {
+          name: input.senderName,
+          role: "user",
+          content: [{ type: "text", text: input.text }],
+        },
+      }),
+    }),
+  );
+  return {
+    status: payload.status,
+    sessionId: payload.session_id,
+    queueItemId: payload.queue_item_id,
+  };
+}
+
+/** 取会话事件重放位点(GET /sessions/{id}/messages 的 event_cursor):
+    事件流订阅的 after 起点——run 结束 checkpoint 写入,上一轮残帧全部
+    位于位点之前,订阅只重放本轮事件。 */
+export async function getSessionEventCursor(
+  agentId: string,
+  sessionId: string,
+  cookie: string,
+): Promise<string | null> {
+  const payload = sessionCursorSchema.parse(
+    await agentFetchJson(
+      `/sessions/${encodeURIComponent(sessionId)}/messages?agent_id=${encodeURIComponent(agentId)}&limit=1`,
+      cookie,
+      AI_ERROR.SESSION_MISSING,
+    ),
+  );
+  return payload.event_cursor;
+}
+
+/** 取会话历史消息最新一页(GET /sessions/{id}/messages):python Msg
+    裁剪为 UI message 视图——只留 user/assistant 的 text 块,system 与
+    无文本消息(错误空回复)不进视图;chronological 正序直出。 */
+export async function listSessionMessages(
+  agentId: string,
+  sessionId: string,
+  cookie: string,
+  options?: { limit?: number },
+): Promise<ChatMessageView[]> {
+  const limit = options?.limit ?? CHAT_HISTORY_DEFAULT;
+  const payload = sessionMessagesSchema.parse(
+    await agentFetchJson(
+      `/sessions/${encodeURIComponent(sessionId)}/messages?agent_id=${encodeURIComponent(agentId)}&limit=${limit}`,
+      cookie,
+      AI_ERROR.SESSION_MISSING,
+    ),
+  );
+  const views: ChatMessageView[] = [];
+  for (const message of payload.messages) {
+    if (message.role === "system") continue;
+    const parts = message.content
+      .filter(
+        (block): block is { type: "text"; text: string } =>
+          block.type === "text" && (block.text ?? "").length > 0,
+      )
+      .map((block) => ({ type: "text" as const, text: block.text }));
+    if (parts.length === 0) continue;
+    views.push({ id: message.id, role: message.role, parts });
+  }
+  return views;
+}
+
+export async function subscribeSessionStream(
+  agentId: string,
+  sessionId: string,
+  cookie: string,
+  options?: { signal?: AbortSignal; after?: string | null },
+): Promise<ReadableStream<Uint8Array>> {
+  const afterQuery = options?.after
+    ? `&after=${encodeURIComponent(options.after)}`
+    : "";
+  const response = await fetch(
+    `${AGENT_SERVICE_URL}/sessions/${encodeURIComponent(sessionId)}/stream?agent_id=${encodeURIComponent(agentId)}${afterQuery}`,
+    { headers: { cookie }, signal: options?.signal },
+  );
+  if (!response.ok || !response.body) {
+    throw new Error(`agent-service 事件流响应状态 ${response.status}`);
+  }
+  return response.body;
+}
+
+/** 列凭据:GET /credential/ 响应的消费面(零镜像,只取资源 id 与判别
+    类型——新会话模型装配用;共享凭据 data 被框架掩码仅剩 type/name,
+    type 仍在消费面内)。 */
+const listCredentialsSchema = z.object({
+  credentials: z.array(
+    z.object({
+      id: z.string(),
+      data: z.object({ type: z.string() }),
+    }),
+  ),
+});
+
+/** 会话创建回执:框架回 session_id,折算为统一 id 词汇。 */
+const chatSessionCreatedSchema = z.object({ session_id: z.string() });
+
+/** 新会话缺省模型名:与种子脚本 DEEPSEEK_MODEL 同值语义,env 可覆盖。 */
+const CHAT_MODEL_DEFAULT = "deepseek-flash";
+
+/** chat 域创建会话:列凭据取首个装配默认模型配置(空凭据抛 SAVE_FAILED,
+    试点期凭据由种子脚本预种),POST /sessions/ 挂到指定 agent,回资源 id。 */
+export async function chatCreateSession(
+  agentId: string,
+  cookie: string,
+): Promise<{ id: string }> {
+  const payload = listCredentialsSchema.parse(
+    await agentFetchJson("/credential/", cookie, AI_ERROR.AGENT_MISSING),
+  );
+  const credential = payload.credentials[0];
+  if (credential === undefined) {
+    throw new ApiError(API_ERROR.SAVE_FAILED);
+  }
+  const created = chatSessionCreatedSchema.parse(
+    await agentFetchJson("/sessions/", cookie, AI_ERROR.AGENT_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        agent_id: agentId,
+        chat_model_config: {
+          type: credential.data.type,
+          credential_id: credential.id,
+          model: process.env.CHAT_MODEL ?? CHAT_MODEL_DEFAULT,
+          model_class: "",
+          parameters: {},
+        },
+      }),
+    }),
+  );
+  return { id: created.session_id };
+}
+
+/** admin 域列 agent:平台 agent 清单含系统提示词,管理页取数用。 */
+export async function adminListAgents(
+  cookie: string,
+): Promise<AdminAgentSummary[]> {
+  const payload = adminListAgentsSchema.parse(
+    await agentFetchJson("/agent/", cookie, AI_ERROR.AGENT_MISSING),
+  );
+  return payload.agents.map((agent) => ({
+    id: agent.id,
+    name: agent.data.name,
+    systemPrompt: agent.data.system_prompt,
+    createdAt: agent.created_at,
+    editable: agent.editable,
+  }));
+}
+
+/** admin 域创建 agent:名称与系统提示词入框架存储,回资源 id。 */
+export async function adminCreateAgent(
+  input: { name: string; systemPrompt: string },
+  cookie: string,
+): Promise<{ id: string }> {
+  const payload = adminAgentCreatedSchema.parse(
+    await agentFetchJson("/agent/", cookie, AI_ERROR.AGENT_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: input.name,
+        system_prompt: input.systemPrompt,
+      }),
+    }),
+  );
+  return { id: payload.agent_id };
+}
+
+/** admin 域更新 agent:部分更新(PATCH 语义,仅提交字段参与合并)。 */
+export async function adminUpdateAgent(
+  agentId: string,
+  input: AdminAgentWriteInput,
+  cookie: string,
+): Promise<AdminAgentSummary> {
+  const body: Record<string, string> = {};
+  if (input.name !== undefined) {
+    body.name = input.name;
+  }
+  if (input.systemPrompt !== undefined) {
+    body.system_prompt = input.systemPrompt;
+  }
+  const payload = adminAgentRecordSchema.parse(
+    await agentFetchJson(
+      `/agent/${encodeURIComponent(agentId)}`,
+      cookie,
+      AI_ERROR.AGENT_MISSING,
+      {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      },
+    ),
+  );
+  return {
+    id: payload.id,
+    name: payload.data.name,
+    systemPrompt: payload.data.system_prompt,
+    createdAt: payload.created_at,
+    editable: payload.editable,
+  };
+}
+
+/** admin 域删除 agent:框架级联删其全部会话并取消运行中任务,204 空回执。 */
+export async function adminDeleteAgent(
+  agentId: string,
+  cookie: string,
+): Promise<void> {
+  await agentFetchJson(
+    `/agent/${encodeURIComponent(agentId)}`,
+    cookie,
+    AI_ERROR.AGENT_MISSING,
+    { method: "DELETE" },
+  );
+}
+
+const AGENT_SERVICE_URL =
+  process.env.AGENT_SERVICE_URL ?? "http://127.0.0.1:8000";
+
+const JSON_TIMEOUT_MS = 15_000;
+
+/** python 端点 JSON 访问通用形:Cookie 头透传;404 折算调用方指定的缺失
+    契约码,其余非成功状态原样上抛。 */
+async function agentFetchJson(
+  path: string,
+  cookie: string,
+  missingCode: AiErrorCode,
+  init?: RequestInit,
+): Promise<unknown> {
+  const response = await fetch(`${AGENT_SERVICE_URL}${path}`, {
+    ...init,
+    headers: { cookie, ...init?.headers },
+    signal: AbortSignal.timeout(JSON_TIMEOUT_MS),
+  });
+  if (response.status === 404) {
+    throw new ApiError(missingCode);
+  }
+  if (!response.ok) {
+    throw new Error(`agent-service 响应状态 ${response.status}`);
+  }
+  // 删除等无响应体端点回 204:跳过 JSON 解析直接空回执
+  if (response.status === 204) {
+    return undefined;
+  }
+  return response.json();
+}

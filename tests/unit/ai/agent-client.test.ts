@@ -1,0 +1,584 @@
+/**
+ * python 内网访问端测试(src/ai/agent-client.ts):fetch 全桩,断言端点
+ * URL、方法与载荷组装,响应按消费面裁剪与 AI 域码折算;真实链路归接口轨。
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { AI_ERROR } from "@/ai/error";
+import {
+  adminCreateAgent,
+  adminDeleteAgent,
+  adminListAgents,
+  adminUpdateAgent,
+  chatCreateSession,
+  getSessionEventCursor,
+  listAgents,
+  listSessionMessages,
+  listSessions,
+  subscribeSessionStream,
+  triggerChat,
+} from "@/ai/agent-client";
+import { API_ERROR, ApiError } from "@/common/error";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function stubFetch(response: Response) {
+  const fetchMock = vi.fn().mockResolvedValue(response);
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+describe("listAgents 列 agent", () => {
+  it("GET /agent/ 透传 Cookie,载荷裁剪为 id+name+createdAt", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        agents: [
+          {
+            id: "agt-1",
+            created_at: "2026-12-01T08:00:00.000000",
+            data: { name: "student-buddy", system_prompt: "…" },
+            user_id: "u-1",
+            editable: true,
+          },
+        ],
+        total: 1,
+      }),
+    );
+
+    const agents = await listAgents("cookie-a=1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/agent/");
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      headers: { cookie: "cookie-a=1" },
+    });
+    expect(agents).toEqual([
+      {
+        id: "agt-1",
+        name: "student-buddy",
+        createdAt: "2026-12-01T08:00:00.000000",
+      },
+    ]);
+  });
+});
+
+describe("listSessions 列会话", () => {
+  it("GET /sessions/ 带 agent_id 查询参数,载荷裁剪为会话摘要", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        sessions: [
+          {
+            session: {
+              id: "s-1",
+              config: { name: null, workspace_id: "w-1" },
+              updated_at: "2026-12-01T08:00:00Z",
+            },
+            is_running: false,
+            status: "idle",
+            team: null,
+          },
+        ],
+        total: 1,
+      }),
+    );
+
+    const sessions = await listSessions("agt-1", "cookie-a=1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/sessions/?agent_id=agt-1",
+    );
+    expect(sessions).toEqual([
+      {
+        id: "s-1",
+        name: null,
+        isRunning: false,
+        updatedAt: "2026-12-01T08:00:00Z",
+      },
+    ]);
+  });
+
+  it("agent 不可见(404)折算 AI_AGENT_MISSING 契约码", async () => {
+    stubFetch(jsonResponse({ detail: "Agent not found." }, 404));
+
+    await expect(listSessions("agt-x", "cookie-a=1")).rejects.toMatchObject({
+      code: AI_ERROR.AGENT_MISSING,
+    });
+  });
+});
+
+describe("triggerChat 触发聊天", () => {
+  it("POST /chat/ 组装 Msg 文本载荷,响应裁剪为触发三元组", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        status: "queued",
+        session_id: "s-1",
+        queue_item_id: "q-1",
+      }),
+    );
+
+    const trigger = await triggerChat(
+      { agentId: "agt-1", sessionId: "s-1", text: "你好", senderName: "小张" },
+      "cookie-a=1",
+    );
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/chat/");
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      method: "POST",
+      headers: { cookie: "cookie-a=1", "content-type": "application/json" },
+    });
+    expect(
+      JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string),
+    ).toEqual({
+      agent_id: "agt-1",
+      session_id: "s-1",
+      input: {
+        name: "小张",
+        role: "user",
+        content: [{ type: "text", text: "你好" }],
+      },
+    });
+    expect(trigger).toEqual({
+      status: "queued",
+      sessionId: "s-1",
+      queueItemId: "q-1",
+    });
+  });
+
+  it("会话不存在或非本人(404)折算 AI_SESSION_MISSING 契约码", async () => {
+    stubFetch(jsonResponse({ detail: "Session 's-1' not found." }, 404));
+
+    await expect(
+      triggerChat(
+        {
+          agentId: "agt-1",
+          sessionId: "s-x",
+          text: "你好",
+          senderName: "小张",
+        },
+        "cookie-a=1",
+      ),
+    ).rejects.toMatchObject({ code: AI_ERROR.SESSION_MISSING });
+  });
+
+  it("python 不可达时原样上抛,不自折兜底码", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        throw new Error("ECONNREFUSED");
+      }),
+    );
+
+    await expect(
+      triggerChat(
+        {
+          agentId: "agt-1",
+          sessionId: "s-1",
+          text: "你好",
+          senderName: "小张",
+        },
+        "cookie-a=1",
+      ),
+    ).rejects.toThrow("ECONNREFUSED");
+  });
+});
+
+describe("getSessionEventCursor 取重放位点", () => {
+  it("GET messages 端点 limit=1,裁剪出 event_cursor", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        messages: [],
+        event_cursor: "evt-9",
+        is_running: false,
+        has_more: false,
+      }),
+    );
+
+    const cursor = await getSessionEventCursor("agt-1", "s-1", "cookie-a=1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/sessions/s-1/messages?agent_id=agt-1&limit=1",
+    );
+    expect(cursor).toBe("evt-9");
+  });
+
+  it("首轮无 checkpoint(event_cursor null)原样透传 null", async () => {
+    stubFetch(
+      jsonResponse({
+        messages: [],
+        event_cursor: null,
+        is_running: false,
+        has_more: false,
+      }),
+    );
+
+    const cursor = await getSessionEventCursor("agt-1", "s-1", "cookie-a=1");
+
+    expect(cursor).toBeNull();
+  });
+
+  it("会话不存在(404)折算 AI_SESSION_MISSING 契约码", async () => {
+    stubFetch(jsonResponse({ detail: "Session 's-x' not found." }, 404));
+
+    await expect(
+      getSessionEventCursor("agt-1", "s-x", "cookie-a=1"),
+    ).rejects.toMatchObject({ code: AI_ERROR.SESSION_MISSING });
+  });
+});
+
+describe("listSessionMessages 取会话历史", () => {
+  it("GET messages 端点默认 limit=10,Msg 裁剪为 UI message 视图(system 与无文本剔除)", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        messages: [
+          {
+            id: "m-s",
+            role: "system",
+            name: "sys",
+            content: [{ type: "text", text: "系统提示" }],
+          },
+          {
+            id: "m-1",
+            role: "user",
+            name: "user",
+            content: [{ type: "text", text: "帮我安排复习" }],
+          },
+          {
+            id: "m-2",
+            role: "assistant",
+            name: "agt",
+            content: [
+              { type: "thinking", thinking: "…" },
+              { type: "text", text: "好的," },
+              { type: "text", text: "先看任务清单。" },
+            ],
+          },
+          { id: "m-3", role: "assistant", name: "agt", content: [] },
+        ],
+        event_cursor: "evt-9",
+        is_running: false,
+        has_more: true,
+      }),
+    );
+
+    const messages = await listSessionMessages("agt-1", "s-1", "cookie-a=1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/sessions/s-1/messages?agent_id=agt-1&limit=10",
+    );
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      headers: { cookie: "cookie-a=1" },
+    });
+    expect(messages).toEqual([
+      {
+        id: "m-1",
+        role: "user",
+        parts: [{ type: "text", text: "帮我安排复习" }],
+      },
+      {
+        id: "m-2",
+        role: "assistant",
+        parts: [
+          { type: "text", text: "好的," },
+          { type: "text", text: "先看任务清单。" },
+        ],
+      },
+    ]);
+  });
+
+  it("limit 选项拼入查询参数", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        messages: [],
+        event_cursor: null,
+        is_running: false,
+        has_more: false,
+      }),
+    );
+
+    await listSessionMessages("agt-1", "s-1", "cookie-a=1", { limit: 25 });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/sessions/s-1/messages?agent_id=agt-1&limit=25",
+    );
+  });
+
+  it("会话不存在(404)折算 AI_SESSION_MISSING 契约码", async () => {
+    stubFetch(jsonResponse({ detail: "Session 's-x' not found." }, 404));
+
+    await expect(
+      listSessionMessages("agt-1", "s-x", "cookie-a=1"),
+    ).rejects.toMatchObject({ code: AI_ERROR.SESSION_MISSING });
+  });
+});
+
+describe("subscribeSessionStream 订阅会话事件流", () => {
+  it("GET 会话流端点透传 Cookie,返回响应体字节流", async () => {
+    const fetchMock = stubFetch(new Response('data: {"ok":true}\n\n'));
+
+    const body = await subscribeSessionStream("agt-1", "s-1", "cookie-a=1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/sessions/s-1/stream?agent_id=agt-1",
+    );
+    expect(body).toBeInstanceOf(ReadableStream);
+  });
+
+  it("携带 after 位点时拼入查询参数", async () => {
+    const fetchMock = stubFetch(new Response('data: {"ok":true}\n\n'));
+
+    await subscribeSessionStream("agt-1", "s-1", "cookie-a=1", {
+      after: "evt-9",
+    });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/sessions/s-1/stream?agent_id=agt-1&after=evt-9",
+    );
+  });
+
+  it("非 200 响应原样上抛", async () => {
+    stubFetch(new Response("boom", { status: 500 }));
+
+    await expect(
+      subscribeSessionStream("agt-1", "s-1", "cookie-a=1"),
+    ).rejects.toThrow();
+  });
+});
+describe("chatCreateSession 创建会话", () => {
+  afterEach(() => {
+    delete process.env.CHAT_MODEL;
+  });
+
+  it("列凭据取首个组装默认模型配置,POST /sessions/ 回执 session_id 折算为 id", async () => {
+    process.env.CHAT_MODEL = "deepseek-chat-pro";
+    // 列凭据先落,创建请求后落(按调用序分派响应)
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          credentials: [
+            {
+              id: "cred-a",
+              data: { type: "deepseek_credential", name: "deepseek-pilot" },
+              editable: true,
+            },
+            {
+              id: "cred-b",
+              data: { type: "deepseek_credential", name: "另一个" },
+              editable: true,
+            },
+          ],
+          total: 2,
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ session_id: "s-new-1" }, 201));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const created = await chatCreateSession("agt-1", "cookie-a=1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/credential/",
+    );
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(
+      "http://127.0.0.1:8000/sessions/",
+    );
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({
+      method: "POST",
+      headers: { cookie: "cookie-a=1" },
+    });
+    expect(
+      JSON.parse((fetchMock.mock.calls[1]?.[1] as RequestInit).body as string),
+    ).toEqual({
+      agent_id: "agt-1",
+      chat_model_config: {
+        type: "deepseek_credential",
+        credential_id: "cred-a",
+        model: "deepseek-chat-pro",
+        model_class: "",
+        parameters: {},
+      },
+    });
+    expect(created).toEqual({ id: "s-new-1" });
+  });
+
+  it("模型名缺省 deepseek-flash(CHAT_MODEL 未设时)", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          credentials: [
+            {
+              id: "cred-a",
+              data: { type: "deepseek_credential", name: "deepseek-pilot" },
+            },
+          ],
+          total: 1,
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ session_id: "s-new-1" }, 201));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await chatCreateSession("agt-1", "cookie-a=1");
+
+    expect(
+      JSON.parse((fetchMock.mock.calls[1]?.[1] as RequestInit).body as string),
+    ).toMatchObject({
+      chat_model_config: { model: "deepseek-flash" },
+    });
+  });
+
+  it("无凭据(空列表)抛 SAVE_FAILED 且不发创建请求", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ credentials: [], total: 0 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const error = await chatCreateSession("agt-1", "cookie-a=1").catch(
+      (error: unknown) => error,
+    );
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe(API_ERROR.SAVE_FAILED);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("admin 域 agent 方法", () => {
+  it("adminListAgents GET /agent/ 载荷裁剪为管理视图(五字段)", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        agents: [
+          {
+            id: "agt-1",
+            created_at: "2026-12-01T08:00:00.000000",
+            editable: true,
+            data: { name: "student-buddy", system_prompt: "角色:学习伙伴" },
+            user_id: "admin-1",
+          },
+        ],
+        total: 1,
+      }),
+    );
+
+    const agents = await adminListAgents("cookie-a=1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/agent/");
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      headers: { cookie: "cookie-a=1" },
+    });
+    expect(agents).toEqual([
+      {
+        id: "agt-1",
+        name: "student-buddy",
+        systemPrompt: "角色:学习伙伴",
+        createdAt: "2026-12-01T08:00:00.000000",
+        editable: true,
+      },
+    ]);
+  });
+
+  it("adminCreateAgent POST /agent/ 载荷折算 name/system_prompt 并回资源 id", async () => {
+    const fetchMock = stubFetch(jsonResponse({ agent_id: "agt-new-1" }, 201));
+
+    const created = await adminCreateAgent(
+      { name: "new-buddy", systemPrompt: "新提示词" },
+      "cookie-a=1",
+    );
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/agent/");
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      method: "POST",
+      body: JSON.stringify({ name: "new-buddy", system_prompt: "新提示词" }),
+    });
+    expect(created).toEqual({ id: "agt-new-1" });
+  });
+
+  it("adminUpdateAgent 仅提交字段参与折算(PATCH 部分更新)", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        id: "agt-1",
+        created_at: "2026-12-01T08:00:00.000000",
+        editable: true,
+        data: { name: "student-buddy", system_prompt: "更新后提示词" },
+      }),
+    );
+
+    const updated = await adminUpdateAgent(
+      "agt-1",
+      { systemPrompt: "更新后提示词" },
+      "cookie-a=1",
+    );
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/agent/agt-1",
+    );
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      method: "PATCH",
+      body: JSON.stringify({ system_prompt: "更新后提示词" }),
+    });
+    expect(updated).toEqual({
+      id: "agt-1",
+      name: "student-buddy",
+      systemPrompt: "更新后提示词",
+      createdAt: "2026-12-01T08:00:00.000000",
+      editable: true,
+    });
+  });
+
+  it("adminUpdateAgent 全缺省输入折算为空对象 PATCH", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        id: "agt-1",
+        created_at: "2026-12-01T08:00:00.000000",
+        editable: true,
+        data: { name: "n", system_prompt: "p" },
+      }),
+    );
+
+    await adminUpdateAgent("agt-1", {}, "cookie-a=1");
+
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ body: "{}" });
+  });
+
+  it("adminUpdateAgent 404 折算为 AI 域缺失码(AGENT_MISSING)", async () => {
+    stubFetch(new Response("not found", { status: 404 }));
+
+    const error = await adminUpdateAgent(
+      "agt-1",
+      { name: "n" },
+      "cookie-a=1",
+    ).catch((error: unknown) => error);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe(AI_ERROR.AGENT_MISSING);
+  });
+
+  it("adminDeleteAgent DELETE /agent/{id} 无请求体,204 空回执不进 JSON 解析", async () => {
+    const fetchMock = stubFetch(new Response(null, { status: 204 }));
+
+    await adminDeleteAgent("agt-1", "cookie-a=1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/agent/agt-1",
+    );
+    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
+      method: "DELETE",
+      headers: { cookie: "cookie-a=1" },
+    });
+  });
+
+  it("adminDeleteAgent 404 折算为 AI 域缺失码(AGENT_MISSING)", async () => {
+    stubFetch(new Response("not found", { status: 404 }));
+
+    const error = await adminDeleteAgent("agt-1", "cookie-a=1").catch(
+      (error: unknown) => error,
+    );
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe(AI_ERROR.AGENT_MISSING);
+  });
+});

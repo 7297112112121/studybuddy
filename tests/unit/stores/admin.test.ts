@@ -1,0 +1,357 @@
+/**
+ * admin store 测试:fetch 全桩(vi.stubGlobal),断言管理面板编排——清单
+ * 装载与竞态丢弃、选中草稿还原、占位创建置顶、保存创建/更新双分支、失败
+ * 置位与放弃还原;面板呈现不归本 store,不在此测。
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { API_ERROR, type ApiResult } from "@/common/error";
+import { useAdminStore } from "@/stores/admin";
+
+function contractBody(payload: ApiResult<unknown> | { ok: true }): Response {
+  return new Response(JSON.stringify(payload), {
+    status: 200,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+/** 按 URL+方法桩契约端点:清单读与创建/更新/删除写各自落键;删除等
+ *  无载荷写端点成功臂无 data,类型放宽为裸 ok 形态。 */
+function stubContractFetch(
+  byKey: Record<string, ApiResult<unknown> | { ok: true }> = {},
+  responder?: (
+    url: string,
+    init: RequestInit | undefined,
+  ) => ApiResult<unknown> | { ok: true },
+) {
+  const fetchMock = vi.fn(
+    async (
+      url: string | URL | Request,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      const href = typeof url === "string" ? url : url.toString();
+      const method = init?.method ?? "GET";
+      const key = `${method} ${href}`;
+      const payload =
+        responder?.(href, init) ?? byKey[key] ?? byKey[href] ?? { ok: true };
+      return contractBody(payload);
+    },
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+beforeEach(() => {
+  useAdminStore.setState(useAdminStore.getInitialState(), true);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const AGENT_VIEW = {
+  id: "agt-1",
+  name: "示例 agent 甲",
+  systemPrompt: "提示词原文",
+  createdAt: "2026-12-01T10:00:00",
+  editable: true,
+};
+
+describe("loadAgents 装载编排", () => {
+  it("清单写入与 loaded 落定,选中项草稿同步还原", async () => {
+    stubContractFetch({
+      "/api/admin/agents": { ok: true, data: [AGENT_VIEW] },
+    });
+    useAdminStore.setState({ selectedId: "agt-1" });
+
+    const result = await useAdminStore.getState().loadAgents();
+
+    expect(result).toEqual({ ok: true, data: [AGENT_VIEW] });
+    const state = useAdminStore.getState();
+    expect(state.agents).toEqual([AGENT_VIEW]);
+    expect(state.loaded).toBe(true);
+    expect(state.draftName).toBe(AGENT_VIEW.name);
+    expect(state.draftPrompt).toBe(AGENT_VIEW.systemPrompt);
+  });
+
+  it("失败契约结果透传,loaded 落定", async () => {
+    stubContractFetch({
+      "/api/admin/agents": { ok: false, error: API_ERROR.LOAD_FAILED },
+    });
+
+    const result = await useAdminStore.getState().loadAgents();
+
+    expect(result).toEqual({ ok: false, error: API_ERROR.LOAD_FAILED });
+    expect(useAdminStore.getState().loaded).toBe(true);
+    expect(useAdminStore.getState().agents).toEqual([]);
+  });
+
+  it("装载失败置 loadError,成功装载清错误标记", async () => {
+    stubContractFetch({
+      "/api/admin/agents": { ok: false, error: API_ERROR.LOAD_FAILED },
+    });
+    await useAdminStore.getState().loadAgents();
+    expect(useAdminStore.getState().loadError).toBe(true);
+
+    stubContractFetch({
+      "/api/admin/agents": { ok: true, data: [AGENT_VIEW] },
+    });
+    await useAdminStore.getState().loadAgents();
+    expect(useAdminStore.getState().loadError).toBe(false);
+  });
+
+  it("并发装载过期响应整体丢弃(返回 null 且不覆盖清单)", async () => {
+    let releaseFirst: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const fetchMock = vi.fn(async () => {
+      if (fetchMock.mock.calls.length === 1) {
+        await gate;
+        return contractBody({ ok: true, data: [] });
+      }
+      return contractBody({ ok: true, data: [AGENT_VIEW] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const first = useAdminStore.getState().loadAgents();
+    const second = useAdminStore.getState().loadAgents();
+    releaseFirst();
+    const [firstResult, secondResult] = await Promise.all([first, second]);
+
+    expect(firstResult).toBeNull();
+    expect(secondResult).toEqual({ ok: true, data: [AGENT_VIEW] });
+    expect(useAdminStore.getState().agents).toEqual([AGENT_VIEW]);
+  });
+});
+
+describe("选中与占位创建", () => {
+  it("selectAgent 置选中并以原值还原草稿", () => {
+    useAdminStore.setState({ agents: [AGENT_VIEW], draftName: "改过" });
+
+    useAdminStore.getState().selectAgent("agt-1");
+
+    const state = useAdminStore.getState();
+    expect(state.selectedId).toBe("agt-1");
+    expect(state.draftName).toBe(AGENT_VIEW.name);
+    expect(state.draftPrompt).toBe(AGENT_VIEW.systemPrompt);
+    expect(state.saveError).toBe(false);
+  });
+
+  it("createAgent 占位项置顶并选中,草稿随占位值落定", () => {
+    useAdminStore.setState({ agents: [AGENT_VIEW] });
+
+    useAdminStore.getState().createAgent("新建 Agent");
+
+    const state = useAdminStore.getState();
+    expect(state.agents).toHaveLength(2);
+    expect(state.agents[0]?.name).toBe("新建 Agent");
+    expect(state.agents[0]?.createdAt).toBe("");
+    expect(state.selectedId).toBe(state.agents[0]?.id);
+    expect(state.draftName).toBe("新建 Agent");
+    expect(state.draftPrompt).toBe("");
+  });
+});
+
+describe("saveDraft 双分支", () => {
+  it("未持久项走创建:回执换持久 id 后重载清单", async () => {
+    useAdminStore.getState().createAgent("新建 Agent");
+    const localId = useAdminStore.getState().selectedId;
+    const fetchMock = stubContractFetch({}, (url, init) => {
+      if ((init?.method ?? "GET") === "POST") {
+        return { ok: true, data: { id: "agt-new" } };
+      }
+      return { ok: true, data: [AGENT_VIEW] };
+    });
+    useAdminStore.setState({ draftName: "正式名", draftPrompt: "提示词" });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toEqual({ ok: true, data: { id: "agt-new" } });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/admin/agents",
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(useAdminStore.getState().selectedId).toBe("agt-new");
+    expect(useAdminStore.getState().saveError).toBe(false);
+    // 创建后重载清单:契约切面对无 init 的 GET 不带 method 字段,以调用
+    // 次数与第二次调用 URL 断言重载发生
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const reloadCall = fetchMock.mock.calls[1];
+    expect(String(reloadCall?.[0])).toBe("/api/admin/agents");
+    expect(localId).not.toBe("agt-new");
+  });
+
+  it("已持久项走更新:载荷就地写回视图", async () => {
+    const updated = { ...AGENT_VIEW, name: "新名", systemPrompt: "新提示词" };
+    stubContractFetch({}, (_url, init) => {
+      if ((init?.method ?? "GET") === "PATCH") {
+        return { ok: true, data: updated };
+      }
+      return { ok: true, data: [AGENT_VIEW] };
+    });
+    useAdminStore.setState({ agents: [AGENT_VIEW], selectedId: "agt-1" });
+    useAdminStore.setState({ draftName: "新名", draftPrompt: "新提示词" });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toEqual({ ok: true, data: updated });
+    const state = useAdminStore.getState();
+    expect(state.agents[0]).toEqual(updated);
+    expect(state.saveError).toBe(false);
+  });
+
+  it("保存失败置 saveError 且契约结果透传", async () => {
+    stubContractFetch({}, (_url, init) => {
+      if ((init?.method ?? "GET") === "PATCH") {
+        return { ok: false, error: API_ERROR.SAVE_FAILED };
+      }
+      return { ok: true, data: [AGENT_VIEW] };
+    });
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draftName: AGENT_VIEW.name,
+    });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
+    expect(useAdminStore.getState().saveError).toBe(true);
+  });
+
+  it("无选中项保存为空操作(返回 null)", async () => {
+    const fetchMock = stubContractFetch({});
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("空名保存前置拦截:不发请求置 nameError,输入变化即清除", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draftName: "   ",
+    });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useAdminStore.getState().nameError).toBe(true);
+
+    useAdminStore.getState().setDraftName("正式名");
+    expect(useAdminStore.getState().nameError).toBe(false);
+  });
+});
+
+describe("discardDraft 放弃还原", () => {
+  it("草稿还原为选中项原值并清错误标记", () => {
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draftName: "改过",
+      draftPrompt: "也改过",
+      saveError: true,
+    });
+
+    useAdminStore.getState().discardDraft();
+
+    const state = useAdminStore.getState();
+    expect(state.draftName).toBe(AGENT_VIEW.name);
+    expect(state.draftPrompt).toBe(AGENT_VIEW.systemPrompt);
+    expect(state.saveError).toBe(false);
+  });
+});
+
+describe("deleteAgent 删除编排", () => {
+  it("持久项删除:发 DELETE 请求,成功后清单移除并清空选中与草稿", async () => {
+    const fetchMock = stubContractFetch({
+      "DELETE /api/admin/agents/agt-1": { ok: true },
+    });
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draftName: "改过",
+      draftPrompt: "也改过",
+    });
+
+    const result = await useAdminStore.getState().deleteAgent();
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/admin/agents/agt-1",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+    const state = useAdminStore.getState();
+    expect(state.agents).toEqual([]);
+    expect(state.selectedId).toBeNull();
+    expect(state.draftName).toBe("");
+    expect(state.draftPrompt).toBe("");
+    expect(state.deleting).toBe(false);
+  });
+
+  it("删除失败:置 deleteError,清单与选中保留", async () => {
+    stubContractFetch({
+      "DELETE /api/admin/agents/agt-1": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminStore.setState({ agents: [AGENT_VIEW], selectedId: "agt-1" });
+
+    const result = await useAdminStore.getState().deleteAgent();
+
+    expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
+    const state = useAdminStore.getState();
+    expect(state.deleteError).toBe(true);
+    expect(state.agents).toEqual([AGENT_VIEW]);
+    expect(state.selectedId).toBe("agt-1");
+    expect(state.deleting).toBe(false);
+  });
+
+  it("请求未决期间 deleting 置位,落定后清除", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const fetchMock = vi.fn(async () => {
+      await gate;
+      return contractBody({ ok: true });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    useAdminStore.setState({ agents: [AGENT_VIEW], selectedId: "agt-1" });
+
+    const pending = useAdminStore.getState().deleteAgent();
+    expect(useAdminStore.getState().deleting).toBe(true);
+    release();
+    await pending;
+
+    expect(useAdminStore.getState().deleting).toBe(false);
+  });
+
+  it("未持久占位项删除:纯本地移除不发请求", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminStore.getState().createAgent("新建 Agent");
+
+    const result = await useAdminStore.getState().deleteAgent();
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+    const state = useAdminStore.getState();
+    expect(state.agents).toEqual([]);
+    expect(state.selectedId).toBeNull();
+  });
+
+  it("无选中项删除为空操作(返回 null 且不发请求)", async () => {
+    const fetchMock = stubContractFetch({});
+
+    const result = await useAdminStore.getState().deleteAgent();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

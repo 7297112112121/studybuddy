@@ -1,0 +1,32 @@
+{
+  "error": {
+    "textRequired": "消息不能为空",
+    "textTooLong": "最多 2000 字,精简一点再发吧"
+  },
+  "selector": {
+    "label": "会话",
+    "unnamed": "未命名会话",
+    "empty": "暂无会话",
+    "loadFailed": "会话加载失败,点击重试",
+    "create": "新建会话",
+    "createFailed": "创建失败,请重试"
+  },
+  "empty": {
+    "greeting": "嗨,我是你的学习伙伴,聊点什么?",
+    "noSession": "AI 会话未就绪,请先完成会话种子",
+    "loading": "正在连接学习伙伴…"
+  },
+  "input": {
+    "placeholder": "输入消息",
+    "busy": "伙伴回复中…",
+    "send": "发送"
+  },
+  "message": {
+    "failed": "这条没送达,点一下重试",
+    "retry": "重试"
+  },
+  "history": {
+    "loading": "正在载入会话消息…",
+    "loadFailed": "历史消息加载失败"
+  }
+}
