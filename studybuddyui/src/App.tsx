@@ -8,12 +8,14 @@ import CalendarPageLayout from "../layouts/calendar-page-layout/code";
 import WorkbenchLayout from "../layouts/workbench-layout/code";
 import WorkbenchPageLayout from "../layouts/workbench-page-layout/code";
 import AppShellLayout from "../layouts/app-shell-layout/code";
+import AdminConsoleLayout from "../layouts/admin-console-layout/code";
 import MonthCalendar from "../components/month-calendar/month-calendar";
 import EventCard from "../components/event-card/event-card";
 import CategoryFilterList from "../components/category-filter-list/category-filter-list";
 import SearchInput from "../components/search-input/search-input";
 import SearchInputWithButton from "../components/search-input-with-button/search-input-with-button";
 import ChatPanel from "../components/chat-panel/chat-panel";
+import AdminAgentManager from "../components/admin-agent-manager/admin-agent-manager";
 
 type DraftKey =
   | "week-view-calendar"
@@ -25,12 +27,14 @@ type DraftKey =
   | "workbench-layout"
   | "workbench-page-layout"
   | "app-shell-layout"
+  | "admin-console-layout"
   | "month-calendar"
   | "event-card"
   | "category-filter-list"
   | "search-input"
   | "search-input-with-button"
-  | "chat-panel";
+  | "chat-panel"
+  | "admin-agent-manager";
 
 const DRAFTS: { key: DraftKey; label: string; node: React.ReactNode }[] = [
   { key: "week-view-calendar", label: "周视图日程日历", node: <WeekViewCalendar /> },
@@ -42,12 +46,14 @@ const DRAFTS: { key: DraftKey; label: string; node: React.ReactNode }[] = [
   { key: "workbench-layout", label: "工作台布局骨架", node: <WorkbenchLayout /> },
   { key: "workbench-page-layout", label: "工作台页布局骨架", node: <WorkbenchPageLayout /> },
   { key: "app-shell-layout", label: "全局应用壳布局骨架", node: <AppShellLayout /> },
+  { key: "admin-console-layout", label: "管理端控制台布局骨架", node: <AdminConsoleLayout /> },
   { key: "month-calendar", label: "月历日期选择器", node: <MonthCalendar /> },
   { key: "event-card", label: "日程事件卡片", node: <EventCard /> },
   { key: "category-filter-list", label: "分类筛选列表", node: <CategoryFilterList /> },
   { key: "search-input", label: "搜索输入框", node: <SearchInput /> },
   { key: "search-input-with-button", label: "带按钮搜索输入框", node: <SearchInputWithButton /> },
   { key: "chat-panel", label: "聊天伙伴面板", node: <ChatPanel /> },
+  { key: "admin-agent-manager", label: "管理端 Agent 管理面板", node: <AdminAgentManager /> },
 ];
 
 export default function App() {

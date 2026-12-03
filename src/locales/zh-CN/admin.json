@@ -4,5 +4,42 @@
     "nameTooLong": "agent 名称不能超过 100 字",
     "promptRequired": "请填写系统提示词",
     "promptTooLong": "系统提示词不能超过 8000 字"
+  },
+  "brand": "管理控制台",
+  "nav": {
+    "agents": "Agent 设置"
+  },
+  "topbar": {
+    "signOut": "退出登录"
+  },
+  "login": {
+    "title": "管理员登录",
+    "username": "用户名",
+    "usernamePlaceholder": "请输入用户名",
+    "password": "密码",
+    "passwordPlaceholder": "请输入密码",
+    "submit": "登录",
+    "invalid": "用户名或密码错误",
+    "forbidden": "该账户没有管理权限"
+  },
+  "panel": {
+    "create": "新建 Agent",
+    "name": "名称",
+    "prompt": "系统提示词",
+    "promptPlaceholder": "输入系统提示词…",
+    "editable": "可编辑",
+    "readonly": "只读",
+    "save": "保存",
+    "discard": "放弃",
+    "emptyList": "暂无 Agent",
+    "emptyDetail": "从左侧选择一个 Agent,或新建一个",
+    "createdAt": "创建于 {time}",
+    "diffBefore": "修改前",
+    "diffAfter": "修改后",
+    "compare": "对比",
+    "backToEdit": "返回编辑",
+    "saveFailed": "保存失败,请稍后重试",
+    "loadFailed": "清单加载失败",
+    "retry": "重试"
   }
 }
