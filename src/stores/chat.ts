@@ -5,8 +5,12 @@
  */
 import { create } from "zustand";
 
-import { fetchChatAgents, fetchChatSessions } from "@/api/chat";
-import type { ApiResult } from "@/common/error";
+import {
+  fetchChatAgents,
+  fetchChatCreateSession,
+  fetchChatSessions,
+} from "@/api/chat";
+import type { ApiErrorCode, ApiResult } from "@/common/error";
 import type { ChatAgentView, ChatSessionView } from "@/app/api/chat/response";
 
 /** 会话选择读域竞态守卫:单调序号,过期响应整体丢弃。 */
@@ -25,9 +29,12 @@ type ChatState = {
   loadSessions: () => Promise<ApiResult<ChatSessionView[]> | null>;
   /** 选中目标落定(会话选择器)。 */
   selectTarget: (target: ChatTarget) => void;
+  /** 创建会话:挂当前作用域 agent(最新创建),成功后重载清单并显式
+      选中新会话;返回末次契约结果(无 agent 落空返回 null)。 */
+  createSession: () => Promise<ApiResult<{ id: string }, ApiErrorCode> | null>;
 };
 
-export const useChatStore = create<ChatState>()((set) => ({
+export const useChatStore = create<ChatState>()((set, get) => ({
   agents: [],
   sessions: [],
   target: null,
@@ -66,4 +73,18 @@ export const useChatStore = create<ChatState>()((set) => ({
     return sessionsResult;
   },
   selectTarget: (target) => set({ target }),
+
+  createSession: async () => {
+    const { agents } = get();
+    // 会话作用域与装载编排同源:取最新创建的 agent
+    const firstAgent = [...agents].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt),
+    )[0];
+    if (firstAgent === undefined) return null;
+    const result = await fetchChatCreateSession(firstAgent.id);
+    if (!result.ok) return result;
+    await get().loadSessions();
+    get().selectTarget({ agentId: firstAgent.id, sessionId: result.data.id });
+    return result;
+  },
 }));

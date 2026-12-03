@@ -7,7 +7,7 @@
 import { z } from "zod";
 
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
-import { ApiError } from "@/common/error";
+import { API_ERROR, ApiError } from "@/common/error";
 import type { ChatMessageView } from "@/app/api/chat/response";
 import { CHAT_HISTORY_DEFAULT } from "@/validation/chat";
 
@@ -237,6 +237,56 @@ export async function subscribeSessionStream(
     throw new Error(`agent-service 事件流响应状态 ${response.status}`);
   }
   return response.body;
+}
+
+/** 列凭据:GET /credential/ 响应的消费面(零镜像,只取资源 id 与判别
+    类型——新会话模型装配用;共享凭据 data 被框架掩码仅剩 type/name,
+    type 仍在消费面内)。 */
+const listCredentialsSchema = z.object({
+  credentials: z.array(
+    z.object({
+      id: z.string(),
+      data: z.object({ type: z.string() }),
+    }),
+  ),
+});
+
+/** 会话创建回执:框架回 session_id,折算为统一 id 词汇。 */
+const chatSessionCreatedSchema = z.object({ session_id: z.string() });
+
+/** 新会话缺省模型名:与种子脚本 DEEPSEEK_MODEL 同值语义,env 可覆盖。 */
+const CHAT_MODEL_DEFAULT = "deepseek-flash";
+
+/** chat 域创建会话:列凭据取首个装配默认模型配置(空凭据抛 SAVE_FAILED,
+    试点期凭据由种子脚本预种),POST /sessions/ 挂到指定 agent,回资源 id。 */
+export async function chatCreateSession(
+  agentId: string,
+  cookie: string,
+): Promise<{ id: string }> {
+  const payload = listCredentialsSchema.parse(
+    await agentFetchJson("/credential/", cookie, AI_ERROR.AGENT_MISSING),
+  );
+  const credential = payload.credentials[0];
+  if (credential === undefined) {
+    throw new ApiError(API_ERROR.SAVE_FAILED);
+  }
+  const created = chatSessionCreatedSchema.parse(
+    await agentFetchJson("/sessions/", cookie, AI_ERROR.AGENT_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        agent_id: agentId,
+        chat_model_config: {
+          type: credential.data.type,
+          credential_id: credential.id,
+          model: process.env.CHAT_MODEL ?? CHAT_MODEL_DEFAULT,
+          model_class: "",
+          parameters: {},
+        },
+      }),
+    }),
+  );
+  return { id: created.session_id };
 }
 
 /** admin 域列 agent:平台 agent 清单含系统提示词,管理页取数用。 */

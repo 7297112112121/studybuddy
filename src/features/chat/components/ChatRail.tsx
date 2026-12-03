@@ -20,8 +20,10 @@ export default function ChatRail() {
   const loaded = useChatStore((state) => state.loaded);
   const loadSessions = useChatStore((state) => state.loadSessions);
   const selectTarget = useChatStore((state) => state.selectTarget);
+  const createSession = useChatStore((state) => state.createSession);
   const handleApiFailure = useApiFailureHandler();
   const [loadFailed, setLoadFailed] = useState(false);
+  const [createError, setCreateError] = useState(false);
 
   useEffect(() => {
     void loadSessions().then((result) => {
@@ -43,6 +45,33 @@ export default function ChatRail() {
       }
     });
   };
+
+  const handleCreate = () => {
+    setCreateError(false);
+    void createSession().then((result) => {
+      if (result && !result.ok) {
+        void handleApiFailure(result, {
+          onFailure: () => setCreateError(true),
+        });
+      }
+    });
+  };
+
+  // 新建会话入口:正常态在选择器上方,空态作为唯一出路伴随引导文案
+  const createEntry = (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        onClick={handleCreate}
+        className="h-9 w-full rounded-lg bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-95"
+      >
+        {t("selector.create")}
+      </button>
+      {createError && (
+        <p className="text-xs text-destructive">{t("selector.createFailed")}</p>
+      )}
+    </div>
+  );
 
   if (loadFailed) {
     return (
@@ -67,13 +96,15 @@ export default function ChatRail() {
   }
   if (sessions.length === 0 || target === null) {
     return (
-      <div className="flex flex-1 items-center justify-center p-4 text-center text-sm text-muted-foreground">
-        {t("empty.noSession")}
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-4 text-center text-sm text-muted-foreground">
+        <span>{t("empty.noSession")}</span>
+        {createEntry}
       </div>
     );
   }
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
+      {createEntry}
       <SessionSelector
         sessions={sessions}
         selectedSessionId={target.sessionId}

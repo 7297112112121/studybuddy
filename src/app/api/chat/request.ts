@@ -50,6 +50,11 @@ export const chatSessionsQuerySchema = z.object({
   agentId: z.string().min(1),
 });
 
+/** 会话创建入参契约:目标 agent(模型配置由服务端默认装配,不入线上形状)。 */
+export const chatSessionCreateSchema = z.object({
+  agentId: z.string().min(1),
+});
+
 /** 会话历史查询参数契约:目标 agent/会话与页容量(query 字符串经 coerce
     转数值,缺省取默认页容量)。 */
 export const chatMessagesQuerySchema = z.object({

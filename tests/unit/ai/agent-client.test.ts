@@ -10,6 +10,7 @@ import {
   adminDeleteAgent,
   adminListAgents,
   adminUpdateAgent,
+  chatCreateSession,
   getSessionEventCursor,
   listAgents,
   listSessionMessages,
@@ -17,7 +18,7 @@ import {
   subscribeSessionStream,
   triggerChat,
 } from "@/ai/agent-client";
-import { ApiError } from "@/common/error";
+import { API_ERROR, ApiError } from "@/common/error";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -350,6 +351,104 @@ describe("subscribeSessionStream 订阅会话事件流", () => {
     ).rejects.toThrow();
   });
 });
+describe("chatCreateSession 创建会话", () => {
+  afterEach(() => {
+    delete process.env.CHAT_MODEL;
+  });
+
+  it("列凭据取首个组装默认模型配置,POST /sessions/ 回执 session_id 折算为 id", async () => {
+    process.env.CHAT_MODEL = "deepseek-chat-pro";
+    // 列凭据先落,创建请求后落(按调用序分派响应)
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          credentials: [
+            {
+              id: "cred-a",
+              data: { type: "deepseek_credential", name: "deepseek-pilot" },
+              editable: true,
+            },
+            {
+              id: "cred-b",
+              data: { type: "deepseek_credential", name: "另一个" },
+              editable: true,
+            },
+          ],
+          total: 2,
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ session_id: "s-new-1" }, 201));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const created = await chatCreateSession("agt-1", "cookie-a=1");
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/credential/",
+    );
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(
+      "http://127.0.0.1:8000/sessions/",
+    );
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({
+      method: "POST",
+      headers: { cookie: "cookie-a=1" },
+    });
+    expect(
+      JSON.parse((fetchMock.mock.calls[1]?.[1] as RequestInit).body as string),
+    ).toEqual({
+      agent_id: "agt-1",
+      chat_model_config: {
+        type: "deepseek_credential",
+        credential_id: "cred-a",
+        model: "deepseek-chat-pro",
+        model_class: "",
+        parameters: {},
+      },
+    });
+    expect(created).toEqual({ id: "s-new-1" });
+  });
+
+  it("模型名缺省 deepseek-flash(CHAT_MODEL 未设时)", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          credentials: [
+            {
+              id: "cred-a",
+              data: { type: "deepseek_credential", name: "deepseek-pilot" },
+            },
+          ],
+          total: 1,
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ session_id: "s-new-1" }, 201));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await chatCreateSession("agt-1", "cookie-a=1");
+
+    expect(
+      JSON.parse((fetchMock.mock.calls[1]?.[1] as RequestInit).body as string),
+    ).toMatchObject({
+      chat_model_config: { model: "deepseek-flash" },
+    });
+  });
+
+  it("无凭据(空列表)抛 SAVE_FAILED 且不发创建请求", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ credentials: [], total: 0 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const error = await chatCreateSession("agt-1", "cookie-a=1").catch(
+      (error: unknown) => error,
+    );
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).code).toBe(API_ERROR.SAVE_FAILED);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("admin 域 agent 方法", () => {
   it("adminListAgents GET /agent/ 载荷裁剪为管理视图(五字段)", async () => {
     const fetchMock = stubFetch(

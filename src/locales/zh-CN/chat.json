@@ -7,7 +7,9 @@
     "label": "会话",
     "unnamed": "未命名会话",
     "empty": "暂无会话",
-    "loadFailed": "会话加载失败,点击重试"
+    "loadFailed": "会话加载失败,点击重试",
+    "create": "新建会话",
+    "createFailed": "创建失败,请重试"
   },
   "empty": {
     "greeting": "嗨,我是你的学习伙伴,聊点什么?",

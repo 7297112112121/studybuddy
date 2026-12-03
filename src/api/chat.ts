@@ -39,6 +39,21 @@ export function fetchChatSessions(
   );
 }
 
+/** 写端点:创建会话(服务端默认装配模型配置),回执为新会话 id。 */
+export function fetchChatCreateSession(
+  agentId: string,
+): Promise<ApiResult<{ id: string }, ApiErrorCode>> {
+  return requestContractResult<{ id: string }>(
+    API_ROUTES.chatSessions,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ agentId }),
+    },
+    z.object({ id: z.string() }),
+  );
+}
+
 /** 读端点:取指定会话的历史消息最新一页(缺省 10 条),载荷经响应契约
     schema 复验为 UI message 视图。 */
 export function fetchChatMessages(

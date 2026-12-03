@@ -148,3 +148,82 @@ describe("selectTarget 选中落定", () => {
     });
   });
 });
+
+describe("createSession 创建编排", () => {
+  const AGENTS = {
+    "/api/chat/agents": {
+      ok: true,
+      data: [
+        {
+          id: "agt-new",
+          name: "student-buddy",
+          createdAt: "2026-12-02T09:26:00.000000",
+        },
+        {
+          id: "agt-old",
+          name: "student-buddy",
+          createdAt: "2026-11-30T13:22:47.383125",
+        },
+      ],
+    },
+  } satisfies Record<string, ApiResult<unknown>>;
+
+  it("创建成功:POST 发出后重载清单并显式选中新会话", async () => {
+    const fetchMock = stubContractFetch({
+      ...AGENTS,
+      // 创建 POST 落无 query 的集合路径;重载读带 query,同 URL 按方法区分
+      "/api/chat/sessions": { ok: true, data: { id: "s-new" } },
+      "/api/chat/sessions?agentId=agt-new": {
+        ok: true,
+        data: [
+          {
+            id: "s-new",
+            name: null,
+            isRunning: false,
+            updatedAt: "2026-12-03T08:00:00Z",
+          },
+        ],
+      },
+    });
+    useChatStore.setState({ agents: AGENTS["/api/chat/agents"].data });
+
+    const result = await useChatStore.getState().createSession();
+
+    expect(result).toEqual({ ok: true, data: { id: "s-new" } });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/chat/sessions",
+      expect.objectContaining({ method: "POST" }),
+    );
+    const state = useChatStore.getState();
+    expect(state.target).toEqual({ agentId: "agt-new", sessionId: "s-new" });
+    expect(state.sessions).toHaveLength(1);
+  });
+
+  it("创建失败:契约结果透传,target 与清单不动", async () => {
+    stubContractFetch({
+      ...AGENTS,
+      "/api/chat/sessions": { ok: false, error: API_ERROR.SAVE_FAILED },
+    });
+    useChatStore.setState({
+      agents: AGENTS["/api/chat/agents"].data,
+      target: { agentId: "agt-new", sessionId: "s-keep" },
+    });
+
+    const result = await useChatStore.getState().createSession();
+
+    expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
+    expect(useChatStore.getState().target).toEqual({
+      agentId: "agt-new",
+      sessionId: "s-keep",
+    });
+  });
+
+  it("无 agent 落空:返回 null 不发请求", async () => {
+    const fetchMock = stubContractFetch({});
+
+    const result = await useChatStore.getState().createSession();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
