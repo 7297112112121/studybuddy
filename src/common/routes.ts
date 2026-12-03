@@ -3,6 +3,7 @@ export const ROUTES = {
   register: "/register",
   workbench: "/workbench",
   calendar: "/calendar",
+  admin: "/admin",
 } as const;
 
 export type Routes = typeof ROUTES;

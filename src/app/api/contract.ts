@@ -19,6 +19,7 @@ import {
   type ApiErrorCode,
   type ApiResult,
 } from "@/common/error";
+import { ADMIN_ROLE } from "@/validation/admin";
 
 /** 端点方向:决定技术报错兜底码——读归加载失败(LOAD_FAILED),写归保存失败(SAVE_FAILED);由请求方法推导,不在调用侧手写。 */
 type ContractDirection = "read" | "write";
@@ -30,9 +31,7 @@ function directionFromRequest(request: Request): ContractDirection {
 
 /** 统一接口错误码全集:公共技术码(ApiErrorCode)+ 各端点族域码(定义于各层 error.ts,含 AI 域码)。 */
 type ContractErrorCode =
-  | ApiErrorCode
-  | typeof USERNAME_ALREADY_REGISTERED
-  | AiErrorCode;
+  ApiErrorCode | typeof USERNAME_ALREADY_REGISTERED | AiErrorCode;
 
 /** 按方向取技术报错兜底码;兜底码不含输入无效(INVALID_INPUT),后者带字段级错误单独成臂。 */
 function fallbackCode(
@@ -91,6 +90,37 @@ export function withSessionlessApiContract<TInput, TData>(
   operation: (input: TInput) => Promise<TData>,
 ): Promise<ApiResult<TData>> {
   return runContract(input, schema, directionFromRequest(request), operation);
+}
+
+/**
+ * 在接口契约内执行业务操作(管理员变体):有会话变体的角色扩展——
+ * 会话通过后判定管理员角色,非管理员归一禁止访问(FORBIDDEN),
+ * 复验与错误翻译同契约内核。admin 域端点专用。
+ */
+export async function withAdminApiContract<TInput, TData>(
+  request: Request,
+  input: unknown,
+  schema: z.ZodType<TInput>,
+  operation: (userId: string, input: TInput) => Promise<TData>,
+): Promise<ApiResult<TData>> {
+  const direction = directionFromRequest(request);
+  let session: AuthSession | null;
+  try {
+    session = await getCurrentSession();
+  } catch (error) {
+    logUnexpectedError(error, direction, "session");
+    return { ok: false, error: fallbackCode(direction) };
+  }
+  if (!session) {
+    return { ok: false, error: API_ERROR.UNAUTHORIZED };
+  }
+  if (session.user.role !== ADMIN_ROLE) {
+    return { ok: false, error: API_ERROR.FORBIDDEN };
+  }
+  const userId = session.user.id;
+  return runContract(input, schema, direction, (data) =>
+    operation(userId, data),
+  );
 }
 
 /** 契约内核:入参复验、执行与错误翻译,供有会话/无会话两变体共用。 */

@@ -65,6 +65,22 @@ const sessionMessagesSchema = z.object({
   ),
 });
 
+/** admin 消费面:agent 管理记录(零镜像——标识、名称、系统提示词、创建
+    时刻与可编辑标志,标志供管理页区分跨属主只读项)。 */
+const adminAgentRecordSchema = z.object({
+  id: z.string(),
+  created_at: z.string(),
+  editable: z.boolean(),
+  data: z.object({ name: z.string(), system_prompt: z.string() }),
+});
+
+const adminListAgentsSchema = z.object({
+  agents: z.array(adminAgentRecordSchema),
+});
+
+/** admin 消费面:创建回执(框架回资源 id)。 */
+const adminAgentCreatedSchema = z.object({ agent_id: z.string() });
+
 export type AgentSummary = { id: string; name: string; createdAt: string };
 
 export type ChatSessionSummary = {
@@ -78,6 +94,19 @@ export type ChatTrigger = {
   status: z.infer<typeof chatTriggerSchema>["status"];
   sessionId: string;
   queueItemId: string | null;
+};
+
+export type AdminAgentSummary = {
+  id: string;
+  name: string;
+  systemPrompt: string;
+  createdAt: string;
+  editable: boolean;
+};
+
+export type AdminAgentWriteInput = {
+  name?: string;
+  systemPrompt?: string;
 };
 
 export async function listAgents(cookie: string): Promise<AgentSummary[]> {
@@ -120,24 +149,19 @@ export async function triggerChat(
   cookie: string,
 ): Promise<ChatTrigger> {
   const payload = chatTriggerSchema.parse(
-    await agentFetchJson(
-      "/chat/",
-      cookie,
-      AI_ERROR.SESSION_MISSING,
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          agent_id: input.agentId,
-          session_id: input.sessionId,
-          input: {
-            name: input.senderName,
-            role: "user",
-            content: [{ type: "text", text: input.text }],
-          },
-        }),
-      },
-    ),
+    await agentFetchJson("/chat/", cookie, AI_ERROR.SESSION_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        agent_id: input.agentId,
+        session_id: input.sessionId,
+        input: {
+          name: input.senderName,
+          role: "user",
+          content: [{ type: "text", text: input.text }],
+        },
+      }),
+    }),
   );
   return {
     status: payload.status,
@@ -213,6 +237,74 @@ export async function subscribeSessionStream(
     throw new Error(`agent-service 事件流响应状态 ${response.status}`);
   }
   return response.body;
+}
+
+/** admin 域列 agent:平台 agent 清单含系统提示词,管理页取数用。 */
+export async function adminListAgents(
+  cookie: string,
+): Promise<AdminAgentSummary[]> {
+  const payload = adminListAgentsSchema.parse(
+    await agentFetchJson("/agent/", cookie, AI_ERROR.AGENT_MISSING),
+  );
+  return payload.agents.map((agent) => ({
+    id: agent.id,
+    name: agent.data.name,
+    systemPrompt: agent.data.system_prompt,
+    createdAt: agent.created_at,
+    editable: agent.editable,
+  }));
+}
+
+/** admin 域创建 agent:名称与系统提示词入框架存储,回资源 id。 */
+export async function adminCreateAgent(
+  input: { name: string; systemPrompt: string },
+  cookie: string,
+): Promise<{ id: string }> {
+  const payload = adminAgentCreatedSchema.parse(
+    await agentFetchJson("/agent/", cookie, AI_ERROR.AGENT_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: input.name,
+        system_prompt: input.systemPrompt,
+      }),
+    }),
+  );
+  return { id: payload.agent_id };
+}
+
+/** admin 域更新 agent:部分更新(PATCH 语义,仅提交字段参与合并)。 */
+export async function adminUpdateAgent(
+  agentId: string,
+  input: AdminAgentWriteInput,
+  cookie: string,
+): Promise<AdminAgentSummary> {
+  const body: Record<string, string> = {};
+  if (input.name !== undefined) {
+    body.name = input.name;
+  }
+  if (input.systemPrompt !== undefined) {
+    body.system_prompt = input.systemPrompt;
+  }
+  const payload = adminAgentRecordSchema.parse(
+    await agentFetchJson(
+      `/agent/${encodeURIComponent(agentId)}`,
+      cookie,
+      AI_ERROR.AGENT_MISSING,
+      {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      },
+    ),
+  );
+  return {
+    id: payload.id,
+    name: payload.data.name,
+    systemPrompt: payload.data.system_prompt,
+    createdAt: payload.created_at,
+    editable: payload.editable,
+  };
 }
 
 const AGENT_SERVICE_URL =

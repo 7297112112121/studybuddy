@@ -3,10 +3,12 @@
  */
 import { headers } from "next/headers";
 
+import { USER_ROLE } from "@/validation/admin";
+
 import { auth } from "./better-auth.server";
 
 export type AuthSession = {
-  user: { id: string; name: string; username: string };
+  user: { id: string; name: string; username: string; role: string };
   session: { id: string; userId: string; expiresAt: Date };
 };
 
@@ -16,7 +18,8 @@ type RawSession = Awaited<ReturnType<typeof auth.api.getSession>>;
 /**
  * 纯映射:原始载荷 → AuthSession 的字段拣选与归一,null 透传。
  * username 可空归一空串(Better Auth 类型标可空,注册路径恒有值);
- * expiresAt 归一 Date 实例。
+ * role 可空归一默认角色(库列非空带默认,类型面标可空);expiresAt
+ * 归一 Date 实例。
  */
 export function toAuthSession(raw: RawSession): AuthSession | null {
   if (!raw) {
@@ -27,6 +30,7 @@ export function toAuthSession(raw: RawSession): AuthSession | null {
       id: raw.user.id,
       name: raw.user.name,
       username: raw.user.username ?? "",
+      role: raw.user.role ?? USER_ROLE,
     },
     session: {
       id: raw.session.id,

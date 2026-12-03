@@ -17,6 +17,7 @@ from agentscope.app.message_bus import InMemoryMessageBus
 from agentscope.app.storage import AsyncSQLAlchemyStorage
 from agentscope.app.workspace_manager import LocalWorkspaceManager
 
+from access_policy import PlatformAgentAccessPolicy
 from adapters.auth import fetch_session_user_id
 from adapters.credential_holder import holder_for
 from adapters.next_client import InternalApiError
@@ -37,6 +38,7 @@ app = create_app(
     message_bus=InMemoryMessageBus(),
     workspace_manager=LocalWorkspaceManager(basedir=WORKSPACE_DIR),
     extra_agent_tools=assemble_tools,
+    resource_access_policy=PlatformAgentAccessPolicy.from_env(),
 )
 
 

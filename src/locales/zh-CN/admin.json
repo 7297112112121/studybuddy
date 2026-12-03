@@ -1,0 +1,8 @@
+{
+  "error": {
+    "nameRequired": "请填写 agent 名称",
+    "nameTooLong": "agent 名称不能超过 100 字",
+    "promptRequired": "请填写系统提示词",
+    "promptTooLong": "系统提示词不能超过 8000 字"
+  }
+}

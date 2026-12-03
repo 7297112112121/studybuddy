@@ -44,7 +44,7 @@ vi.mock("ai", () => ({
 }));
 
 const session: AuthSession = {
-  user: { id: "user-1", name: "tester", username: "tester" },
+  user: { id: "user-1", name: "tester", username: "tester", role: "user" },
   session: {
     id: "sess-1",
     userId: "user-1",
