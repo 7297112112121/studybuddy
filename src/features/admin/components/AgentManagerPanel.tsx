@@ -10,6 +10,16 @@
 import { Fragment, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 export type AdminAgentItem = {
   id: string;
   name: string;
@@ -73,6 +83,10 @@ type AgentManagerPanelProps = {
   draftName: string;
   draftPrompt: string;
   saveError: boolean;
+  /** 删除进行中:确认层确认钮禁用防双发。 */
+  deleting: boolean;
+  /** 删除失败:呈现失败条。 */
+  deleteError: boolean;
   nameError: boolean;
   loadError: boolean;
   onSelect: (id: string) => void;
@@ -81,6 +95,8 @@ type AgentManagerPanelProps = {
   onPromptChange: (value: string) => void;
   onSave: () => void;
   onDiscard: () => void;
+  /** 删除当前选中项(确认层确认后触发,store 落定)。 */
+  onDelete: () => void;
   onRetry: () => void;
 };
 
@@ -94,6 +110,9 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
   // 消失)都令 showDiff 落空,自动收起回编辑器,无需 effect 重置。
   const [comparingId, setComparingId] = useState<string | null>(null);
   const showDiff = comparingId === props.selectedId && modified;
+  // 删除确认层开合:模态挡住清单无换选路径,确认/取消即收;选中项移除时
+  // 确认层随编辑区一并消失,无残留。
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   return (
     <div className="flex h-full min-h-0 w-full overflow-hidden rounded-xl border border-border bg-card">
@@ -266,6 +285,12 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                     <span>{t("panel.saveFailed")}</span>
                   </div>
                 )}
+                {props.deleteError && (
+                  <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                    <span aria-hidden>⚠</span>
+                    <span>{t("panel.deleteFailed")}</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -281,7 +306,45 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                   >
                     {t("panel.discard")}
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingDelete(true)}
+                    className="h-9 rounded-lg border border-destructive/50 px-4 text-sm text-destructive transition-colors hover:bg-destructive/10 active:bg-destructive/15"
+                  >
+                    {t("panel.delete")}
+                  </button>
                 </div>
+                <AlertDialog
+                  open={confirmingDelete}
+                  onOpenChange={(nextOpen) =>
+                    !nextOpen && setConfirmingDelete(false)
+                  }
+                >
+                  <AlertDialogContent>
+                    <AlertDialogTitle>
+                      {t("panel.deleteConfirmTitle")}
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      {t("panel.deleteConfirmDesc", { name: selected.name })}
+                    </AlertDialogDescription>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel
+                        onClick={() => setConfirmingDelete(false)}
+                      >
+                        {t("panel.cancel")}
+                      </AlertDialogCancel>
+                      <AlertDialogAction
+                        disabled={props.deleting}
+                        onClick={() => {
+                          setConfirmingDelete(false);
+                          props.onDelete();
+                        }}
+                      >
+                        {t("panel.delete")}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
             )}
             {!selected.editable && <div className="pb-4" />}

@@ -1,6 +1,8 @@
-/** admin 域单条 agent 端点:更新(PATCH)走管理员契约变体,部分更新。 */
+/** admin 域单条 agent 端点:更新(PATCH)与删除(DELETE)走管理员契约变体。 */
+import { z } from "zod";
+
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { adminUpdateAgent } from "@/ai/agent-client";
+import { adminDeleteAgent, adminUpdateAgent } from "@/ai/agent-client";
 import { adminAgentUpdateSchema } from "@/app/api/admin/request";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -23,6 +25,19 @@ export async function PATCH(
     body,
     adminAgentUpdateSchema,
     (_userId, input) => adminUpdateAgent(id, input, cookie),
+  );
+  return respondWith(result);
+}
+
+/** 删除指定 agent;无请求体,any schema 直通契约切面;python 侧级联删其会话。 */
+export async function DELETE(
+  request: Request,
+  context: RouteContext,
+): Promise<Response> {
+  const { id } = await context.params;
+  const cookie = request.headers.get("cookie") ?? "";
+  const result = await withAdminApiContract(request, null, z.any(), () =>
+    adminDeleteAgent(id, cookie),
   );
   return respondWith(result);
 }

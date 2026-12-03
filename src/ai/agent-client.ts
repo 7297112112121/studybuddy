@@ -307,6 +307,19 @@ export async function adminUpdateAgent(
   };
 }
 
+/** admin 域删除 agent:框架级联删其全部会话并取消运行中任务,204 空回执。 */
+export async function adminDeleteAgent(
+  agentId: string,
+  cookie: string,
+): Promise<void> {
+  await agentFetchJson(
+    `/agent/${encodeURIComponent(agentId)}`,
+    cookie,
+    AI_ERROR.AGENT_MISSING,
+    { method: "DELETE" },
+  );
+}
+
 const AGENT_SERVICE_URL =
   process.env.AGENT_SERVICE_URL ?? "http://127.0.0.1:8000";
 
@@ -330,6 +343,10 @@ async function agentFetchJson(
   }
   if (!response.ok) {
     throw new Error(`agent-service 响应状态 ${response.status}`);
+  }
+  // 删除等无响应体端点回 204:跳过 JSON 解析直接空回执
+  if (response.status === 204) {
+    return undefined;
   }
   return response.json();
 }

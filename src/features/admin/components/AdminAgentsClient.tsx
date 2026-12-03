@@ -20,6 +20,8 @@ export default function AdminAgentsClient() {
     draftName,
     draftPrompt,
     saveError,
+    deleting,
+    deleteError,
     nameError,
     loadError,
     loadAgents,
@@ -29,6 +31,7 @@ export default function AdminAgentsClient() {
     setDraftPrompt,
     saveDraft,
     discardDraft,
+    deleteAgent,
   } = useAdminStore();
   const handleApiFailure = useApiFailureHandler();
 
@@ -53,6 +56,8 @@ export default function AdminAgentsClient() {
       draftName={draftName}
       draftPrompt={draftPrompt}
       saveError={saveError}
+      deleting={deleting}
+      deleteError={deleteError}
       nameError={nameError}
       loadError={loadError}
       onSelect={selectAgent}
@@ -61,6 +66,7 @@ export default function AdminAgentsClient() {
       onPromptChange={setDraftPrompt}
       onSave={() => void saveDraft()}
       onDiscard={discardDraft}
+      onDelete={() => void deleteAgent()}
       onRetry={() => void loadAgents()}
     />
   );

@@ -103,6 +103,20 @@ test.describe("Agent 设置面板", () => {
       page.getByRole("button", { name: new RegExp(agentName) }),
     ).toBeVisible();
 
+    // 删除:确认层警示级联删会话,确认后清单项消失、详情回空态
+    await page.getByRole("button", { name: "删除", exact: true }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(new RegExp(agentName))).toBeVisible();
+    await dialog.getByRole("button", { name: "删除", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: new RegExp(agentName) }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText("从左侧选择一个 Agent,或新建一个"),
+    ).toBeVisible();
+
     // 退出后会话失效:直访 /admin 回登录页
     await page.getByRole("button", { name: "退出登录" }).click();
     await expect(page).toHaveURL(/\/admin\/login$/);

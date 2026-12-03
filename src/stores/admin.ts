@@ -6,7 +6,11 @@
 import { create } from "zustand";
 
 import { fetchAdminAgents } from "@/api/admin";
-import { fetchAdminCreateAgent, fetchAdminUpdateAgent } from "@/api/admin";
+import {
+  fetchAdminCreateAgent,
+  fetchAdminDeleteAgent,
+  fetchAdminUpdateAgent,
+} from "@/api/admin";
 import type { ApiResult, ApiErrorCode } from "@/common/error";
 import type { AdminAgentView } from "@/app/api/admin/response";
 
@@ -23,6 +27,10 @@ type AdminState = {
   draftName: string;
   draftPrompt: string;
   saveError: boolean;
+  /** 删除进行中标记:确认层确认钮据此禁用防双发。 */
+  deleting: boolean;
+  /** 删除失败标记:面板据此呈现失败条。 */
+  deleteError: boolean;
   /** 名称必填前置校验标记:空名保存拦截时置位,输入变化即清除。 */
   nameError: boolean;
   /** 清单装载失败标记:面板据此呈现错误条与重试入口。 */
@@ -42,6 +50,10 @@ type AdminState = {
   saveDraft: () => Promise<ApiResult<{ id: string } | AdminAgentView, ApiErrorCode> | null>;
   /** 放弃草稿(还原选中项原值)。 */
   discardDraft: () => void;
+  /** 删除当前选中项:未持久占位纯本地移除,持久项调删除端点(python 侧
+   *  级联删其会话);成功或占位移除后清空选中与草稿,失败置 deleteError
+   *  且清单保留,返回末次契约结果。 */
+  deleteAgent: () => Promise<ApiResult<undefined, ApiErrorCode> | null>;
 };
 
 export const useAdminStore = create<AdminState>()((set, get) => ({
@@ -50,6 +62,8 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
   draftName: "",
   draftPrompt: "",
   saveError: false,
+  deleting: false,
+  deleteError: false,
   nameError: false,
   loadError: false,
   loaded: false,
@@ -177,5 +191,41 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
       saveError: false,
       nameError: false,
     });
+  },
+
+  deleteAgent: async () => {
+    const { agents, selectedId } = get();
+    const selected = agents.find((agent) => agent.id === selectedId);
+    if (!selected) return null;
+    const clearSelected = {
+      selectedId: null,
+      draftName: "",
+      draftPrompt: "",
+    };
+    // 未持久占位项:无服务端资源,纯本地移除(判定与保存创建分支一致)
+    if (
+      selected.id.startsWith(LOCAL_ID_PREFIX) ||
+      selected.createdAt === ""
+    ) {
+      set((state) => ({
+        agents: state.agents.filter((agent) => agent.id !== selectedId),
+        ...clearSelected,
+        deleting: false,
+        deleteError: false,
+      }));
+      return { ok: true };
+    }
+    set({ deleting: true, deleteError: false });
+    const result = await fetchAdminDeleteAgent(selected.id);
+    if (!result.ok) {
+      set({ deleting: false, deleteError: true });
+      return result;
+    }
+    set((state) => ({
+      agents: state.agents.filter((agent) => agent.id !== selectedId),
+      ...clearSelected,
+      deleting: false,
+    }));
+    return result;
   },
 }));

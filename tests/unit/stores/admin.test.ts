@@ -8,17 +8,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { API_ERROR, type ApiResult } from "@/common/error";
 import { useAdminStore } from "@/stores/admin";
 
-function contractBody(payload: ApiResult<unknown>): Response {
+function contractBody(payload: ApiResult<unknown> | { ok: true }): Response {
   return new Response(JSON.stringify(payload), {
     status: 200,
     headers: { "content-type": "application/json" },
   });
 }
 
-/** 按 URL+方法桩契约端点:清单读与创建/更新写各自落键。 */
+/** 按 URL+方法桩契约端点:清单读与创建/更新/删除写各自落键;删除等
+ *  无载荷写端点成功臂无 data,类型放宽为裸 ok 形态。 */
 function stubContractFetch(
-  byKey: Record<string, ApiResult<unknown>> = {},
-  responder?: (url: string, init: RequestInit | undefined) => ApiResult<unknown>,
+  byKey: Record<string, ApiResult<unknown> | { ok: true }> = {},
+  responder?: (
+    url: string,
+    init: RequestInit | undefined,
+  ) => ApiResult<unknown> | { ok: true },
 ) {
   const fetchMock = vi.fn(
     async (
@@ -260,5 +264,94 @@ describe("discardDraft 放弃还原", () => {
     expect(state.draftName).toBe(AGENT_VIEW.name);
     expect(state.draftPrompt).toBe(AGENT_VIEW.systemPrompt);
     expect(state.saveError).toBe(false);
+  });
+});
+
+describe("deleteAgent 删除编排", () => {
+  it("持久项删除:发 DELETE 请求,成功后清单移除并清空选中与草稿", async () => {
+    const fetchMock = stubContractFetch({
+      "DELETE /api/admin/agents/agt-1": { ok: true },
+    });
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draftName: "改过",
+      draftPrompt: "也改过",
+    });
+
+    const result = await useAdminStore.getState().deleteAgent();
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/admin/agents/agt-1",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+    const state = useAdminStore.getState();
+    expect(state.agents).toEqual([]);
+    expect(state.selectedId).toBeNull();
+    expect(state.draftName).toBe("");
+    expect(state.draftPrompt).toBe("");
+    expect(state.deleting).toBe(false);
+  });
+
+  it("删除失败:置 deleteError,清单与选中保留", async () => {
+    stubContractFetch({
+      "DELETE /api/admin/agents/agt-1": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminStore.setState({ agents: [AGENT_VIEW], selectedId: "agt-1" });
+
+    const result = await useAdminStore.getState().deleteAgent();
+
+    expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
+    const state = useAdminStore.getState();
+    expect(state.deleteError).toBe(true);
+    expect(state.agents).toEqual([AGENT_VIEW]);
+    expect(state.selectedId).toBe("agt-1");
+    expect(state.deleting).toBe(false);
+  });
+
+  it("请求未决期间 deleting 置位,落定后清除", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const fetchMock = vi.fn(async () => {
+      await gate;
+      return contractBody({ ok: true });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    useAdminStore.setState({ agents: [AGENT_VIEW], selectedId: "agt-1" });
+
+    const pending = useAdminStore.getState().deleteAgent();
+    expect(useAdminStore.getState().deleting).toBe(true);
+    release();
+    await pending;
+
+    expect(useAdminStore.getState().deleting).toBe(false);
+  });
+
+  it("未持久占位项删除:纯本地移除不发请求", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminStore.getState().createAgent("新建 Agent");
+
+    const result = await useAdminStore.getState().deleteAgent();
+
+    expect(result).toEqual({ ok: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+    const state = useAdminStore.getState();
+    expect(state.agents).toEqual([]);
+    expect(state.selectedId).toBeNull();
+  });
+
+  it("无选中项删除为空操作(返回 null 且不发请求)", async () => {
+    const fetchMock = stubContractFetch({});
+
+    const result = await useAdminStore.getState().deleteAgent();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

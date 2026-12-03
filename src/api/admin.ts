@@ -61,3 +61,12 @@ export function fetchAdminUpdateAgent(
     adminAgentViewSchema,
   );
 }
+
+/** 写端点:删除指定 agent(python 侧级联删其会话),成功无载荷。 */
+export function fetchAdminDeleteAgent(
+  agentId: string,
+): Promise<ApiResult<undefined, ApiErrorCode>> {
+  return requestContractResult(apiAdminAgent(agentId), {
+    method: "DELETE",
+  });
+}

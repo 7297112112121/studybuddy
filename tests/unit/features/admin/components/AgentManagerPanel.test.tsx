@@ -4,7 +4,13 @@
  * 不在此测。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import AgentManagerPanel, {
@@ -39,6 +45,8 @@ function renderPanel(overrides: Partial<Parameters<typeof AgentManagerPanel>[0]>
     draftName: EDITABLE_AGENT.name,
     draftPrompt: EDITABLE_AGENT.systemPrompt,
     saveError: false,
+    deleting: false,
+    deleteError: false,
     nameError: false,
     loadError: false,
     onSelect: vi.fn(),
@@ -47,6 +55,7 @@ function renderPanel(overrides: Partial<Parameters<typeof AgentManagerPanel>[0]>
     onPromptChange: vi.fn(),
     onSave: vi.fn(),
     onDiscard: vi.fn(),
+    onDelete: vi.fn(),
     onRetry: vi.fn(),
     ...overrides,
   };
@@ -147,6 +156,8 @@ describe("AgentManagerPanel 面板呈现", () => {
             draftName={EDITABLE_AGENT.name}
             draftPrompt={EDITABLE_AGENT.systemPrompt}
             saveError={false}
+            deleting={false}
+            deleteError={false}
             nameError={false}
             loadError={false}
             onSelect={vi.fn()}
@@ -155,6 +166,7 @@ describe("AgentManagerPanel 面板呈现", () => {
             onPromptChange={vi.fn()}
             onSave={vi.fn()}
             onDiscard={vi.fn()}
+            onDelete={vi.fn()}
             onRetry={vi.fn()}
           />
         </div>
@@ -249,5 +261,72 @@ describe("AgentManagerPanel 回调透传", () => {
     });
 
     expect(props.onPromptChange).toHaveBeenCalledWith("新的提示词");
+  });
+});
+
+describe("AgentManagerPanel 删除入口与确认层", () => {
+  it("可编辑选中项呈现删除钮", () => {
+    renderPanel();
+
+    expect(screen.getByRole("button", { name: "删除" })).toBeDefined();
+  });
+
+  it("只读选中项无删除钮", () => {
+    renderPanel({
+      agents: [READONLY_AGENT],
+      selectedId: "agt-2",
+      draftName: READONLY_AGENT.name,
+      draftPrompt: READONLY_AGENT.systemPrompt,
+    });
+
+    expect(screen.queryByRole("button", { name: "删除" })).toBeNull();
+  });
+
+  it("点删除呈现确认层:标题与描述含 agent 名,取消收起不发删除回调", () => {
+    const { props } = renderPanel();
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+
+    const dialog = screen.getByRole("alertdialog");
+    expect(screen.getByText("确认删除该 Agent?")).toBeDefined();
+    expect(
+      screen.getByText(/将删除「示例 agent 甲」/),
+    ).toBeDefined();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(props.onDelete).not.toHaveBeenCalled();
+  });
+
+  it("确认层点删除确认钮:onDelete 调用且确认层收起", () => {
+    const { props } = renderPanel();
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    const dialog = screen.getByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "删除" }));
+
+    expect(props.onDelete).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("删除进行中确认钮禁用,点击不发删除回调", () => {
+    const { props } = renderPanel({ deleting: true });
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    const confirmButton = within(screen.getByRole("alertdialog")).getByRole(
+      "button",
+      { name: "删除" },
+    );
+    expect(confirmButton.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(confirmButton);
+
+    expect(props.onDelete).not.toHaveBeenCalled();
+  });
+
+  it("删除失败标记呈现失败条", () => {
+    renderPanel({ deleteError: true });
+
+    expect(screen.getByText("删除失败,请重试")).toBeDefined();
   });
 });
