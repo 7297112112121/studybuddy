@@ -1,11 +1,12 @@
 /**
  * admin store 测试:fetch 全桩(vi.stubGlobal),断言管理面板编排——清单
- * 装载与竞态丢弃、选中草稿还原、占位创建置顶、保存创建/更新双分支、失败
- * 置位与放弃还原;面板呈现不归本 store,不在此测。
+ * 装载与竞态丢弃、选中草稿还原(chatConfig 默认填充)、占位创建置顶、
+ * 保存创建/更新双分支、失败置位与放弃还原;面板呈现不归本 store。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API_ERROR, type ApiResult } from "@/common/error";
+import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/features/admin/utils";
 import { useAdminStore } from "@/stores/admin";
 
 function contractBody(payload: ApiResult<unknown> | { ok: true }): Response {
@@ -55,10 +56,11 @@ const AGENT_VIEW = {
   systemPrompt: "提示词原文",
   createdAt: "2026-12-01T10:00:00",
   editable: true,
+  chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
 };
 
 describe("loadAgents 装载编排", () => {
-  it("清单写入与 loaded 落定,选中项草稿同步还原", async () => {
+  it("清单写入与 loaded 落定,选中项草稿同步还原并补全配置默认", async () => {
     stubContractFetch({
       "/api/admin/agents": { ok: true, data: [AGENT_VIEW] },
     });
@@ -70,8 +72,8 @@ describe("loadAgents 装载编排", () => {
     const state = useAdminStore.getState();
     expect(state.agents).toEqual([AGENT_VIEW]);
     expect(state.loaded).toBe(true);
-    expect(state.draftName).toBe(AGENT_VIEW.name);
-    expect(state.draftPrompt).toBe(AGENT_VIEW.systemPrompt);
+    expect(state.draft?.name).toBe(AGENT_VIEW.name);
+    expect(state.draft?.chatConfig).toEqual(AGENT_CHAT_CONFIG_DEFAULTS);
   });
 
   it("失败契约结果透传,loaded 落定", async () => {
@@ -126,19 +128,21 @@ describe("loadAgents 装载编排", () => {
 });
 
 describe("选中与占位创建", () => {
-  it("selectAgent 置选中并以原值还原草稿", () => {
-    useAdminStore.setState({ agents: [AGENT_VIEW], draftName: "改过" });
+  it("selectAgent 置选中并以原值还原草稿(chatConfig 缺失补默认)", () => {
+    useAdminStore.setState({ agents: [AGENT_VIEW], draft: null });
 
     useAdminStore.getState().selectAgent("agt-1");
 
     const state = useAdminStore.getState();
     expect(state.selectedId).toBe("agt-1");
-    expect(state.draftName).toBe(AGENT_VIEW.name);
-    expect(state.draftPrompt).toBe(AGENT_VIEW.systemPrompt);
+    expect(state.draft?.name).toBe(AGENT_VIEW.name);
+    expect(state.draft?.systemPrompt).toBe(AGENT_VIEW.systemPrompt);
+    expect(state.draft?.chatConfig).toEqual(AGENT_CHAT_CONFIG_DEFAULTS);
     expect(state.saveError).toBe(false);
+    expect(state.fieldErrors).toEqual([]);
   });
 
-  it("createAgent 占位项置顶并选中,草稿随占位值落定", () => {
+  it("createAgent 占位项置顶并选中,草稿按框架默认值预填", () => {
     useAdminStore.setState({ agents: [AGENT_VIEW] });
 
     useAdminStore.getState().createAgent("新建 Agent");
@@ -148,8 +152,29 @@ describe("选中与占位创建", () => {
     expect(state.agents[0]?.name).toBe("新建 Agent");
     expect(state.agents[0]?.createdAt).toBe("");
     expect(state.selectedId).toBe(state.agents[0]?.id);
-    expect(state.draftName).toBe("新建 Agent");
-    expect(state.draftPrompt).toBe("");
+    expect(state.draft?.name).toBe("新建 Agent");
+    expect(state.draft?.systemPrompt).toBe("");
+    expect(state.draft?.chatConfig).toEqual(AGENT_CHAT_CONFIG_DEFAULTS);
+  });
+
+  it("setDraft 整对象写回并清字段错误", () => {
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      fieldErrors: ["name"],
+      draft: { ...AGENT_VIEW, chatConfig: AGENT_CHAT_CONFIG_DEFAULTS },
+    });
+
+    const next = {
+      ...AGENT_VIEW,
+      systemPrompt: "改过",
+      chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+    };
+    useAdminStore.getState().setDraft(next);
+
+    const state = useAdminStore.getState();
+    expect(state.draft?.systemPrompt).toBe("改过");
+    expect(state.fieldErrors).toEqual([]);
   });
 });
 
@@ -163,7 +188,16 @@ describe("saveDraft 双分支", () => {
       }
       return { ok: true, data: [AGENT_VIEW] };
     });
-    useAdminStore.setState({ draftName: "正式名", draftPrompt: "提示词" });
+    useAdminStore.setState({
+      draft: {
+        ...AGENT_VIEW,
+        id: localId ?? "",
+        name: "正式名",
+        systemPrompt: "提示词",
+        createdAt: "",
+        chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+      },
+    });
 
     const result = await useAdminStore.getState().saveDraft();
 
@@ -174,8 +208,6 @@ describe("saveDraft 双分支", () => {
     );
     expect(useAdminStore.getState().selectedId).toBe("agt-new");
     expect(useAdminStore.getState().saveError).toBe(false);
-    // 创建后重载清单:契约切面对无 init 的 GET 不带 method 字段,以调用
-    // 次数与第二次调用 URL 断言重载发生
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     const reloadCall = fetchMock.mock.calls[1];
     expect(String(reloadCall?.[0])).toBe("/api/admin/agents");
@@ -183,15 +215,23 @@ describe("saveDraft 双分支", () => {
   });
 
   it("已持久项走更新:载荷就地写回视图", async () => {
-    const updated = { ...AGENT_VIEW, name: "新名", systemPrompt: "新提示词" };
+    const updated = {
+      ...AGENT_VIEW,
+      name: "新名",
+      systemPrompt: "新提示词",
+      chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+    };
     stubContractFetch({}, (_url, init) => {
       if ((init?.method ?? "GET") === "PATCH") {
         return { ok: true, data: updated };
       }
       return { ok: true, data: [AGENT_VIEW] };
     });
-    useAdminStore.setState({ agents: [AGENT_VIEW], selectedId: "agt-1" });
-    useAdminStore.setState({ draftName: "新名", draftPrompt: "新提示词" });
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draft: { ...updated, id: "agt-1" },
+    });
 
     const result = await useAdminStore.getState().saveDraft();
 
@@ -211,7 +251,10 @@ describe("saveDraft 双分支", () => {
     useAdminStore.setState({
       agents: [AGENT_VIEW],
       selectedId: "agt-1",
-      draftName: AGENT_VIEW.name,
+      draft: {
+        ...AGENT_VIEW,
+        chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+      },
     });
 
     const result = await useAdminStore.getState().saveDraft();
@@ -220,7 +263,7 @@ describe("saveDraft 双分支", () => {
     expect(useAdminStore.getState().saveError).toBe(true);
   });
 
-  it("无选中项保存为空操作(返回 null)", async () => {
+  it("无选中项或无草稿保存为空操作(返回 null)", async () => {
     const fetchMock = stubContractFetch({});
 
     const result = await useAdminStore.getState().saveDraft();
@@ -229,41 +272,97 @@ describe("saveDraft 双分支", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("空名保存前置拦截:不发请求置 nameError,输入变化即清除", async () => {
+  it("空名保存前置拦截:不发请求置字段错误,输入变化即清除", async () => {
     const fetchMock = stubContractFetch({});
     useAdminStore.setState({
       agents: [AGENT_VIEW],
       selectedId: "agt-1",
-      draftName: "   ",
+      draft: { ...AGENT_VIEW, name: "   ", chatConfig: AGENT_CHAT_CONFIG_DEFAULTS },
     });
 
     const result = await useAdminStore.getState().saveDraft();
 
     expect(result).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(useAdminStore.getState().nameError).toBe(true);
+    expect(useAdminStore.getState().fieldErrors).toContain("name");
 
-    useAdminStore.getState().setDraftName("正式名");
-    expect(useAdminStore.getState().nameError).toBe(false);
+    useAdminStore.getState().setDraft({
+      ...AGENT_VIEW,
+      name: "正式名",
+      chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+    });
+    expect(useAdminStore.getState().fieldErrors).toEqual([]);
+  });
+
+  it("校验镜像不过逐字段拦截:比例越界与交叉约束不发请求", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draft: {
+        ...AGENT_VIEW,
+        chatConfig: {
+          ...AGENT_CHAT_CONFIG_DEFAULTS,
+          contextConfig: {
+            ...AGENT_CHAT_CONFIG_DEFAULTS.contextConfig,
+            triggerRatio: 1.2,
+            reserveRatio: 1.5,
+          },
+        },
+      },
+    });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useAdminStore.getState().fieldErrors).toContain("triggerRatio");
+    expect(useAdminStore.getState().fieldErrors).toContain("reserveRatio");
+  });
+
+  it("交叉约束拦截:开启借用缺展示文案不发请求", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draft: {
+        ...AGENT_VIEW,
+        chatConfig: {
+          ...AGENT_CHAT_CONFIG_DEFAULTS,
+          inviteConfig: { invitable: true, inviteDescription: null },
+        },
+      },
+    });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useAdminStore.getState().fieldErrors).toContain("inviteDescription");
   });
 });
 
 describe("discardDraft 放弃还原", () => {
-  it("草稿还原为选中项原值并清错误标记", () => {
+  it("草稿还原为选中项全量原值并清错误标记", () => {
     useAdminStore.setState({
       agents: [AGENT_VIEW],
       selectedId: "agt-1",
-      draftName: "改过",
-      draftPrompt: "也改过",
+      draft: {
+        ...AGENT_VIEW,
+        name: "改过",
+        systemPrompt: "也改过",
+        chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+      },
       saveError: true,
     });
 
     useAdminStore.getState().discardDraft();
 
     const state = useAdminStore.getState();
-    expect(state.draftName).toBe(AGENT_VIEW.name);
-    expect(state.draftPrompt).toBe(AGENT_VIEW.systemPrompt);
+    expect(state.draft?.name).toBe(AGENT_VIEW.name);
+    expect(state.draft?.systemPrompt).toBe(AGENT_VIEW.systemPrompt);
     expect(state.saveError).toBe(false);
+    expect(state.fieldErrors).toEqual([]);
   });
 });
 
@@ -275,8 +374,7 @@ describe("deleteAgent 删除编排", () => {
     useAdminStore.setState({
       agents: [AGENT_VIEW],
       selectedId: "agt-1",
-      draftName: "改过",
-      draftPrompt: "也改过",
+      draft: { ...AGENT_VIEW, chatConfig: AGENT_CHAT_CONFIG_DEFAULTS },
     });
 
     const result = await useAdminStore.getState().deleteAgent();
@@ -289,8 +387,7 @@ describe("deleteAgent 删除编排", () => {
     const state = useAdminStore.getState();
     expect(state.agents).toEqual([]);
     expect(state.selectedId).toBeNull();
-    expect(state.draftName).toBe("");
-    expect(state.draftPrompt).toBe("");
+    expect(state.draft).toBeNull();
     expect(state.deleting).toBe(false);
   });
 

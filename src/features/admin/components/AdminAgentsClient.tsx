@@ -17,18 +17,16 @@ export default function AdminAgentsClient() {
   const {
     agents,
     selectedId,
-    draftName,
-    draftPrompt,
+    draft,
     saveError,
     deleting,
     deleteError,
-    nameError,
+    fieldErrors,
     loadError,
     loadAgents,
     selectAgent,
     createAgent,
-    setDraftName,
-    setDraftPrompt,
+    setDraft,
     saveDraft,
     discardDraft,
     deleteAgent,
@@ -53,17 +51,15 @@ export default function AdminAgentsClient() {
     <AgentManagerPanel
       agents={agents}
       selectedId={selectedId}
-      draftName={draftName}
-      draftPrompt={draftPrompt}
+      draft={draft}
       saveError={saveError}
       deleting={deleting}
       deleteError={deleteError}
-      nameError={nameError}
+      fieldErrors={new Set(fieldErrors)}
       loadError={loadError}
       onSelect={selectAgent}
       onCreate={() => createAgent(t("panel.create"))}
-      onNameChange={setDraftName}
-      onPromptChange={setDraftPrompt}
+      onDraftChange={setDraft}
       onSave={() => void saveDraft()}
       onDiscard={discardDraft}
       onDelete={() => void deleteAgent()}

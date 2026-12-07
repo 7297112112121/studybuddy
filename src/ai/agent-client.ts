@@ -8,6 +8,10 @@ import { z } from "zod";
 
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
 import { API_ERROR, ApiError } from "@/common/error";
+import type {
+  AdminAgentView,
+  AgentChatConfigView,
+} from "@/app/api/admin/response";
 import type { ChatMessageView } from "@/app/api/chat/response";
 import { CHAT_HISTORY_DEFAULT } from "@/validation/chat";
 
@@ -65,13 +69,45 @@ const sessionMessagesSchema = z.object({
   ),
 });
 
-/** admin 消费面:agent 管理记录(零镜像——标识、名称、系统提示词、创建
+/** 框架配置载荷的消费面(GET /agent/ 的 data.chat_config,snake_case
+    wire 现状,零镜像):复验后经 chatConfigFromWire 映射为 camelCase 视图。 */
+const adminAgentChatConfigWireSchema = z.object({
+  context_config: z.object({
+    trigger_ratio: z.number(),
+    reserve_ratio: z.number(),
+    context_buffer_ratio: z.number(),
+    compression_prompt: z.string(),
+    summary_template: z.string(),
+    summary_schema: z.record(z.string(), z.unknown()),
+    tool_result_limit: z.number(),
+    compression_fallback_to_truncation: z.boolean(),
+    compression_tool_enabled: z.boolean(),
+    max_image_num: z.number(),
+  }),
+  react_config: z.object({
+    max_iters: z.number(),
+    structured_output_grace_iters: z.number(),
+    stop_on_reject: z.boolean(),
+    interruption_message: z.string(),
+    interruption_raise_cancelled_error: z.boolean(),
+  }),
+  invite_config: z.object({
+    invitable: z.boolean(),
+    invite_description: z.string().nullable(),
+  }),
+});
+
+/** admin 消费面:agent 管理记录(标识、名称、系统提示词、框架配置、创建
     时刻与可编辑标志,标志供管理页区分跨属主只读项)。 */
 const adminAgentRecordSchema = z.object({
   id: z.string(),
   created_at: z.string(),
   editable: z.boolean(),
-  data: z.object({ name: z.string(), system_prompt: z.string() }),
+  data: z.object({
+    name: z.string(),
+    system_prompt: z.string(),
+    chat_config: adminAgentChatConfigWireSchema,
+  }),
 });
 
 const adminListAgentsSchema = z.object({
@@ -80,6 +116,70 @@ const adminListAgentsSchema = z.object({
 
 /** admin 消费面:创建回执(框架回资源 id)。 */
 const adminAgentCreatedSchema = z.object({ agent_id: z.string() });
+
+/** snake_case 载荷 → camelCase 视图(机械映射,键名转换无业务逻辑)。 */
+function chatConfigFromWire(
+  wire: z.infer<typeof adminAgentChatConfigWireSchema>,
+): AgentChatConfigView {
+  return {
+    contextConfig: {
+      triggerRatio: wire.context_config.trigger_ratio,
+      reserveRatio: wire.context_config.reserve_ratio,
+      contextBufferRatio: wire.context_config.context_buffer_ratio,
+      compressionPrompt: wire.context_config.compression_prompt,
+      summaryTemplate: wire.context_config.summary_template,
+      summarySchema: wire.context_config.summary_schema,
+      toolResultLimit: wire.context_config.tool_result_limit,
+      compressionFallbackToTruncation:
+        wire.context_config.compression_fallback_to_truncation,
+      compressionToolEnabled: wire.context_config.compression_tool_enabled,
+      maxImageNum: wire.context_config.max_image_num,
+    },
+    reactConfig: {
+      maxIters: wire.react_config.max_iters,
+      structuredOutputGraceIters: wire.react_config.structured_output_grace_iters,
+      stopOnReject: wire.react_config.stop_on_reject,
+      interruptionMessage: wire.react_config.interruption_message,
+      interruptionRaiseCancelledError:
+        wire.react_config.interruption_raise_cancelled_error,
+    },
+    inviteConfig: {
+      invitable: wire.invite_config.invitable,
+      inviteDescription: wire.invite_config.invite_description,
+    },
+  };
+}
+
+/** camelCase 视图 → snake_case 提交载荷(机械映射)。 */
+function chatConfigToWire(view: AgentChatConfigView) {
+  return {
+    context_config: {
+      trigger_ratio: view.contextConfig.triggerRatio,
+      reserve_ratio: view.contextConfig.reserveRatio,
+      context_buffer_ratio: view.contextConfig.contextBufferRatio,
+      compression_prompt: view.contextConfig.compressionPrompt,
+      summary_template: view.contextConfig.summaryTemplate,
+      summary_schema: view.contextConfig.summarySchema,
+      tool_result_limit: view.contextConfig.toolResultLimit,
+      compression_fallback_to_truncation:
+        view.contextConfig.compressionFallbackToTruncation,
+      compression_tool_enabled: view.contextConfig.compressionToolEnabled,
+      max_image_num: view.contextConfig.maxImageNum,
+    },
+    react_config: {
+      max_iters: view.reactConfig.maxIters,
+      structured_output_grace_iters: view.reactConfig.structuredOutputGraceIters,
+      stop_on_reject: view.reactConfig.stopOnReject,
+      interruption_message: view.reactConfig.interruptionMessage,
+      interruption_raise_cancelled_error:
+        view.reactConfig.interruptionRaiseCancelledError,
+    },
+    invite_config: {
+      invitable: view.inviteConfig.invitable,
+      invite_description: view.inviteConfig.inviteDescription,
+    },
+  };
+}
 
 export type AgentSummary = { id: string; name: string; createdAt: string };
 
@@ -96,17 +196,12 @@ export type ChatTrigger = {
   queueItemId: string | null;
 };
 
-export type AdminAgentSummary = {
-  id: string;
-  name: string;
-  systemPrompt: string;
-  createdAt: string;
-  editable: boolean;
-};
+export type AdminAgentSummary = AdminAgentView;
 
 export type AdminAgentWriteInput = {
   name?: string;
   systemPrompt?: string;
+  chatConfig?: AgentChatConfigView;
 };
 
 export async function listAgents(cookie: string): Promise<AgentSummary[]> {
@@ -289,7 +384,7 @@ export async function chatCreateSession(
   return { id: created.session_id };
 }
 
-/** admin 域列 agent:平台 agent 清单含系统提示词,管理页取数用。 */
+/** admin 域列 agent:平台 agent 清单含系统提示词与框架配置,管理页取数用。 */
 export async function adminListAgents(
   cookie: string,
 ): Promise<AdminAgentSummary[]> {
@@ -302,12 +397,17 @@ export async function adminListAgents(
     systemPrompt: agent.data.system_prompt,
     createdAt: agent.created_at,
     editable: agent.editable,
+    chatConfig: chatConfigFromWire(agent.data.chat_config),
   }));
 }
 
-/** admin 域创建 agent:名称与系统提示词入框架存储,回资源 id。 */
+/** admin 域创建 agent:名称、系统提示词与框架配置入框架存储,回资源 id。 */
 export async function adminCreateAgent(
-  input: { name: string; systemPrompt: string },
+  input: {
+    name: string;
+    systemPrompt: string;
+    chatConfig: AgentChatConfigView;
+  },
   cookie: string,
 ): Promise<{ id: string }> {
   const payload = adminAgentCreatedSchema.parse(
@@ -317,6 +417,7 @@ export async function adminCreateAgent(
       body: JSON.stringify({
         name: input.name,
         system_prompt: input.systemPrompt,
+        chat_config: chatConfigToWire(input.chatConfig),
       }),
     }),
   );
@@ -329,12 +430,15 @@ export async function adminUpdateAgent(
   input: AdminAgentWriteInput,
   cookie: string,
 ): Promise<AdminAgentSummary> {
-  const body: Record<string, string> = {};
+  const body: Record<string, unknown> = {};
   if (input.name !== undefined) {
     body.name = input.name;
   }
   if (input.systemPrompt !== undefined) {
     body.system_prompt = input.systemPrompt;
+  }
+  if (input.chatConfig !== undefined) {
+    body.chat_config = chatConfigToWire(input.chatConfig);
   }
   const payload = adminAgentRecordSchema.parse(
     await agentFetchJson(
@@ -354,6 +458,7 @@ export async function adminUpdateAgent(
     systemPrompt: payload.data.system_prompt,
     createdAt: payload.created_at,
     editable: payload.editable,
+    chatConfig: chatConfigFromWire(payload.data.chat_config),
   };
 }
 

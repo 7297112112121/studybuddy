@@ -8,27 +8,21 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { NextIntlClientProvider } from "next-intl";
 
 import AdminAgentsClient from "@/features/admin/components/AdminAgentsClient";
+import type { AdminAgentView } from "@/app/api/admin/response";
+import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/features/admin/utils";
 import adminMessages from "@/locales/zh-CN/admin.json";
 
 const adminStore = vi.hoisted(() => ({
-  agents: [] as Array<{
-    id: string;
-    name: string;
-    systemPrompt: string;
-    createdAt: string;
-    editable: boolean;
-  }>,
+  agents: [] as AdminAgentView[],
   selectedId: null as string | null,
+  draft: null as AdminAgentView | null,
   loadError: false,
-  nameError: false,
-  draftName: "",
-  draftPrompt: "",
+  fieldErrors: [] as string[],
   saveError: false,
   loadAgents: vi.fn(),
   selectAgent: vi.fn(),
   createAgent: vi.fn(),
-  setDraftName: vi.fn(),
-  setDraftPrompt: vi.fn(),
+  setDraft: vi.fn(),
   saveDraft: vi.fn(),
   discardDraft: vi.fn(),
 }));
@@ -59,6 +53,15 @@ afterEach(() => {
   contractAspect.useApiFailureHandler.mockReset();
   contractAspect.useApiFailureHandler.mockReturnValue(handleApiFailure);
 });
+
+const AGENT: AdminAgentView = {
+  id: "agt-1",
+  name: "示例 agent 甲",
+  systemPrompt: "提示词原文",
+  createdAt: "2026-12-01",
+  editable: true,
+  chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+};
 
 function renderClient() {
   return render(
@@ -114,19 +117,12 @@ describe("AdminAgentsClient 装载与接线", () => {
     await waitFor(() => expect(adminStore.loadAgents).toHaveBeenCalledTimes(2));
   });
 
-  it("空名校验标记透传面板呈现必填提示", async () => {
+  it("字段校验标记透传面板呈现必填提示", async () => {
     adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
-    adminStore.nameError = true;
-    adminStore.agents = [
-      {
-        id: "agt-1",
-        name: "示例 agent 甲",
-        systemPrompt: "提示词原文",
-        createdAt: "2026-12-01",
-        editable: true,
-      },
-    ];
+    adminStore.fieldErrors = ["name"];
+    adminStore.agents = [AGENT];
     adminStore.selectedId = "agt-1";
+    adminStore.draft = AGENT;
 
     renderClient();
 
@@ -135,21 +131,13 @@ describe("AdminAgentsClient 装载与接线", () => {
 
   it("点保存/放弃直转 store action", async () => {
     adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
-    adminStore.agents = [
-      {
-        id: "agt-1",
-        name: "示例 agent 甲",
-        systemPrompt: "提示词原文",
-        createdAt: "2026-12-01",
-        editable: true,
-      },
-    ];
+    adminStore.agents = [AGENT];
     adminStore.selectedId = "agt-1";
-    adminStore.draftPrompt = "提示词原文";
+    adminStore.draft = AGENT;
 
     renderClient();
     fireEvent.click(await screen.findByRole("button", { name: "保存" }));
-    fireEvent.click(screen.getByRole("button", { name: "放弃" }));
+    fireEvent.click(screen.getByRole("button", { name: "放弃改动" }));
 
     expect(adminStore.saveDraft).toHaveBeenCalledTimes(1);
     expect(adminStore.discardDraft).toHaveBeenCalledTimes(1);

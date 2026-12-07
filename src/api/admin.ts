@@ -9,7 +9,10 @@ import {
   API_ROUTES,
   apiAdminAgent,
 } from "@/app/api/routes";
-import type { AdminAgentView } from "@/app/api/admin/response";
+import type {
+  AdminAgentView,
+  AgentChatConfigView,
+} from "@/app/api/admin/response";
 import { adminAgentViewSchema } from "@/app/api/admin/response";
 import type { ApiResult, ApiErrorCode } from "@/common/error";
 
@@ -30,10 +33,11 @@ export function fetchAdminAgents(): Promise<
   );
 }
 
-/** 写端点:创建 agent(名称与系统提示词),回执为新资源 id。 */
+/** 写端点:创建 agent(名称、系统提示词与框架配置全量),回执为新资源 id。 */
 export function fetchAdminCreateAgent(input: {
   name: string;
   systemPrompt: string;
+  chatConfig: AgentChatConfigView;
 }): Promise<ApiResult<{ id: string }, ApiErrorCode>> {
   return requestContractResult<{ id: string }>(
     API_ROUTES.adminAgents,
@@ -46,10 +50,10 @@ export function fetchAdminCreateAgent(input: {
   );
 }
 
-/** 写端点:更新指定 agent(部分更新),载荷为更新后视图。 */
+/** 写端点:更新指定 agent(部分更新,chatConfig 提交即整组替换),载荷为更新后视图。 */
 export function fetchAdminUpdateAgent(
   agentId: string,
-  input: { name?: string; systemPrompt?: string },
+  input: { name?: string; systemPrompt?: string; chatConfig?: AgentChatConfigView },
 ): Promise<ApiResult<AdminAgentView, ApiErrorCode>> {
   return requestContractResult<AdminAgentView>(
     apiAdminAgent(agentId),

@@ -450,7 +450,55 @@ describe("chatCreateSession 创建会话", () => {
 });
 
 describe("admin 域 agent 方法", () => {
-  it("adminListAgents GET /agent/ 载荷裁剪为管理视图(五字段)", async () => {
+  /** python 载荷的框架配置消费面夹具(snake_case wire 现状)。 */
+  const CHAT_CONFIG_WIRE = {
+    context_config: {
+      trigger_ratio: 0.8,
+      reserve_ratio: 0.1,
+      context_buffer_ratio: 0.2,
+      compression_prompt: "压缩模板",
+      summary_template: "摘要模板",
+      summary_schema: { type: "object" },
+      tool_result_limit: 50000,
+      compression_fallback_to_truncation: true,
+      compression_tool_enabled: false,
+      max_image_num: 5,
+    },
+    react_config: {
+      max_iters: 50,
+      structured_output_grace_iters: 5,
+      stop_on_reject: false,
+      interruption_message: "中断回复",
+      interruption_raise_cancelled_error: false,
+    },
+    invite_config: { invitable: false, invite_description: null },
+  };
+
+  /** 映射后的 camelCase 视图期望值。 */
+  const CHAT_CONFIG_VIEW = {
+    contextConfig: {
+      triggerRatio: 0.8,
+      reserveRatio: 0.1,
+      contextBufferRatio: 0.2,
+      compressionPrompt: "压缩模板",
+      summaryTemplate: "摘要模板",
+      summarySchema: { type: "object" },
+      toolResultLimit: 50000,
+      compressionFallbackToTruncation: true,
+      compressionToolEnabled: false,
+      maxImageNum: 5,
+    },
+    reactConfig: {
+      maxIters: 50,
+      structuredOutputGraceIters: 5,
+      stopOnReject: false,
+      interruptionMessage: "中断回复",
+      interruptionRaiseCancelledError: false,
+    },
+    inviteConfig: { invitable: false, inviteDescription: null },
+  };
+
+  it("adminListAgents GET /agent/ 载荷裁剪为管理视图(含框架配置)", async () => {
     const fetchMock = stubFetch(
       jsonResponse({
         agents: [
@@ -458,7 +506,11 @@ describe("admin 域 agent 方法", () => {
             id: "agt-1",
             created_at: "2026-12-01T08:00:00.000000",
             editable: true,
-            data: { name: "student-buddy", system_prompt: "角色:学习伙伴" },
+            data: {
+              name: "student-buddy",
+              system_prompt: "角色:学习伙伴",
+              chat_config: CHAT_CONFIG_WIRE,
+            },
             user_id: "admin-1",
           },
         ],
@@ -479,22 +531,31 @@ describe("admin 域 agent 方法", () => {
         systemPrompt: "角色:学习伙伴",
         createdAt: "2026-12-01T08:00:00.000000",
         editable: true,
+        chatConfig: CHAT_CONFIG_VIEW,
       },
     ]);
   });
 
-  it("adminCreateAgent POST /agent/ 载荷折算 name/system_prompt 并回资源 id", async () => {
+  it("adminCreateAgent POST /agent/ 载荷折算全量字段并回资源 id", async () => {
     const fetchMock = stubFetch(jsonResponse({ agent_id: "agt-new-1" }, 201));
 
     const created = await adminCreateAgent(
-      { name: "new-buddy", systemPrompt: "新提示词" },
+      {
+        name: "new-buddy",
+        systemPrompt: "新提示词",
+        chatConfig: CHAT_CONFIG_VIEW,
+      },
       "cookie-a=1",
     );
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/agent/");
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
       method: "POST",
-      body: JSON.stringify({ name: "new-buddy", system_prompt: "新提示词" }),
+      body: JSON.stringify({
+        name: "new-buddy",
+        system_prompt: "新提示词",
+        chat_config: CHAT_CONFIG_WIRE,
+      }),
     });
     expect(created).toEqual({ id: "agt-new-1" });
   });
@@ -505,7 +566,11 @@ describe("admin 域 agent 方法", () => {
         id: "agt-1",
         created_at: "2026-12-01T08:00:00.000000",
         editable: true,
-        data: { name: "student-buddy", system_prompt: "更新后提示词" },
+        data: {
+          name: "student-buddy",
+          system_prompt: "更新后提示词",
+          chat_config: CHAT_CONFIG_WIRE,
+        },
       }),
     );
 
@@ -528,7 +593,33 @@ describe("admin 域 agent 方法", () => {
       systemPrompt: "更新后提示词",
       createdAt: "2026-12-01T08:00:00.000000",
       editable: true,
+      chatConfig: CHAT_CONFIG_VIEW,
     });
+  });
+
+  it("adminUpdateAgent 提交框架配置按 snake_case 折算", async () => {
+    const fetchMock = stubFetch(
+      jsonResponse({
+        id: "agt-1",
+        created_at: "2026-12-01T08:00:00.000000",
+        editable: true,
+        data: {
+          name: "n",
+          system_prompt: "p",
+          chat_config: CHAT_CONFIG_WIRE,
+        },
+      }),
+    );
+
+    await adminUpdateAgent(
+      "agt-1",
+      { chatConfig: CHAT_CONFIG_VIEW },
+      "cookie-a=1",
+    );
+
+    expect(
+      JSON.parse((fetchMock.mock.calls[0]?.[1] as RequestInit).body as string),
+    ).toEqual({ chat_config: CHAT_CONFIG_WIRE });
   });
 
   it("adminUpdateAgent 全缺省输入折算为空对象 PATCH", async () => {
@@ -537,7 +628,11 @@ describe("admin 域 agent 方法", () => {
         id: "agt-1",
         created_at: "2026-12-01T08:00:00.000000",
         editable: true,
-        data: { name: "n", system_prompt: "p" },
+        data: {
+          name: "n",
+          system_prompt: "p",
+          chat_config: CHAT_CONFIG_WIRE,
+        },
       }),
     );
 

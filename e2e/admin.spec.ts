@@ -64,7 +64,7 @@ test.describe("管理员登录", () => {
 });
 
 test.describe("Agent 设置面板", () => {
-  test("创建-编辑-对比-保存全旅程:输入不切对比视图,保存后清单落持久项", async ({
+  test("创建-编辑-保存全旅程:草稿偏离呈现未保存改动条,保存后清单落持久项", async ({
     page,
   }) => {
     await adminLogin(page, adminUsername);
@@ -75,22 +75,13 @@ test.describe("Agent 设置面板", () => {
     await expect(page.locator("#agent-name")).toHaveValue("新建 Agent");
     await expect(page.locator("#agent-prompt")).toBeVisible();
 
-    // 编辑:改名 + 提示词输入多行——编辑器不被对比视图抢占(回归锚),
-    // 「对比」入口随草稿偏离出现
+    // 编辑:改名 + 提示词输入多行;草稿偏离即呈现未保存改动条
+    // (diff 面板已取消,自证形态为改动条与字段高亮)
     await page.locator("#agent-name").fill(agentName);
     await page.locator("#agent-prompt").fill("第一行\n第二行");
     await expect(page.locator("#agent-prompt")).toHaveValue("第一行\n第二行");
     await expect(page.locator("#agent-prompt")).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "对比", exact: true }),
-    ).toBeVisible();
-
-    // 对比:双栏呈现修改前/修改后,返回编辑回到编辑器
-    await page.getByRole("button", { name: "对比", exact: true }).click();
-    await expect(page.getByText("修改前")).toBeVisible();
-    await expect(page.getByText("修改后")).toBeVisible();
-    await page.getByRole("button", { name: "返回编辑", exact: true }).click();
-    await expect(page.locator("#agent-prompt")).toBeVisible();
+    await expect(page.getByText("有未保存改动")).toBeVisible();
 
     // 保存:占位项走创建换持久 id,清单项更新为唯一名
     await page.getByRole("button", { name: "保存", exact: true }).click();

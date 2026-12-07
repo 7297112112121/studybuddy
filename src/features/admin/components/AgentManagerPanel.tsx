@@ -1,15 +1,15 @@
 "use client";
 
 /**
- * Agent 管理面板(admin-agent-manager 条目落地):主从双栏——主栏创建
- * 按钮与 agent 列表,从栏名称与系统提示词就地编辑(编辑器常驻可输入,
- * 不因输入自动切视图),修改后经「对比」手动切并排双栏差异(左修改前
- * destructive 底、右修改后 primary 底);props 驱动的展示面,列表/草稿/
- * 保存状态归调用方。
+ * Agent 管理主从面板(组合层):左清单列 + 右编辑区;编辑区装配
+ * AgentConfigForm(基础/调优平铺 + 高危折叠区),未保存改动以条提示与
+ * 字段高亮自证,不再设对比视图。
  */
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
+import type { AdminAgentView } from "@/app/api/admin/response";
+import { diffFieldKeys } from "@/features/admin/utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,79 +20,26 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-export type AdminAgentItem = {
-  id: string;
-  name: string;
-  systemPrompt: string;
-  createdAt: string;
-  editable: boolean;
-};
+import AgentConfigForm from "./AgentConfigForm";
 
-type DiffRow = {
-  before: string | null;
-  after: string | null;
-  changed: boolean;
-};
-
-/** LCS 行级对齐:未变行两列成对,删除行仅左列有值,新增行仅右列有值;
- *  公共子序列经动态规划回溯,行序错位不产生假阳性变更标。 */
-function diffLines(before: string, after: string): DiffRow[] {
-  const left = before.split("\n");
-  const right = after.split("\n");
-  const lcs: number[][] = Array.from({ length: left.length + 1 }, () =>
-    new Array<number>(right.length + 1).fill(0),
-  );
-  for (let i = left.length - 1; i >= 0; i -= 1) {
-    for (let j = right.length - 1; j >= 0; j -= 1) {
-      lcs[i][j] =
-        left[i] === right[j]
-          ? lcs[i + 1][j + 1] + 1
-          : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
-    }
-  }
-  const rows: DiffRow[] = [];
-  let i = 0;
-  let j = 0;
-  while (i < left.length && j < right.length) {
-    if (left[i] === right[j]) {
-      rows.push({ before: left[i], after: right[j], changed: false });
-      i += 1;
-      j += 1;
-    } else if (lcs[i + 1][j] >= lcs[i][j + 1]) {
-      rows.push({ before: left[i], after: null, changed: true });
-      i += 1;
-    } else {
-      rows.push({ before: null, after: right[j], changed: true });
-      j += 1;
-    }
-  }
-  while (i < left.length) {
-    rows.push({ before: left[i], after: null, changed: true });
-    i += 1;
-  }
-  while (j < right.length) {
-    rows.push({ before: null, after: right[j], changed: true });
-    j += 1;
-  }
-  return rows;
-}
+export type AdminAgentItem = AdminAgentView;
 
 type AgentManagerPanelProps = {
   agents: AdminAgentItem[];
   selectedId: string | null;
-  draftName: string;
-  draftPrompt: string;
+  /** 编辑草稿:选中项还原或新建占位,整表单受控。 */
+  draft: AdminAgentView | null;
   saveError: boolean;
   /** 删除进行中:确认层确认钮禁用防双发。 */
   deleting: boolean;
   /** 删除失败:呈现失败条。 */
   deleteError: boolean;
-  nameError: boolean;
+  /** 校验失败字段键集合:保存拦截就地呈现。 */
+  fieldErrors: ReadonlySet<string>;
   loadError: boolean;
   onSelect: (id: string) => void;
   onCreate: () => void;
-  onNameChange: (value: string) => void;
-  onPromptChange: (value: string) => void;
+  onDraftChange: (draft: AdminAgentView) => void;
   onSave: () => void;
   onDiscard: () => void;
   /** 删除当前选中项(确认层确认后触发,store 落定)。 */
@@ -104,12 +51,11 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
   const t = useTranslations("admin");
   const selected =
     props.agents.find((agent) => agent.id === props.selectedId) ?? null;
+  const draft = props.draft;
   const modified =
-    selected != null && props.draftPrompt !== selected.systemPrompt;
-  // 对比视图按「正在对比的项 id」记录:换选其他项或草稿还原(modified
-  // 消失)都令 showDiff 落空,自动收起回编辑器,无需 effect 重置。
-  const [comparingId, setComparingId] = useState<string | null>(null);
-  const showDiff = comparingId === props.selectedId && modified;
+    selected != null &&
+    draft != null &&
+    diffFieldKeys(selected, draft).length > 0;
   // 删除确认层开合:模态挡住清单无换选路径,确认/取消即收;选中项移除时
   // 确认层随编辑区一并消失,无残留。
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -181,104 +127,41 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
         </div>
       </aside>
       <section className="flex min-w-0 flex-1 flex-col">
-        {selected == null ? (
+        {selected == null || draft == null ? (
           <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
             {t("panel.emptyDetail")}
           </div>
         ) : (
           <>
-            <div className="flex flex-col gap-1.5 p-4 pb-2">
-              <label className="text-xs text-muted-foreground" htmlFor="agent-name">
-                {t("panel.name")}
-              </label>
-              {selected.editable ? (
-                <div className="flex flex-col gap-1">
-                  <input
-                    id="agent-name"
-                    value={props.draftName}
-                    onChange={(event) => props.onNameChange(event.target.value)}
-                    aria-invalid={props.nameError ? true : undefined}
-                    className="h-10 rounded-lg border border-input bg-muted/60 px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                  {props.nameError && (
-                    <p className="text-xs text-destructive">
-                      {t("error.nameRequired")}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <p className="flex h-10 items-center text-sm">{selected.name}</p>
-              )}
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col gap-1.5 px-4">
-              <div className="flex items-center justify-between">
-                <label className="text-xs text-muted-foreground" htmlFor="agent-prompt">
-                  {t("panel.prompt")}
-                </label>
-                {modified && (
+            {modified && (
+              <div className="flex items-center justify-between gap-2 border-b border-border bg-primary/5 px-4 py-2 text-xs text-primary">
+                <span>{t("panel.unsaved")}</span>
+                {selected.editable && (
                   <button
                     type="button"
-                    onClick={() => setComparingId(showDiff ? null : props.selectedId)}
-                    className="text-xs text-primary transition-colors hover:underline"
+                    onClick={props.onDiscard}
+                    className="transition-colors hover:underline"
                   >
-                    {showDiff ? t("panel.backToEdit") : t("panel.compare")}
+                    {t("panel.discard")}
                   </button>
                 )}
               </div>
-              {showDiff ? (
-                <div>
-                  <div className="mb-1 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
-                    <span>{t("panel.diffBefore")}</span>
-                    <span>{t("panel.diffAfter")}</span>
-                  </div>
-                  <div className="h-64 overflow-y-auto rounded-lg border border-border bg-background/60">
-                    <div className="grid grid-cols-2 gap-2 p-2 font-mono text-xs leading-5">
-                      {diffLines(selected.systemPrompt, props.draftPrompt).map(
-                        (row, index) => (
-                          <Fragment key={`diff-${index}`}>
-                            <div
-                              className={`whitespace-pre-wrap rounded px-2 ${
-                                row.changed
-                                  ? "bg-destructive/15 text-destructive"
-                                  : "text-muted-foreground"
-                              }`}
-                            >
-                              {row.before ?? ""}
-                            </div>
-                            <div
-                              className={`whitespace-pre-wrap rounded px-2 ${
-                                row.changed
-                                  ? "bg-primary/15 text-primary"
-                                  : "text-muted-foreground"
-                              }`}
-                            >
-                              {row.after ?? ""}
-                            </div>
-                          </Fragment>
-                        ),
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ) : selected.editable ? (
-                <textarea
-                  id="agent-prompt"
-                  value={props.draftPrompt}
-                  placeholder={t("panel.promptPlaceholder")}
-                  onChange={(event) => props.onPromptChange(event.target.value)}
-                  className="min-h-0 flex-1 resize-none rounded-lg border border-input bg-muted/60 p-3 font-mono text-xs leading-5 outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
-                />
-              ) : (
-                <textarea
-                  id="agent-prompt"
-                  value={props.draftPrompt}
-                  disabled
-                  className="min-h-0 flex-1 cursor-not-allowed resize-none rounded-lg border border-input bg-muted/60 p-3 font-mono text-xs leading-5 opacity-40"
-                />
-              )}
+            )}
+            <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
+              <AgentConfigForm
+                draft={draft}
+                modifiedFields={
+                  modified
+                    ? new Set(diffFieldKeys(selected, draft))
+                    : new Set<string>()
+                }
+                fieldErrors={props.fieldErrors}
+                disabled={!selected.editable}
+                onDraftChange={props.onDraftChange}
+              />
             </div>
             {selected.editable && (
-              <div className="flex flex-col gap-2 px-4 pb-4 pt-4">
+              <div className="flex flex-col gap-2 border-t border-border px-4 py-4">
                 {props.saveError && (
                   <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                     <span aria-hidden>⚠</span>
