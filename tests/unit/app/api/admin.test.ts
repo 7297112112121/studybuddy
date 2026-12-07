@@ -14,19 +14,44 @@ import {
   ADMIN_AGENT_NAME_MAX,
   ADMIN_AGENT_SYSTEM_PROMPT_MAX,
 } from "@/validation/admin";
+import type { AgentChatConfigView } from "@/app/api/admin/response";
+
+/** 框架配置合法夹具(界限内全量;schema 演进后 agent 入参必带 chatConfig)。 */
+const VALID_CHAT_CONFIG: AgentChatConfigView = {
+  contextConfig: {
+    triggerRatio: 0.8,
+    reserveRatio: 0.1,
+    contextBufferRatio: 0.2,
+    compressionPrompt: "压缩模板",
+    summaryTemplate: "摘要模板",
+    summarySchema: { type: "object" },
+    toolResultLimit: 50000,
+    compressionFallbackToTruncation: true,
+    compressionToolEnabled: false,
+    maxImageNum: 5,
+  },
+  reactConfig: {
+    maxIters: 50,
+    structuredOutputGraceIters: 5,
+    stopOnReject: false,
+    interruptionMessage: "中断回复",
+    interruptionRaiseCancelledError: false,
+  },
+  inviteConfig: { invitable: false, inviteDescription: null },
+};
 
 describe("adminAgentCreateSchema", () => {
-  it("接受合法入参并原样产出两字段", () => {
-    const result = adminAgentCreateSchema.safeParse({
+  it("接受合法入参并原样产出四字段", () => {
+    const input = {
       name: "student-buddy",
       systemPrompt: "角色:大学生生活学习伙伴",
-    });
+      chatConfig: VALID_CHAT_CONFIG,
+      modelConfigId: "cfg-1",
+    };
+    const result = adminAgentCreateSchema.safeParse(input);
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data).toEqual({
-        name: "student-buddy",
-        systemPrompt: "角色:大学生生活学习伙伴",
-      });
+      expect(result.data).toEqual(input);
     }
   });
 
@@ -34,6 +59,8 @@ describe("adminAgentCreateSchema", () => {
     const result = adminAgentCreateSchema.safeParse({
       name: "n".repeat(ADMIN_AGENT_NAME_MAX),
       systemPrompt: "p".repeat(ADMIN_AGENT_SYSTEM_PROMPT_MAX),
+      chatConfig: VALID_CHAT_CONFIG,
+      modelConfigId: "cfg-1",
     });
     expect(result.success).toBe(true);
   });
@@ -88,19 +115,25 @@ describe("adminAgentCreateSchema", () => {
 });
 
 describe("adminAgentUpdateSchema", () => {
-  it("接受仅 name 的部分更新", () => {
-    const result = adminAgentUpdateSchema.safeParse({ name: "n" });
+  it("接受仅 name 的部分更新(模型绑定保存必填)", () => {
+    const result = adminAgentUpdateSchema.safeParse({
+      name: "n",
+      modelConfigId: "cfg-1",
+    });
     expect(result.success).toBe(true);
   });
 
-  it("接受仅 systemPrompt 的部分更新", () => {
-    const result = adminAgentUpdateSchema.safeParse({ systemPrompt: "p" });
+  it("接受仅 systemPrompt 的部分更新(模型绑定保存必填)", () => {
+    const result = adminAgentUpdateSchema.safeParse({
+      systemPrompt: "p",
+      modelConfigId: "cfg-1",
+    });
     expect(result.success).toBe(true);
   });
 
-  it("接受空对象(PATCH 全缺省语义)", () => {
+  it("拒绝空对象(业务裁决:保存即必绑模型)", () => {
     const result = adminAgentUpdateSchema.safeParse({});
-    expect(result.success).toBe(true);
+    expect(result.success).toBe(false);
   });
 
   it("拒绝 systemPrompt 超上限一位并产出越界文案键", () => {
@@ -115,13 +148,15 @@ describe("adminAgentUpdateSchema", () => {
 });
 
 describe("adminAgentViewSchema 复验锚(改动即有意变更,须同步本测试)", () => {
-  it("复验合法管理视图(wire 形状锁定)", () => {
+  it("复验合法管理视图(wire 形状锁定,含绑定模型)", () => {
     const view = {
       id: "agent-1",
       name: "student-buddy",
       systemPrompt: "角色:大学生生活学习伙伴",
       createdAt: "2026-12-03T00:00:00.000Z",
       editable: true,
+      chatConfig: VALID_CHAT_CONFIG,
+      modelConfigId: "cfg-1",
     };
     expect(adminAgentViewSchema.parse(view)).toEqual(view);
   });
