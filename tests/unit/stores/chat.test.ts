@@ -1,6 +1,7 @@
 /**
- * chat store 测试:fetch 全桩(vi.stubGlobal),断言装载编排——目标默认
- * 首会话、空列表落空态、失败契约结果透传;消息流不归本 store,不在此测。
+ * chat store 测试:fetch 全桩(vi.stubGlobal),断言 agent 装载与目标解析
+ * 编排——默认选最新创建 agent、无会话自动创建、空清单落空态、失败契约结果
+ * 透传;消息流不归本 store,不在此测。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,7 +15,7 @@ function contractBody(payload: ApiResult<unknown>): Response {
   });
 }
 
-/** 按 URL 桩契约端点:agents 与 sessions 双读各自落键。 */
+/** 按 URL 桩契约端点:agents 会话双读与创建写各自落键。 */
 function stubContractFetch(byUrl: Record<string, ApiResult<unknown>>) {
   const fetchMock = vi.fn(async (url: string | URL) =>
     contractBody(byUrl[String(url)] ?? { ok: true }),
@@ -31,24 +32,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("loadSessions 装载编排", () => {
-  it("双读成功默认选中首会话,loaded 落定", async () => {
+const agentsFixture = [
+  { id: "agt-old", name: "student-buddy", createdAt: "2026-11-30T13:22:47.383125" },
+  { id: "agt-new", name: "student-buddy", createdAt: "2026-12-02T09:26:00.000000" },
+];
+
+describe("loadAgents 装载编排", () => {
+  it("双读成功默认选定最新创建 agent 并落其最近会话,loaded 落定", async () => {
     stubContractFetch({
-      "/api/chat/agents": {
-        ok: true,
-        data: [
-          {
-            id: "agt-old",
-            name: "student-buddy",
-            createdAt: "2026-11-30T13:22:47.383125",
-          },
-          {
-            id: "agt-new",
-            name: "student-buddy",
-            createdAt: "2026-12-02T09:26:00.000000",
-          },
-        ],
-      },
+      "/api/chat/agents": { ok: true, data: agentsFixture },
       "/api/chat/sessions?agentId=agt-new": {
         ok: true,
         data: [
@@ -58,172 +50,85 @@ describe("loadSessions 装载编排", () => {
       },
     });
 
-    const result = await useChatStore.getState().loadSessions();
+    const result = await useChatStore.getState().loadAgents();
 
     expect(result).toMatchObject({ ok: true });
     const state = useChatStore.getState();
     // 重复种子多建 agent 时取最新创建的一个作会话作用域
     expect(state.target).toEqual({ agentId: "agt-new", sessionId: "s-1" });
+    expect(state.selectedAgentId).toBe("agt-new");
     expect(state.loaded).toBe(true);
-    expect(state.sessions).toHaveLength(2);
+    expect(state.agents).toHaveLength(2);
   });
 
-  it("无 agent(空列表)落空目标空态,不再发起会话读", async () => {
+  it("agent 清单为空 → loaded 落定空目标,不再发起会话读", async () => {
     const fetchMock = stubContractFetch({
       "/api/chat/agents": { ok: true, data: [] },
     });
 
-    await useChatStore.getState().loadSessions();
+    await useChatStore.getState().loadAgents();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(useChatStore.getState().target).toBeNull();
     expect(useChatStore.getState().loaded).toBe(true);
   });
 
-  it("agent 在场但会话空列表落空目标空态", async () => {
-    stubContractFetch({
-      "/api/chat/agents": {
-        ok: true,
-        data: [
-          {
-            id: "agt-1",
-            name: "student-buddy",
-            createdAt: "2026-12-01T08:00:00.000000",
-          },
-        ],
-      },
-      "/api/chat/sessions?agentId=agt-1": { ok: true, data: [] },
-    });
-
-    await useChatStore.getState().loadSessions();
-
-    expect(useChatStore.getState().target).toBeNull();
-    expect(useChatStore.getState().loaded).toBe(true);
-  });
-
-  it("agents 读失败透传失败契约结果,不落装载态", async () => {
+  it("agent 清单读失败 → 契约结果透传,loaded 不落定", async () => {
     stubContractFetch({
       "/api/chat/agents": { ok: false, error: API_ERROR.LOAD_FAILED },
     });
 
-    const result = await useChatStore.getState().loadSessions();
+    const result = await useChatStore.getState().loadAgents();
 
-    expect(result).toEqual({ ok: false, error: API_ERROR.LOAD_FAILED });
+    expect(result).toMatchObject({ ok: false, error: API_ERROR.LOAD_FAILED });
     expect(useChatStore.getState().loaded).toBe(false);
-    expect(useChatStore.getState().target).toBeNull();
   });
+});
 
-  it("会话读失败透传失败契约结果,不落装载态", async () => {
+describe("selectAgent 目标解析编排", () => {
+  it("改选 agent 取其最近会话写 target", async () => {
     stubContractFetch({
-      "/api/chat/agents": {
+      "/api/chat/sessions?agentId=agt-old": {
         ok: true,
         data: [
-          {
-            id: "agt-1",
-            name: "student-buddy",
-            createdAt: "2026-12-01T08:00:00.000000",
-          },
-        ],
-      },
-      "/api/chat/sessions?agentId=agt-1": {
-        ok: false,
-        error: API_ERROR.LOAD_FAILED,
-      },
-    });
-
-    const result = await useChatStore.getState().loadSessions();
-
-    expect(result).toEqual({ ok: false, error: API_ERROR.LOAD_FAILED });
-    expect(useChatStore.getState().loaded).toBe(false);
-  });
-});
-
-describe("selectTarget 选中落定", () => {
-  it("写入选中目标", () => {
-    useChatStore.getState().selectTarget({ agentId: "agt-1", sessionId: "s-9" });
-
-    expect(useChatStore.getState().target).toEqual({
-      agentId: "agt-1",
-      sessionId: "s-9",
-    });
-  });
-});
-
-describe("createSession 创建编排", () => {
-  const AGENTS = {
-    "/api/chat/agents": {
-      ok: true,
-      data: [
-        {
-          id: "agt-new",
-          name: "student-buddy",
-          createdAt: "2026-12-02T09:26:00.000000",
-        },
-        {
-          id: "agt-old",
-          name: "student-buddy",
-          createdAt: "2026-11-30T13:22:47.383125",
-        },
-      ],
-    },
-  } satisfies Record<string, ApiResult<unknown>>;
-
-  it("创建成功:POST 发出后重载清单并显式选中新会话", async () => {
-    const fetchMock = stubContractFetch({
-      ...AGENTS,
-      // 创建 POST 落无 query 的集合路径;重载读带 query,同 URL 按方法区分
-      "/api/chat/sessions": { ok: true, data: { id: "s-new" } },
-      "/api/chat/sessions?agentId=agt-new": {
-        ok: true,
-        data: [
-          {
-            id: "s-new",
-            name: null,
-            isRunning: false,
-            updatedAt: "2026-12-03T08:00:00Z",
-          },
+          { id: "s-9", name: "旧会话", isRunning: false, updatedAt: "2026-11-30T08:00:00Z" },
         ],
       },
     });
-    useChatStore.setState({ agents: AGENTS["/api/chat/agents"].data });
 
-    const result = await useChatStore.getState().createSession();
+    await useChatStore.getState().selectAgent("agt-old");
 
-    expect(result).toEqual({ ok: true, data: { id: "s-new" } });
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/chat/sessions",
-      expect.objectContaining({ method: "POST" }),
-    );
     const state = useChatStore.getState();
-    expect(state.target).toEqual({ agentId: "agt-new", sessionId: "s-new" });
-    expect(state.sessions).toHaveLength(1);
+    expect(state.selectedAgentId).toBe("agt-old");
+    expect(state.target).toEqual({ agentId: "agt-old", sessionId: "s-9" });
   });
 
-  it("创建失败:契约结果透传,target 与清单不动", async () => {
-    stubContractFetch({
-      ...AGENTS,
-      "/api/chat/sessions": { ok: false, error: API_ERROR.SAVE_FAILED },
-    });
-    useChatStore.setState({
-      agents: AGENTS["/api/chat/agents"].data,
-      target: { agentId: "agt-new", sessionId: "s-keep" },
+  it("改选 agent 名下无会话 → 自动创建会话写 target", async () => {
+    const fetchMock = stubContractFetch({
+      "/api/chat/sessions?agentId=agt-new": { ok: true, data: [] },
+      "/api/chat/sessions": { ok: true, data: { id: "s-new" } },
     });
 
-    const result = await useChatStore.getState().createSession();
+    await useChatStore.getState().selectAgent("agt-new");
 
-    expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url) === "/api/chat/sessions"),
+    ).toBe(true);
     expect(useChatStore.getState().target).toEqual({
       agentId: "agt-new",
-      sessionId: "s-keep",
+      sessionId: "s-new",
     });
   });
 
-  it("无 agent 落空:返回 null 不发请求", async () => {
-    const fetchMock = stubContractFetch({});
+  it("自动创建失败 → 契约结果透传,target 不写", async () => {
+    stubContractFetch({
+      "/api/chat/sessions?agentId=agt-new": { ok: true, data: [] },
+      "/api/chat/sessions": { ok: false, error: API_ERROR.SAVE_FAILED },
+    });
 
-    const result = await useChatStore.getState().createSession();
+    const result = await useChatStore.getState().selectAgent("agt-new");
 
-    expect(result).toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ ok: false, error: API_ERROR.SAVE_FAILED });
+    expect(useChatStore.getState().target).toBeNull();
   });
 });

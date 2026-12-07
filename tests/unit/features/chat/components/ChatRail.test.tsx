@@ -1,6 +1,7 @@
 /**
- * 聊天轨组合层测试(chat store 与 useChat 全桩):装载成功挂选择器与
- * 线程、失败经失败分支策略呈现重试行、空会话呈现引导文案。
+ * 聊天轨组合层测试(chat store 全桩):装载成功挂 agent 选择器与线程、
+ * 失败经失败分支策略呈现重试行、无 agent 呈现暂无文案、自动建会话失败
+ * 呈现重试;真实链路归接口轨与 e2e 轨。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -16,12 +17,12 @@ import ChatRail from "@/features/chat/components/ChatRail";
 import chatMessages from "@/locales/zh-CN/chat.json";
 
 const railState = vi.hoisted(() => ({
-  sessions: [] as Array<{ id: string; name: string | null; isRunning: boolean; updatedAt: string }>,
+  agents: [] as Array<{ id: string; name: string; createdAt: string }>,
+  selectedAgentId: null as string | null,
   target: null as { agentId: string; sessionId: string } | null,
   loaded: false,
-  loadSessions: vi.fn(),
-  selectTarget: vi.fn(),
-  createSession: vi.fn(),
+  loadAgents: vi.fn(),
+  selectAgent: vi.fn(),
 }));
 
 vi.mock("@/stores/chat", () => ({
@@ -31,11 +32,14 @@ vi.mock("@/stores/chat", () => ({
   ),
 }));
 
+const failureDispatch = vi.hoisted(() =>
+  vi.fn(async (result, handlers) => {
+    if (!result.ok) handlers.onFailure();
+  }),
+);
+
 vi.mock("@/api/contract", () => ({
-  useApiFailureHandler: () =>
-    vi.fn(async (result, handlers) => {
-      if (!result.ok) handlers.onFailure();
-    }),
+  useApiFailureHandler: () => failureDispatch,
   // 线程挂载的历史读同经本切面,桩空载荷防未处理 rejection
   requestContractResult: vi.fn(async () => ({ ok: true, data: [] })),
 }));
@@ -53,12 +57,13 @@ vi.mock("@ai-sdk/react", () => ({
 
 afterEach(() => {
   cleanup();
-  railState.sessions = [];
+  railState.agents = [];
+  railState.selectedAgentId = null;
   railState.target = null;
   railState.loaded = false;
-  railState.loadSessions.mockReset();
-  railState.selectTarget.mockReset();
-  railState.createSession.mockReset();
+  railState.loadAgents.mockReset();
+  railState.selectAgent.mockReset();
+  failureDispatch.mockClear();
 });
 
 function renderRail() {
@@ -70,98 +75,108 @@ function renderRail() {
 }
 
 describe("ChatRail 聊天轨组合层", () => {
-  it("装载即发起首轮会话装载", () => {
-    railState.loadSessions.mockResolvedValue({ ok: true, data: [] });
+  it("装载即发起首轮 agent 装载", () => {
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
 
     renderRail();
 
-    expect(railState.loadSessions).toHaveBeenCalledTimes(1);
+    expect(railState.loadAgents).toHaveBeenCalledTimes(1);
   });
 
-  it("装载成功且目标在场 → 选择器与线程挂载", () => {
-    railState.loadSessions.mockResolvedValue({ ok: true, data: [] });
+  it("装载成功且目标在场 → agent 选择器与线程挂载", () => {
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
     railState.loaded = true;
-    railState.sessions = [
-      { id: "s-1", name: "期末周规划", isRunning: false, updatedAt: "2026-12-01T08:00:00Z" },
+    railState.agents = [
+      { id: "agt-1", name: "学习规划师", createdAt: "2026-12-01T08:00:00Z" },
     ];
+    railState.selectedAgentId = "agt-1";
     railState.target = { agentId: "agt-1", sessionId: "s-1" };
 
     renderRail();
 
-    expect(screen.getByTestId("chat-session-trigger")).toBeDefined();
+    expect(screen.getByTestId("chat-agent-trigger")).toBeDefined();
     expect(screen.getByRole("textbox")).toBeDefined();
   });
 
   it("装载失败经失败分支策略呈现重试行", async () => {
-    railState.loadSessions.mockResolvedValue({
+    railState.loadAgents.mockResolvedValue({
       ok: false,
       error: "LOAD_FAILED",
     });
 
     renderRail();
 
-    expect(await screen.findByText("会话加载失败,点击重试")).toBeDefined();
+    expect(await screen.findByText("学习伙伴装载失败,点击重试")).toBeDefined();
     expect(screen.getByRole("button", { name: "重试" })).toBeDefined();
   });
 
-  it("装载成功但无会话 → 呈现引导文案", () => {
-    railState.loadSessions.mockResolvedValue({ ok: true, data: [] });
+  it("重试钮点击重发 agent 装载", async () => {
+    railState.loadAgents
+      .mockResolvedValueOnce({ ok: false, error: "LOAD_FAILED" })
+      .mockResolvedValueOnce({ ok: true, data: [] });
+
+    renderRail();
+    fireEvent.click(await screen.findByRole("button", { name: "重试" }));
+
+    await waitFor(() => expect(railState.loadAgents).toHaveBeenCalledTimes(2));
+  });
+
+  it("装载成功无 agent → 呈现暂无文案,不呈现任何出口", () => {
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
     railState.loaded = true;
-    railState.sessions = [];
+    railState.agents = [];
 
     renderRail();
 
-    expect(screen.getByText("AI 会话未就绪,请先完成会话种子")).toBeDefined();
+    expect(
+      screen.getByText("暂无 Agent,请联系管理员配置"),
+    ).toBeDefined();
+    expect(screen.queryByTestId("chat-agent-trigger")).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("正常态与空态均呈现新建会话入口,点击回调 createSession", async () => {
-    railState.loadSessions.mockResolvedValue({ ok: true, data: [] });
-    railState.createSession.mockResolvedValue({ ok: true, data: { id: "s-new" } });
-
-    // 空态:引导文案旁呈现新建入口
+  it("自动建会话失败呈现失败重试行,重试重发 selectAgent", async () => {
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
     railState.loaded = true;
-    railState.sessions = [];
-    const { rerender } = render(
-      <NextIntlClientProvider locale="zh-CN" messages={{ chat: chatMessages }}>
-        <ChatRail />
-      </NextIntlClientProvider>,
-    );
-    expect(screen.getByRole("button", { name: "新建会话" })).toBeDefined();
-
-    // 正常态:选择器上方同款入口
-    railState.loaded = true;
-    railState.sessions = [
-      { id: "s-1", name: "期末周规划", isRunning: false, updatedAt: "2026-12-01T08:00:00Z" },
+    railState.agents = [
+      { id: "agt-1", name: "学习规划师", createdAt: "2026-12-01T08:00:00Z" },
     ];
+    railState.selectedAgentId = "agt-1";
     railState.target = { agentId: "agt-1", sessionId: "s-1" };
-    rerender(
-      <NextIntlClientProvider locale="zh-CN" messages={{ chat: chatMessages }}>
-        <ChatRail />
-      </NextIntlClientProvider>,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "新建会话" }));
-
-    await waitFor(() =>
-      expect(railState.createSession).toHaveBeenCalledTimes(1),
-    );
-  });
-
-  it("创建失败呈现失败文案", async () => {
-    railState.loadSessions.mockResolvedValue({ ok: true, data: [] });
-    railState.createSession.mockResolvedValue({
+    railState.selectAgent.mockResolvedValue({
       ok: false,
       error: "SAVE_FAILED",
     });
-    railState.loaded = true;
-    railState.sessions = [
-      { id: "s-1", name: "期末周规划", isRunning: false, updatedAt: "2026-12-01T08:00:00Z" },
-    ];
-    railState.target = { agentId: "agt-1", sessionId: "s-1" };
 
     renderRail();
-    fireEvent.click(screen.getByRole("button", { name: "新建会话" }));
+    // 自动建会话在 selectAgent 编排内,经下拉选择触发失败路径
+    fireEvent.click(screen.getByTestId("chat-agent-trigger"));
+    fireEvent.click(screen.getByRole("option", { name: "学习规划师" }));
 
-    expect(await screen.findByText("创建失败,请重试")).toBeDefined();
+    expect(await screen.findByText("会话创建失败,点击重试")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "重试" }));
+
+    await waitFor(() =>
+      expect(railState.selectAgent).toHaveBeenLastCalledWith("agt-1"),
+    );
+  });
+
+  it("下拉选中 agent 回调 selectAgent 携 agent id 上抛", () => {
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
+    railState.loaded = true;
+    railState.agents = [
+      { id: "agt-1", name: "学习规划师", createdAt: "2026-12-01T08:00:00Z" },
+      { id: "agt-2", name: "答疑伙伴", createdAt: "2026-12-02T08:00:00Z" },
+    ];
+    railState.selectedAgentId = "agt-1";
+    railState.target = { agentId: "agt-1", sessionId: "s-1" };
+    railState.selectAgent.mockResolvedValue({ ok: true });
+
+    renderRail();
+    fireEvent.click(screen.getByTestId("chat-agent-trigger"));
+    fireEvent.click(screen.getByRole("option", { name: "答疑伙伴" }));
+
+    expect(railState.selectAgent).toHaveBeenCalledWith("agt-2");
   });
 });
