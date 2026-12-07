@@ -126,6 +126,9 @@ jobs:
       # 引导注册,Playwright 用例与 webServer 服务进程同源消费
       ROOT_ADMIN_USERNAME: rootadmin
       ROOT_ADMIN_PASSWORD: RootAdmin123
+      # 服务令牌占位(CI 专用,同上性质):Next 内部端点守卫与 python
+      # adapters 反查同源消费,模型配置 e2e 链路的前置
+      AGENT_SERVICE_TOKEN: ci-only-agent-service-token-4f8a2c6e9d1b3a5c7e9f0a2b4d6c8e0f
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -257,6 +260,33 @@ jobs:
       # E2E 前显式应用迁移（不依赖集成测试步骤已跑过 globalSetup 的隐式顺序）
       - name: Database migrate
         run: npm run db:migrate
+
+      # E2E 的模型配置链路依赖 python agent-service（凭据类型注册表与框架
+      # 凭据存储）。独立库 studybuddy_agent 先建库（框架 Alembic 建表自理）；
+      # uvicorn 后台起在 8000 并存活到 Playwright 结束，NEXT_INTERNAL_URL
+      # 指回本 job 的 Next 端口（e2e 测试纪律同款），AGENT_SERVICE_TOKEN
+      # 经 job 级 env 与 Next 侧同源。
+      - name: Create agent database
+        run: |
+          PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy -tc \
+            "SELECT 1 FROM pg_database WHERE datname = 'studybuddy_agent'" | grep -q 1 || \
+          PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy \
+            -c "CREATE DATABASE studybuddy_agent"
+
+      - name: Start agent-service
+        run: |
+          pip3 install --quiet uv
+          cd agent-service && uv sync --frozen
+          AGENT_SERVICE_TOKEN="$AGENT_SERVICE_TOKEN" \
+            NEXT_INTERNAL_URL=http://127.0.0.1:3000 \
+            nohup uv run uvicorn app:app --host 127.0.0.1 --port 8000 \
+            > uvicorn.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:8000/health && exit 0
+            sleep 1
+          done
+          cat uvicorn.log
+          exit 1
 
       # P2 测试层：Playwright E2E 冒烟（ADR-0017），对生产构建产物跑（webServer 自动 build && start）
       - name: Playwright E2E
