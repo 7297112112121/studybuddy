@@ -224,4 +224,22 @@
   html {
     @apply font-sans;
   }
+  /* 原生 select 弹出选项层:Chromium 弹层独立渲染,默认亮色白底与深空
+     暗色主题脱节;声明暗色 color-scheme 使弹层透暗色底,选项透明融入,
+     悬浮/选中态对齐品牌 aqua(选中为实心 aqua + ink 字)。 */
+  select {
+    color-scheme: dark;
+  }
+  select option {
+    background-color: transparent;
+    color: var(--foreground);
+  }
+  select option:hover {
+    background-color: var(--accent);
+  }
+  select option:checked,
+  select option:checked:hover {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
 }
