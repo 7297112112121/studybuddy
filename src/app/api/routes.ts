@@ -13,6 +13,7 @@ export const API_ROUTES = {
   chatAgents: "/api/chat/agents",
   chatMessages: "/api/chat/messages",
   chatSessions: "/api/chat/sessions",
+  internalAgentOwners: "/api/internal/agent-owners",
 } satisfies Record<string, Route>;
 
 /** 日历条目端点（动态段 [id]）:路径形状与条目 id 编码单点构造。 */

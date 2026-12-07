@@ -14,6 +14,10 @@ import httpx
 
 BASE_URL = os.environ.get("NEXT_INTERNAL_URL", "http://127.0.0.1:3000")
 
+# 服务级令牌（无用户上下文的反查鉴权）：与 Next 侧 AGENT_SERVICE_TOKEN
+# 同源对齐，dev 单机同 .env 天然一致。
+SERVICE_TOKEN = os.environ.get("AGENT_SERVICE_TOKEN", "")
+
 TIMEOUT_SECONDS = 10.0
 
 
@@ -25,14 +29,24 @@ class InternalApiError(Exception):
         self.code = code
 
 
-async def _fetch_json(path: str, cookie: str, params: dict[str, str]) -> Any:
-    """传输+解析通用形：Cookie 头透传，传输异常与响应体不可解析均归一
-    InternalApiError。"""
+async def _fetch_json(
+    path: str,
+    cookie: str,
+    params: dict[str, str],
+    extra_headers: dict[str, str] | None = None,
+) -> Any:
+    """传输+解析通用形：Cookie 头透传（服务级调用 cookie 为空串不发会话头），
+    可选附加头；传输异常与响应体不可解析均归一 InternalApiError。"""
+    headers: dict[str, str] = {}
+    if cookie:
+        headers["cookie"] = cookie
+    if extra_headers:
+        headers.update(extra_headers)
     try:
         async with httpx.AsyncClient(
             base_url=BASE_URL, timeout=TIMEOUT_SECONDS
         ) as client:
-            response = await client.get(path, params=params, headers={"cookie": cookie})
+            response = await client.get(path, params=params, headers=headers)
     except httpx.HTTPError:
         raise InternalApiError("LOAD_FAILED") from None
     try:
@@ -41,12 +55,25 @@ async def _fetch_json(path: str, cookie: str, params: dict[str, str]) -> Any:
         raise InternalApiError("LOAD_FAILED") from None
 
 
-async def fetch_ok_data(path: str, cookie: str, params: dict[str, str]) -> Any:
-    """统一接口读端点通用形：`{ok:true}` 返回 data 载荷，失败臂原样带码。"""
-    payload = await _fetch_json(path, cookie, params)
+def _ok_data(payload: Any) -> Any:
+    """`{ok}` 判别联合解码：ok 臂取 data 载荷，失败臂原样带码。"""
     if payload.get("ok") is True:
         return payload["data"]
     raise InternalApiError(str(payload.get("error", "LOAD_FAILED")))
+
+
+async def fetch_ok_data(path: str, cookie: str, params: dict[str, str]) -> Any:
+    """统一接口读端点通用形（用户 cookie 透传）：`{ok:true}` 返回 data
+    载荷，失败臂原样带码。"""
+    return _ok_data(await _fetch_json(path, cookie, params))
+
+
+async def fetch_ok_data_service(path: str) -> Any:
+    """统一接口读端点服务级通用形（无用户上下文，凭服务令牌头鉴权）：
+    `{ok:true}` 返回 data 载荷，失败臂原样带码。"""
+    return _ok_data(
+        await _fetch_json(path, "", {}, {"x-service-token": SERVICE_TOKEN})
+    )
 
 
 async def fetch_json(path: str, cookie: str, params: dict[str, str]) -> Any:

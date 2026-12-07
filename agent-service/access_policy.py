@@ -1,9 +1,10 @@
 """跨属主共享策略(access policy):平台属主名下的 agent 以只读
-(READ)共享给所有访问者,凭据与知识库不共享;属主清单来自环境变量,
-与 Next 侧管理员身份人工对齐。策略不管理用户与共享记录(框架约定)。
+(READ)共享给所有访问者,凭据与知识库不共享;属主清单经注入的解析器
+运行时反查(Next 内部端点,见 adapters/agent_owners),自动跟随管理员
+增删,不做人工对齐。策略不管理用户与共享记录(框架约定)。
 """
 
-import os
+from collections.abc import Awaitable, Callable
 
 from agentscope.app.access import (
     ResourceAccessPolicyBase,
@@ -13,20 +14,12 @@ from agentscope.app.access import (
 )
 from agentscope.app.storage import StorageBase
 
-PLATFORM_OWNER_IDS_ENV = "AGENT_PLATFORM_OWNER_IDS"
-
 
 class PlatformAgentAccessPolicy(ResourceAccessPolicyBase):
     """平台属主 agent 只读共享策略。"""
 
-    def __init__(self, owner_ids: list[str]) -> None:
-        self._owner_ids = owner_ids
-
-    @classmethod
-    def from_env(cls) -> "PlatformAgentAccessPolicy":
-        raw = os.environ.get(PLATFORM_OWNER_IDS_ENV, "")
-        owner_ids = [item.strip() for item in raw.split(",") if item.strip()]
-        return cls(owner_ids)
+    def __init__(self, resolve_owner_ids: Callable[[], Awaitable[list[str]]]) -> None:
+        self._resolve_owner_ids = resolve_owner_ids
 
     async def list_accessible(
         self,
@@ -37,7 +30,7 @@ class PlatformAgentAccessPolicy(ResourceAccessPolicyBase):
         if kind != ResourceKind.AGENT:
             return []
         refs: list[ResourceRef] = []
-        for owner_id in self._owner_ids:
+        for owner_id in await self._resolve_owner_ids():
             if owner_id == viewer_id:
                 # 框架约定:跨属主引用不含 viewer 自有资源(合并侧自管)
                 continue

@@ -2,8 +2,11 @@
  * 认证技术层读路径
  */
 import { headers } from "next/headers";
+import { and, eq } from "drizzle-orm";
 
-import { USER_ROLE } from "@/validation/admin";
+import { db } from "@/common/db";
+import { USER_ROLE, ADMIN_ROLE } from "@/validation/admin";
+import { user } from "@/db/schema";
 
 import { auth } from "./better-auth.server";
 
@@ -44,4 +47,13 @@ export function toAuthSession(raw: RawSession): AuthSession | null {
 export async function getCurrentSession(): Promise<AuthSession | null> {
   const headersList = await headers();
   return toAuthSession(await auth.api.getSession({ headers: headersList }));
+}
+
+/** 列管理员用户 id(未封禁):平台 agent 属主解析读路径;查询异常向上抛。 */
+export async function listAdminUserIds(): Promise<string[]> {
+  const rows = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(and(eq(user.role, ADMIN_ROLE), eq(user.banned, false)));
+  return rows.map((row) => row.id);
 }
