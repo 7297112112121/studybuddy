@@ -4,7 +4,7 @@
  * 日历页组合层：订阅日历 store 双读域（导航域随 URL 周锚装载、今日域锚定
  * 今天所在周，失败态与重试接线周视图），接路由词汇与日期工具派生导航链接
  * 与读域过滤；编辑卡开合（薄瞬态）内联本层。断点依内容：周网格 min-w-720
- * + 侧栏 360 → xl 起双栏，以下纵向堆叠。
+ * 自带横滚兜底，lg 起双栏（周卡窄段内横滚，2xl 起免横滚），以下纵向堆叠。
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -131,10 +131,10 @@ export default function CalendarPageClient({
   const days = buildWeekDays(weekStart, today);
 
   return (
-    <main className="relative isolate mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 text-foreground md:p-6">
+    <main className="relative isolate flex w-full flex-col gap-6 p-4 text-foreground md:p-6">
       <h1 className="text-2xl font-bold text-foreground">{t("page.title")}</h1>
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
           <WeekView
             days={days}
             entries={entries}

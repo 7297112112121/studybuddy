@@ -1,8 +1,9 @@
 /**
  * /workbench 承接客户端屏测试(src/features/workbench/components/
  * WorkbenchScreen.tsx):未登录 → 空承接(布局守卫先行承接,本屏不重复
- * 判会话);已登录 → 「工作台」标题、账户名与日程日历入口在场。会话经
- * useStore 桩接(先例 route-guards.test.tsx),文案走全局 i18n 接线。
+ * 判会话);已登录 → 「工作台」标题与账户名在场(退出登录与日历入口已由
+ * 全局壳承接,不在本屏)。会话经 useStore 桩接(先例 route-guards.test.tsx),
+ * 文案走全局 i18n 接线。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -10,7 +11,6 @@ import { NextIntlClientProvider } from "next-intl";
 import type { AuthSession } from "@/auth";
 import WorkbenchScreen from "@/features/workbench/components/WorkbenchScreen";
 import calendarMessages from "@/locales/zh-CN/calendar.json";
-import authMessages from "@/locales/zh-CN/auth.json";
 
 const sessionState = vi.hoisted(() => ({
   data: null as AuthSession | null,
@@ -28,7 +28,12 @@ vi.mock("@/stores/auth-client", () => ({
 }));
 
 const session: AuthSession = {
-  user: { id: "user-1", name: "studybuddy_u1", username: "studybuddy_u1" },
+  user: {
+    id: "user-1",
+    name: "studybuddy_u1",
+    username: "studybuddy_u1",
+    role: "user",
+  },
   session: {
     id: "session-1",
     userId: "user-1",
@@ -42,12 +47,12 @@ beforeEach(() => {
   sessionState.data = null;
 });
 
-/** client 侧 useTranslations 需要 Provider;屏内 calendar 命名空间 + 内嵌 SignOutButton 的 auth 命名空间。 */
+/** client 侧 useTranslations 需要 Provider;屏内仅 calendar 命名空间。 */
 function renderScreen() {
   return render(
     <NextIntlClientProvider
       locale="zh-CN"
-      messages={{ calendar: calendarMessages, auth: authMessages }}
+      messages={{ calendar: calendarMessages }}
     >
       <WorkbenchScreen />
     </NextIntlClientProvider>,
@@ -61,7 +66,7 @@ describe("WorkbenchScreen 承接", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("已登录 → 「工作台」标题、账户名与日程日历入口在场", () => {
+  it("已登录 → 「工作台」标题与账户名在场,无页内退出/日历入口", () => {
     sessionState.data = session;
 
     renderScreen();
@@ -70,6 +75,7 @@ describe("WorkbenchScreen 承接", () => {
     expect(screen.getByTestId("session-account").textContent).toBe(
       "studybuddy_u1",
     );
-    expect(screen.getByText("日程日历")).toBeDefined();
+    expect(screen.queryByText("日程日历")).toBeNull();
+    expect(screen.queryByRole("button", { name: "退出登录" })).toBeNull();
   });
 });

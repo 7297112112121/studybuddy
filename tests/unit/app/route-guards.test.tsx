@@ -7,7 +7,10 @@
  *   authClient（nanostores 会话 store）即会话真源；
  * - `next/navigation`：useRouter.replace 桩接（客户端守卫的承接动作）；
  * - `@/stores/auth-client`：signOut 注入（Task 10 裁决：失败 resolve
- *   `{ data: null, error }` 而非 reject——两种形态都覆盖）。
+ *   `{ data: null, error }` 而非 reject——两种形态都覆盖）；
+ * - `next/navigation.usePathname`：返回 '/'（全局壳 AppNavbar 段位判定）；
+ * - next-intl：NextIntlClientProvider 注入真实 zh-CN 文案（全局壳渲染链
+ *   AppNavbar/SignOutButton 消费，用例定位器维持真实中文形态）。
  *
  * 断言形态：未登录时受保护内容不进文档（会话门渲染 null）且
  * replace('/login') 被调；(auth) 布局已登录时 children 不在、门占位（正在
@@ -21,11 +24,18 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
 import type { AuthSession } from "@/auth";
 import AuthLayout from "@/app/(auth)/layout";
 import AppLayout from "@/app/(app)/layout";
 import SignOutButton from "@/features/auth/components/SignOutButton";
+import admin from "@/locales/zh-CN/admin.json";
+import auth from "@/locales/zh-CN/auth.json";
+import calendar from "@/locales/zh-CN/calendar.json";
+import chat from "@/locales/zh-CN/chat.json";
+import shell from "@/locales/zh-CN/shell.json";
+import workbench from "@/locales/zh-CN/workbench.json";
 
 // 会话 store 桩态：用例按需改写 data/isPending
 const sessionState = vi.hoisted(() => ({
@@ -41,13 +51,19 @@ vi.mock("better-auth/react", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ back: routerBack, replace: routerReplace }),
+  usePathname: () => "/",
 }));
 vi.mock("@/stores/auth-client", () => ({
   authClient: { signOut },
 }));
 
 const session: AuthSession = {
-  user: { id: "user-1", name: "studybuddy_u1", username: "studybuddy_u1" },
+  user: {
+    id: "user-1",
+    name: "studybuddy_u1",
+    username: "studybuddy_u1",
+    role: "user",
+  },
   session: {
     id: "session-1",
     userId: "user-1",
@@ -60,6 +76,18 @@ function Children(): ReactElement {
 }
 
 const children: ReactNode = <Children />;
+
+// 全局壳渲染链（AppNavbar/SignOutButton）消费 next-intl 文案：真实文案
+// 注入 provider，用例定位器与断言维持真实中文形态。
+const messages = { admin, auth, calendar, chat, shell, workbench };
+
+function renderWithIntl(node: ReactElement): ReturnType<typeof render> {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+      {node}
+    </NextIntlClientProvider>,
+  );
+}
 
 // Next 16 typegen 的 LayoutProps 对静态路由也要求 params（Promise<{}>）
 const layoutProps = { children, params: Promise.resolve({}) } as const;
@@ -130,7 +158,7 @@ describe("R12：(auth) 布局守卫（客户端化）", () => {
 describe("B6：(app) 布局守卫（客户端拦截）", () => {
   it("未登录 → replace('/login') 被调，children 不进文档", async () => {
     sessionState.data = null;
-    render(<AppLayout {...layoutProps} />);
+    renderWithIntl(<AppLayout {...layoutProps} />);
 
     await waitFor(() => {
       expect(routerReplace).toHaveBeenCalledWith("/login");
@@ -140,7 +168,7 @@ describe("B6：(app) 布局守卫（客户端拦截）", () => {
 
   it("已登录 → children 渲染，不触发 replace", () => {
     sessionState.data = session;
-    render(<AppLayout {...layoutProps} />);
+    renderWithIntl(<AppLayout {...layoutProps} />);
 
     expect(screen.getByTestId("guarded-children")).toBeDefined();
     expect(routerReplace).not.toHaveBeenCalled();
@@ -148,7 +176,7 @@ describe("B6：(app) 布局守卫（客户端拦截）", () => {
 
   it("会话判定中（isPending）→ 不渲染受保护内容、不提前跳转", () => {
     sessionState.isPending = true;
-    render(<AppLayout {...layoutProps} />);
+    renderWithIntl(<AppLayout {...layoutProps} />);
 
     expect(screen.queryByTestId("guarded-children")).toBeNull();
     expect(routerReplace).not.toHaveBeenCalled();
@@ -159,7 +187,7 @@ describe("R11：SignOutButton 退出流程", () => {
   it("点击 → authClient.signOut 被调 → router.replace('/login')", async () => {
     signOut.mockResolvedValue({ data: null, error: null });
 
-    render(<SignOutButton />);
+    renderWithIntl(<SignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "退出登录" }));
 
     await waitFor(() => {
@@ -174,7 +202,7 @@ describe("R11：SignOutButton 退出流程", () => {
       error: { code: "UNKNOWN_ERROR", message: "boom", status: 500 },
     });
 
-    render(<SignOutButton />);
+    renderWithIntl(<SignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "退出登录" }));
 
     await waitFor(() => {
@@ -185,7 +213,7 @@ describe("R11：SignOutButton 退出流程", () => {
   it("signOut 真异常 reject → 仍 replace('/login')", async () => {
     signOut.mockRejectedValue(new Error("network down"));
 
-    render(<SignOutButton />);
+    renderWithIntl(<SignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "退出登录" }));
 
     await waitFor(() => {

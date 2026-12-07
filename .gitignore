@@ -66,5 +66,11 @@ docs/dev/**/evidence/
 .agents/skills/dev-architecture-workspace/
 .agents/skills/dev-plan-impl-workspace/
 
+# agent-service（python 侧，uv 管理）
+agent-service/.venv
+agent-service/.workspaces
+__pycache__/
+*.pyc
+
 # 临时工作区（调研克隆/一次性产物），永不入库
 tmp/

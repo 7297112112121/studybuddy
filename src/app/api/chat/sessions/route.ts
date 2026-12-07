@@ -1,0 +1,49 @@
+/**
+ * 会话集合端点:列表(GET)与创建(POST);创建以 agent 绑定的模型配置
+ * (管理端配置)装配,绑定缺失归一模型未配置,回新会话 id。
+ */
+import { chatCreateSession, listSessions } from "@/ai/agent-client";
+import { AI_ERROR } from "@/ai/error";
+import { respondWith, withSessionApiContract } from "@/app/api/contract";
+import { ApiError } from "@/common/error";
+import { getAgentModelConfig } from "@/services/model-config/queries";
+import {
+  chatSessionCreateSchema,
+  chatSessionsQuerySchema,
+} from "@/app/api/chat/request";
+
+export async function GET(request: Request): Promise<Response> {
+  const cookie = request.headers.get("cookie") ?? "";
+  const query = Object.fromEntries(new URL(request.url).searchParams);
+  const result = await withSessionApiContract(
+    request,
+    query,
+    chatSessionsQuerySchema,
+    (_userId, q) => listSessions(q.agentId, cookie),
+  );
+  return respondWith(result);
+}
+
+/** 会话创建写端点:挂到指定 agent,回新会话 id。 */
+export async function POST(request: Request): Promise<Response> {
+  const cookie = request.headers.get("cookie") ?? "";
+  let body: unknown = null;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
+  const result = await withSessionApiContract(
+    request,
+    body,
+    chatSessionCreateSchema,
+    async (_userId, input) => {
+      const modelConfig = await getAgentModelConfig(input.agentId);
+      if (modelConfig === null) {
+        throw new ApiError(AI_ERROR.MODEL_MISSING);
+      }
+      return chatCreateSession(input.agentId, modelConfig, cookie);
+    },
+  );
+  return respondWith(result);
+}

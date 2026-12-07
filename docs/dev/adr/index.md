@@ -40,6 +40,8 @@ sidebar_position: 1
 | [0035](pino-logging) | 2026-11-25 | 服务端日志：pino（JSON 行写 stdout；技术报错归一前留痕；客户端不引入） | 已接受 |
 | [0036](unit-test-coverage) | 2026-11-28 | 单测覆盖率：Vitest v8 provider（钉同版本；分母 src/** 减白名单；Job Summary 内嵌零外发；只报告不设阈值） | 已接受 |
 | [0037](mutation-testing) | 2026-11-28 | 变异测试：StrykerJS（vitest-runner 版本互钉；CI 独立 job；Job Summary 零外发） | 已接受 |
+| [0038](agent-service-httpx) | 2026-11-30 | agent-service HTTP 发起库：httpx（AsyncClient 唯一发起端；版本随 uv.lock；统一接口消费零镜像；凭据调用方注入） | 已接受 |
+| [0039](chat-markdown-react-markdown) | 2026-12-02 | 聊天消息 markdown 渲染：react-markdown（渲染唯一；裸 HTML 默认转义；样式经 components 映射；仅 assistant 气泡；GFM 暂缓另评审） | 已接受 |
 
 ## 现行技术栈速查
 
@@ -73,3 +75,5 @@ sidebar_position: 1
 | [0035](pino-logging) | pino | 服务端留痕唯一载体：JSON 行写 stdout，级别经 LOG_LEVEL 调节；不启用 transport/pretty；客户端留痕仍 console.error | 改日志形态、接观测平台或日志收集时 |
 | [0036](unit-test-coverage) | Vitest coverage-v8 | provider 与 vitest 钉同版本；指标零外发；升级 vitest 必须同步升级 provider | 改覆盖率配置或升级 vitest 时 |
 | [0037](mutation-testing) | StrykerJS | core 与 vitest-runner 版本互钉；只跑单测轨；报告零外发；升级 vitest 须核对兼容矩阵 | 落地/调整变异 job 或升级 Stryker/vitest 时 |
+| [0038](agent-service-httpx) | agent-service HTTP 库 | 发起唯一经 httpx.AsyncClient，版本随 uv.lock；统一接口消费零镜像不建 pydantic 业务模型；会话凭据调用方注入不自持 | 改 HTTP 库、加第二发起通道或接统一接口新端点族时 |
+| [0039](chat-markdown-react-markdown) | react-markdown | markdown 渲染唯一经 react-markdown；不启用 rehype-raw（裸 HTML 转义）；样式经 components 映射不引 typography 插件；仅 assistant 气泡渲染 | 扩 GFM、换渲染库或调安全边界时 |

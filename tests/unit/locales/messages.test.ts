@@ -3,7 +3,7 @@ import auth from "@/locales/zh-CN/auth.json";
 import calendar from "@/locales/zh-CN/calendar.json";
 
 /**
- * auth 命名空间 12 键文案与 design 文案表逐字对照
+ * auth 命名空间文案与 design 文案表逐字对照
  * （docs/dev/AXY-8-auth/design.md「文案」节；E2E 断言以渲染文案为准，
  *  本测试锁定 JSON 源值：全角标点、省略号「…」、破折号「—」、ICU 占位符不得漂移）。
  */
@@ -44,10 +44,15 @@ describe("auth.json 文案与 design 文案表逐字一致", () => {
     expect(auth.submit.registering).toBe("注册中…");
   });
 
-  it("结构：共 12 个叶子键，命名空间齐全", () => {
+  it("actions：退出登录（全局导航栏右端）", () => {
+    expect(auth.actions.signOut).toBe("退出登录");
+  });
+
+  it("结构：共 13 个叶子键，命名空间齐全", () => {
     expect(Object.keys(auth).sort()).toEqual(
       [
         "account",
+        "actions",
         "agreement",
         "error",
         "password",
@@ -59,7 +64,7 @@ describe("auth.json 文案与 design 文案表逐字一致", () => {
       (sum, group) => sum + Object.keys(group as object).length,
       0,
     );
-    expect(leafCount).toBe(12);
+    expect(leafCount).toBe(13);
     expect(Object.keys(auth.register)).toEqual(["passwordMismatch"]);
     expect("phoneRegistered" in auth.error).toBe(false);
     expect("usernameRegistered" in auth.error).toBe(true);
@@ -77,10 +82,9 @@ describe("calendar.json 文案与 design 键表逐字一致（AXY-22）", () => 
     expect(calendar.error.invalidTime).toBe("时间不合法");
   });
 
-  it("empty/page/entryPoint：空态、页题与工作台入口逐字", () => {
+  it("empty/page：空态与页题逐字", () => {
     expect(calendar.empty.day).toBe("这天还没有安排");
     expect(calendar.page.title).toBe("日程日历");
-    expect(calendar.entryPoint).toBe("日程日历");
   });
 
   it("结构：error 八键齐全，无残留手机号时代占位键", () => {

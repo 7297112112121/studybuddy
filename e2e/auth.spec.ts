@@ -318,14 +318,15 @@ test.describe("会话与守卫", () => {
     request,
   }) => {
     // 响应原文级：Next 16 cacheComponents 下未登录访问返回 200 postponed
-    // shell（重定向在客户端完成，非 307），响应原文不得携带任何受保护内容
+    // shell（重定向在客户端完成，非 307），响应原文不得携带受保护内容。
+    // 断言面只含数据级标记（登录态承接屏文案与测试锚）：壳层文案键经根布局
+    // NextIntlClientProvider 整包内联进 HTML（「工作台」「退出登录」等），
+    // 属翻译资源非受保护内容，不入原文级断言
     const redirected = await request.get("/workbench", { maxRedirects: 0 });
     expect(redirected.ok()).toBeTruthy();
     const body = await redirected.text();
-    expect(body).not.toContain("工作台");
     expect(body).not.toContain("当前登录");
     expect(body).not.toContain("session-account");
-    expect(body).not.toContain("退出登录");
 
     // 浏览器级：全新未登录 context 直访 /workbench，最终落在登录页
     const context = await browser.newContext();

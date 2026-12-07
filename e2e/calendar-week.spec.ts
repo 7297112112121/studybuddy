@@ -57,9 +57,12 @@ test.describe("AXY-22+23 日程日历周视图", () => {
     await expect(page.getByText("日程日历")).toHaveCount(0);
   });
 
-  test("R10+D-02:工作台入口 → 默认今天所在周,实时线在场", async ({ page }) => {
+  test("R10+D-02:导航栏日程段位入口 → 默认今天所在周,实时线在场", async ({
+    page,
+  }) => {
     await registerViaUI(page, uniqueUsername(), E2E_PASSWORD);
-    await page.getByTestId("calendar-entry").click();
+    // 全局应用壳落地后,日程入口由工作台页内迁至导航栏段位(nav-schedule)
+    await page.getByTestId("nav-schedule").click();
     await expect(page).toHaveURL(/\/calendar$/);
     await expect(page.getByTestId("now-line")).toBeVisible();
   });

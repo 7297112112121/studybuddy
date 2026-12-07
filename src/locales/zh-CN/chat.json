@@ -1,0 +1,29 @@
+{
+  "error": {
+    "textRequired": "消息不能为空",
+    "textTooLong": "最多 2000 字,精简一点再发吧"
+  },
+  "agent": {
+    "label": "学习伙伴",
+    "loadFailed": "学习伙伴装载失败,点击重试",
+    "createFailed": "会话创建失败,点击重试"
+  },
+  "empty": {
+    "greeting": "嗨,我是你的学习伙伴,聊点什么?",
+    "noAgent": "暂无 Agent,请联系管理员配置",
+    "loading": "正在连接学习伙伴…"
+  },
+  "input": {
+    "placeholder": "输入消息",
+    "busy": "伙伴回复中…",
+    "send": "发送"
+  },
+  "message": {
+    "failed": "这条没送达,点一下重试",
+    "retry": "重试"
+  },
+  "history": {
+    "loading": "正在载入会话消息…",
+    "loadFailed": "历史消息加载失败"
+  }
+}

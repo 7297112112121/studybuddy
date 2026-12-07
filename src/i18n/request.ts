@@ -1,6 +1,9 @@
 import { getRequestConfig } from "next-intl/server";
+import admin from "@/locales/zh-CN/admin.json";
 import auth from "@/locales/zh-CN/auth.json";
 import calendar from "@/locales/zh-CN/calendar.json";
+import chat from "@/locales/zh-CN/chat.json";
+import shell from "@/locales/zh-CN/shell.json";
 import workbench from "@/locales/zh-CN/workbench.json";
 
 /**
@@ -18,5 +21,5 @@ import workbench from "@/locales/zh-CN/workbench.json";
  */
 export default getRequestConfig(async () => ({
   locale: "zh-CN",
-  messages: { auth, calendar, workbench },
+  messages: { admin, auth, calendar, chat, shell, workbench },
 }));

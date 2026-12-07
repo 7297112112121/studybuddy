@@ -7,11 +7,13 @@
 import { describe, expect, it } from "vitest";
 
 import { toAuthSession } from "@/auth/queries";
+import { USER_ROLE } from "@/validation/admin";
 
 /** 与 toAuthSession 入参同形的原始载荷构造基座(字段满足拣选所需即可)。 */
 function rawSession(overrides?: {
   username?: string | null;
   expiresAt?: string;
+  role?: string;
 }) {
   return {
     user: {
@@ -24,6 +26,7 @@ function rawSession(overrides?: {
         overrides && overrides.username !== undefined
           ? overrides.username
           : "alice",
+      role: overrides?.role,
       createdAt: new Date("2026-01-01T00:00:00.000Z"),
       updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     },
@@ -46,15 +49,26 @@ describe("toAuthSession（tests/auth/queries）", () => {
     expect(toAuthSession(null)).toBeNull();
   });
 
-  it("字段拣选：user/session 各取 3 字段，原始多余字段不泄漏", () => {
+  it("字段拣选：user/session 各取 4/3 字段，原始多余字段不泄漏", () => {
     expect(toAuthSession(rawSession())).toEqual({
-      user: { id: "u1", name: "alice", username: "alice" },
+      user: {
+        id: "u1",
+        name: "alice",
+        username: "alice",
+        role: USER_ROLE,
+      },
       session: {
         id: "s1",
         userId: "u1",
         expiresAt: new Date("2027-01-01T00:00:00.000Z"),
       },
     });
+  });
+
+  it("role 缺省归一普通角色,显式角色原样透传", () => {
+    expect(toAuthSession(rawSession({ role: "admin" }))?.user.role).toBe(
+      "admin",
+    );
   });
 
   it("username 可空归一：null → 空串（注册路径恒有值的防御位）", () => {

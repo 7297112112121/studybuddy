@@ -14,7 +14,7 @@ import { redisStorage } from "@better-auth/redis-storage";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { username } from "better-auth/plugins";
+import { admin, username } from "better-auth/plugins";
 
 import { db } from "@/common/db";
 import { account, session, user, verification } from "@/db/schema";
@@ -26,6 +26,7 @@ import {
   USERNAME_MIN_LENGTH,
   USERNAME_RE,
 } from "@/validation/auth";
+import { ADMIN_ROLE, USER_ROLE } from "@/validation/admin";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -59,6 +60,11 @@ export const auth = betterAuth({
       displayUsername: false,
       // 账户名为登录凭据、产品负空间无改名语义，防已登录会话经 /update-user 直连改名
       immutableUsername: true,
+    }),
+    // 角色值域同源注入(校验层单一来源):注册默认角色与判定管理员
+    admin({
+      defaultRole: USER_ROLE,
+      adminRoles: [ADMIN_ROLE],
     }),
   ],
   hooks: {

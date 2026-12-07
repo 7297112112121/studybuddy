@@ -40,7 +40,7 @@ beforeEach(() => {
 /** 会话桩：返回登录态（userId 由测试指定）。 */
 function signIn(userId: string): void {
   const session: AuthSession = {
-    user: { id: userId, name: "cal", username: "cal" },
+    user: { id: userId, name: "cal", username: "cal", role: "user" },
     session: { id: "s1", userId, expiresAt: new Date() },
   };
   getCurrentSessionMock.mockResolvedValue(session);
