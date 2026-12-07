@@ -1,9 +1,8 @@
 /** 单条日历条目端点:改(PUT)与删(DELETE)共用同一契约切面。 */
-import { z } from "zod";
-
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
 import { deleteEntry, updateEntry } from "@/services/calendar/service";
-import { calendarEntryInputSchema } from "@/app/api/calendar/request";
+import { calendarEntryInputSchema } from "@/validation/calendar";
+import { NO_INPUT_SCHEMA } from "@/validation/contract";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -28,7 +27,7 @@ export async function PUT(
   return respondWith(result);
 }
 
-/** 删除指定条目;无请求体,any schema 直通契约切面。 */
+/** 删除指定条目;无请求体,无入参占位直通契约切面。 */
 export async function DELETE(
   request: Request,
   context: RouteContext,
@@ -37,7 +36,7 @@ export async function DELETE(
   const result = await withSessionApiContract(
     request,
     undefined,
-    z.any(),
+    NO_INPUT_SCHEMA,
     (userId) => deleteEntry(userId, id),
   );
   return respondWith(result);

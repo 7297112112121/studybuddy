@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CalendarEntryInput } from "@/app/api/calendar/request";
+import type { CalendarEntryInput } from "@/validation/calendar";
 import { db } from "@/common/db";
 import { API_ERROR } from "@/common/error";
 import { calendarEntry } from "@/db/schema";

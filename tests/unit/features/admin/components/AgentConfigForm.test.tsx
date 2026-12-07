@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import AgentConfigForm from "@/features/admin/components/AgentConfigForm";
-import type { AdminAgentView } from "@/app/api/admin/response";
+import type { AdminAgentView } from "@/validation/admin";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/features/admin/utils";
 import adminMessages from "@/locales/zh-CN/admin.json";
 

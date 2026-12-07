@@ -3,13 +3,11 @@
  * 与契约结果类型;登录/登出走 Better Auth 托管端点(authClient),不经统一
  * 接口,不在收编范围。
  */
-import type { z } from "zod";
-
 import { requestContractResult } from "@/api/contract";
 import { USERNAME_ALREADY_REGISTERED } from "@/auth/error";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
-import { registerFormSchema } from "@/app/api/auth/request";
 import { API_ROUTES } from "@/app/api/routes";
+import type { RegisterFormInput } from "@/validation/auth";
 
 /** 注册端点契约结果:公共技术码之外含认证域码(账户名已存在)。 */
 export type RegisterApiResult = ApiResult<
@@ -19,7 +17,7 @@ export type RegisterApiResult = ApiResult<
 
 /** 注册端点:请求体与注册表单 schema(registerFormSchema)同形,调用侧已过提交门,此处不重复校验。 */
 export function registerAccount(
-  input: z.infer<typeof registerFormSchema>,
+  input: RegisterFormInput,
 ): Promise<RegisterApiResult> {
   return requestContractResult(API_ROUTES.authRegister, {
     method: "POST",

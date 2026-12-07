@@ -45,7 +45,7 @@ import {
   CONTEXT_TRIGGER_RATIO_MAX,
   REACT_MAX_ITERS_MIN,
 } from "@/validation/admin";
-import type { AgentChatConfigView } from "@/app/api/admin/response";
+import type { AgentChatConfigView } from "@/validation/admin";
 
 const ORIGIN = "http://localhost";
 

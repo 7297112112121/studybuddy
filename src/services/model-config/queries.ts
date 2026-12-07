@@ -8,7 +8,7 @@ import type { InferSelectModel } from "drizzle-orm";
 
 import { db } from "@/common/db";
 import { agentModelBinding, modelConfig } from "@/db/schema";
-import type { ModelConfigView } from "@/app/api/admin/response";
+import type { ModelConfigView } from "@/validation/admin";
 
 type ModelConfigRow = InferSelectModel<typeof modelConfig>;
 

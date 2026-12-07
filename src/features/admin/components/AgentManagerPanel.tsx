@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import type { AdminAgentView, ModelConfigView } from "@/app/api/admin/response";
+import type { AdminAgentView, ModelConfigView } from "@/validation/admin";
 import { diffFieldKeys } from "@/features/admin/utils";
 import {
   AlertDialog,

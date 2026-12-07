@@ -2,32 +2,26 @@
  * admin 域统一接口端点词汇:agent 清单/创建/更新的 URL、方法与请求组装
  * 单一来源;载荷经响应契约 schema 复验(admin view 同源)。
  */
-import { z } from "zod";
-
 import { requestContractResult } from "@/api/contract";
 import {
   API_ROUTES,
   apiAdminAgent,
   apiAdminModelConfig,
 } from "@/app/api/routes";
-import type {
-  AdminAgentView,
-  AgentChatConfigView,
-  ModelConfigView,
-} from "@/app/api/admin/response";
-import {
-  adminAgentViewSchema,
-  modelConfigViewSchema,
-} from "@/app/api/admin/response";
 import type { CredentialTypeItem } from "@/ai/agent-client";
 import type { AiErrorCode } from "@/ai/error";
 import type { ApiResult, ApiErrorCode } from "@/common/error";
-
-/** admin agent 视图数组复验(schema 真源在响应契约文件)。 */
-const adminAgentViewsSchema = z.array(adminAgentViewSchema);
-
-/** 创建回执 wire 契约:框架回资源 id。 */
-const adminAgentCreatedViewSchema = z.object({ id: z.string() });
+import {
+  adminAgentCreatedViewSchema,
+  adminAgentViewSchema,
+  adminAgentViewsSchema,
+  credentialTypeItemsSchema,
+  modelConfigViewSchema,
+  modelConfigViewsSchema,
+  type AdminAgentView,
+  type AgentChatConfigView,
+  type ModelConfigView,
+} from "@/validation/admin";
 
 /** 读端点:列平台 agent 清单(含系统提示词与可编辑标记)。 */
 export function fetchAdminAgents(): Promise<
@@ -96,7 +90,7 @@ export function fetchAdminModelConfigs(): Promise<
   return requestContractResult<ModelConfigView[]>(
     API_ROUTES.adminModelConfigs,
     undefined,
-    z.array(modelConfigViewSchema),
+    modelConfigViewsSchema,
   );
 }
 
@@ -158,6 +152,6 @@ export function fetchAdminCredentialTypes(): Promise<
   return requestContractResult<CredentialTypeItem[]>(
     API_ROUTES.adminCredentialTypes,
     undefined,
-    z.array(z.object({ type: z.string(), title: z.string() })),
+    credentialTypeItemsSchema,
   );
 }

@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { loginFormSchema } from "@/app/api/auth/request";
+import { loginFormSchema } from "@/validation/auth";
 import {
   accountRuleStates,
   confirmPasswordRuleStates,

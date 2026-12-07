@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import type { AgentContextConfigView } from "@/app/api/admin/response";
+import type { AgentContextConfigView } from "@/validation/admin";
 import {
   CONTEXT_BUFFER_RATIO_MAX,
   CONTEXT_RESERVE_RATIO_MAX,

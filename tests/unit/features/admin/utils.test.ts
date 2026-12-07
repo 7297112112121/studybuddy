@@ -4,10 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import type {
-  AdminAgentView,
-  AgentChatConfigView,
-} from "@/app/api/admin/response";
+import type { AdminAgentView, AgentChatConfigView } from "@/validation/admin";
 import {
   AGENT_CHAT_CONFIG_DEFAULTS,
   diffFieldKeys,

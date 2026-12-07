@@ -1,7 +1,9 @@
 /**
- * admin 域校验规则单一来源:agent 表单界限与角色值域,服务端 schema、
- * Better Auth 插件配置与客户端提交门同源引用。
+ * admin 域校验单一真源:agent 表单界限与角色值域(规则常量)、agent 与
+ * 模型配置的请求/响应 wire 契约,及客户端响应复验组合;界限为框架
+ * pydantic 约束镜像与已确认业务界限,交叉约束以 refine 表达。
  */
+import { z } from "zod";
 
 export const ADMIN_AGENT_NAME_MAX = 100;
 export const ADMIN_AGENT_SYSTEM_PROMPT_MAX = 8000;
@@ -33,3 +35,248 @@ export const MODEL_CONFIG_BASE_URL_MAX = 2000;
 /** 角色值域:admin 插件配置与守卫判定同源。 */
 export const USER_ROLE = "user";
 export const ADMIN_ROLE = "admin";
+
+/** 框架配置 chatConfig 请求契约:界限镜像框架 ContextConfig/ReActConfig
+ *  pydantic 约束(开闭区间随 gt/ge/le 语义),summarySchema 浅验对象
+ *  (键结构交框架校验)。 */
+export const adminAgentChatConfigSchema = z
+  .object({
+    contextConfig: z.object({
+      triggerRatio: z
+        .number()
+        .gt(0, "admin.config.error.triggerRatio")
+        .lte(CONTEXT_TRIGGER_RATIO_MAX, "admin.config.error.triggerRatio"),
+      reserveRatio: z
+        .number()
+        .gt(0, "admin.config.error.reserveRatio")
+        .lt(CONTEXT_RESERVE_RATIO_MAX, "admin.config.error.reserveRatio"),
+      contextBufferRatio: z
+        .number()
+        .min(0, "admin.config.error.contextBufferRatio")
+        .max(CONTEXT_BUFFER_RATIO_MAX, "admin.config.error.contextBufferRatio"),
+      compressionPrompt: z
+        .string()
+        .max(ADMIN_AGENT_TEMPLATE_MAX, "admin.error.promptTooLong"),
+      summaryTemplate: z
+        .string()
+        .max(ADMIN_AGENT_TEMPLATE_MAX, "admin.error.promptTooLong"),
+      summarySchema: z.record(z.string(), z.unknown()),
+      toolResultLimit: z
+        .number()
+        .int()
+        .min(
+          CONTEXT_TOOL_RESULT_LIMIT_MIN,
+          "admin.config.error.toolResultLimit",
+        ),
+      compressionFallbackToTruncation: z.boolean(),
+      compressionToolEnabled: z.boolean(),
+      maxImageNum: z.number().int().min(0, "admin.config.error.maxImageNum"),
+    }),
+    reactConfig: z.object({
+      maxIters: z
+        .number()
+        .int()
+        .min(REACT_MAX_ITERS_MIN, "admin.config.error.maxIters"),
+      structuredOutputGraceIters: z
+        .number()
+        .int()
+        .min(
+          REACT_GRACE_ITERS_MIN,
+          "admin.config.error.structuredOutputGraceIters",
+        ),
+      stopOnReject: z.boolean(),
+      interruptionMessage: z
+        .string()
+        .max(ADMIN_AGENT_SYSTEM_PROMPT_MAX, "admin.error.promptTooLong"),
+      interruptionRaiseCancelledError: z.boolean(),
+    }),
+    inviteConfig: z.object({
+      invitable: z.boolean(),
+      inviteDescription: z.string().nullable(),
+    }),
+  })
+  .superRefine((value, ctx) => {
+    if (value.contextConfig.reserveRatio >= value.contextConfig.triggerRatio) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["contextConfig"],
+        message: "admin.config.error.reserveRatio",
+      });
+    }
+    if (
+      value.inviteConfig.invitable &&
+      (value.inviteConfig.inviteDescription ?? "").trim() === ""
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["inviteConfig"],
+        message: "admin.config.error.inviteDescription",
+      });
+    }
+  });
+
+export type AdminAgentChatConfigInput = z.infer<
+  typeof adminAgentChatConfigSchema
+>;
+
+export const adminAgentCreateSchema = z.object({
+  name: z
+    .string()
+    .min(1, "admin.error.nameRequired")
+    .max(ADMIN_AGENT_NAME_MAX, "admin.error.nameTooLong"),
+  systemPrompt: z
+    .string()
+    .min(1, "admin.error.promptRequired")
+    .max(ADMIN_AGENT_SYSTEM_PROMPT_MAX, "admin.error.promptTooLong"),
+  chatConfig: adminAgentChatConfigSchema,
+  // 业务裁决:agent 配置必须绑定模型,不配置无法保存
+  modelConfigId: z.string().min(1, "admin.error.modelConfigRequired"),
+});
+
+export type AdminAgentCreateInput = z.infer<typeof adminAgentCreateSchema>;
+
+export const adminAgentUpdateSchema = z.object({
+  name: z
+    .string()
+    .min(1, "admin.error.nameRequired")
+    .max(ADMIN_AGENT_NAME_MAX, "admin.error.nameTooLong")
+    .optional(),
+  systemPrompt: z
+    .string()
+    .min(1, "admin.error.promptRequired")
+    .max(ADMIN_AGENT_SYSTEM_PROMPT_MAX, "admin.error.promptTooLong")
+    .optional(),
+  chatConfig: adminAgentChatConfigSchema.optional(),
+  // 业务裁决:保存即整表单全量提交,模型绑定同样必填
+  modelConfigId: z.string().min(1, "admin.error.modelConfigRequired"),
+});
+
+export type AdminAgentUpdateInput = z.infer<typeof adminAgentUpdateSchema>;
+
+/** 模型配置创建:apiKey 必填;providerType 值域为框架凭据类型官方注册
+ *  表,服务层动态校验,wire 层仅非空约束。 */
+export const modelConfigCreateSchema = z.object({
+  name: z
+    .string()
+    .min(1, "admin.error.modelNameRequired")
+    .max(MODEL_CONFIG_NAME_MAX, "admin.error.modelNameTooLong"),
+  providerType: z.string().min(1, "admin.error.providerTypeRequired"),
+  model: z
+    .string()
+    .min(1, "admin.error.modelRequired")
+    .max(MODEL_CONFIG_MODEL_MAX, "admin.error.modelTooLong"),
+  apiKey: z.string().min(1, "admin.error.apiKeyRequired"),
+  baseUrl: z
+    .string()
+    .max(MODEL_CONFIG_BASE_URL_MAX, "admin.error.baseUrlTooLong")
+    .optional(),
+});
+
+export type ModelConfigCreateInput = z.infer<typeof modelConfigCreateSchema>;
+
+/** 模型配置更新:全部可选;apiKey 缺省或空串 = 保留旧值(业务裁决),
+ *  服务层组装框架凭据全量 payload 时补旧密钥。 */
+export const modelConfigUpdateSchema = z.object({
+  name: z
+    .string()
+    .min(1, "admin.error.modelNameRequired")
+    .max(MODEL_CONFIG_NAME_MAX, "admin.error.modelNameTooLong")
+    .optional(),
+  providerType: z
+    .string()
+    .min(1, "admin.error.providerTypeRequired")
+    .optional(),
+  model: z
+    .string()
+    .min(1, "admin.error.modelRequired")
+    .max(MODEL_CONFIG_MODEL_MAX, "admin.error.modelTooLong")
+    .optional(),
+  apiKey: z.string().optional(),
+  baseUrl: z
+    .string()
+    .max(MODEL_CONFIG_BASE_URL_MAX, "admin.error.baseUrlTooLong")
+    .optional(),
+});
+
+export type ModelConfigUpdateInput = z.infer<typeof modelConfigUpdateSchema>;
+
+/** agent 管理视图(含框架配置 chatConfig 三组):只描述 wire 现状,不复用
+ *  请求侧界限;客户端响应复验引用同一 schema。chatConfig 必填(python
+ *  半边 adminListAgents 已透出)。 */
+export const agentContextConfigSchema = z.object({
+  triggerRatio: z.number(),
+  reserveRatio: z.number(),
+  contextBufferRatio: z.number(),
+  compressionPrompt: z.string(),
+  summaryTemplate: z.string(),
+  summarySchema: z.record(z.string(), z.unknown()),
+  toolResultLimit: z.number().int(),
+  compressionFallbackToTruncation: z.boolean(),
+  compressionToolEnabled: z.boolean(),
+  maxImageNum: z.number().int().min(0),
+});
+
+export type AgentContextConfigView = z.infer<typeof agentContextConfigSchema>;
+
+export const agentReactConfigSchema = z.object({
+  maxIters: z.number().int(),
+  structuredOutputGraceIters: z.number().int(),
+  stopOnReject: z.boolean(),
+  interruptionMessage: z.string(),
+  interruptionRaiseCancelledError: z.boolean(),
+});
+
+export type AgentReactConfigView = z.infer<typeof agentReactConfigSchema>;
+
+export const agentInviteConfigSchema = z.object({
+  invitable: z.boolean(),
+  inviteDescription: z.string().nullable(),
+});
+
+export type AgentInviteConfigView = z.infer<typeof agentInviteConfigSchema>;
+
+export const agentChatConfigSchema = z.object({
+  contextConfig: agentContextConfigSchema,
+  reactConfig: agentReactConfigSchema,
+  inviteConfig: agentInviteConfigSchema,
+});
+
+export type AgentChatConfigView = z.infer<typeof agentChatConfigSchema>;
+
+export const adminAgentViewSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  systemPrompt: z.string(),
+  createdAt: z.string(),
+  editable: z.boolean(),
+  chatConfig: agentChatConfigSchema,
+  // 模型绑定在 Next 侧(框架 agent 记录无此概念),经绑定表合并;
+  // python 直出的记录无该字段,实现期合并后转必填
+  modelConfigId: z.string().optional(),
+});
+
+export type AdminAgentView = z.infer<typeof adminAgentViewSchema>;
+
+/** 模型配置管理视图:密钥永不透出(api_key 只存框架凭据存储);
+ *  credentialId 为框架凭据资源 id(非密),会话创建装配消费。 */
+export const modelConfigViewSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  providerType: z.string(),
+  model: z.string(),
+  credentialId: z.string(),
+  baseUrl: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export type ModelConfigView = z.infer<typeof modelConfigViewSchema>;
+
+/** 读端点响应复验组合:agent 清单、模型配置清单、agent 创建回执、
+ *  官方凭据类型注册表项(类型判别值与展示名,表单下拉源)。 */
+export const adminAgentViewsSchema = z.array(adminAgentViewSchema);
+export const adminAgentCreatedViewSchema = z.object({ id: z.string() });
+export const modelConfigViewsSchema = z.array(modelConfigViewSchema);
+export const credentialTypeItemsSchema = z.array(
+  z.object({ type: z.string(), title: z.string() }),
+);

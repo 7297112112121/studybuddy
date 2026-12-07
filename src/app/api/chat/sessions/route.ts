@@ -10,7 +10,7 @@ import { getAgentModelConfig } from "@/services/model-config/queries";
 import {
   chatSessionCreateSchema,
   chatSessionsQuerySchema,
-} from "@/app/api/chat/request";
+} from "@/validation/chat";
 
 export async function GET(request: Request): Promise<Response> {
   const cookie = request.headers.get("cookie") ?? "";

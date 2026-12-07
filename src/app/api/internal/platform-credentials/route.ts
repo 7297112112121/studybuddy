@@ -7,6 +7,7 @@ import { listPlatformCredentialRefs } from "@/services/model-config/queries";
 import { respondWith } from "@/app/api/contract";
 import { API_ERROR } from "@/common/error";
 import { logger } from "@/common/logger";
+import { platformCredentialRefsSchema } from "@/validation/internal";
 
 export async function GET(request: Request): Promise<Response> {
   const token = request.headers.get("x-service-token") ?? "";
@@ -15,7 +16,12 @@ export async function GET(request: Request): Promise<Response> {
   }
   try {
     const refs = await listPlatformCredentialRefs();
-    return respondWith({ ok: true, data: { refs } });
+    const parsed = platformCredentialRefsSchema.safeParse({ refs });
+    if (!parsed.success) {
+      logger.error({ err: parsed.error }, "平台凭据引用载荷偏离契约");
+      return respondWith({ ok: false, error: API_ERROR.LOAD_FAILED });
+    }
+    return respondWith({ ok: true, data: parsed.data });
   } catch (error) {
     logger.error({ err: error }, "平台凭据引用清单查询失败");
     return respondWith({ ok: false, error: API_ERROR.LOAD_FAILED });

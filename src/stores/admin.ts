@@ -15,7 +15,7 @@ import {
   fetchAdminUpdateModelConfig,
 } from "@/api/admin";
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
-import type { AdminAgentView, ModelConfigView } from "@/app/api/admin/response";
+import type { AdminAgentView, ModelConfigView } from "@/validation/admin";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
 import {
   AGENT_CHAT_CONFIG_DEFAULTS,

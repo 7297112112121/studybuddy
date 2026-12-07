@@ -9,7 +9,7 @@ import {
   isValidDateString,
   parseYearMonth,
 } from "@/validation/calendar";
-import type { CalendarEntryView } from "@/app/api/calendar/response";
+import type { CalendarEntryView } from "@/validation/calendar";
 
 /** 构建 6 行 × 7 列月网格，周一为每周首日，含邻月补位格（inMonth 为 false）。 */
 export function buildMonthGrid(

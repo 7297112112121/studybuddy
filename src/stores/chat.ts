@@ -11,7 +11,7 @@ import {
   fetchChatSessions,
 } from "@/api/chat";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
-import type { ChatAgentView } from "@/app/api/chat/response";
+import type { ChatAgentView } from "@/validation/chat";
 
 /** agent 与会话读域竞态守卫:单调序号,过期响应整体丢弃。 */
 let loadSeq = 0;

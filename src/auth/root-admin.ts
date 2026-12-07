@@ -5,23 +5,16 @@
  * 一次性调用。
  */
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 
 import { ApiError } from "@/common/error";
 import { db } from "@/common/db";
 import { logger } from "@/common/logger";
 import { user } from "@/db/schema";
 import { ADMIN_ROLE } from "@/validation/admin";
-import { PASSWORD_RE, USERNAME_RE } from "@/validation/auth";
+import { rootAdminEnvSchema } from "@/validation/auth";
 
 import { USERNAME_ALREADY_REGISTERED } from "./error";
 import { registerWithUsername } from "./service";
-
-/** 根管理员环境变量校验:账户名/密码规则与注册同源引用,勿复写字面值。 */
-const rootAdminEnvSchema = z.object({
-  username: z.string().regex(USERNAME_RE),
-  password: z.string().regex(PASSWORD_RE),
-});
 
 /** 根管理员引导:未配置跳过;配置不合法抛错阻断启动;已存在账户仅确保角色。 */
 export async function bootstrapRootAdmin(): Promise<void> {

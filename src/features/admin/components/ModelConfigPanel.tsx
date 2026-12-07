@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import type { ModelConfigView } from "@/app/api/admin/response";
+import type { ModelConfigView } from "@/validation/admin";
 import type { CredentialTypeItem } from "@/ai/agent-client";
 import type { ModelConfigDraft } from "@/features/admin/utils";
 import { Label } from "@/components/ui/label";

@@ -5,7 +5,7 @@ import { calendarEntry } from "@/db/schema";
 import {
   calendarEntriesQuerySchema,
   calendarEntryInputSchema,
-} from "@/app/api/calendar/request";
+} from "@/validation/calendar";
 import {
   TIME_HHMM_RE,
   formatYearMonth,
@@ -14,7 +14,7 @@ import {
 
 /**
  * calendar 表定义与条目入参契约单测（AXY-22 design「数据模型」「契约」节）。
- * 表定义在 src/db,zod 契约在 src/app/api/calendar/request(校验单一真源)。
+ * 表定义在 src/db,zod 契约在 src/validation/calendar(校验单一真源)。
  * 断言值逐字取自 tasks.md Task 2「失败测试」行。
  */
 

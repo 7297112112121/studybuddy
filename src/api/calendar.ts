@@ -2,16 +2,14 @@
  * 日历域统一接口端点词汇:读/写端点的 URL、方法与请求体组装单一来源,
  * 供各域 store 读/写编排调用;本文件不触碰状态,不依赖 stores。
  */
-import { z } from "zod";
-
 import { requestContractResult } from "@/api/contract";
 import { API_ROUTES, apiCalendarEntry } from "@/app/api/routes";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
-import type { CalendarEntryInput } from "@/app/api/calendar/request";
 import {
-  calendarEntryViewSchema,
+  calendarEntryViewsSchema,
+  type CalendarEntryInput,
   type CalendarEntryView,
-} from "@/app/api/calendar/response";
+} from "@/validation/calendar";
 
 /** 读端点:按周锚点(周一)取条目集合,以数据载荷(data)携带条目视图,
     载荷经响应契约 schema 复验。 */
@@ -21,7 +19,7 @@ export function fetchCalendarEntries(
   return requestContractResult<CalendarEntryView[]>(
     `${API_ROUTES.calendarEntries}?week=${encodeURIComponent(weekStart)}`,
     undefined,
-    z.array(calendarEntryViewSchema),
+    calendarEntryViewsSchema,
   );
 }
 

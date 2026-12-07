@@ -1,6 +1,6 @@
 /**
  * 认证域写流程链：账户表单链（登录/注册共用一份表单态，两条提交分支）。
- * 提交门校验用账户域请求契约的 schema（src/app/api/auth/request.ts），链内
+ * 提交门校验用账户域契约的 schema（src/validation/auth.ts），链内
  * 只持表单态、校验分派与契约结果分支；登录经 Better Auth 托管端点，失败经
  * mapSignInError 折算文案键。提交链携带凭据，日志与失败文案不得泄露凭据细节。
  */
@@ -22,7 +22,7 @@ import {
   registerFormSchema,
   type AuthFormErrors,
   type AuthMessageKey,
-} from "@/app/api/auth/request";
+} from "@/validation/auth";
 import { registerAccount } from "@/api/auth";
 import { useApiFailureHandler } from "@/api/contract";
 import { toFieldErrors } from "@/common/error";
