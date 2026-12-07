@@ -5,7 +5,7 @@
  */
 import { NextResponse } from "next/server";
 
-import { z } from "zod";
+import type { z } from "zod";
 
 import { AI_ERROR_STATUS, type AiErrorCode } from "@/ai/error";
 import { getCurrentSession, type AuthSession } from "@/auth";

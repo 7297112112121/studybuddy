@@ -14,7 +14,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 
 import AgentManagerPanel from "@/features/admin/components/AgentManagerPanel";
-import type { AdminAgentView } from "@/app/api/admin/response";
+import type { AdminAgentView } from "@/validation/admin";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/features/admin/utils";
 import adminMessages from "@/locales/zh-CN/admin.json";
 

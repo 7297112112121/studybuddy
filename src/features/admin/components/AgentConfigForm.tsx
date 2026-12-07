@@ -11,7 +11,7 @@ import type {
   AdminAgentView,
   AgentContextConfigView,
   ModelConfigView,
-} from "@/app/api/admin/response";
+} from "@/validation/admin";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/features/admin/utils";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";

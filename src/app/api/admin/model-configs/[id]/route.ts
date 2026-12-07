@@ -3,14 +3,13 @@
  * (DELETE,存在 agent 绑定时阻止)走管理员契约变体;框架凭据与 Next
  * 配置行双侧同删。
  */
-import { z } from "zod";
-
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { modelConfigUpdateSchema } from "@/app/api/admin/request";
 import {
   deleteModelConfig,
   updateModelConfig,
 } from "@/services/model-config/service";
+import { modelConfigUpdateSchema } from "@/validation/admin";
+import { NO_INPUT_SCHEMA } from "@/validation/contract";
 
 /** 模型配置更新写端点:全量提交更新字段,apiKey 空则补旧值。 */
 export async function PATCH(
@@ -41,8 +40,11 @@ export async function DELETE(
 ): Promise<Response> {
   const cookie = request.headers.get("cookie") ?? "";
   const { id } = await context.params;
-  const result = await withAdminApiContract(request, null, z.any(), () =>
-    deleteModelConfig(id, cookie),
+  const result = await withAdminApiContract(
+    request,
+    null,
+    NO_INPUT_SCHEMA,
+    () => deleteModelConfig(id, cookie),
   );
   return respondWith(result);
 }

@@ -41,7 +41,7 @@ import {
   MODEL_CONFIG_NAME_MAX,
   ADMIN_ROLE,
 } from "@/validation/admin";
-import type { ModelConfigView } from "@/app/api/admin/response";
+import type { ModelConfigView } from "@/validation/admin";
 
 const ORIGIN = "http://localhost";
 

@@ -2,10 +2,7 @@
  * admin 特性共享纯函数与常量:框架配置默认值镜像(新建占位与恢复默认
  * 共用)、草稿逐字段对比与客户端提交门校验;无 React 依赖。
  */
-import type {
-  AdminAgentView,
-  AgentChatConfigView,
-} from "@/app/api/admin/response";
+import type { AdminAgentView, AgentChatConfigView } from "@/validation/admin";
 import {
   CONTEXT_BUFFER_RATIO_MAX,
   CONTEXT_RESERVE_RATIO_MAX,

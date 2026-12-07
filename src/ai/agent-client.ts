@@ -8,11 +8,8 @@ import { z } from "zod";
 
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
 import { ApiError } from "@/common/error";
-import type {
-  AdminAgentView,
-  AgentChatConfigView,
-} from "@/app/api/admin/response";
-import type { ChatMessageView } from "@/app/api/chat/response";
+import type { AdminAgentView, AgentChatConfigView } from "@/validation/admin";
+import type { ChatMessageView } from "@/validation/chat";
 import { CHAT_HISTORY_DEFAULT } from "@/validation/chat";
 
 /** 列 agent:GET /agent/ 响应的消费面(零镜像,只取标识/名称/创建时刻;

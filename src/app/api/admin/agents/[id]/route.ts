@@ -1,14 +1,13 @@
 /** admin 域单条 agent 端点:更新(PATCH)与删除(DELETE)走管理员契约变体;
  *  模型绑定(业务裁决:保存必填)随写链 upsert,删除时清绑定残留。 */
-import { z } from "zod";
-
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
 import { adminDeleteAgent, adminUpdateAgent } from "@/ai/agent-client";
-import { adminAgentUpdateSchema } from "@/app/api/admin/request";
 import {
   deleteAgentModelBinding,
   upsertAgentModelBinding,
 } from "@/services/model-config/service";
+import { adminAgentUpdateSchema } from "@/validation/admin";
+import { NO_INPUT_SCHEMA } from "@/validation/contract";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -38,7 +37,7 @@ export async function PATCH(
   return respondWith(result);
 }
 
-/** 删除指定 agent;无请求体,any schema 直通契约切面;python 侧级联删其
+/** 删除指定 agent;无请求体,无入参占位直通契约切面;python 侧级联删其
  *  会话,Next 侧清模型绑定残留。 */
 export async function DELETE(
   request: Request,
@@ -49,7 +48,7 @@ export async function DELETE(
   const result = await withAdminApiContract(
     request,
     null,
-    z.any(),
+    NO_INPUT_SCHEMA,
     async () => {
       await adminDeleteAgent(id, cookie);
       await deleteAgentModelBinding(id);

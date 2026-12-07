@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import AgentDangerousConfig from "@/features/admin/components/AgentDangerousConfig";
-import type { AgentContextConfigView } from "@/app/api/admin/response";
+import type { AgentContextConfigView } from "@/validation/admin";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/features/admin/utils";
 import adminMessages from "@/locales/zh-CN/admin.json";
 

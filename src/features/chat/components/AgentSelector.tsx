@@ -8,7 +8,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 
-import type { ChatAgentView } from "@/app/api/chat/response";
+import type { ChatAgentView } from "@/validation/chat";
 
 type AgentSelectorProps = {
   agents: ChatAgentView[];

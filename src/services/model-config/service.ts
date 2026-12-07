@@ -17,8 +17,8 @@ import { agentModelBinding, modelConfig } from "@/db/schema";
 import type {
   ModelConfigCreateInput,
   ModelConfigUpdateInput,
-} from "@/app/api/admin/request";
-import type { ModelConfigView } from "@/app/api/admin/response";
+} from "@/validation/admin";
+import type { ModelConfigView } from "@/validation/admin";
 import { rowToView } from "@/services/model-config/queries";
 
 /** 作用:创建模型配置——名称唯一预检(重复归一输入无效)→ 框架凭据
