@@ -22,6 +22,14 @@ export const CONTEXT_TOOL_RESULT_LIMIT_MIN = 0;
 /** 长模板提交上限(技术默认,建议,待确认):压缩提示词与摘要模板同限。 */
 export const ADMIN_AGENT_TEMPLATE_MAX = 20000;
 
+/** 模型配置界限(技术默认,建议,待确认):显示名与模型名长度上限;
+ *  baseUrl 覆盖官方凭据字段可选值。providerType 值域为框架凭据类型
+ *  官方注册表(GET /credential/schemas),服务层动态校验,wire 层仅
+ *  非空约束。 */
+export const MODEL_CONFIG_NAME_MAX = 100;
+export const MODEL_CONFIG_MODEL_MAX = 200;
+export const MODEL_CONFIG_BASE_URL_MAX = 2000;
+
 /** 角色值域:admin 插件配置与守卫判定同源。 */
 export const USER_ROLE = "user";
 export const ADMIN_ROLE = "admin";

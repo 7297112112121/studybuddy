@@ -22,6 +22,7 @@ from adapters.agent_owners import fetch_agent_owner_ids
 from adapters.auth import fetch_session_user_id
 from adapters.credential_holder import holder_for
 from adapters.next_client import InternalApiError
+from adapters.platform_credentials import fetch_platform_credential_refs
 from tool.agent_tools import assemble_tools
 
 STORAGE_URL = os.environ.get(
@@ -39,7 +40,10 @@ app = create_app(
     message_bus=InMemoryMessageBus(),
     workspace_manager=LocalWorkspaceManager(basedir=WORKSPACE_DIR),
     extra_agent_tools=assemble_tools,
-    resource_access_policy=PlatformAgentAccessPolicy(fetch_agent_owner_ids),
+    resource_access_policy=PlatformAgentAccessPolicy(
+        fetch_agent_owner_ids,
+        fetch_platform_credential_refs,
+    ),
 )
 
 

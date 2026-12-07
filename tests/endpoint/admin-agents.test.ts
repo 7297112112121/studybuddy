@@ -8,20 +8,28 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getCurrentSessionMock, adminClientMocks } = vi.hoisted(() => ({
-  getCurrentSessionMock: vi.fn(),
-  adminClientMocks: {
-    adminListAgents: vi.fn(),
-    adminCreateAgent: vi.fn(),
-    adminUpdateAgent: vi.fn(),
-  },
-}));
+const { getCurrentSessionMock, adminClientMocks, bindingMocks } = vi.hoisted(
+  () => ({
+    getCurrentSessionMock: vi.fn(),
+    adminClientMocks: {
+      adminListAgents: vi.fn(),
+      adminCreateAgent: vi.fn(),
+      adminUpdateAgent: vi.fn(),
+    },
+    bindingMocks: {
+      upsertAgentModelBinding: vi.fn(),
+      deleteAgentModelBinding: vi.fn(),
+    },
+  }),
+);
 
 vi.mock("@/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
 vi.mock("@/ai/agent-client", () => adminClientMocks);
+
+vi.mock("@/services/model-config/service", () => bindingMocks);
 
 import { AI_ERROR } from "@/ai/error";
 import { ApiError } from "@/common/error";
@@ -46,6 +54,8 @@ beforeEach(() => {
   adminClientMocks.adminListAgents.mockReset();
   adminClientMocks.adminCreateAgent.mockReset();
   adminClientMocks.adminUpdateAgent.mockReset();
+  bindingMocks.upsertAgentModelBinding.mockReset();
+  bindingMocks.deleteAgentModelBinding.mockReset();
 });
 
 /** 会话桩:按角色返回登录态(角色即权限判定的桩面)。 */
@@ -125,7 +135,7 @@ describe("admin agents 入参复验", () => {
   it("管理员创建 name 为空归一输入无效并携带字段错误", async () => {
     signInAs(ADMIN_ROLE);
     const response = await POST(
-      postRequest({ name: "", systemPrompt: "p", chatConfig: VALID_CHAT_CONFIG }),
+      postRequest({ name: "", systemPrompt: "p", chatConfig: VALID_CHAT_CONFIG, modelConfigId: "cfg-1" }),
     );
     const body = await response.json();
     expect(body).toEqual({
@@ -142,6 +152,7 @@ describe("admin agents 入参复验", () => {
         name: "甲".repeat(ADMIN_AGENT_NAME_MAX + 1),
         systemPrompt: "p",
         chatConfig: VALID_CHAT_CONFIG,
+        modelConfigId: "cfg-1",
       }),
     );
     const body = await response.json();
@@ -155,7 +166,7 @@ describe("admin agents 入参复验", () => {
   it("管理员创建 systemPrompt 为空归一输入无效并携带字段错误", async () => {
     signInAs(ADMIN_ROLE);
     const response = await POST(
-      postRequest({ name: "n", systemPrompt: "", chatConfig: VALID_CHAT_CONFIG }),
+      postRequest({ name: "n", systemPrompt: "", chatConfig: VALID_CHAT_CONFIG, modelConfigId: "cfg-1" }),
     );
     const body = await response.json();
     expect(body).toEqual({
@@ -172,6 +183,7 @@ describe("admin agents 入参复验", () => {
         name: "n",
         systemPrompt: "p".repeat(ADMIN_AGENT_SYSTEM_PROMPT_MAX + 1),
         chatConfig: VALID_CHAT_CONFIG,
+        modelConfigId: "cfg-1",
       }),
     );
     const body = await response.json();
@@ -187,6 +199,7 @@ describe("admin agents 入参复验", () => {
     const response = await PATCH(
       patchRequest("agent-1", {
         systemPrompt: "p".repeat(ADMIN_AGENT_SYSTEM_PROMPT_MAX + 1),
+        modelConfigId: "cfg-1",
       }),
       patchContext("agent-1"),
     );
@@ -196,6 +209,17 @@ describe("admin agents 入参复验", () => {
       error: API_ERROR.INVALID_INPUT,
       fieldErrors: { systemPrompt: "admin.error.promptTooLong" },
     });
+  });
+
+  it("管理员创建缺模型绑定归一输入无效(业务裁决:agent 必绑模型)", async () => {
+    signInAs(ADMIN_ROLE);
+    const response = await POST(
+      postRequest({ name: "n", systemPrompt: "p", chatConfig: VALID_CHAT_CONFIG }),
+    );
+    const body = await response.json();
+    expect(body.error).toBe(API_ERROR.INVALID_INPUT);
+    // 字段缺失走 zod invalid_type 默认消息(存量惯例,前端按键渲染文案)
+    expect(body.fieldErrors).toHaveProperty("modelConfigId");
   });
 });
 
@@ -237,6 +261,7 @@ describe("admin agents chatConfig 校验镜像", () => {
             triggerRatio: CONTEXT_TRIGGER_RATIO_MAX + 0.1,
           },
         },
+        modelConfigId: "cfg-1",
       }),
     );
     const body = await response.json();
@@ -262,6 +287,7 @@ describe("admin agents chatConfig 校验镜像", () => {
             reserveRatio: 0.6,
           },
         },
+        modelConfigId: "cfg-1",
       }),
     );
     const body = await response.json();
@@ -282,6 +308,7 @@ describe("admin agents chatConfig 校验镜像", () => {
           ...VALID_CHAT_CONFIG,
           inviteConfig: { invitable: true, inviteDescription: null },
         },
+        modelConfigId: "cfg-1",
       }),
     );
     const body = await response.json();
@@ -305,6 +332,7 @@ describe("admin agents chatConfig 校验镜像", () => {
             summarySchema: [] as unknown as Record<string, unknown>,
           },
         },
+        modelConfigId: "cfg-1",
       }),
     );
     const body = await response.json();
@@ -324,6 +352,7 @@ describe("admin agents chatConfig 校验镜像", () => {
             maxIters: REACT_MAX_ITERS_MIN - 1,
           },
         },
+        modelConfigId: "cfg-1",
       }),
     );
     const body = await response.json();
@@ -345,14 +374,19 @@ describe("admin agents chatConfig 透传与下游异常", () => {
         name: "n",
         systemPrompt: "p",
         chatConfig: VALID_CHAT_CONFIG,
+        modelConfigId: "cfg-1",
       }),
     );
     const body = await response.json();
 
     expect(body).toEqual({ ok: true, data: { id: "agt-new" } });
     expect(adminClientMocks.adminCreateAgent).toHaveBeenCalledWith(
-      { name: "n", systemPrompt: "p", chatConfig: VALID_CHAT_CONFIG },
+      { name: "n", systemPrompt: "p", chatConfig: VALID_CHAT_CONFIG, modelConfigId: "cfg-1" },
       expect.anything(),
+    );
+    expect(bindingMocks.upsertAgentModelBinding).toHaveBeenCalledWith(
+      "agt-new",
+      "cfg-1",
     );
   });
 
@@ -368,7 +402,7 @@ describe("admin agents chatConfig 透传与下游异常", () => {
     });
 
     const response = await PATCH(
-      patchRequest("agt-1", { chatConfig: VALID_CHAT_CONFIG }),
+      patchRequest("agt-1", { chatConfig: VALID_CHAT_CONFIG, modelConfigId: "cfg-1" }),
       patchContext("agt-1"),
     );
     const body = await response.json();
@@ -376,8 +410,12 @@ describe("admin agents chatConfig 透传与下游异常", () => {
     expect(body.ok).toBe(true);
     expect(adminClientMocks.adminUpdateAgent).toHaveBeenCalledWith(
       "agt-1",
-      { chatConfig: VALID_CHAT_CONFIG },
+      { chatConfig: VALID_CHAT_CONFIG, modelConfigId: "cfg-1" },
       expect.anything(),
+    );
+    expect(bindingMocks.upsertAgentModelBinding).toHaveBeenCalledWith(
+      "agt-1",
+      "cfg-1",
     );
   });
 
@@ -388,7 +426,7 @@ describe("admin agents chatConfig 透传与下游异常", () => {
     );
 
     const response = await PATCH(
-      patchRequest("agt-x", { name: "n" }),
+      patchRequest("agt-x", { name: "n", modelConfigId: "cfg-1" }),
       patchContext("agt-x"),
     );
     const body = await response.json();
@@ -407,6 +445,7 @@ describe("admin agents chatConfig 透传与下游异常", () => {
         name: "n",
         systemPrompt: "p",
         chatConfig: VALID_CHAT_CONFIG,
+        modelConfigId: "cfg-1",
       }),
     );
     const body = await response.json();
@@ -421,7 +460,7 @@ describe("admin agents chatConfig 透传与下游异常", () => {
     );
 
     const response = await PATCH(
-      patchRequest("agt-1", { name: "n" }),
+      patchRequest("agt-1", { name: "n", modelConfigId: "cfg-1" }),
       patchContext("agt-1"),
     );
     const body = await response.json();

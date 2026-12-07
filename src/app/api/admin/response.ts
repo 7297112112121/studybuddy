@@ -52,6 +52,24 @@ export const adminAgentViewSchema = z.object({
   createdAt: z.string(),
   editable: z.boolean(),
   chatConfig: agentChatConfigSchema,
+  // 模型绑定在 Next 侧(框架 agent 记录无此概念),经绑定表合并;
+  // python 直出的记录无该字段,实现期合并后转必填
+  modelConfigId: z.string().optional(),
 });
 
 export type AdminAgentView = z.infer<typeof adminAgentViewSchema>;
+
+/** 模型配置管理视图:密钥永不透出(api_key 只存框架凭据存储);
+ *  credentialId 为框架凭据资源 id(非密),会话创建装配消费。 */
+export const modelConfigViewSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  providerType: z.string(),
+  model: z.string(),
+  credentialId: z.string(),
+  baseUrl: z.string().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export type ModelConfigView = z.infer<typeof modelConfigViewSchema>;

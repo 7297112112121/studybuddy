@@ -8,12 +8,15 @@ import type { Route } from "next";
 /** 静态端点路径:拼写漂移即编译错。 */
 export const API_ROUTES = {
   adminAgents: "/api/admin/agents",
+  adminCredentialTypes: "/api/admin/credential-types",
+  adminModelConfigs: "/api/admin/model-configs",
   authRegister: "/api/auth/register",
   calendarEntries: "/api/calendar/entries",
   chatAgents: "/api/chat/agents",
   chatMessages: "/api/chat/messages",
   chatSessions: "/api/chat/sessions",
   internalAgentOwners: "/api/internal/agent-owners",
+  internalPlatformCredentials: "/api/internal/platform-credentials",
 } satisfies Record<string, Route>;
 
 /** 日历条目端点（动态段 [id]）:路径形状与条目 id 编码单点构造。 */
@@ -24,4 +27,9 @@ export function apiCalendarEntry(entryId: string): Route {
 /** admin agent 端点（动态段 [id]）:路径形状与 agent id 编码单点构造。 */
 export function apiAdminAgent(agentId: string): Route {
   return `/api/admin/agents/${encodeURIComponent(agentId)}` as Route;
+}
+
+/** admin 模型配置端点（动态段 [id]）:路径形状与配置 id 编码单点构造。 */
+export function apiAdminModelConfig(configId: string): Route {
+  return `/api/admin/model-configs/${encodeURIComponent(configId)}` as Route;
 }

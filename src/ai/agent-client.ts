@@ -7,7 +7,7 @@
 import { z } from "zod";
 
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
-import { API_ERROR, ApiError } from "@/common/error";
+import { ApiError } from "@/common/error";
 import type {
   AdminAgentView,
   AgentChatConfigView,
@@ -334,37 +334,16 @@ export async function subscribeSessionStream(
   return response.body;
 }
 
-/** 列凭据:GET /credential/ 响应的消费面(零镜像,只取资源 id 与判别
-    类型——新会话模型装配用;共享凭据 data 被框架掩码仅剩 type/name,
-    type 仍在消费面内)。 */
-const listCredentialsSchema = z.object({
-  credentials: z.array(
-    z.object({
-      id: z.string(),
-      data: z.object({ type: z.string() }),
-    }),
-  ),
-});
-
 /** 会话创建回执:框架回 session_id,折算为统一 id 词汇。 */
 const chatSessionCreatedSchema = z.object({ session_id: z.string() });
 
-/** 新会话缺省模型名:与种子脚本 DEEPSEEK_MODEL 同值语义,env 可覆盖。 */
-const CHAT_MODEL_DEFAULT = "deepseek-flash";
-
-/** chat 域创建会话:列凭据取首个装配默认模型配置(空凭据抛 SAVE_FAILED,
-    试点期凭据由种子脚本预种),POST /sessions/ 挂到指定 agent,回资源 id。 */
+/** chat 域创建会话:以 agent 绑定的模型配置(管理端配置,经读路径装配)
+    组装 chat_model_config,POST /sessions/ 挂到指定 agent,回资源 id。 */
 export async function chatCreateSession(
   agentId: string,
+  modelConfig: { providerType: string; credentialId: string; model: string },
   cookie: string,
 ): Promise<{ id: string }> {
-  const payload = listCredentialsSchema.parse(
-    await agentFetchJson("/credential/", cookie, AI_ERROR.AGENT_MISSING),
-  );
-  const credential = payload.credentials[0];
-  if (credential === undefined) {
-    throw new ApiError(API_ERROR.SAVE_FAILED);
-  }
   const created = chatSessionCreatedSchema.parse(
     await agentFetchJson("/sessions/", cookie, AI_ERROR.AGENT_MISSING, {
       method: "POST",
@@ -372,9 +351,9 @@ export async function chatCreateSession(
       body: JSON.stringify({
         agent_id: agentId,
         chat_model_config: {
-          type: credential.data.type,
-          credential_id: credential.id,
-          model: process.env.CHAT_MODEL ?? CHAT_MODEL_DEFAULT,
+          type: modelConfig.providerType,
+          credential_id: modelConfig.credentialId,
+          model: modelConfig.model,
           model_class: "",
           parameters: {},
         },
@@ -469,6 +448,126 @@ export async function adminDeleteAgent(
 ): Promise<void> {
   await agentFetchJson(
     `/agent/${encodeURIComponent(agentId)}`,
+    cookie,
+    AI_ERROR.AGENT_MISSING,
+    { method: "DELETE" },
+  );
+}
+
+/** 凭据类型注册表项:官方类型判别值与展示名(管理端类型下拉源)。 */
+export type CredentialTypeItem = { type: string; title: string };
+
+/** 官方凭据类型注册表 wire 消费面:title 展示名 + properties.type.const
+ *  判别值,其余字段不进消费面(零镜像)。 */
+const credentialSchemasSchema = z.object({
+  schemas: z.array(
+    z.object({
+      title: z.string(),
+      properties: z.object({
+        type: z.object({ const: z.string() }),
+      }),
+    }),
+  ),
+});
+
+/** admin 域列凭据类型注册表:GET /credential/schemas 官方类型映射,
+ *  管理端模型配置表单的类型下拉数据源。 */
+export async function adminListCredentialTypes(
+  cookie: string,
+): Promise<CredentialTypeItem[]> {
+  const payload = credentialSchemasSchema.parse(
+    await agentFetchJson("/credential/schemas", cookie, AI_ERROR.AGENT_MISSING),
+  );
+  return payload.schemas.map((schema) => ({
+    type: schema.properties.type.const,
+    title: schema.title,
+  }));
+}
+
+/** 凭据创建回执:框架回 credential_id,折算为统一 id 词汇。 */
+const credentialCreatedSchema = z.object({ credential_id: z.string() });
+
+/** 组装框架凭据 payload:camelCase 入参映射官方凭据 schema 字段,
+ *  baseUrl 缺省不带上(交框架出厂默认)。 */
+function credentialDataPayload(input: {
+  type: string;
+  name: string;
+  apiKey: string;
+  baseUrl?: string;
+}): Record<string, string> {
+  const data: Record<string, string> = {
+    type: input.type,
+    name: input.name,
+    api_key: input.apiKey,
+  };
+  if (input.baseUrl !== undefined) {
+    data.base_url = input.baseUrl;
+  }
+  return data;
+}
+
+/** admin 域创建凭据:框架凭据存储,属主=当前管理员会话,回凭据 id。 */
+export async function adminCreateCredential(
+  input: { type: string; name: string; apiKey: string; baseUrl?: string },
+  cookie: string,
+): Promise<{ id: string }> {
+  const payload = credentialCreatedSchema.parse(
+    await agentFetchJson("/credential/", cookie, AI_ERROR.AGENT_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ data: credentialDataPayload(input) }),
+    }),
+  );
+  return { id: payload.credential_id };
+}
+
+/** admin 域更新凭据:框架凭据 payload 全量替换(apiKey 留空补旧值由
+ *  服务层组装),属主解析交框架 resolve_for_edit。 */
+export async function adminUpdateCredential(
+  credentialId: string,
+  input: { type: string; name: string; apiKey: string; baseUrl?: string },
+  cookie: string,
+): Promise<void> {
+  await agentFetchJson(
+    `/credential/${encodeURIComponent(credentialId)}`,
+    cookie,
+    AI_ERROR.AGENT_MISSING,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ data: credentialDataPayload(input) }),
+    },
+  );
+}
+
+/** 凭据列表 wire 消费面(自有记录不掩码):id + 原始 data payload,
+ *  更新链补旧密钥专用(密钥只在此消费面短暂驻留,不出 Next 域响应)。 */
+const adminCredentialsSchema = z.object({
+  credentials: z.array(
+    z.object({
+      id: z.string(),
+      data: z.record(z.string(), z.unknown()),
+    }),
+  ),
+});
+
+/** admin 域列自有凭据完整载荷:GET /credential/(属主=当前管理员,不掩码)。 */
+export async function adminListCredentials(
+  cookie: string,
+): Promise<{ id: string; data: Record<string, unknown> }[]> {
+  const payload = adminCredentialsSchema.parse(
+    await agentFetchJson("/credential/", cookie, AI_ERROR.AGENT_MISSING),
+  );
+  return payload.credentials;
+}
+
+/** admin 域删除凭据:框架凭据存储删除,204 空回执。 */
+export async function adminDeleteCredential(
+  credentialId: string,
+  cookie: string,
+): Promise<void> {
+  await agentFetchJson(
+    `/credential/${encodeURIComponent(credentialId)}`,
     cookie,
     AI_ERROR.AGENT_MISSING,
     { method: "DELETE" },

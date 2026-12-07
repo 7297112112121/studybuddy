@@ -34,6 +34,7 @@ type PanelProps = Parameters<typeof AgentManagerPanel>[0];
 function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
   return {
     agents: [AGENT],
+    modelConfigs: [],
     selectedId: "agt-1",
     draft: AGENT,
     saveError: false,

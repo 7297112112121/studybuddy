@@ -57,6 +57,18 @@ const AGENT_VIEW = {
   createdAt: "2026-12-01T10:00:00",
   editable: true,
   chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+  modelConfigId: "cfg-1",
+};
+
+const MODEL_CONFIG_VIEW = {
+  id: "cfg-1",
+  name: "deepseek-主力",
+  providerType: "deepseek_credential",
+  model: "deepseek-chat",
+  credentialId: "cred-1",
+  baseUrl: null,
+  createdAt: "2026-12-07T10:00:00",
+  updatedAt: "2026-12-07T10:00:00",
 };
 
 describe("loadAgents 装载编排", () => {
@@ -450,5 +462,270 @@ describe("deleteAgent 删除编排", () => {
 
     expect(result).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("loadModelConfigs 装载编排", () => {
+  it("清单写入模型配置状态,失败置 modelConfigsLoadError", async () => {
+    stubContractFetch({
+      "/api/admin/model-configs": { ok: true, data: [MODEL_CONFIG_VIEW] },
+    });
+
+    const result = await useAdminStore.getState().loadModelConfigs();
+
+    expect(result).toEqual({ ok: true, data: [MODEL_CONFIG_VIEW] });
+    expect(useAdminStore.getState().modelConfigs).toEqual([MODEL_CONFIG_VIEW]);
+    expect(useAdminStore.getState().modelConfigsLoadError).toBe(false);
+
+    stubContractFetch({
+      "/api/admin/model-configs": { ok: false, error: API_ERROR.LOAD_FAILED },
+    });
+    await useAdminStore.getState().loadModelConfigs();
+    expect(useAdminStore.getState().modelConfigsLoadError).toBe(true);
+  });
+
+  it("并发装载过期响应整体丢弃(返回 null 且不覆盖清单)", async () => {
+    let releaseFirst: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const fetchMock = vi.fn(async () => {
+      if (fetchMock.mock.calls.length === 1) {
+        await gate;
+        return contractBody({ ok: true, data: [] });
+      }
+      return contractBody({ ok: true, data: [MODEL_CONFIG_VIEW] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const first = useAdminStore.getState().loadModelConfigs();
+    const second = useAdminStore.getState().loadModelConfigs();
+    releaseFirst();
+    const [firstResult, secondResult] = await Promise.all([first, second]);
+
+    expect(firstResult).toBeNull();
+    expect(secondResult).toEqual({ ok: true, data: [MODEL_CONFIG_VIEW] });
+    expect(useAdminStore.getState().modelConfigs).toEqual([MODEL_CONFIG_VIEW]);
+  });
+});
+
+describe("saveDraft 模型绑定门", () => {
+  it("未选模型拦截:fieldErrors 含 modelConfigId 且不发请求", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminStore.getState().createAgent("新建 Agent");
+    useAdminStore.setState({
+      draft: {
+        ...useAdminStore.getState().draft!,
+        name: "正式名",
+        systemPrompt: "提示词",
+        modelConfigId: "",
+      },
+    });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useAdminStore.getState().fieldErrors).toContain("modelConfigId");
+  });
+
+  it("已选模型:创建载荷携带 modelConfigId", async () => {
+    useAdminStore.getState().createAgent("新建 Agent");
+    const localId = useAdminStore.getState().selectedId;
+    const fetchMock = stubContractFetch({}, (_url, init) => {
+      if ((init?.method ?? "GET") === "POST") {
+        return { ok: true, data: { id: "agt-new" } };
+      }
+      return { ok: true, data: [AGENT_VIEW] };
+    });
+    useAdminStore.setState({
+      draft: {
+        ...AGENT_VIEW,
+        id: localId ?? "",
+        name: "正式名",
+        systemPrompt: "提示词",
+        createdAt: "",
+        chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+        modelConfigId: "cfg-1",
+      },
+    });
+
+    await useAdminStore.getState().saveDraft();
+
+    const postCall = fetchMock.mock.calls.find(
+      (call) => (call[1]?.method ?? "GET") === "POST",
+    );
+    expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({
+      modelConfigId: "cfg-1",
+    });
+  });
+});
+
+const MODEL_VIEW_A = {
+  id: "cfg-1",
+  name: "deepseek-主力",
+  providerType: "deepseek_credential",
+  model: "deepseek-chat",
+  credentialId: "cred-1",
+  baseUrl: null,
+  createdAt: "2026-12-07T10:00:00",
+  updatedAt: "2026-12-07T10:00:00",
+};
+
+describe("模型配置编辑切片", () => {
+  it("selectModelConfig 以全量值还原草稿,apiKey 恒空", () => {
+    useAdminStore.setState({ modelConfigs: [MODEL_VIEW_A] });
+
+    useAdminStore.getState().selectModelConfig("cfg-1");
+
+    const state = useAdminStore.getState();
+    expect(state.selectedModelConfigId).toBe("cfg-1");
+    expect(state.modelConfigDraft).toEqual({
+      id: "cfg-1",
+      name: "deepseek-主力",
+      providerType: "deepseek_credential",
+      model: "deepseek-chat",
+      apiKey: "",
+      baseUrl: "",
+    });
+  });
+
+  it("创建占位项:apiKey 新建必填,拦截不发请求", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminStore.getState().createModelConfig("新建模型配置");
+    useAdminStore.setState({
+      modelConfigDraft: {
+        ...useAdminStore.getState().modelConfigDraft!,
+        apiKey: "",
+      },
+    });
+
+    const result = await useAdminStore.getState().saveModelConfigDraft();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(useAdminStore.getState().modelConfigFieldErrors).toContain("apiKey");
+  });
+
+  it("新建保存走创建端点并重载清单", async () => {
+    useAdminStore.getState().createModelConfig("新建模型配置");
+    useAdminStore.setState({
+      modelConfigDraft: {
+        ...useAdminStore.getState().modelConfigDraft!,
+        name: "deepseek-新",
+        providerType: "deepseek_credential",
+        model: "deepseek-chat",
+        apiKey: "sk-new",
+      },
+    });
+    let posts = 0;
+    const fetchMock = stubContractFetch({}, (_url, init) => {
+      if ((init?.method ?? "GET") === "POST") {
+        posts += 1;
+        return { ok: true, data: MODEL_VIEW_A };
+      }
+      return { ok: true, data: [MODEL_VIEW_A] };
+    });
+
+    const result = await useAdminStore.getState().saveModelConfigDraft();
+
+    expect(result).toEqual({ ok: true, data: MODEL_VIEW_A });
+    expect(posts).toBe(1);
+    // 选中切持久 id,草稿以回执视图还原(apiKey 恒空)
+    expect(useAdminStore.getState().selectedModelConfigId).toBe("cfg-1");
+    expect(useAdminStore.getState().modelConfigDraft?.apiKey).toBe("");
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
+  it("更新保存 apiKey 留空提交,空 baseUrl 不携带", async () => {
+    useAdminStore.setState({
+      modelConfigs: [MODEL_VIEW_A],
+      selectedModelConfigId: "cfg-1",
+      modelConfigDraft: {
+        id: "cfg-1",
+        name: "deepseek-改",
+        providerType: "deepseek_credential",
+        model: "deepseek-chat",
+        apiKey: "",
+        baseUrl: "",
+      },
+    });
+    const fetchMock = stubContractFetch({}, (_url, init) => {
+      if ((init?.method ?? "GET") === "PATCH") {
+        return { ok: true, data: MODEL_VIEW_A };
+      }
+      return { ok: true, data: [MODEL_VIEW_A] };
+    });
+
+    await useAdminStore.getState().saveModelConfigDraft();
+
+    const patchCall = fetchMock.mock.calls.find(
+      (call) => (call[1]?.method ?? "GET") === "PATCH",
+    );
+    expect(String(patchCall?.[0])).toBe("/api/admin/model-configs/cfg-1");
+    expect(JSON.parse(String(patchCall?.[1]?.body))).toEqual({
+      name: "deepseek-改",
+      providerType: "deepseek_credential",
+      model: "deepseek-chat",
+      apiKey: "",
+    });
+  });
+
+  it("删除被绑定配置置 blocked 标记且清单保留", async () => {
+    useAdminStore.setState({
+      modelConfigs: [MODEL_VIEW_A],
+      selectedModelConfigId: "cfg-1",
+    });
+    stubContractFetch({
+      "DELETE /api/admin/model-configs/cfg-1": {
+        ok: false,
+        error: "AI_MODEL_CONFIG_IN_USE",
+      },
+    } as never);
+
+    await useAdminStore.getState().deleteModelConfig();
+
+    const state = useAdminStore.getState();
+    expect(state.modelConfigDeleteBlocked).toBe(true);
+    expect(state.modelConfigDeleteError).toBe(true);
+    expect(state.modelConfigs).toEqual([MODEL_VIEW_A]);
+  });
+
+  it("删除成功清清单项与选中", async () => {
+    useAdminStore.setState({
+      modelConfigs: [MODEL_VIEW_A],
+      selectedModelConfigId: "cfg-1",
+    });
+    stubContractFetch({
+      "DELETE /api/admin/model-configs/cfg-1": { ok: true },
+    });
+
+    await useAdminStore.getState().deleteModelConfig();
+
+    const state = useAdminStore.getState();
+    expect(state.modelConfigs).toEqual([]);
+    expect(state.selectedModelConfigId).toBeNull();
+    expect(state.modelConfigDeleteBlocked).toBe(false);
+  });
+
+  it("放弃草稿还原选中项全量原值", () => {
+    useAdminStore.setState({
+      modelConfigs: [MODEL_VIEW_A],
+      selectedModelConfigId: "cfg-1",
+      modelConfigDraft: {
+        id: "cfg-1",
+        name: "改过",
+        providerType: "deepseek_credential",
+        model: "deepseek-chat",
+        apiKey: "",
+        baseUrl: "",
+      },
+    });
+
+    useAdminStore.getState().discardModelConfigDraft();
+
+    expect(useAdminStore.getState().modelConfigDraft?.name).toBe(
+      "deepseek-主力",
+    );
   });
 });

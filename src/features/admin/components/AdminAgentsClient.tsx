@@ -16,6 +16,7 @@ export default function AdminAgentsClient() {
   const t = useTranslations("admin");
   const {
     agents,
+    modelConfigs,
     selectedId,
     draft,
     saveError,
@@ -24,6 +25,7 @@ export default function AdminAgentsClient() {
     fieldErrors,
     loadError,
     loadAgents,
+    loadModelConfigs,
     selectAgent,
     createAgent,
     setDraft,
@@ -47,9 +49,15 @@ export default function AdminAgentsClient() {
     });
   }, [loadAgents, handleApiFailure]);
 
+  // 模型配置清单:agent 表单绑定模型下拉的数据源,失败不阻断 agent 面板
+  useEffect(() => {
+    void loadModelConfigs();
+  }, [loadModelConfigs]);
+
   return (
     <AgentManagerPanel
       agents={agents}
+      modelConfigs={modelConfigs}
       selectedId={selectedId}
       draft={draft}
       saveError={saveError}

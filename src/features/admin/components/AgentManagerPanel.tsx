@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import type { AdminAgentView } from "@/app/api/admin/response";
+import type { AdminAgentView, ModelConfigView } from "@/app/api/admin/response";
 import { diffFieldKeys } from "@/features/admin/utils";
 import {
   AlertDialog,
@@ -26,6 +26,8 @@ export type AdminAgentItem = AdminAgentView;
 
 type AgentManagerPanelProps = {
   agents: AdminAgentItem[];
+  /** 平台模型配置清单(绑定模型下拉源)。 */
+  modelConfigs: ModelConfigView[];
   selectedId: string | null;
   /** 编辑草稿:选中项还原或新建占位,整表单受控。 */
   draft: AdminAgentView | null;
@@ -150,6 +152,7 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
             <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
               <AgentConfigForm
                 draft={draft}
+                modelConfigs={props.modelConfigs}
                 modifiedFields={
                   modified
                     ? new Set(diffFieldKeys(selected, draft))

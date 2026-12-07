@@ -14,12 +14,14 @@ import adminMessages from "@/locales/zh-CN/admin.json";
 
 const adminStore = vi.hoisted(() => ({
   agents: [] as AdminAgentView[],
+  modelConfigs: [] as never[],
   selectedId: null as string | null,
   draft: null as AdminAgentView | null,
   loadError: false,
   fieldErrors: [] as string[],
   saveError: false,
   loadAgents: vi.fn(),
+  loadModelConfigs: vi.fn(),
   selectAgent: vi.fn(),
   createAgent: vi.fn(),
   setDraft: vi.fn(),
@@ -46,6 +48,7 @@ vi.mock("@/api/contract", () => ({
 afterEach(() => {
   cleanup();
   adminStore.loadAgents.mockReset();
+  adminStore.loadModelConfigs.mockReset();
   adminStore.selectAgent.mockReset();
   adminStore.createAgent.mockReset();
   adminStore.saveDraft.mockReset();

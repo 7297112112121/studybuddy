@@ -64,23 +64,38 @@ test.describe("管理员登录", () => {
 });
 
 test.describe("Agent 设置面板", () => {
-  test("创建-编辑-保存全旅程:草稿偏离呈现未保存改动条,保存后清单落持久项", async ({
+  test("创建-编辑-保存全旅程:绑定模型后保存,清单落持久项", async ({
     page,
   }) => {
     await adminLogin(page, adminUsername);
     const agentName = `e2e-agent-${uniqueUsername()}`;
+    const modelName = `e2e-model-${uniqueUsername()}`;
 
-    // 占位创建置顶并选中,从栏名称随占位值落定
+    // 前置:模型配置页种一份配置(agent 保存必选绑定模型)
+    await page.getByRole("link", { name: "模型配置" }).click();
+    await page.getByRole("button", { name: "新建模型配置" }).click();
+    await page.locator("#mc-name").fill(modelName);
+    await page
+      .locator("#mc-provider-type")
+      .selectOption({ label: "DeepSeek API" });
+    await page.locator("#mc-model").fill("deepseek-chat");
+    await page.locator("#mc-api-key").fill("sk-e2e-placeholder");
+    await page.getByRole("button", { name: "保存", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: new RegExp(modelName) }),
+    ).toBeVisible();
+
+    // Agent 设置:占位创建置顶并选中,从栏名称随占位值落定
+    await page.getByRole("link", { name: "Agent 设置" }).click();
     await page.getByRole("button", { name: "新建 Agent", exact: true }).click();
     await expect(page.locator("#agent-name")).toHaveValue("新建 Agent");
     await expect(page.locator("#agent-prompt")).toBeVisible();
 
-    // 编辑:改名 + 提示词输入多行;草稿偏离即呈现未保存改动条
-    // (diff 面板已取消,自证形态为改动条与字段高亮)
+    // 编辑:改名 + 提示词 + 绑定模型;草稿偏离即呈现未保存改动条
     await page.locator("#agent-name").fill(agentName);
     await page.locator("#agent-prompt").fill("第一行\n第二行");
+    await page.locator("#agent-model").selectOption({ label: modelName });
     await expect(page.locator("#agent-prompt")).toHaveValue("第一行\n第二行");
-    await expect(page.locator("#agent-prompt")).toBeVisible();
     await expect(page.getByText("有未保存改动")).toBeVisible();
 
     // 保存:占位项走创建换持久 id,清单项更新为唯一名
@@ -103,6 +118,16 @@ test.describe("Agent 设置面板", () => {
     await expect(
       page.getByText("从左侧选择一个 Agent,或新建一个"),
     ).toBeVisible();
+
+    // 收尾:配置已无绑定,删除模型配置收敛
+    await page.getByRole("link", { name: "模型配置" }).click();
+    await page.getByRole("button", { name: "删除", exact: true }).click();
+    const modelDialog = page.getByRole("alertdialog");
+    await expect(modelDialog).toBeVisible();
+    await modelDialog.getByRole("button", { name: "删除", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: new RegExp(modelName) }),
+    ).toHaveCount(0);
 
     // 退出后会话失效:直访 /admin 回登录页
     await page.getByRole("button", { name: "退出登录" }).click();
@@ -131,5 +156,46 @@ test.describe("Agent 设置面板", () => {
       "aria-invalid",
       "true",
     );
+  });
+});
+
+test.describe("模型配置面板", () => {
+  test("创建-删除全旅程:必填拦截、清单落项与删除收敛", async ({ page }) => {
+    await adminLogin(page, adminUsername);
+    const modelName = `e2e-model-${uniqueUsername()}`;
+
+    await page.goto("/admin/model-configs");
+
+    // 必填拦截:名称清空 + Key 留空,保存不发请求就地呈现
+    await page.getByRole("button", { name: "新建模型配置" }).click();
+    await page.locator("#mc-name").fill("");
+    await page.getByRole("button", { name: "保存", exact: true }).click();
+    await expect(page.getByText("请填写配置名称")).toBeVisible();
+    await expect(page.getByText("新建须填写 API Key")).toBeVisible();
+
+    // 填全保存:密钥入框架凭据,清单落项
+    await page.locator("#mc-name").fill(modelName);
+    await page
+      .locator("#mc-provider-type")
+      .selectOption({ label: "DeepSeek API" });
+    await page.locator("#mc-model").fill("deepseek-chat");
+    await page.locator("#mc-api-key").fill("sk-e2e-placeholder");
+    await page.getByRole("button", { name: "保存", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: new RegExp(modelName) }),
+    ).toBeVisible();
+
+    // 删除:确认层警示删框架凭据,确认后清单项消失、详情回空态
+    await page.getByRole("button", { name: "删除", exact: true }).click();
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(new RegExp(modelName))).toBeVisible();
+    await dialog.getByRole("button", { name: "删除", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    // 收敛断言只对本用例条目(清单可能含其他遗留配置)
+    await expect(
+      page.getByRole("button", { name: new RegExp(modelName) }),
+    ).toHaveCount(0);
+    await expect(page.getByText("从左侧选择一个模型配置,或新建一个")).toBeVisible();
   });
 });

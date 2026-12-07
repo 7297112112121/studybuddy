@@ -22,12 +22,26 @@ const DRAFT: AdminAgentView = {
   chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
 };
 
+const MODEL_CONFIGS = [
+  {
+    id: "cfg-1",
+    name: "deepseek-主力",
+    providerType: "deepseek_credential",
+    model: "deepseek-chat",
+    credentialId: "cred-1",
+    baseUrl: null,
+    createdAt: "2026-12-07T10:00:00",
+    updatedAt: "2026-12-07T10:00:00",
+  },
+];
+
 function renderForm(overrides: Partial<Parameters<typeof AgentConfigForm>[0]> = {}) {
   const onDraftChange = vi.fn();
   render(
     <NextIntlClientProvider locale="zh-CN" messages={{ admin: adminMessages }}>
       <AgentConfigForm
         draft={DRAFT}
+        modelConfigs={MODEL_CONFIGS}
         modifiedFields={new Set<string>()}
         fieldErrors={new Set<string>()}
         disabled={false}
@@ -94,6 +108,29 @@ describe("AgentConfigForm 配置表单", () => {
     expect(screen.getByText("请填写 agent 名称")).toBeDefined();
   });
 
+  it("绑定模型下拉:清单项入选项,未选拦截呈现必选文案", () => {
+    renderForm({ fieldErrors: new Set(["modelConfigId"]) });
+
+    const select = screen.getByLabelText("绑定模型") as HTMLSelectElement;
+    expect(select.value).toBe("");
+    expect(
+      Array.from(select.options).some((option) => option.value === "cfg-1"),
+    ).toBe(true);
+    expect(screen.getByText("请选择绑定模型")).toBeDefined();
+  });
+
+  it("改选绑定模型经整对象上抛", () => {
+    const onDraftChange = renderForm();
+
+    fireEvent.change(screen.getByLabelText("绑定模型"), {
+      target: { value: "cfg-1" },
+    });
+
+    const next = onDraftChange.mock.calls[0]?.[0] as AdminAgentView;
+    expect(next.modelConfigId).toBe("cfg-1");
+    expect(next.name).toBe(DRAFT.name);
+  });
+
   it("高危折叠区默认收起:比例字段不可见", () => {
     renderForm();
 
@@ -130,6 +167,7 @@ describe("AgentConfigForm 配置表单", () => {
       <NextIntlClientProvider locale="zh-CN" messages={{ admin: adminMessages }}>
         <AgentConfigForm
           draft={edited}
+          modelConfigs={MODEL_CONFIGS}
           modifiedFields={new Set<string>()}
           fieldErrors={new Set<string>()}
           disabled={false}

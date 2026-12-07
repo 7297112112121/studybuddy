@@ -13,6 +13,9 @@ import {
   CONTEXT_RESERVE_RATIO_MAX,
   CONTEXT_TOOL_RESULT_LIMIT_MIN,
   CONTEXT_TRIGGER_RATIO_MAX,
+  MODEL_CONFIG_BASE_URL_MAX,
+  MODEL_CONFIG_MODEL_MAX,
+  MODEL_CONFIG_NAME_MAX,
   REACT_GRACE_ITERS_MIN,
   REACT_MAX_ITERS_MIN,
 } from "@/validation/admin";
@@ -107,6 +110,8 @@ export const adminAgentCreateSchema = z.object({
     .min(1, "admin.error.promptRequired")
     .max(ADMIN_AGENT_SYSTEM_PROMPT_MAX, "admin.error.promptTooLong"),
   chatConfig: adminAgentChatConfigSchema,
+  // 业务裁决:agent 配置必须绑定模型,不配置无法保存
+  modelConfigId: z.string().min(1, "admin.error.modelConfigRequired"),
 });
 
 export type AdminAgentCreateInput = z.infer<typeof adminAgentCreateSchema>;
@@ -123,6 +128,52 @@ export const adminAgentUpdateSchema = z.object({
     .max(ADMIN_AGENT_SYSTEM_PROMPT_MAX, "admin.error.promptTooLong")
     .optional(),
   chatConfig: adminAgentChatConfigSchema.optional(),
+  // 业务裁决:保存即整表单全量提交,模型绑定同样必填
+  modelConfigId: z.string().min(1, "admin.error.modelConfigRequired"),
 });
 
 export type AdminAgentUpdateInput = z.infer<typeof adminAgentUpdateSchema>;
+
+/** 模型配置创建:apiKey 必填;providerType 值域为框架凭据类型官方注册
+ *  表,服务层动态校验,wire 层仅非空约束。 */
+export const modelConfigCreateSchema = z.object({
+  name: z
+    .string()
+    .min(1, "admin.error.modelNameRequired")
+    .max(MODEL_CONFIG_NAME_MAX, "admin.error.modelNameTooLong"),
+  providerType: z.string().min(1, "admin.error.providerTypeRequired"),
+  model: z
+    .string()
+    .min(1, "admin.error.modelRequired")
+    .max(MODEL_CONFIG_MODEL_MAX, "admin.error.modelTooLong"),
+  apiKey: z.string().min(1, "admin.error.apiKeyRequired"),
+  baseUrl: z
+    .string()
+    .max(MODEL_CONFIG_BASE_URL_MAX, "admin.error.baseUrlTooLong")
+    .optional(),
+});
+
+export type ModelConfigCreateInput = z.infer<typeof modelConfigCreateSchema>;
+
+/** 模型配置更新:全部可选;apiKey 缺省或空串 = 保留旧值(业务裁决),
+ *  服务层组装框架凭据全量 payload 时补旧密钥。 */
+export const modelConfigUpdateSchema = z.object({
+  name: z
+    .string()
+    .min(1, "admin.error.modelNameRequired")
+    .max(MODEL_CONFIG_NAME_MAX, "admin.error.modelNameTooLong")
+    .optional(),
+  providerType: z.string().min(1, "admin.error.providerTypeRequired").optional(),
+  model: z
+    .string()
+    .min(1, "admin.error.modelRequired")
+    .max(MODEL_CONFIG_MODEL_MAX, "admin.error.modelTooLong")
+    .optional(),
+  apiKey: z.string().optional(),
+  baseUrl: z
+    .string()
+    .max(MODEL_CONFIG_BASE_URL_MAX, "admin.error.baseUrlTooLong")
+    .optional(),
+});
+
+export type ModelConfigUpdateInput = z.infer<typeof modelConfigUpdateSchema>;

@@ -11,6 +11,7 @@ import { getCurrentSession, type AuthSession } from "@/auth";
 import { API_ERROR, ApiError } from "@/common/error";
 import { logger } from "@/common/logger";
 import {
+  chatCreateSession,
   getSessionEventCursor,
   listAgents,
   listSessionMessages,
@@ -18,10 +19,12 @@ import {
   subscribeSessionStream,
   triggerChat,
 } from "@/ai/agent-client";
+import { getAgentModelConfig } from "@/services/model-config/queries";
 import { createChatUiMessageStream } from "@/ai/chat-stream";
 import { GET as getAgents } from "@/app/api/chat/agents/route";
 import { GET as getMessages } from "@/app/api/chat/messages/route";
 import { GET as getSessions } from "@/app/api/chat/sessions/route";
+import { POST as postSessions } from "@/app/api/chat/sessions/route";
 import { POST as postChat } from "@/app/api/chat/route";
 
 vi.mock("@/auth", () => ({ getCurrentSession: vi.fn() }));
@@ -29,12 +32,16 @@ vi.mock("@/common/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 vi.mock("@/ai/agent-client", () => ({
+  chatCreateSession: vi.fn(),
   getSessionEventCursor: vi.fn(),
   listAgents: vi.fn(),
   listSessionMessages: vi.fn(),
   listSessions: vi.fn(),
   subscribeSessionStream: vi.fn(),
   triggerChat: vi.fn(),
+}));
+vi.mock("@/services/model-config/queries", () => ({
+  getAgentModelConfig: vi.fn(),
 }));
 vi.mock("@/ai/chat-stream", () => ({
   createChatUiMessageStream: vi.fn(),
@@ -55,6 +62,8 @@ const session: AuthSession = {
 beforeEach(() => {
   vi.mocked(getCurrentSession).mockReset().mockResolvedValue(session);
   vi.mocked(logger.error).mockClear();
+  vi.mocked(chatCreateSession).mockReset();
+  vi.mocked(getAgentModelConfig).mockReset();
   vi.mocked(listAgents).mockReset();
   vi.mocked(listSessions).mockReset();
   vi.mocked(getSessionEventCursor).mockReset();
@@ -147,6 +156,65 @@ describe("GET /api/chat/sessions", () => {
       error: API_ERROR.INVALID_INPUT,
       fieldErrors: { agentId: expect.any(String) },
     });
+  });
+});
+
+describe("POST /api/chat/sessions 会话创建", () => {
+  function postRequest(body: unknown): Request {
+    return new Request("http://localhost/api/chat/sessions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it("绑定在场 → 模型配置透传装配,ok 臂携带会话 id", async () => {
+    vi.mocked(getAgentModelConfig).mockResolvedValue({
+      id: "cfg-1",
+      name: "deepseek-主力",
+      providerType: "deepseek_credential",
+      model: "deepseek-chat",
+      credentialId: "cred-1",
+      baseUrl: null,
+      createdAt: "2026-12-07T10:00:00.000Z",
+      updatedAt: "2026-12-07T10:00:00.000Z",
+    });
+    vi.mocked(chatCreateSession).mockResolvedValue({ id: "s-new-1" });
+
+    const response = await postSessions(postRequest({ agentId: "agt-1" }));
+    const body = await response.json();
+
+    expect(body).toEqual({ ok: true, data: { id: "s-new-1" } });
+    expect(getAgentModelConfig).toHaveBeenCalledWith("agt-1");
+    expect(chatCreateSession).toHaveBeenCalledWith(
+      "agt-1",
+      expect.objectContaining({
+        providerType: "deepseek_credential",
+        credentialId: "cred-1",
+        model: "deepseek-chat",
+      }),
+      expect.anything(),
+    );
+  });
+
+  it("绑定缺失 → 模型未配置契约码(AI_MODEL_MISSING)且不触达下游", async () => {
+    vi.mocked(getAgentModelConfig).mockResolvedValue(null);
+
+    const response = await postSessions(postRequest({ agentId: "agt-x" }));
+    const body = await response.json();
+
+    expect(body).toEqual({ ok: false, error: AI_ERROR.MODEL_MISSING });
+    expect(chatCreateSession).not.toHaveBeenCalled();
+  });
+
+  it("无会话 → 未授权(UNAUTHORIZED)", async () => {
+    vi.mocked(getCurrentSession).mockReset().mockResolvedValue(null);
+
+    const response = await postSessions(postRequest({ agentId: "agt-1" }));
+    const body = await response.json();
+
+    expect(body).toEqual({ ok: false, error: API_ERROR.UNAUTHORIZED });
+    expect(getAgentModelConfig).not.toHaveBeenCalled();
   });
 });
 

@@ -1,9 +1,12 @@
 /**
- * 会话集合端点:列表(GET)与创建(POST);创建走服务端默认模型装配
- * (首个凭据 + env 模型名),回新会话 id。
+ * 会话集合端点:列表(GET)与创建(POST);创建以 agent 绑定的模型配置
+ * (管理端配置)装配,绑定缺失归一模型未配置,回新会话 id。
  */
 import { chatCreateSession, listSessions } from "@/ai/agent-client";
+import { AI_ERROR } from "@/ai/error";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
+import { ApiError } from "@/common/error";
+import { getAgentModelConfig } from "@/services/model-config/queries";
 import {
   chatSessionCreateSchema,
   chatSessionsQuerySchema,
@@ -34,7 +37,13 @@ export async function POST(request: Request): Promise<Response> {
     request,
     body,
     chatSessionCreateSchema,
-    (_userId, input) => chatCreateSession(input.agentId, cookie),
+    async (_userId, input) => {
+      const modelConfig = await getAgentModelConfig(input.agentId);
+      if (modelConfig === null) {
+        throw new ApiError(AI_ERROR.MODEL_MISSING);
+      }
+      return chatCreateSession(input.agentId, modelConfig, cookie);
+    },
   );
   return respondWith(result);
 }

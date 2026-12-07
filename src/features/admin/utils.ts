@@ -12,6 +12,38 @@ import {
   REACT_MAX_ITERS_MIN,
 } from "@/validation/admin";
 
+/** 模型配置编辑草稿(apiKey 只写不读:编辑回显恒空,空串提交 = 保留旧值)。 */
+export type ModelConfigDraft = {
+  id: string;
+  name: string;
+  providerType: string;
+  model: string;
+  apiKey: string;
+  baseUrl: string;
+};
+
+/** 模型配置草稿客户端提交门:必填字段逐项拦截,返回字段键数组;
+ *  apiKey 仅新建必填(编辑留空语义 = 保留旧值)。 */
+export function invalidModelConfigDraftKeys(
+  draft: ModelConfigDraft,
+  isNew: boolean,
+): string[] {
+  const keys: string[] = [];
+  if (draft.name.trim() === "") {
+    keys.push("name");
+  }
+  if (draft.providerType === "") {
+    keys.push("providerType");
+  }
+  if (draft.model.trim() === "") {
+    keys.push("model");
+  }
+  if (isNew && draft.apiKey.trim() === "") {
+    keys.push("apiKey");
+  }
+  return keys;
+}
+
 /** 框架配置默认值镜像(AgentScope AgentData 工厂默认,camelCase):
  *  改动即有意变更,框架升级默认值漂移须同步本表;长模板与 summarySchema
  *  为框架出厂逐字文本(2.0.12 ContextConfig 导出),勿截断勿改写。 */
@@ -148,6 +180,10 @@ export function invalidAgentDraftKeys(draft: AdminAgentView): string[] {
   const keys: string[] = [];
   if (draft.name.trim() === "") {
     keys.push("name");
+  }
+  // 业务裁决:agent 配置必须绑定模型,未选不能保存
+  if (draft.modelConfigId === undefined || draft.modelConfigId === "") {
+    keys.push("modelConfigId");
   }
   const context = draft.chatConfig.contextConfig;
   if (context.triggerRatio <= 0 || context.triggerRatio > CONTEXT_TRIGGER_RATIO_MAX) {

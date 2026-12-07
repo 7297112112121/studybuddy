@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import type {
   AdminAgentView,
   AgentContextConfigView,
+  ModelConfigView,
 } from "@/app/api/admin/response";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/features/admin/utils";
 import { Label } from "@/components/ui/label";
@@ -19,6 +20,8 @@ import AgentDangerousConfig from "./AgentDangerousConfig";
 
 type AgentConfigFormProps = {
   draft: AdminAgentView;
+  /** 平台模型配置清单(绑定模型下拉源)。 */
+  modelConfigs: ModelConfigView[];
   /** 修改字段键集合(未保存高亮自证)。 */
   modifiedFields: ReadonlySet<string>;
   /** 校验失败字段键集合(保存拦截就地呈现)。 */
@@ -83,6 +86,38 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
         />
         {props.fieldErrors.has("name") && (
           <p className="text-xs text-destructive">{t("error.nameRequired")}</p>
+        )}
+      </section>
+      <section className="flex flex-col gap-1">
+        <Label className="text-xs text-muted-foreground" htmlFor="agent-model">
+          {t("config.fieldModelConfig")}
+        </Label>
+        <select
+          id="agent-model"
+          value={draft.modelConfigId ?? ""}
+          disabled={props.disabled}
+          aria-invalid={
+            props.fieldErrors.has("modelConfigId") ? true : undefined
+          }
+          onChange={(event) =>
+            props.onDraftChange({
+              ...draft,
+              modelConfigId: event.target.value,
+            })
+          }
+          className={`h-10 rounded-lg border bg-muted/60 px-3 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 ${fieldTone("modelConfigId")}`}
+        >
+          <option value="">{t("config.modelDefault")}</option>
+          {props.modelConfigs.map((config) => (
+            <option key={config.id} value={config.id}>
+              {config.name}
+            </option>
+          ))}
+        </select>
+        {props.fieldErrors.has("modelConfigId") && (
+          <p className="text-xs text-destructive">
+            {t("config.error.modelConfig")}
+          </p>
         )}
       </section>
       <section className="flex flex-col gap-1">

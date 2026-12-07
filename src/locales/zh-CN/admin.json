@@ -7,7 +7,8 @@
   },
   "brand": "管理控制台",
   "nav": {
-    "agents": "Agent 设置"
+    "agents": "Agent 设置",
+    "modelConfigs": "模型配置"
   },
   "topbar": {
     "signOut": "退出登录"
@@ -84,7 +85,38 @@
       "maxIters": "最大推理迭代须为正整数",
       "structuredOutputGraceIters": "宽限迭代须为正整数",
       "toolResultLimit": "工具结果截断上限须为非负整数",
-      "maxImageNum": "图片保留数须为非负整数"
+      "maxImageNum": "图片保留数须为非负整数",
+      "modelConfig": "请选择绑定模型"
+    },
+    "fieldModelConfig": "绑定模型",
+    "modelDefault": "请选择"
+  },
+  "mc": {
+    "create": "新建模型配置",
+    "name": "配置名称",
+    "providerType": "供应商类型",
+    "providerTypeDefault": "请选择供应商类型",
+    "model": "模型名称",
+    "apiKey": "模型 API Key",
+    "apiKeyPlaceholder": "编辑时留空 = 保留旧密钥",
+    "baseUrl": "API Base URL(可选)",
+    "save": "保存",
+    "delete": "删除",
+    "cancel": "取消",
+    "deleteConfirmTitle": "确认删除该模型配置?",
+    "deleteConfirmDesc": "将删除「{name}」及其框架凭据,不可恢复。",
+    "deleteBlocked": "该配置仍被 Agent 绑定,请先在 Agent 设置中更换模型",
+    "deleteFailed": "删除失败,请重试",
+    "saveFailed": "保存失败,请稍后重试",
+    "loadFailed": "模型配置加载失败",
+    "retry": "重试",
+    "emptyList": "暂无模型配置",
+    "emptyDetail": "从左侧选择一个模型配置,或新建一个",
+    "error": {
+      "name": "请填写配置名称",
+      "providerType": "须选择供应商类型",
+      "model": "请填写模型名称",
+      "apiKey": "新建须填写 API Key"
     }
   }
 }

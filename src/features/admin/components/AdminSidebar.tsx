@@ -10,7 +10,10 @@ import { useTranslations } from "next-intl";
 
 import { ROUTES } from "@/common/routes";
 
-const MENU_ITEMS = [{ href: ROUTES.admin, labelKey: "nav.agents" }] as const;
+const MENU_ITEMS = [
+  { href: ROUTES.admin, labelKey: "nav.agents" },
+  { href: ROUTES.adminModelConfigs, labelKey: "nav.modelConfigs" },
+] as const;
 
 export default function AdminSidebar() {
   const pathname = usePathname();
