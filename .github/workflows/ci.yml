@@ -338,11 +338,13 @@ jobs:
           key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       # 增量口径:变异分母=变更 src 文件(逗号串覆盖 stryker.config 缺省 src/services);
-      # 空集打点跳过(job 仍绿);低于 thresholds.break(70)时 Stryker 非零退出,job 红
+      # Next 入口文件(proxy/instrumentation)除外——config 缺省清单本就不含
+      # 入口文件,二者无单测锚,单测天然难覆盖;空集打点跳过(job 仍绿);
+      # 低于 thresholds.break(70)时 Stryker 非零退出,job 红
       - name: Resolve changed src files
         id: changed-src
         run: |
-          files="$(git diff --name-only --diff-filter=d "origin/${{ github.base_ref }}...HEAD" -- src/ | grep -E '\.(ts|tsx)$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)"
+          files="$(git diff --name-only --diff-filter=d "origin/${{ github.base_ref }}...HEAD" -- src/ | grep -E '\.(ts|tsx)$' | grep -vE '^src/(proxy|instrumentation)\.ts$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)"
           {
             echo "files<<EOF"
             echo "$files"
