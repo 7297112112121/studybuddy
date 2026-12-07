@@ -160,6 +160,237 @@ describe("ModelConfigPanel 主从面板", () => {
     expect(screen.queryByText("删除失败,请重试")).toBeNull();
   });
 
+  it("新建态:无删除入口与密钥占位提示", () => {
+    renderPanel(
+      baseProps({
+        selectedId: "new",
+        draft: {
+          id: "new",
+          name: "",
+          providerType: "",
+          model: "",
+          apiKey: "",
+          baseUrl: "",
+        },
+      }),
+    );
+
+    expect(screen.queryByRole("button", { name: "删除" })).toBeNull();
+    expect(screen.queryByPlaceholderText("编辑时留空 = 保留旧密钥")).toBeNull();
+    expect(screen.getByRole("button", { name: "保存" })).toBeDefined();
+    const item = screen.getByText("deepseek-主力").closest("button");
+    expect(item?.className.split(" ")).toContain("border-transparent");
+  });
+
+  it("清单项呈现类型/模型摘要与选中高亮,类型下拉含缺省项", () => {
+    renderPanel(
+      baseProps({
+        configs: [
+          CONFIG,
+          { ...CONFIG, id: "cfg-2", name: "openai-备用", model: "gpt-4o" },
+        ],
+      }),
+    );
+
+    expect(
+      screen.getByText("deepseek_credential / deepseek-chat"),
+    ).toBeDefined();
+    const activeItem = screen
+      .getByText("deepseek_credential / deepseek-chat")
+      .closest("button");
+    const inactiveItem = screen
+      .getByText("deepseek_credential / gpt-4o")
+      .closest("button");
+    expect(activeItem?.className.split(" ")).toContain("border-primary");
+    expect(inactiveItem?.className.split(" ")).not.toContain("border-primary");
+    const typeSelect = screen.getByLabelText("供应商类型") as HTMLSelectElement;
+    expect(
+      Array.from(typeSelect.options).some(
+        (option) => option.textContent === "请选择供应商类型",
+      ),
+    ).toBe(true);
+  });
+
+  it("过渡态:无选中项但草稿在场,按编辑语义呈现占位与删除入口", () => {
+    renderPanel(baseProps({ selectedId: null, draft: DRAFT }));
+
+    expect(
+      screen.getByPlaceholderText("编辑时留空 = 保留旧密钥"),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "删除" })).toBeDefined();
+  });
+
+  it("模型名称/API Key/Base URL 编辑整对象上抛", () => {
+    const onDraftChange = vi.fn();
+    renderPanel(baseProps({ onDraftChange }));
+
+    fireEvent.change(screen.getByLabelText("模型名称"), {
+      target: { value: "deepseek-v2" },
+    });
+    fireEvent.change(screen.getByLabelText("模型 API Key"), {
+      target: { value: "sk-new" },
+    });
+    fireEvent.change(screen.getByLabelText("API Base URL(可选)"), {
+      target: { value: "https://api.example.com" },
+    });
+
+    const model = onDraftChange.mock.calls[0]?.[0] as ModelConfigDraft;
+    expect(model.model).toBe("deepseek-v2");
+    const apiKey = onDraftChange.mock.calls[1]?.[0] as ModelConfigDraft;
+    expect(apiKey.apiKey).toBe("sk-new");
+    const baseUrl = onDraftChange.mock.calls[2]?.[0] as ModelConfigDraft;
+    expect(baseUrl.baseUrl).toBe("https://api.example.com");
+    expect(baseUrl.name).toBe(DRAFT.name);
+  });
+
+  it("供应商类型改选整对象上抛", () => {
+    const onDraftChange = vi.fn();
+    renderPanel(baseProps({ onDraftChange }));
+
+    fireEvent.change(screen.getByLabelText("供应商类型"), {
+      target: { value: "openai_credential" },
+    });
+
+    const next = onDraftChange.mock.calls[0]?.[0] as ModelConfigDraft;
+    expect(next.providerType).toBe("openai_credential");
+    expect(next.name).toBe(DRAFT.name);
+  });
+
+  it("字段错误描边主警戒色与 aria-invalid,缺省态无标记", () => {
+    renderPanel(
+      baseProps({
+        fieldErrors: new Set(["name", "model", "apiKey", "providerType"]),
+      }),
+    );
+    const nameField = screen.getByLabelText("配置名称") as HTMLInputElement;
+    const modelField = screen.getByLabelText("模型名称") as HTMLInputElement;
+    const apiKeyField = screen.getByLabelText(
+      "模型 API Key",
+    ) as HTMLInputElement;
+    const typeSelect = screen.getByLabelText("供应商类型") as HTMLSelectElement;
+    expect(nameField.className).toContain("border-destructive");
+    expect(modelField.className).toContain("border-destructive");
+    expect(apiKeyField.className).toContain("border-destructive");
+    expect(typeSelect.className).toContain("border-destructive");
+    expect(nameField.getAttribute("aria-invalid")).toBe("true");
+    expect(modelField.getAttribute("aria-invalid")).toBe("true");
+    expect(apiKeyField.getAttribute("aria-invalid")).toBe("true");
+    expect(typeSelect.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("请填写配置名称")).toBeDefined();
+    expect(screen.getByText("请填写模型名称")).toBeDefined();
+    expect(screen.getByText("新建须填写 API Key")).toBeDefined();
+
+    cleanup();
+    renderPanel(baseProps());
+    const withoutError = screen.getByLabelText("模型名称") as HTMLInputElement;
+    expect(withoutError.className).toContain("border-input");
+    expect(withoutError.getAttribute("aria-invalid")).toBeNull();
+    expect(
+      (screen.getByLabelText("配置名称") as HTMLInputElement).className.split(
+        " ",
+      ),
+    ).toContain("h-10");
+    expect(
+      (
+        screen.getByLabelText("模型 API Key") as HTMLInputElement
+      ).className.split(" "),
+    ).toContain("h-10");
+    expect(
+      (
+        screen.getByLabelText("供应商类型") as HTMLSelectElement
+      ).className.split(" "),
+    ).toContain("h-10");
+    expect(
+      (screen.getByLabelText("供应商类型") as HTMLSelectElement).getAttribute(
+        "aria-invalid",
+      ),
+    ).toBeNull();
+    expect(
+      (screen.getByLabelText("配置名称") as HTMLInputElement).getAttribute(
+        "aria-invalid",
+      ),
+    ).toBeNull();
+    expect(
+      (screen.getByLabelText("模型 API Key") as HTMLInputElement).getAttribute(
+        "aria-invalid",
+      ),
+    ).toBeNull();
+    expect(screen.queryByText("请填写模型名称")).toBeNull();
+  });
+
+  it("删除确认层经 Escape 关闭", () => {
+    renderPanel(baseProps());
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("提示条缺省态:无删除阻止/保存失败/删除失败文案", () => {
+    renderPanel(baseProps());
+
+    expect(
+      screen.queryByText("该配置仍被 Agent 绑定,请先在 Agent 设置中更换模型"),
+    ).toBeNull();
+    expect(screen.queryByText("保存失败,请稍后重试")).toBeNull();
+    expect(screen.queryByText("删除失败,请重试")).toBeNull();
+  });
+
+  it("保存失败条就地呈现", () => {
+    renderPanel(baseProps({ saveError: true }));
+
+    expect(screen.getByText("保存失败,请稍后重试")).toBeDefined();
+  });
+
+  it("删除失败条在未被绑定时呈现", () => {
+    renderPanel(baseProps({ deleteError: true }));
+
+    expect(screen.getByText("删除失败,请重试")).toBeDefined();
+  });
+
+  it("删除确认层取消:仅关闭不触发删除,描述含配置名", () => {
+    const onDelete = vi.fn();
+    renderPanel(baseProps({ onDelete }));
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(
+      within(dialog).getByText(
+        "将删除「deepseek-主力」及其框架凭据,不可恢复。",
+      ),
+    ).toBeDefined();
+    fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("删除进行中:确认按钮禁用防双发", () => {
+    renderPanel(baseProps({ deleting: true }));
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(
+      (
+        within(dialog).getByRole("button", {
+          name: "删除",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+
+  it("新建入口:点击触发 onCreate,清单项点击触发 onSelect", () => {
+    const props = baseProps();
+    renderPanel(props);
+
+    fireEvent.click(screen.getByRole("button", { name: "新建模型配置" }));
+    fireEvent.click(screen.getByText("deepseek-主力"));
+
+    expect(props.onCreate).toHaveBeenCalledTimes(1);
+    expect(props.onSelect).toHaveBeenCalledWith("cfg-1");
+  });
+
   it("删除经确认层:确认后触发删除回调", () => {
     const onDelete = vi.fn();
     renderPanel(baseProps({ onDelete }));

@@ -78,4 +78,50 @@ describe("AgentSelector agent 选择器", () => {
     expect(onSelect).toHaveBeenCalledWith("agt-2");
     expect(screen.queryByTestId("chat-agent-list")).toBeNull();
   });
+
+  it("触发钮初始收合,展开后 aria-expanded 翻转", () => {
+    renderSelector();
+
+    const trigger = screen.getByTestId("chat-agent-trigger");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.getAttribute("aria-haspopup")).toBe("listbox");
+    expect(trigger.getAttribute("type")).toBe("button");
+    expect(trigger.className).toContain("justify-between");
+
+    fireEvent.click(trigger);
+
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(trigger.querySelector("svg")?.getAttribute("class")).toContain(
+      "size-4 shrink-0 text-muted-foreground",
+    );
+  });
+
+  it("点击遮罩层收合下拉", () => {
+    renderSelector();
+
+    fireEvent.click(screen.getByTestId("chat-agent-trigger"));
+    const overlay = screen.getByRole("button", { name: "学习伙伴" });
+    expect(overlay.className).toContain("fixed inset-0");
+    fireEvent.click(overlay);
+
+    expect(screen.queryByTestId("chat-agent-list")).toBeNull();
+  });
+
+  it("未选中项 aria-selected 为 false,下拉与选项样式类挂载", () => {
+    renderSelector();
+
+    fireEvent.click(screen.getByTestId("chat-agent-trigger"));
+
+    expect(
+      screen
+        .getByRole("option", { name: "答疑伙伴" })
+        .getAttribute("aria-selected"),
+    ).toBe("false");
+    expect(screen.getByTestId("chat-agent-list").className).toBe(
+      "absolute z-20 mt-1 flex max-h-64 w-full flex-col overflow-y-auto rounded-lg border border-border bg-background p-1 shadow-lg",
+    );
+    expect(
+      screen.getByRole("option", { name: "答疑伙伴" }).getAttribute("type"),
+    ).toBe("button");
+  });
 });

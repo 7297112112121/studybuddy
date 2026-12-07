@@ -54,7 +54,7 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
 }
 
 function renderPanel(props: PanelProps) {
-  render(
+  return render(
     <NextIntlClientProvider locale="zh-CN" messages={{ admin: adminMessages }}>
       <AgentManagerPanel {...props} />
     </NextIntlClientProvider>,
@@ -64,6 +64,18 @@ function renderPanel(props: PanelProps) {
 describe("AgentManagerPanel 主从面板", () => {
   it("无选中项呈现空态引导", () => {
     renderPanel(baseProps({ selectedId: null, draft: null }));
+
+    expect(screen.getByText("从左侧选择一个 Agent,或新建一个")).toBeDefined();
+  });
+
+  it("过渡态:选中项缺失但有草稿:呈现空态引导", () => {
+    renderPanel(baseProps({ selectedId: null, draft: AGENT }));
+
+    expect(screen.getByText("从左侧选择一个 Agent,或新建一个")).toBeDefined();
+  });
+
+  it("草稿缺失:呈现空态引导", () => {
+    renderPanel(baseProps({ draft: null }));
 
     expect(screen.getByText("从左侧选择一个 Agent,或新建一个")).toBeDefined();
   });
@@ -85,6 +97,12 @@ describe("AgentManagerPanel 主从面板", () => {
     );
 
     expect(screen.getByText("有未保存改动")).toBeDefined();
+    const bar = screen.getByText("有未保存改动").closest("div");
+    expect(bar).not.toBeNull();
+    expect(
+      within(bar as HTMLElement).getByRole("button", { name: "放弃改动" }),
+    ).toBeDefined();
+    expect(screen.getAllByRole("button", { name: "放弃改动" }).length).toBe(2);
     const discardButtons = screen.getAllByRole("button", { name: "放弃改动" });
     fireEvent.click(discardButtons[0] as HTMLElement);
 
@@ -132,6 +150,153 @@ describe("AgentManagerPanel 主从面板", () => {
       true,
     );
     expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
+  });
+
+  it("新建入口:点击触发 onCreate", () => {
+    const props = baseProps();
+    renderPanel(props);
+
+    fireEvent.click(screen.getByRole("button", { name: "新建 Agent" }));
+
+    expect(props.onCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it("清单项点击触发 onSelect", () => {
+    const props = baseProps();
+    renderPanel(props);
+
+    fireEvent.click(screen.getByText("示例 agent 甲"));
+
+    expect(props.onSelect).toHaveBeenCalledWith("agt-1");
+  });
+
+  it("只读项呈现只读标记,可编辑项呈现可编辑标记与创建时间", () => {
+    renderPanel(
+      baseProps({
+        agents: [AGENT, { ...AGENT, id: "agt-2", editable: false, name: "乙" }],
+        selectedId: "agt-1",
+      }),
+    );
+
+    expect(screen.getByText("可编辑")).toBeDefined();
+    expect(screen.getByText("只读")).toBeDefined();
+    expect(
+      screen.getAllByText("创建于 2026-12-01T10:00:00").length,
+    ).toBeGreaterThan(0);
+    const editableBadge = screen.getByText("可编辑");
+    expect(editableBadge.className).toContain("bg-primary/15");
+    expect(screen.getByText("只读").className).toContain("bg-muted");
+  });
+
+  it("清单选中项高亮主色,未选中项描边透明", () => {
+    renderPanel(
+      baseProps({
+        agents: [AGENT, { ...AGENT, id: "agt-2", name: "乙" }],
+        selectedId: "agt-1",
+      }),
+    );
+
+    const items = screen.getAllByText("创建于 2026-12-01T10:00:00");
+    const activeItem = items[0]?.closest("button");
+    const inactiveItem = items[1]?.closest("button");
+    expect(activeItem?.className).toContain("border-primary");
+    expect(activeItem?.className).toContain("bg-accent");
+    expect(inactiveItem?.className).toContain("border-transparent");
+  });
+
+  it("空清单呈现空态文案", () => {
+    renderPanel(baseProps({ agents: [], selectedId: null, draft: null }));
+
+    expect(screen.getByText("暂无 Agent")).toBeDefined();
+  });
+
+  it("装载失败呈现失败文案", () => {
+    renderPanel(
+      baseProps({ agents: [], selectedId: null, draft: null, loadError: true }),
+    );
+
+    expect(screen.getByText("清单加载失败")).toBeDefined();
+  });
+
+  it("保存失败与删除失败条就地呈现", () => {
+    renderPanel(baseProps({ saveError: true, deleteError: true }));
+
+    expect(screen.getByText("保存失败,请稍后重试")).toBeDefined();
+    expect(screen.getByText("删除失败,请重试")).toBeDefined();
+  });
+
+  it("草稿与选中项一致:不呈现未保存改动条", () => {
+    renderPanel(baseProps());
+
+    expect(screen.queryByText("有未保存改动")).toBeNull();
+  });
+
+  it("只读项有未保存改动:呈现改动条但无放弃快捷入口", () => {
+    renderPanel(
+      baseProps({
+        agents: [{ ...AGENT, editable: false }],
+        draft: { ...AGENT, systemPrompt: "改过" },
+      }),
+    );
+
+    expect(screen.getByText("有未保存改动")).toBeDefined();
+    expect(screen.queryAllByRole("button", { name: "放弃改动" })).toHaveLength(
+      0,
+    );
+  });
+
+  it("删除确认层取消:仅关闭不触发删除,描述含名称", () => {
+    const props = baseProps();
+    renderPanel(props);
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(within(dialog).getByText("确认删除该 Agent?")).toBeDefined();
+    expect(
+      within(dialog).getByText(
+        "将删除「示例 agent 甲」,其全部会话记录一并移除,不可恢复。",
+      ),
+    ).toBeDefined();
+    fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
+
+    expect(props.onDelete).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("删除进行中:确认按钮禁用防双发", () => {
+    renderPanel(baseProps({ deleting: true }));
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    const dialog = screen.getByRole("alertdialog");
+    expect(
+      (
+        within(dialog).getByRole("button", {
+          name: "删除",
+        }) as HTMLButtonElement
+      ).disabled,
+    ).toBe(true);
+  });
+
+  it("删除确认层经 Escape 关闭", () => {
+    renderPanel(baseProps());
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("只读项呈现底部占位,可编辑项无占位", () => {
+    const readonlyView = renderPanel(
+      baseProps({
+        agents: [{ ...AGENT, editable: false }],
+      }),
+    );
+    expect(readonlyView.container.querySelector(".pb-4")).not.toBeNull();
+
+    cleanup();
+    const editableView = renderPanel(baseProps());
+    expect(editableView.container.querySelector(".pb-4")).toBeNull();
   });
 
   it("装载失败呈现错误条,重试回调 onRetry", () => {

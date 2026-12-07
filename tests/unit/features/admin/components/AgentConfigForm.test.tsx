@@ -68,11 +68,23 @@ describe("AgentConfigForm 配置表单", () => {
     expect(screen.getByLabelText("允许 Agent 自助压缩")).toBeDefined();
   });
 
-  it("修改字段高亮自证:modifiedFields 含 systemPrompt 时描边主色", () => {
-    renderForm({ modifiedFields: new Set(["systemPrompt"]) });
+  it("修改字段高亮自证:modifiedFields 含 name/modelConfigId/systemPrompt 时描边主色", () => {
+    renderForm({
+      modifiedFields: new Set(["name", "modelConfigId", "systemPrompt"]),
+    });
 
     expect(
-      (screen.getByLabelText("系统提示词") as HTMLTextAreaElement).className,
+      (screen.getByLabelText("名称") as HTMLInputElement).className.split(" "),
+    ).toContain("border-primary");
+    expect(
+      (screen.getByLabelText("绑定模型") as HTMLSelectElement).className.split(
+        " ",
+      ),
+    ).toContain("border-primary");
+    expect(
+      (
+        screen.getByLabelText("系统提示词") as HTMLTextAreaElement
+      ).className.split(" "),
     ).toContain("border-primary");
   });
 
@@ -115,10 +127,123 @@ describe("AgentConfigForm 配置表单", () => {
 
     const select = screen.getByLabelText("绑定模型") as HTMLSelectElement;
     expect(select.value).toBe("");
+    expect(select.selectedIndex).toBe(0);
     expect(
       Array.from(select.options).some((option) => option.value === "cfg-1"),
     ).toBe(true);
     expect(screen.getByText("请选择绑定模型")).toBeDefined();
+  });
+
+  it("已绑定模型:下拉选中对应配置项", () => {
+    renderForm({
+      draft: {
+        ...DRAFT,
+        modelConfigId: "cfg-1",
+      },
+    });
+
+    const select = screen.getByLabelText("绑定模型") as HTMLSelectElement;
+    expect(select.selectedIndex).toBe(1);
+    expect(select.selectedOptions[0]?.value).toBe("cfg-1");
+  });
+
+  it("调优数值显示现值且 react 组字段展示 reactConfig 值", () => {
+    renderForm();
+
+    expect(
+      (screen.getByLabelText("最大推理迭代") as HTMLInputElement).value,
+    ).toBe("50");
+    expect(
+      (screen.getByLabelText("结构化输出宽限迭代") as HTMLInputElement).value,
+    ).toBe("5");
+  });
+
+  it("修改数值字段高亮:modifiedFields 含 toolResultLimit 时描边主色", () => {
+    renderForm({ modifiedFields: new Set(["toolResultLimit"]) });
+
+    expect(
+      (
+        screen.getByLabelText("工具结果截断上限") as HTMLInputElement
+      ).className.split(" "),
+    ).toContain("border-primary");
+  });
+
+  it("系统提示词编辑经整对象上抛", () => {
+    const onDraftChange = renderForm();
+
+    fireEvent.change(screen.getByLabelText("系统提示词"), {
+      target: { value: "改过的提示词" },
+    });
+
+    expect(onDraftChange).toHaveBeenCalledTimes(1);
+    const next = onDraftChange.mock.calls[0]?.[0] as AdminAgentView;
+    expect(next.systemPrompt).toBe("改过的提示词");
+    expect(next.name).toBe(DRAFT.name);
+    expect(next.chatConfig).toEqual(AGENT_CHAT_CONFIG_DEFAULTS);
+  });
+
+  it("已保存借用文案回显:inviteDescription 非空受控显示", () => {
+    renderForm({
+      draft: {
+        ...DRAFT,
+        chatConfig: {
+          ...AGENT_CHAT_CONFIG_DEFAULTS,
+          inviteConfig: {
+            invitable: true,
+            inviteDescription: "已有借用说明",
+          },
+        },
+      },
+    });
+
+    expect(
+      (
+        screen.getByPlaceholderText(
+          "向主 Agent 展示的借用说明…",
+        ) as HTMLTextAreaElement
+      ).value,
+    ).toBe("已有借用说明");
+  });
+
+  it("高危开关经表单上抛:stopOnReject 写回 reactConfig 且其余组保持", () => {
+    const onDraftChange = renderForm();
+
+    fireEvent.click(screen.getByText("高级配置(高危)"));
+    fireEvent.click(screen.getByRole("button", { name: "我已了解,展开编辑" }));
+    fireEvent.click(screen.getByLabelText("工具被拒即停"));
+
+    expect(onDraftChange).toHaveBeenCalledTimes(1);
+    const next = onDraftChange.mock.calls[0]?.[0] as AdminAgentView;
+    expect(next.chatConfig?.reactConfig.stopOnReject).toBe(true);
+    expect(next.chatConfig?.reactConfig.interruptionMessage).toBe(
+      AGENT_CHAT_CONFIG_DEFAULTS.reactConfig.interruptionMessage,
+    );
+    expect(next.chatConfig?.contextConfig).toEqual(
+      AGENT_CHAT_CONFIG_DEFAULTS.contextConfig,
+    );
+    expect(next.name).toBe(DRAFT.name);
+  });
+
+  it("chatConfig 为 undefined:整表单渲染空", () => {
+    const { container } = render(
+      <NextIntlClientProvider
+        locale="zh-CN"
+        messages={{ admin: adminMessages }}
+      >
+        <AgentConfigForm
+          draft={
+            { ...DRAFT, chatConfig: undefined } as unknown as AdminAgentView
+          }
+          modelConfigs={MODEL_CONFIGS}
+          modifiedFields={new Set<string>()}
+          fieldErrors={new Set<string>()}
+          disabled={false}
+          onDraftChange={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(container.firstChild).toBeNull();
   });
 
   it("改选绑定模型经整对象上抛", () => {
@@ -153,6 +278,209 @@ describe("AgentConfigForm 配置表单", () => {
     expect(
       screen.getAllByText("允许范围大于 0 且不超过 0.9").length,
     ).toBeGreaterThan(0);
+  });
+
+  it("chatConfig 缺失:整表单渲染空", () => {
+    const { container } = render(
+      <NextIntlClientProvider
+        locale="zh-CN"
+        messages={{ admin: adminMessages }}
+      >
+        <AgentConfigForm
+          draft={{ ...DRAFT, chatConfig: null } as unknown as AdminAgentView}
+          modelConfigs={MODEL_CONFIGS}
+          modifiedFields={new Set<string>()}
+          fieldErrors={new Set<string>()}
+          disabled={false}
+          onDraftChange={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("未修改字段描边为中性色:border-input 而非 border-primary", () => {
+    renderForm();
+
+    expect(
+      (screen.getByLabelText("名称") as HTMLInputElement).className.split(" "),
+    ).toContain("border-input");
+    expect(
+      (
+        screen.getByLabelText("系统提示词") as HTMLTextAreaElement
+      ).className.split(" "),
+    ).toContain("border-input");
+    expect(
+      (screen.getByLabelText("绑定模型") as HTMLSelectElement).className.split(
+        " ",
+      ),
+    ).toContain("border-input");
+    expect(
+      (
+        screen.getByLabelText("工具结果截断上限") as HTMLInputElement
+      ).className.split(" "),
+    ).toContain("border-input");
+    expect(
+      (
+        screen.getByLabelText("工具结果截断上限") as HTMLInputElement
+      ).className.split(" "),
+    ).toContain("h-9");
+    expect(
+      (screen.getByLabelText("绑定模型") as HTMLSelectElement).className.split(
+        " ",
+      ),
+    ).toContain("h-10");
+  });
+
+  it("字段错误 aria-invalid:name 输入标记非法,缺省时无标记", () => {
+    renderForm({ fieldErrors: new Set(["name"]) });
+    expect(
+      (screen.getByLabelText("名称") as HTMLInputElement).getAttribute(
+        "aria-invalid",
+      ),
+    ).toBe("true");
+
+    cleanup();
+    renderForm();
+    expect(
+      (screen.getByLabelText("名称") as HTMLInputElement).getAttribute(
+        "aria-invalid",
+      ),
+    ).toBeNull();
+  });
+
+  it("绑定模型错误 aria-invalid 与缺省态", () => {
+    renderForm({ fieldErrors: new Set(["modelConfigId"]) });
+    expect(
+      (screen.getByLabelText("绑定模型") as HTMLSelectElement).getAttribute(
+        "aria-invalid",
+      ),
+    ).toBe("true");
+
+    cleanup();
+    renderForm();
+    expect(
+      (screen.getByLabelText("绑定模型") as HTMLSelectElement).getAttribute(
+        "aria-invalid",
+      ),
+    ).toBeNull();
+    expect(screen.queryByText("请选择绑定模型")).toBeNull();
+  });
+
+  it("调优数值显示现值且 context 组编辑写回 contextConfig", () => {
+    const onDraftChange = renderForm();
+
+    expect(
+      (screen.getByLabelText("工具结果截断上限") as HTMLInputElement).value,
+    ).toBe("50000");
+    fireEvent.change(screen.getByLabelText("工具结果截断上限"), {
+      target: { value: "100" },
+    });
+
+    const next = onDraftChange.mock.calls[0]?.[0] as AdminAgentView;
+    expect(next.chatConfig?.contextConfig.toolResultLimit).toBe(100);
+    expect(next.chatConfig?.reactConfig).toEqual(
+      AGENT_CHAT_CONFIG_DEFAULTS.reactConfig,
+    );
+  });
+
+  it("调优数值其余字段按组归位:宽限迭代回 react,图片数回 context", () => {
+    const onDraftChange = renderForm();
+
+    fireEvent.change(screen.getByLabelText("结构化输出宽限迭代"), {
+      target: { value: "8" },
+    });
+    fireEvent.change(screen.getByLabelText("上下文保留图片数"), {
+      target: { value: "3" },
+    });
+
+    const grace = onDraftChange.mock.calls[0]?.[0] as AdminAgentView;
+    expect(grace.chatConfig?.reactConfig.structuredOutputGraceIters).toBe(8);
+    const imageNum = onDraftChange.mock.calls[1]?.[0] as AdminAgentView;
+    expect(imageNum.chatConfig?.contextConfig.maxImageNum).toBe(3);
+  });
+
+  it("调优布尔开关上抛 patchContext:自助压缩开、降级截断关", () => {
+    const onDraftChange = renderForm();
+
+    fireEvent.click(screen.getByLabelText("允许 Agent 自助压缩"));
+    const enabled = onDraftChange.mock.calls[0]?.[0] as AdminAgentView;
+    expect(enabled.chatConfig?.contextConfig.compressionToolEnabled).toBe(true);
+    expect(enabled.chatConfig?.reactConfig).toEqual(
+      AGENT_CHAT_CONFIG_DEFAULTS.reactConfig,
+    );
+
+    fireEvent.click(screen.getByLabelText("压缩失败降级截断"));
+    const fallback = onDraftChange.mock.calls[1]?.[0] as AdminAgentView;
+    expect(
+      fallback.chatConfig?.contextConfig.compressionFallbackToTruncation,
+    ).toBe(false);
+  });
+
+  it("中断回复文案编辑写回 reactConfig", () => {
+    const onDraftChange = renderForm();
+
+    fireEvent.change(screen.getByLabelText("中断回复文案"), {
+      target: { value: "新的中断文案" },
+    });
+
+    const next = onDraftChange.mock.calls[0]?.[0] as AdminAgentView;
+    expect(next.chatConfig?.reactConfig.interruptionMessage).toBe(
+      "新的中断文案",
+    );
+  });
+
+  it("借用开关与展示文案编辑写回 inviteConfig", () => {
+    const onDraftChange = renderForm();
+
+    fireEvent.click(screen.getByLabelText("允许被团队借用"));
+    const invited = onDraftChange.mock.calls[0]?.[0] as AdminAgentView;
+    expect(invited.chatConfig?.inviteConfig.invitable).toBe(true);
+
+    fireEvent.change(
+      screen.getByPlaceholderText("向主 Agent 展示的借用说明…"),
+      { target: { value: "新借用说明" } },
+    );
+    const described = onDraftChange.mock.calls[1]?.[0] as AdminAgentView;
+    expect(described.chatConfig?.inviteConfig.inviteDescription).toBe(
+      "新借用说明",
+    );
+  });
+
+  it("借用展示文案:缺省空值回显,错误就地呈现与缺省态", () => {
+    renderForm({ fieldErrors: new Set(["inviteDescription"]) });
+    const textarea = screen.getByPlaceholderText(
+      "向主 Agent 展示的借用说明…",
+    ) as HTMLTextAreaElement;
+    expect(textarea.value).toBe("");
+    expect(textarea.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("开启借用须填写展示文案")).toBeDefined();
+
+    cleanup();
+    renderForm();
+    expect(
+      (
+        screen.getByPlaceholderText(
+          "向主 Agent 展示的借用说明…",
+        ) as HTMLTextAreaElement
+      ).getAttribute("aria-invalid"),
+    ).toBeNull();
+    expect(screen.queryByText("开启借用须填写展示文案")).toBeNull();
+  });
+
+  it("数值字段错误就地呈现与缺省态", () => {
+    renderForm({ fieldErrors: new Set(["maxIters"]) });
+    expect(screen.getByText("最大推理迭代须为正整数")).toBeDefined();
+    expect(
+      (screen.getByLabelText("最大推理迭代") as HTMLInputElement).getAttribute(
+        "aria-invalid",
+      ),
+    ).toBe("true");
+
+    cleanup();
+    renderForm();
+    expect(screen.queryByText("最大推理迭代须为正整数")).toBeNull();
   });
 
   it("展开后恢复默认:高危组整组回框架默认值上抛", () => {

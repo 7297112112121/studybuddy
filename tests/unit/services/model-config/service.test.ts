@@ -8,9 +8,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_ERROR } from "@/ai/error";
 import { db } from "@/common/db";
 import { API_ERROR } from "@/common/error";
+import { agentModelBinding, modelConfig } from "@/db/schema";
 
 import {
   createModelConfig,
+  deleteAgentModelBinding,
   deleteModelConfig,
   updateModelConfig,
   upsertAgentModelBinding,
@@ -143,6 +145,10 @@ describe("createModelConfig 编排", () => {
     await expect(
       createModelConfig(CREATE_INPUT, OWNER_ID, COOKIE),
     ).rejects.toMatchObject({ code: API_ERROR.INVALID_INPUT });
+    // 预检查询锁定投影:只取 id 列判重
+    expect(vi.mocked(db.select).mock.calls[0]?.[0]).toEqual({
+      id: modelConfig.id,
+    });
     expect(agentClientMocks.adminCreateCredential).not.toHaveBeenCalled();
     expect(vi.mocked(db.insert)).not.toHaveBeenCalled();
   });
@@ -196,6 +202,102 @@ describe("updateModelConfig 编排", () => {
     ).rejects.toMatchObject({ code: API_ERROR.NOT_FOUND });
     expect(agentClientMocks.adminUpdateCredential).not.toHaveBeenCalled();
   });
+
+  it("旧凭据清单未命中本行凭据归一保存失败码,凭据与 Next 行均不写", async () => {
+    stubSelect([ROW]);
+    agentClientMocks.adminListCredentials.mockResolvedValue([
+      { id: "cred-other", data: { api_key: "sk-other" } },
+    ]);
+
+    await expect(
+      updateModelConfig(ROW.id, { ...CREATE_INPUT, apiKey: "" }, COOKIE),
+    ).rejects.toMatchObject({ code: API_ERROR.SAVE_FAILED });
+    expect(agentClientMocks.adminUpdateCredential).not.toHaveBeenCalled();
+    expect(vi.mocked(db.update)).not.toHaveBeenCalled();
+  });
+
+  it("旧凭据密钥缺形归一保存失败码", async () => {
+    stubSelect([ROW]);
+    agentClientMocks.adminListCredentials.mockResolvedValue([
+      { id: "cred-1", data: {} },
+    ]);
+
+    await expect(
+      updateModelConfig(ROW.id, { ...CREATE_INPUT, apiKey: "" }, COOKIE),
+    ).rejects.toMatchObject({ code: API_ERROR.SAVE_FAILED });
+    expect(vi.mocked(db.update)).not.toHaveBeenCalled();
+  });
+
+  it("旧凭据密钥为空串归一保存失败码", async () => {
+    stubSelect([ROW]);
+    agentClientMocks.adminListCredentials.mockResolvedValue([
+      { id: "cred-1", data: { api_key: "" } },
+    ]);
+
+    await expect(
+      updateModelConfig(ROW.id, { ...CREATE_INPUT, apiKey: "" }, COOKIE),
+    ).rejects.toMatchObject({ code: API_ERROR.SAVE_FAILED });
+    expect(vi.mocked(db.update)).not.toHaveBeenCalled();
+  });
+
+  it("apiKey 缺省也读旧凭据补旧密钥", async () => {
+    stubSelect([ROW]);
+    agentClientMocks.adminListCredentials.mockResolvedValue([
+      { id: "cred-1", data: { api_key: "sk-old" } },
+    ]);
+    const { setMock } = stubUpdateReturning([ROW]);
+
+    await updateModelConfig(ROW.id, {}, COOKIE);
+
+    expect(agentClientMocks.adminUpdateCredential).toHaveBeenCalledWith(
+      "cred-1",
+      expect.objectContaining({ apiKey: "sk-old" }),
+      COOKIE,
+    );
+    expect(setMock).toHaveBeenCalled();
+  });
+
+  it("局部输入回退旧行值:凭据 PATCH 与 Next 行 set 均以行值兜底", async () => {
+    stubSelect([ROW]);
+    agentClientMocks.adminUpdateCredential.mockResolvedValue(undefined);
+    const { setMock } = stubUpdateReturning([ROW]);
+
+    await updateModelConfig(ROW.id, { apiKey: "sk-new" }, COOKIE);
+
+    expect(agentClientMocks.adminUpdateCredential).toHaveBeenCalledWith(
+      "cred-1",
+      {
+        type: "deepseek_credential",
+        name: "deepseek-主力",
+        apiKey: "sk-new",
+        baseUrl: "https://api.example.com",
+      },
+      COOKIE,
+    );
+    const setArg = setMock.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(setArg).toMatchObject({
+      name: "deepseek-主力",
+      providerType: "deepseek_credential",
+      model: "deepseek-chat",
+      baseUrl: "https://api.example.com",
+    });
+    expect(setArg["updatedAt"]).toBeInstanceOf(Date);
+  });
+
+  it("行 baseUrl 为空时凭据 PATCH 不带 baseUrl", async () => {
+    stubSelect([{ ...ROW, baseUrl: null }]);
+    agentClientMocks.adminUpdateCredential.mockResolvedValue(undefined);
+    const { setMock } = stubUpdateReturning([{ ...ROW, baseUrl: null }]);
+
+    await updateModelConfig(ROW.id, { apiKey: "sk-new" }, COOKIE);
+
+    expect(agentClientMocks.adminUpdateCredential).toHaveBeenCalledWith(
+      "cred-1",
+      expect.objectContaining({ baseUrl: undefined }),
+      COOKIE,
+    );
+    expect(setMock.mock.calls[0]?.[0]).toMatchObject({ baseUrl: null });
+  });
 });
 
 describe("deleteModelConfig 编排", () => {
@@ -214,6 +316,10 @@ describe("deleteModelConfig 编排", () => {
 
     await expect(deleteModelConfig(ROW.id, COOKIE)).rejects.toMatchObject({
       code: AI_ERROR.MODEL_CONFIG_IN_USE,
+    });
+    // 绑定引用检查锁定投影:只取 agentId 列
+    expect(vi.mocked(db.select).mock.calls[1]?.[0]).toEqual({
+      agentId: agentModelBinding.agentId,
     });
     expect(agentClientMocks.adminDeleteCredential).not.toHaveBeenCalled();
     expect(vi.mocked(db.delete)).not.toHaveBeenCalled();
@@ -250,14 +356,33 @@ describe("deleteModelConfig 编排", () => {
 });
 
 describe("upsertAgentModelBinding 绑定写", () => {
-  it("同 agent 重复绑定走冲突更新不抛唯一冲突", async () => {
+  it("同 agent 重复绑定走冲突更新,payload 与冲突目标均为 agentId", async () => {
     const { valuesMock } = stubInsertReturning([]);
-    valuesMock.mockReturnValue({
-      onConflictDoUpdate: vi.fn().mockResolvedValue(undefined),
-    });
+    const conflictMock = vi.fn().mockResolvedValue(undefined);
+    valuesMock.mockReturnValue({ onConflictDoUpdate: conflictMock });
 
     await expect(
       upsertAgentModelBinding("agt-1", ROW.id),
     ).resolves.toBeUndefined();
+
+    expect(valuesMock.mock.calls[0]?.[0]).toEqual({
+      agentId: "agt-1",
+      modelConfigId: ROW.id,
+    });
+    expect(conflictMock.mock.calls[0]?.[0]).toEqual({
+      target: agentModelBinding.agentId,
+      set: { modelConfigId: ROW.id },
+    });
+  });
+});
+
+describe("deleteAgentModelBinding 绑定删", () => {
+  it("按 agentId 删除绑定行", async () => {
+    const { whereMock } = stubDelete();
+
+    await expect(deleteAgentModelBinding("agt-1")).resolves.toBeUndefined();
+
+    expect(vi.mocked(db.delete)).toHaveBeenCalledWith(agentModelBinding);
+    expect(whereMock).toHaveBeenCalled();
   });
 });

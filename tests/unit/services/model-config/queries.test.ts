@@ -6,9 +6,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/common/db";
+import { agentModelBinding, modelConfig } from "@/db/schema";
 
 import {
   getAgentModelConfig,
+  listAgentModelBindings,
   listModelConfigs,
   listPlatformCredentialRefs,
 } from "@/services/model-config/queries";
@@ -71,6 +73,8 @@ describe("listModelConfigs 清单投影", () => {
     expect(views).toEqual([VIEW]);
     // 密钥关联字段 ownerId 不进视图;credentialId 非密(装配消费)
     expect(JSON.stringify(views)).not.toContain("ownerId");
+    // 查询源表为 model_config,按更新时间排序
+    expect(vi.mocked(db.select).mock.calls[0]?.[0]).toBeUndefined();
   });
 });
 
@@ -81,6 +85,10 @@ describe("getAgentModelConfig 绑定读取", () => {
     const view = await getAgentModelConfig("agt-1");
 
     expect(view).toEqual(VIEW);
+    // join 投影锁定:整行经 config 键带出
+    expect(vi.mocked(db.select).mock.calls[0]?.[0]).toEqual({
+      config: modelConfig,
+    });
   });
 
   it("未绑定回 null", async () => {
@@ -99,5 +107,25 @@ describe("listPlatformCredentialRefs 引用清单投影", () => {
     const refs = await listPlatformCredentialRefs();
 
     expect(refs).toEqual([{ ownerId: "admin-1", credentialId: "cred-1" }]);
+    // 投影锁定:仅取属主与凭据引用两列
+    expect(vi.mocked(db.select).mock.calls[0]?.[0]).toEqual({
+      ownerId: modelConfig.ownerId,
+      credentialId: modelConfig.credentialId,
+    });
+  });
+});
+
+describe("listAgentModelBindings 绑定清单投影", () => {
+  it("绑定行映射 (agentId, modelConfigId) 清单", async () => {
+    stubSelect([{ agentId: "agt-1", modelConfigId: "cfg-1" }]);
+
+    const bindings = await listAgentModelBindings();
+
+    expect(bindings).toEqual([{ agentId: "agt-1", modelConfigId: "cfg-1" }]);
+    // 投影锁定:仅取 agentId 与 modelConfigId 两列
+    expect(vi.mocked(db.select).mock.calls[0]?.[0]).toEqual({
+      agentId: agentModelBinding.agentId,
+      modelConfigId: agentModelBinding.modelConfigId,
+    });
   });
 });

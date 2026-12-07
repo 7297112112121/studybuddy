@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -162,7 +163,7 @@ describe("ChatRail 聊天轨组合层", () => {
     );
   });
 
-  it("下拉选中 agent 回调 selectAgent 携 agent id 上抛", () => {
+  it("下拉选中 agent 回调 selectAgent 携 agent id 上抛", async () => {
     railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
     railState.loaded = true;
     railState.agents = [
@@ -176,7 +177,123 @@ describe("ChatRail 聊天轨组合层", () => {
     renderRail();
     fireEvent.click(screen.getByTestId("chat-agent-trigger"));
     fireEvent.click(screen.getByRole("option", { name: "答疑伙伴" }));
+    await act(async () => {});
 
     expect(railState.selectAgent).toHaveBeenCalledWith("agt-2");
+    expect(failureDispatch).not.toHaveBeenCalled();
+    expect(screen.queryByText("会话创建失败,点击重试")).toBeNull();
+  });
+
+  it("首轮装载成功不进入失败分支", async () => {
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
+
+    renderRail();
+    await act(async () => {});
+
+    expect(failureDispatch).not.toHaveBeenCalled();
+    expect(screen.queryByText("学习伙伴装载失败,点击重试")).toBeNull();
+  });
+
+  it("首轮装载竞态过期返回 null → 不进入失败分支", async () => {
+    railState.loadAgents.mockResolvedValue(null);
+
+    renderRail();
+    await act(async () => {});
+
+    expect(failureDispatch).not.toHaveBeenCalled();
+    expect(screen.queryByText("学习伙伴装载失败,点击重试")).toBeNull();
+  });
+
+  it("改选 agent 竞态过期返回 null → 不进入建会话失败分支", async () => {
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
+    railState.loaded = true;
+    railState.agents = [
+      { id: "agt-1", name: "学习规划师", createdAt: "2026-12-01T08:00:00Z" },
+    ];
+    railState.selectedAgentId = "agt-1";
+    railState.target = { agentId: "agt-1", sessionId: "s-1" };
+    railState.selectAgent.mockResolvedValue(null);
+
+    renderRail();
+    fireEvent.click(screen.getByTestId("chat-agent-trigger"));
+    fireEvent.click(screen.getByRole("option", { name: "学习规划师" }));
+    await act(async () => {});
+
+    expect(failureDispatch).not.toHaveBeenCalled();
+    expect(screen.queryByText("会话创建失败,点击重试")).toBeNull();
+  });
+
+  it("首轮装载未落定 → 呈现装载中文案", () => {
+    railState.loadAgents.mockReturnValue(new Promise(() => {}));
+
+    renderRail();
+
+    expect(screen.getByText("正在连接学习伙伴…")).toBeDefined();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByTestId("chat-agent-trigger")).toBeNull();
+  });
+
+  it("装载落定但聊天目标未解析 → 呈现装载中文案而非线程", () => {
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
+    railState.loaded = true;
+    railState.agents = [
+      { id: "agt-1", name: "学习规划师", createdAt: "2026-12-01T08:00:00Z" },
+    ];
+    railState.selectedAgentId = "agt-1";
+    railState.target = null;
+
+    renderRail();
+
+    expect(screen.getByText("正在连接学习伙伴…")).toBeDefined();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByTestId("chat-agent-trigger")).toBeNull();
+  });
+
+  it("重试装载成功后失败态解除,失败分支不再二次分派", async () => {
+    railState.loadAgents
+      .mockResolvedValueOnce({ ok: false, error: "LOAD_FAILED" })
+      .mockResolvedValueOnce({ ok: true, data: [] });
+
+    renderRail();
+    fireEvent.click(await screen.findByRole("button", { name: "重试" }));
+
+    await waitFor(() => expect(railState.loadAgents).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText("学习伙伴装载失败,点击重试")).toBeNull();
+    expect(failureDispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("重试装载仍失败 → 失败分支二次分派,失败文案保持", async () => {
+    railState.loadAgents.mockResolvedValue({
+      ok: false,
+      error: "LOAD_FAILED",
+    });
+
+    renderRail();
+    fireEvent.click(await screen.findByRole("button", { name: "重试" }));
+
+    await waitFor(() => expect(failureDispatch).toHaveBeenCalledTimes(2));
+    expect(screen.getByText("学习伙伴装载失败,点击重试")).toBeDefined();
+  });
+
+  it("自动建会话失败时无选中目标 → 重试携空 agent id 重发 selectAgent", async () => {
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
+    railState.loaded = true;
+    railState.agents = [
+      { id: "agt-1", name: "学习规划师", createdAt: "2026-12-01T08:00:00Z" },
+    ];
+    railState.selectedAgentId = null;
+    railState.target = { agentId: "agt-1", sessionId: "s-1" };
+    railState.selectAgent.mockResolvedValue({
+      ok: false,
+      error: "SAVE_FAILED",
+    });
+
+    renderRail();
+    fireEvent.click(screen.getByTestId("chat-agent-trigger"));
+    fireEvent.click(screen.getByRole("option", { name: "学习规划师" }));
+    fireEvent.click(await screen.findByRole("button", { name: "重试" }));
+
+    await waitFor(() => expect(railState.selectAgent).toHaveBeenCalledTimes(2));
+    expect(railState.selectAgent).toHaveBeenLastCalledWith("");
   });
 });
