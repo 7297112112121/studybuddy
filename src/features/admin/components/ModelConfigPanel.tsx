@@ -122,13 +122,18 @@ export default function ModelConfigPanel(props: ModelConfigPanelProps) {
           <>
             <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
               <div className="flex flex-col gap-1">
-                <Label className="text-xs text-muted-foreground" htmlFor="mc-name">
+                <Label
+                  className="text-xs text-muted-foreground"
+                  htmlFor="mc-name"
+                >
                   {t("mc.name")}
                 </Label>
                 <input
                   id="mc-name"
                   value={draft.name}
-                  aria-invalid={props.fieldErrors.has("name") ? true : undefined}
+                  aria-invalid={
+                    props.fieldErrors.has("name") ? true : undefined
+                  }
                   onChange={(event) =>
                     props.onDraftChange({
                       ...draft,
@@ -138,7 +143,9 @@ export default function ModelConfigPanel(props: ModelConfigPanelProps) {
                   className={`h-10 rounded-lg border bg-muted/60 px-3 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring ${fieldTone("name")}`}
                 />
                 {props.fieldErrors.has("name") && (
-                  <p className="text-xs text-destructive">{errorText("name")}</p>
+                  <p className="text-xs text-destructive">
+                    {errorText("name")}
+                  </p>
                 )}
               </div>
               <div className="flex flex-col gap-1">
@@ -176,7 +183,10 @@ export default function ModelConfigPanel(props: ModelConfigPanelProps) {
                 )}
               </div>
               <div className="flex flex-col gap-1">
-                <Label className="text-xs text-muted-foreground" htmlFor="mc-model">
+                <Label
+                  className="text-xs text-muted-foreground"
+                  htmlFor="mc-model"
+                >
                   {t("mc.model")}
                 </Label>
                 <input
@@ -194,11 +204,16 @@ export default function ModelConfigPanel(props: ModelConfigPanelProps) {
                   className={`h-10 rounded-lg border bg-muted/60 px-3 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring ${fieldTone("model")}`}
                 />
                 {props.fieldErrors.has("model") && (
-                  <p className="text-xs text-destructive">{errorText("model")}</p>
+                  <p className="text-xs text-destructive">
+                    {errorText("model")}
+                  </p>
                 )}
               </div>
               <div className="flex flex-col gap-1">
-                <Label className="text-xs text-muted-foreground" htmlFor="mc-api-key">
+                <Label
+                  className="text-xs text-muted-foreground"
+                  htmlFor="mc-api-key"
+                >
                   {t("mc.apiKey")}
                 </Label>
                 <input
@@ -224,7 +239,10 @@ export default function ModelConfigPanel(props: ModelConfigPanelProps) {
                 )}
               </div>
               <div className="flex flex-col gap-1">
-                <Label className="text-xs text-muted-foreground" htmlFor="mc-base-url">
+                <Label
+                  className="text-xs text-muted-foreground"
+                  htmlFor="mc-base-url"
+                >
                   {t("mc.baseUrl")}
                 </Label>
                 <input
@@ -291,7 +309,9 @@ export default function ModelConfigPanel(props: ModelConfigPanelProps) {
                 }
               >
                 <AlertDialogContent>
-                  <AlertDialogTitle>{t("mc.deleteConfirmTitle")}</AlertDialogTitle>
+                  <AlertDialogTitle>
+                    {t("mc.deleteConfirmTitle")}
+                  </AlertDialogTitle>
                   <AlertDialogDescription>
                     {t("mc.deleteConfirmDesc", { name: draft.name })}
                   </AlertDialogDescription>

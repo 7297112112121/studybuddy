@@ -116,7 +116,9 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                           : "bg-muted text-muted-foreground"
                       }`}
                     >
-                      {agent.editable ? t("panel.editable") : t("panel.readonly")}
+                      {agent.editable
+                        ? t("panel.editable")
+                        : t("panel.readonly")}
                     </span>
                   </span>
                   <span className="text-[11px] text-muted-foreground">

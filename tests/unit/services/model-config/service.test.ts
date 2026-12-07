@@ -73,7 +73,9 @@ function stubSelect(rows: unknown[], options: { limit?: boolean } = {}): void {
 }
 
 /** 桩定 insert 链:values 暴露为可观测 mock,returning 恒返回给定行序。 */
-function stubInsertReturning(rows: unknown[]): { valuesMock: ReturnType<typeof vi.fn> } {
+function stubInsertReturning(rows: unknown[]): {
+  valuesMock: ReturnType<typeof vi.fn>;
+} {
   const returningMock = vi.fn().mockResolvedValue(rows);
   const valuesMock = vi.fn(() => ({ returning: returningMock }));
   vi.mocked(db.insert).mockReturnValue({ values: valuesMock } as never);
@@ -172,7 +174,11 @@ describe("updateModelConfig 编排", () => {
     agentClientMocks.adminUpdateCredential.mockResolvedValue(undefined);
     stubUpdateReturning([ROW]);
 
-    await updateModelConfig(ROW.id, { ...CREATE_INPUT, apiKey: "sk-new" }, COOKIE);
+    await updateModelConfig(
+      ROW.id,
+      { ...CREATE_INPUT, apiKey: "sk-new" },
+      COOKIE,
+    );
 
     expect(agentClientMocks.adminListCredentials).not.toHaveBeenCalled();
     expect(agentClientMocks.adminUpdateCredential).toHaveBeenCalledWith(
@@ -195,9 +201,15 @@ describe("updateModelConfig 编排", () => {
 describe("deleteModelConfig 编排", () => {
   it("存在 agent 绑定时阻止删除且双侧均不删", async () => {
     vi.mocked(db.select)
-      .mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve([ROW]) }) } as never)
       .mockReturnValueOnce({
-        from: () => ({ where: () => ({ limit: () => Promise.resolve([{ agentId: "agt-1" }]) }) }),
+        from: () => ({ where: () => Promise.resolve([ROW]) }),
+      } as never)
+      .mockReturnValueOnce({
+        from: () => ({
+          where: () => ({
+            limit: () => Promise.resolve([{ agentId: "agt-1" }]),
+          }),
+        }),
       } as never);
 
     await expect(deleteModelConfig(ROW.id, COOKIE)).rejects.toMatchObject({
@@ -209,7 +221,9 @@ describe("deleteModelConfig 编排", () => {
 
   it("无绑定先删框架凭据再删 Next 行", async () => {
     vi.mocked(db.select)
-      .mockReturnValueOnce({ from: () => ({ where: () => Promise.resolve([ROW]) }) } as never)
+      .mockReturnValueOnce({
+        from: () => ({ where: () => Promise.resolve([ROW]) }),
+      } as never)
       .mockReturnValueOnce({
         from: () => ({ where: () => ({ limit: () => Promise.resolve([]) }) }),
       } as never);

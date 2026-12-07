@@ -9,11 +9,8 @@ import { respondWith, withSessionApiContract } from "@/app/api/contract";
 
 export async function GET(request: Request): Promise<Response> {
   const cookie = request.headers.get("cookie") ?? "";
-  const result = await withSessionApiContract(
-    request,
-    null,
-    z.any(),
-    () => listAgents(cookie),
+  const result = await withSessionApiContract(request, null, z.any(), () =>
+    listAgents(cookie),
   );
   return respondWith(result);
 }

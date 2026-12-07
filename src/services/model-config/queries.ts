@@ -43,10 +43,7 @@ export async function getAgentModelConfig(
   const rows = await db
     .select({ config: modelConfig })
     .from(agentModelBinding)
-    .innerJoin(
-      modelConfig,
-      eq(agentModelBinding.modelConfigId, modelConfig.id),
-    )
+    .innerJoin(modelConfig, eq(agentModelBinding.modelConfigId, modelConfig.id))
     .where(eq(agentModelBinding.agentId, agentId))
     .limit(1);
   const row = rows[0];

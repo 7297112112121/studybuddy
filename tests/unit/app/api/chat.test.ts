@@ -119,7 +119,12 @@ describe("GET /api/chat/agents", () => {
 describe("GET /api/chat/sessions", () => {
   it("agentId 查询在场 → ok 臂携带会话摘要载荷", async () => {
     vi.mocked(listSessions).mockResolvedValue([
-      { id: "s-1", name: null, isRunning: false, updatedAt: "2026-12-01T08:00:00Z" },
+      {
+        id: "s-1",
+        name: null,
+        isRunning: false,
+        updatedAt: "2026-12-01T08:00:00Z",
+      },
     ]);
     const request = new Request(
       "http://localhost/api/chat/sessions?agentId=agt-1",
@@ -341,12 +346,10 @@ describe("POST /api/chat 触发流式端点", () => {
       { agentId: "agt-1", sessionId: "s-1", text: "你好", senderName: "user" },
       "c=1",
     );
-    expect(subscribeSessionStream).toHaveBeenCalledWith(
-      "agt-1",
-      "s-1",
-      "c=1",
-      { signal: request.signal, after: "evt-9" },
-    );
+    expect(subscribeSessionStream).toHaveBeenCalledWith("agt-1", "s-1", "c=1", {
+      signal: request.signal,
+      after: "evt-9",
+    });
     expect(createChatUiMessageStream).toHaveBeenCalledWith(agentBody);
     expect(await response.text()).toBe("");
   });

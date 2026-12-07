@@ -50,7 +50,11 @@ type AgentDangerousConfigProps = {
 const RATIO_FIELDS = [
   { key: "triggerRatio", max: CONTEXT_TRIGGER_RATIO_MAX, minExclusive: true },
   { key: "reserveRatio", max: CONTEXT_RESERVE_RATIO_MAX, minExclusive: true },
-  { key: "contextBufferRatio", max: CONTEXT_BUFFER_RATIO_MAX, minExclusive: false },
+  {
+    key: "contextBufferRatio",
+    max: CONTEXT_BUFFER_RATIO_MAX,
+    minExclusive: false,
+  },
 ] as const;
 
 const TEXTAREA_FIELDS = [
@@ -96,7 +100,10 @@ export default function AgentDangerousConfig(props: AgentDangerousConfigProps) {
           </p>
           {RATIO_FIELDS.map((field) => (
             <div key={field.key} className="flex flex-col gap-1">
-              <Label className="text-xs text-muted-foreground" htmlFor={field.key}>
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor={field.key}
+              >
                 {t(`config.field.${field.key}`)}
               </Label>
               <input
@@ -105,7 +112,9 @@ export default function AgentDangerousConfig(props: AgentDangerousConfigProps) {
                 step="0.05"
                 value={props.context[field.key]}
                 disabled={props.disabled}
-                aria-invalid={props.fieldErrors.has(field.key) ? true : undefined}
+                aria-invalid={
+                  props.fieldErrors.has(field.key) ? true : undefined
+                }
                 onChange={(event) => {
                   const value = Number(event.target.value);
                   if (Number.isFinite(value)) {
@@ -130,7 +139,10 @@ export default function AgentDangerousConfig(props: AgentDangerousConfigProps) {
           ))}
           {TEXTAREA_FIELDS.map((field) => (
             <div key={field.key} className="flex flex-col gap-1">
-              <Label className="text-xs text-muted-foreground" htmlFor={field.key}>
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor={field.key}
+              >
                 {t(`config.field.${field.key}`)}
               </Label>
               <textarea
@@ -180,7 +192,10 @@ export default function AgentDangerousConfig(props: AgentDangerousConfigProps) {
             )}
           </div>
           <div className="flex items-center justify-between gap-2">
-            <Label className="text-xs text-muted-foreground" htmlFor="stop-on-reject">
+            <Label
+              className="text-xs text-muted-foreground"
+              htmlFor="stop-on-reject"
+            >
               {t("config.field.stopOnReject")}
             </Label>
             <Switch
@@ -222,7 +237,9 @@ export default function AgentDangerousConfig(props: AgentDangerousConfigProps) {
         onOpenChange={(nextOpen) => !nextOpen && setConfirming(false)}
       >
         <AlertDialogContent>
-          <AlertDialogTitle>{t("config.dangerous.confirmTitle")}</AlertDialogTitle>
+          <AlertDialogTitle>
+            {t("config.dangerous.confirmTitle")}
+          </AlertDialogTitle>
           <AlertDialogDescription>
             {t("config.dangerous.confirmDesc")}
           </AlertDialogDescription>

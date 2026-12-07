@@ -118,9 +118,7 @@ describe("ChatThread 聊天线程", () => {
 
     renderThread();
 
-    expect(
-      screen.queryByText("嗨,我是你的学习伙伴,聊点什么?"),
-    ).toBeNull();
+    expect(screen.queryByText("嗨,我是你的学习伙伴,聊点什么?")).toBeNull();
   });
 
   it("历史失败呈现重试行,点重试重新拉取", async () => {
@@ -177,9 +175,7 @@ describe("ChatThread 聊天线程", () => {
 
     renderThread();
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "重试" }),
-    );
+    fireEvent.click(await screen.findByRole("button", { name: "重试" }));
 
     expect(chatState.regenerate).toHaveBeenCalledTimes(1);
   });
@@ -197,7 +193,9 @@ describe("ChatThread 聊天线程", () => {
 
     renderThread();
 
-    expect(await screen.findByText("不会里").then((el) => el.closest("strong"))).not.toBeNull();
+    expect(
+      await screen.findByText("不会里").then((el) => el.closest("strong")),
+    ).not.toBeNull();
     expect(screen.getByText("**在吗**")).toBeDefined();
   });
 
@@ -214,7 +212,11 @@ describe("ChatThread 聊天线程", () => {
       chatState.status = "streaming";
       chatState.messages = [
         { id: "u-1", role: "user", parts: [{ type: "text", text: "在吗" }] },
-        { id: "a-1", role: "assistant", parts: [{ type: "text", text: "在的" }] },
+        {
+          id: "a-1",
+          role: "assistant",
+          parts: [{ type: "text", text: "在的" }],
+        },
       ];
       rerenderThread(rerender);
 

@@ -63,9 +63,7 @@ function renderPanel(props: PanelProps) {
 
 describe("AgentManagerPanel 主从面板", () => {
   it("无选中项呈现空态引导", () => {
-    renderPanel(
-      baseProps({ selectedId: null, draft: null }),
-    );
+    renderPanel(baseProps({ selectedId: null, draft: null }));
 
     expect(screen.getByText("从左侧选择一个 Agent,或新建一个")).toBeDefined();
   });
@@ -73,9 +71,9 @@ describe("AgentManagerPanel 主从面板", () => {
   it("选中项呈现编辑区:名称输入值与配置表单在场", () => {
     renderPanel(baseProps());
 
-    expect(
-      (screen.getByLabelText("名称") as HTMLInputElement).value,
-    ).toBe("示例 agent 甲");
+    expect((screen.getByLabelText("名称") as HTMLInputElement).value).toBe(
+      "示例 agent 甲",
+    );
     expect(screen.getByRole("button", { name: "保存" })).toBeDefined();
   });
 
@@ -130,9 +128,9 @@ describe("AgentManagerPanel 主从面板", () => {
       }),
     );
 
-    expect(
-      (screen.getByLabelText("名称") as HTMLInputElement).disabled,
-    ).toBe(true);
+    expect((screen.getByLabelText("名称") as HTMLInputElement).disabled).toBe(
+      true,
+    );
     expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
   });
 

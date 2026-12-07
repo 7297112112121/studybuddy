@@ -63,7 +63,9 @@ describe("AgentSelector agent 选择器", () => {
     expect(list).toBeDefined();
     expect(screen.getByRole("option", { name: "答疑伙伴" })).toBeDefined();
     expect(
-      screen.getByRole("option", { name: "学习规划师" }).getAttribute("aria-selected"),
+      screen
+        .getByRole("option", { name: "学习规划师" })
+        .getAttribute("aria-selected"),
     ).toBe("true");
   });
 

@@ -631,7 +631,10 @@ describe("admin 凭据端点(python 客户端半边)", () => {
             title: "DeepSeek API",
             properties: { type: { const: "deepseek_credential" } },
           },
-          { title: "OpenAI API", properties: { type: { const: "openai_credential" } } },
+          {
+            title: "OpenAI API",
+            properties: { type: { const: "openai_credential" } },
+          },
         ],
       }),
     );
@@ -662,7 +665,9 @@ describe("admin 凭据端点(python 客户端半边)", () => {
       "cookie-a=1",
     );
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/credential/");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/credential/",
+    );
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect(init.method).toBe("POST");
     expect(init.headers).toMatchObject({ cookie: "cookie-a=1" });
@@ -731,7 +736,9 @@ describe("admin 凭据端点(python 客户端半边)", () => {
 
     const credentials = await adminListCredentials("cookie-a=1");
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/credential/");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/credential/",
+    );
     expect(credentials).toEqual([
       {
         id: "cred-1",

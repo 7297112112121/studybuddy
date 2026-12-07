@@ -2,7 +2,10 @@
  * admin 特性共享纯函数与常量:框架配置默认值镜像(新建占位与恢复默认
  * 共用)、草稿逐字段对比与客户端提交门校验;无 React 依赖。
  */
-import type { AdminAgentView, AgentChatConfigView } from "@/app/api/admin/response";
+import type {
+  AdminAgentView,
+  AgentChatConfigView,
+} from "@/app/api/admin/response";
 import {
   CONTEXT_BUFFER_RATIO_MAX,
   CONTEXT_RESERVE_RATIO_MAX,
@@ -186,7 +189,10 @@ export function invalidAgentDraftKeys(draft: AdminAgentView): string[] {
     keys.push("modelConfigId");
   }
   const context = draft.chatConfig.contextConfig;
-  if (context.triggerRatio <= 0 || context.triggerRatio > CONTEXT_TRIGGER_RATIO_MAX) {
+  if (
+    context.triggerRatio <= 0 ||
+    context.triggerRatio > CONTEXT_TRIGGER_RATIO_MAX
+  ) {
     keys.push("triggerRatio");
   }
   if (
@@ -218,8 +224,11 @@ export function invalidAgentDraftKeys(draft: AdminAgentView): string[] {
     keys.push("maxIters");
   }
   if (
-    !Number.isInteger(draft.chatConfig.reactConfig.structuredOutputGraceIters) ||
-    draft.chatConfig.reactConfig.structuredOutputGraceIters < REACT_GRACE_ITERS_MIN
+    !Number.isInteger(
+      draft.chatConfig.reactConfig.structuredOutputGraceIters,
+    ) ||
+    draft.chatConfig.reactConfig.structuredOutputGraceIters <
+      REACT_GRACE_ITERS_MIN
   ) {
     keys.push("structuredOutputGraceIters");
   }

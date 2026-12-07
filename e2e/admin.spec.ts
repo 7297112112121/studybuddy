@@ -64,9 +64,7 @@ test.describe("管理员登录", () => {
 });
 
 test.describe("Agent 设置面板", () => {
-  test("创建-编辑-保存全旅程:绑定模型后保存,清单落持久项", async ({
-    page,
-  }) => {
+  test("创建-编辑-保存全旅程:绑定模型后保存,清单落持久项", async ({ page }) => {
     await adminLogin(page, adminUsername);
     const agentName = `e2e-agent-${uniqueUsername()}`;
     const modelName = `e2e-model-${uniqueUsername()}`;
@@ -124,7 +122,9 @@ test.describe("Agent 设置面板", () => {
     await page.getByRole("button", { name: "删除", exact: true }).click();
     const modelDialog = page.getByRole("alertdialog");
     await expect(modelDialog).toBeVisible();
-    await modelDialog.getByRole("button", { name: "删除", exact: true }).click();
+    await modelDialog
+      .getByRole("button", { name: "删除", exact: true })
+      .click();
     await expect(
       page.getByRole("button", { name: new RegExp(modelName) }),
     ).toHaveCount(0);
@@ -196,6 +196,8 @@ test.describe("模型配置面板", () => {
     await expect(
       page.getByRole("button", { name: new RegExp(modelName) }),
     ).toHaveCount(0);
-    await expect(page.getByText("从左侧选择一个模型配置,或新建一个")).toBeVisible();
+    await expect(
+      page.getByText("从左侧选择一个模型配置,或新建一个"),
+    ).toBeVisible();
   });
 });

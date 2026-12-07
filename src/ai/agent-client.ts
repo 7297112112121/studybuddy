@@ -137,7 +137,8 @@ function chatConfigFromWire(
     },
     reactConfig: {
       maxIters: wire.react_config.max_iters,
-      structuredOutputGraceIters: wire.react_config.structured_output_grace_iters,
+      structuredOutputGraceIters:
+        wire.react_config.structured_output_grace_iters,
       stopOnReject: wire.react_config.stop_on_reject,
       interruptionMessage: wire.react_config.interruption_message,
       interruptionRaiseCancelledError:
@@ -168,7 +169,8 @@ function chatConfigToWire(view: AgentChatConfigView) {
     },
     react_config: {
       max_iters: view.reactConfig.maxIters,
-      structured_output_grace_iters: view.reactConfig.structuredOutputGraceIters,
+      structured_output_grace_iters:
+        view.reactConfig.structuredOutputGraceIters,
       stop_on_reject: view.reactConfig.stopOnReject,
       interruption_message: view.reactConfig.interruptionMessage,
       interruption_raise_cancelled_error:

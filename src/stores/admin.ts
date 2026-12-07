@@ -15,10 +15,7 @@ import {
   fetchAdminUpdateModelConfig,
 } from "@/api/admin";
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
-import type {
-  AdminAgentView,
-  ModelConfigView,
-} from "@/app/api/admin/response";
+import type { AdminAgentView, ModelConfigView } from "@/app/api/admin/response";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
 import {
   AGENT_CHAT_CONFIG_DEFAULTS,
@@ -83,22 +80,25 @@ type AdminState = {
   setModelConfigDraft: (draft: ModelConfigDraft) => void;
   /** 保存模型配置草稿:未持久项走创建(密钥必填),其余走更新(apiKey
       留空 = 保留旧值);成功后重载清单。 */
-  saveModelConfigDraft: () => Promise<
-    ApiResult<ModelConfigView, ApiErrorCode | AiErrorCode> | null
-  >;
+  saveModelConfigDraft: () => Promise<ApiResult<
+    ModelConfigView,
+    ApiErrorCode | AiErrorCode
+  > | null>;
   /** 删除当前选中模型配置:未持久占位纯本地移除;被绑定阻止置
       modelConfigDeleteBlocked,其余失败置 modelConfigDeleteError。 */
-  deleteModelConfig: () => Promise<
-    ApiResult<undefined, ApiErrorCode | AiErrorCode> | null
-  >;
+  deleteModelConfig: () => Promise<ApiResult<
+    undefined,
+    ApiErrorCode | AiErrorCode
+  > | null>;
   /** 放弃模型配置草稿(还原选中项全量原值)。 */
   discardModelConfigDraft: () => void;
   /** 装载 agent 清单;返回末次契约结果(过期响应返回 null)。 */
   loadAgents: () => Promise<ApiResult<AdminAgentView[], ApiErrorCode> | null>;
   /** 装载平台模型配置清单;返回末次契约结果(过期响应返回 null)。 */
-  loadModelConfigs: () => Promise<
-    ApiResult<ModelConfigView[], ApiErrorCode> | null
-  >;
+  loadModelConfigs: () => Promise<ApiResult<
+    ModelConfigView[],
+    ApiErrorCode
+  > | null>;
   /** 选中 agent 并以其全量值还原编辑草稿。 */
   selectAgent: (agentId: string) => void;
   /** 创建占位项置顶(未持久,保存时走创建分支),配置区按框架默认值预填。 */
@@ -107,9 +107,10 @@ type AdminState = {
   setDraft: (draft: AdminAgentView) => void;
   /** 保存草稿:未持久项走创建,其余走全量更新(嵌套 chatConfig 一并提交,
       框架 PATCH 语义按提交字段合并);返回末次契约结果。 */
-  saveDraft: () => Promise<
-    ApiResult<{ id: string } | AdminAgentView, ApiErrorCode> | null
-  >;
+  saveDraft: () => Promise<ApiResult<
+    { id: string } | AdminAgentView,
+    ApiErrorCode
+  > | null>;
   /** 放弃草稿(还原选中项全量原值)。 */
   discardDraft: () => void;
   /** 删除当前选中项:未持久占位纯本地移除,持久项调删除端点(python 侧
@@ -157,9 +158,7 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
         ),
         ...result.data,
       ];
-      const selected = persisted.find(
-        (agent) => agent.id === state.selectedId,
-      );
+      const selected = persisted.find((agent) => agent.id === state.selectedId);
       return {
         agents: persisted,
         loaded: true,
@@ -354,7 +353,8 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
       providerType: modelConfigDraft.providerType,
       model: modelConfigDraft.model,
       apiKey: modelConfigDraft.apiKey,
-      baseUrl: modelConfigDraft.baseUrl === "" ? undefined : modelConfigDraft.baseUrl,
+      baseUrl:
+        modelConfigDraft.baseUrl === "" ? undefined : modelConfigDraft.baseUrl,
     };
     if (isPlaceholder) {
       const result = await fetchAdminCreateModelConfig(input);
@@ -434,7 +434,9 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
   discardModelConfigDraft: () => {
     const { selectedModelConfigId, modelConfigs } = get();
     if (selectedModelConfigId === null) return;
-    const config = modelConfigs.find((item) => item.id === selectedModelConfigId);
+    const config = modelConfigs.find(
+      (item) => item.id === selectedModelConfigId,
+    );
     if (!config) return;
     set({
       modelConfigDraft: {

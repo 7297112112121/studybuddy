@@ -14,19 +14,24 @@ import { upsertAgentModelBinding } from "@/services/model-config/service";
  *  管理页取数用。 */
 export async function GET(request: Request): Promise<Response> {
   const cookie = request.headers.get("cookie") ?? "";
-  const result = await withAdminApiContract(request, null, z.any(), async () => {
-    const [agents, bindings] = await Promise.all([
-      adminListAgents(cookie),
-      listAgentModelBindings(),
-    ]);
-    const bindingMap = new Map(
-      bindings.map((binding) => [binding.agentId, binding.modelConfigId]),
-    );
-    return agents.map((agent) => ({
-      ...agent,
-      modelConfigId: bindingMap.get(agent.id),
-    }));
-  });
+  const result = await withAdminApiContract(
+    request,
+    null,
+    z.any(),
+    async () => {
+      const [agents, bindings] = await Promise.all([
+        adminListAgents(cookie),
+        listAgentModelBindings(),
+      ]);
+      const bindingMap = new Map(
+        bindings.map((binding) => [binding.agentId, binding.modelConfigId]),
+      );
+      return agents.map((agent) => ({
+        ...agent,
+        modelConfigId: bindingMap.get(agent.id),
+      }));
+    },
+  );
   return respondWith(result);
 }
 

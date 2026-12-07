@@ -23,7 +23,10 @@ export default function AppNavbar() {
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-6 border-b border-border px-4 md:px-6">
-      <span className="text-base font-bold text-foreground" data-testid="app-brand">
+      <span
+        className="text-base font-bold text-foreground"
+        data-testid="app-brand"
+      >
         StudyBuddy
       </span>
       <nav aria-label={t("label")} className="flex items-center gap-1">

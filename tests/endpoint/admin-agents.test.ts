@@ -135,7 +135,12 @@ describe("admin agents 入参复验", () => {
   it("管理员创建 name 为空归一输入无效并携带字段错误", async () => {
     signInAs(ADMIN_ROLE);
     const response = await POST(
-      postRequest({ name: "", systemPrompt: "p", chatConfig: VALID_CHAT_CONFIG, modelConfigId: "cfg-1" }),
+      postRequest({
+        name: "",
+        systemPrompt: "p",
+        chatConfig: VALID_CHAT_CONFIG,
+        modelConfigId: "cfg-1",
+      }),
     );
     const body = await response.json();
     expect(body).toEqual({
@@ -166,7 +171,12 @@ describe("admin agents 入参复验", () => {
   it("管理员创建 systemPrompt 为空归一输入无效并携带字段错误", async () => {
     signInAs(ADMIN_ROLE);
     const response = await POST(
-      postRequest({ name: "n", systemPrompt: "", chatConfig: VALID_CHAT_CONFIG, modelConfigId: "cfg-1" }),
+      postRequest({
+        name: "n",
+        systemPrompt: "",
+        chatConfig: VALID_CHAT_CONFIG,
+        modelConfigId: "cfg-1",
+      }),
     );
     const body = await response.json();
     expect(body).toEqual({
@@ -214,7 +224,11 @@ describe("admin agents 入参复验", () => {
   it("管理员创建缺模型绑定归一输入无效(业务裁决:agent 必绑模型)", async () => {
     signInAs(ADMIN_ROLE);
     const response = await POST(
-      postRequest({ name: "n", systemPrompt: "p", chatConfig: VALID_CHAT_CONFIG }),
+      postRequest({
+        name: "n",
+        systemPrompt: "p",
+        chatConfig: VALID_CHAT_CONFIG,
+      }),
     );
     const body = await response.json();
     expect(body.error).toBe(API_ERROR.INVALID_INPUT);
@@ -381,7 +395,12 @@ describe("admin agents chatConfig 透传与下游异常", () => {
 
     expect(body).toEqual({ ok: true, data: { id: "agt-new" } });
     expect(adminClientMocks.adminCreateAgent).toHaveBeenCalledWith(
-      { name: "n", systemPrompt: "p", chatConfig: VALID_CHAT_CONFIG, modelConfigId: "cfg-1" },
+      {
+        name: "n",
+        systemPrompt: "p",
+        chatConfig: VALID_CHAT_CONFIG,
+        modelConfigId: "cfg-1",
+      },
       expect.anything(),
     );
     expect(bindingMocks.upsertAgentModelBinding).toHaveBeenCalledWith(
@@ -402,7 +421,10 @@ describe("admin agents chatConfig 透传与下游异常", () => {
     });
 
     const response = await PATCH(
-      patchRequest("agt-1", { chatConfig: VALID_CHAT_CONFIG, modelConfigId: "cfg-1" }),
+      patchRequest("agt-1", {
+        chatConfig: VALID_CHAT_CONFIG,
+        modelConfigId: "cfg-1",
+      }),
       patchContext("agt-1"),
     );
     const body = await response.json();

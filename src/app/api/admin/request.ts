@@ -38,19 +38,20 @@ export const adminAgentChatConfigSchema = z
         .number()
         .min(0, "admin.config.error.contextBufferRatio")
         .max(CONTEXT_BUFFER_RATIO_MAX, "admin.config.error.contextBufferRatio"),
-      compressionPrompt: z.string().max(
-        ADMIN_AGENT_TEMPLATE_MAX,
-        "admin.error.promptTooLong",
-      ),
-      summaryTemplate: z.string().max(
-        ADMIN_AGENT_TEMPLATE_MAX,
-        "admin.error.promptTooLong",
-      ),
+      compressionPrompt: z
+        .string()
+        .max(ADMIN_AGENT_TEMPLATE_MAX, "admin.error.promptTooLong"),
+      summaryTemplate: z
+        .string()
+        .max(ADMIN_AGENT_TEMPLATE_MAX, "admin.error.promptTooLong"),
       summarySchema: z.record(z.string(), z.unknown()),
       toolResultLimit: z
         .number()
         .int()
-        .min(CONTEXT_TOOL_RESULT_LIMIT_MIN, "admin.config.error.toolResultLimit"),
+        .min(
+          CONTEXT_TOOL_RESULT_LIMIT_MIN,
+          "admin.config.error.toolResultLimit",
+        ),
       compressionFallbackToTruncation: z.boolean(),
       compressionToolEnabled: z.boolean(),
       maxImageNum: z.number().int().min(0, "admin.config.error.maxImageNum"),
@@ -63,12 +64,14 @@ export const adminAgentChatConfigSchema = z
       structuredOutputGraceIters: z
         .number()
         .int()
-        .min(REACT_GRACE_ITERS_MIN, "admin.config.error.structuredOutputGraceIters"),
+        .min(
+          REACT_GRACE_ITERS_MIN,
+          "admin.config.error.structuredOutputGraceIters",
+        ),
       stopOnReject: z.boolean(),
-      interruptionMessage: z.string().max(
-        ADMIN_AGENT_SYSTEM_PROMPT_MAX,
-        "admin.error.promptTooLong",
-      ),
+      interruptionMessage: z
+        .string()
+        .max(ADMIN_AGENT_SYSTEM_PROMPT_MAX, "admin.error.promptTooLong"),
       interruptionRaiseCancelledError: z.boolean(),
     }),
     inviteConfig: z.object({
@@ -163,7 +166,10 @@ export const modelConfigUpdateSchema = z.object({
     .min(1, "admin.error.modelNameRequired")
     .max(MODEL_CONFIG_NAME_MAX, "admin.error.modelNameTooLong")
     .optional(),
-  providerType: z.string().min(1, "admin.error.providerTypeRequired").optional(),
+  providerType: z
+    .string()
+    .min(1, "admin.error.providerTypeRequired")
+    .optional(),
   model: z
     .string()
     .min(1, "admin.error.modelRequired")

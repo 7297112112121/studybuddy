@@ -5,7 +5,11 @@
  */
 import { z } from "zod";
 
-import { CHAT_HISTORY_DEFAULT, CHAT_HISTORY_MAX, CHAT_TEXT_MAX } from "@/validation/chat";
+import {
+  CHAT_HISTORY_DEFAULT,
+  CHAT_HISTORY_MAX,
+  CHAT_TEXT_MAX,
+} from "@/validation/chat";
 
 /** transport 线上 UI 消息的消费面(text 部件承载文本,其余部件放行)。 */
 const chatUiMessageSchema = z.object({

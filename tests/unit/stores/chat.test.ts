@@ -33,8 +33,16 @@ afterEach(() => {
 });
 
 const agentsFixture = [
-  { id: "agt-old", name: "student-buddy", createdAt: "2026-11-30T13:22:47.383125" },
-  { id: "agt-new", name: "student-buddy", createdAt: "2026-12-02T09:26:00.000000" },
+  {
+    id: "agt-old",
+    name: "student-buddy",
+    createdAt: "2026-11-30T13:22:47.383125",
+  },
+  {
+    id: "agt-new",
+    name: "student-buddy",
+    createdAt: "2026-12-02T09:26:00.000000",
+  },
 ];
 
 describe("loadAgents 装载编排", () => {
@@ -44,8 +52,18 @@ describe("loadAgents 装载编排", () => {
       "/api/chat/sessions?agentId=agt-new": {
         ok: true,
         data: [
-          { id: "s-1", name: null, isRunning: false, updatedAt: "2026-12-01T08:00:00Z" },
-          { id: "s-2", name: "周会话", isRunning: true, updatedAt: "2026-12-02T08:00:00Z" },
+          {
+            id: "s-1",
+            name: null,
+            isRunning: false,
+            updatedAt: "2026-12-01T08:00:00Z",
+          },
+          {
+            id: "s-2",
+            name: "周会话",
+            isRunning: true,
+            updatedAt: "2026-12-02T08:00:00Z",
+          },
         ],
       },
     });
@@ -91,7 +109,12 @@ describe("selectAgent 目标解析编排", () => {
       "/api/chat/sessions?agentId=agt-old": {
         ok: true,
         data: [
-          { id: "s-9", name: "旧会话", isRunning: false, updatedAt: "2026-11-30T08:00:00Z" },
+          {
+            id: "s-9",
+            name: "旧会话",
+            isRunning: false,
+            updatedAt: "2026-11-30T08:00:00Z",
+          },
         ],
       },
     });
@@ -112,7 +135,9 @@ describe("selectAgent 目标解析编排", () => {
     await useChatStore.getState().selectAgent("agt-new");
 
     expect(
-      fetchMock.mock.calls.some(([url]) => String(url) === "/api/chat/sessions"),
+      fetchMock.mock.calls.some(
+        ([url]) => String(url) === "/api/chat/sessions",
+      ),
     ).toBe(true);
     expect(useChatStore.getState().target).toEqual({
       agentId: "agt-new",

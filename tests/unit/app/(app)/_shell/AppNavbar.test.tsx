@@ -48,9 +48,11 @@ describe("AppNavbar 全局导航栏", () => {
 
     renderNavbar();
 
-    expect(screen.getByTestId("nav-schedule").getAttribute("aria-current")).toBe(
-      "page",
-    );
-    expect(screen.getByTestId("nav-workbench").getAttribute("aria-current")).toBeNull();
+    expect(
+      screen.getByTestId("nav-schedule").getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      screen.getByTestId("nav-workbench").getAttribute("aria-current"),
+    ).toBeNull();
   });
 });

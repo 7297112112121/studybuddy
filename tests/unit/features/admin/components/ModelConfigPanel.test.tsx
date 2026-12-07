@@ -5,7 +5,13 @@
  * e2e 轨。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import ModelConfigPanel from "@/features/admin/components/ModelConfigPanel";
@@ -74,9 +80,7 @@ function renderPanel(props: PanelProps) {
 
 describe("ModelConfigPanel 主从面板", () => {
   it("无选中项呈现空态引导,清单空呈现空态", () => {
-    renderPanel(
-      baseProps({ selectedId: null, draft: null, configs: [] }),
-    );
+    renderPanel(baseProps({ selectedId: null, draft: null, configs: [] }));
 
     expect(screen.getByText("从左侧选择一个模型配置,或新建一个")).toBeDefined();
     expect(screen.getByText("暂无模型配置")).toBeDefined();
@@ -84,7 +88,12 @@ describe("ModelConfigPanel 主从面板", () => {
 
   it("清单项呈现名称与类型/模型摘要,装载失败呈现错误条与重试", () => {
     renderPanel(
-      baseProps({ loadError: true, configs: [], draft: null, selectedId: null }),
+      baseProps({
+        loadError: true,
+        configs: [],
+        draft: null,
+        selectedId: null,
+      }),
     );
 
     expect(screen.getByText("模型配置加载失败")).toBeDefined();
@@ -95,9 +104,9 @@ describe("ModelConfigPanel 主从面板", () => {
   it("表单字段呈现:名称/类型/模型名/API Key/Base URL,类型下拉来自注册表", () => {
     renderPanel(baseProps());
 
-    expect(
-      (screen.getByLabelText("配置名称") as HTMLInputElement).value,
-    ).toBe("deepseek-主力");
+    expect((screen.getByLabelText("配置名称") as HTMLInputElement).value).toBe(
+      "deepseek-主力",
+    );
     const typeSelect = screen.getByLabelText("供应商类型") as HTMLSelectElement;
     expect(typeSelect.value).toBe("deepseek_credential");
     const optionTexts = Array.from(typeSelect.options).map(
@@ -105,13 +114,15 @@ describe("ModelConfigPanel 主从面板", () => {
     );
     expect(optionTexts).toContain("DeepSeek API");
     expect(optionTexts).toContain("OpenAI API");
-    expect(
-      (screen.getByLabelText("模型名称") as HTMLInputElement).value,
-    ).toBe("deepseek-chat");
+    expect((screen.getByLabelText("模型名称") as HTMLInputElement).value).toBe(
+      "deepseek-chat",
+    );
     expect(
       (screen.getByLabelText("模型 API Key") as HTMLInputElement).value,
     ).toBe("");
-    expect(screen.getByPlaceholderText("编辑时留空 = 保留旧密钥")).toBeDefined();
+    expect(
+      screen.getByPlaceholderText("编辑时留空 = 保留旧密钥"),
+    ).toBeDefined();
   });
 
   it("编辑名称经整对象上抛", () => {
@@ -155,13 +166,9 @@ describe("ModelConfigPanel 主从面板", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "删除" }));
     const dialog = screen.getByRole("alertdialog");
-    expect(
-      within(dialog).getByText("确认删除该模型配置?"),
-    ).toBeDefined();
+    expect(within(dialog).getByText("确认删除该模型配置?")).toBeDefined();
 
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "删除" }),
-    );
+    fireEvent.click(within(dialog).getByRole("button", { name: "删除" }));
 
     expect(onDelete).toHaveBeenCalledTimes(1);
   });

@@ -3,7 +3,13 @@
  * 后送管理端登录页,真 reject 吞掉仍强制跳转。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import AdminTopbar from "@/features/admin/components/AdminTopbar";

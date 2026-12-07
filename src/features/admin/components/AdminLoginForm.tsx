@@ -57,9 +57,7 @@ export default function AdminLoginForm(props: AdminLoginFormProps) {
             void handleSubmit({ username, password });
           }}
         >
-          {invalid && (
-            <Alert variant="destructive">{t("login.invalid")}</Alert>
-          )}
+          {invalid && <Alert variant="destructive">{t("login.invalid")}</Alert>}
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="admin-username">{t("login.username")}</Label>
             <Input

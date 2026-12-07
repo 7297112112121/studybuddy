@@ -164,9 +164,7 @@ describe("admin model-configs 权限门", () => {
 describe("admin model-configs 入参复验", () => {
   it("创建名称为空归一输入无效并携带字段错误", async () => {
     signInAs(ADMIN_ROLE);
-    const response = await POST(
-      postRequest({ ...VALID_CREATE, name: "" }),
-    );
+    const response = await POST(postRequest({ ...VALID_CREATE, name: "" }));
     const body = await response.json();
     expect(body).toEqual({
       ok: false,
@@ -203,9 +201,7 @@ describe("admin model-configs 入参复验", () => {
 
   it("创建模型名为空归一输入无效", async () => {
     signInAs(ADMIN_ROLE);
-    const response = await POST(
-      postRequest({ ...VALID_CREATE, model: "" }),
-    );
+    const response = await POST(postRequest({ ...VALID_CREATE, model: "" }));
     const body = await response.json();
     expect(body).toEqual({
       ok: false,
@@ -228,9 +224,7 @@ describe("admin model-configs 入参复验", () => {
 
   it("创建 apiKey 为空归一输入无效(创建必须给密钥)", async () => {
     signInAs(ADMIN_ROLE);
-    const response = await POST(
-      postRequest({ ...VALID_CREATE, apiKey: "" }),
-    );
+    const response = await POST(postRequest({ ...VALID_CREATE, apiKey: "" }));
     const body = await response.json();
     expect(body).toEqual({
       ok: false,

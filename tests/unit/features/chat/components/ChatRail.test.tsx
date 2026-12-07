@@ -27,7 +27,9 @@ const railState = vi.hoisted(() => ({
 
 vi.mock("@/stores/chat", () => ({
   useChatStore: Object.assign(
-    vi.fn((selector: (state: typeof railState) => unknown) => selector(railState)),
+    vi.fn((selector: (state: typeof railState) => unknown) =>
+      selector(railState),
+    ),
     { getState: () => railState },
   ),
 }));
@@ -128,9 +130,7 @@ describe("ChatRail 聊天轨组合层", () => {
 
     renderRail();
 
-    expect(
-      screen.getByText("暂无 Agent,请联系管理员配置"),
-    ).toBeDefined();
+    expect(screen.getByText("暂无 Agent,请联系管理员配置")).toBeDefined();
     expect(screen.queryByTestId("chat-agent-trigger")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
   });

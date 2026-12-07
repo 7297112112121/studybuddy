@@ -35,7 +35,9 @@ const MODEL_CONFIGS = [
   },
 ];
 
-function renderForm(overrides: Partial<Parameters<typeof AgentConfigForm>[0]> = {}) {
+function renderForm(
+  overrides: Partial<Parameters<typeof AgentConfigForm>[0]> = {},
+) {
   const onDraftChange = vi.fn();
   render(
     <NextIntlClientProvider locale="zh-CN" messages={{ admin: adminMessages }}>
@@ -57,9 +59,9 @@ describe("AgentConfigForm 配置表单", () => {
   it("基础与调优字段呈现:名称值与调优标签在场", () => {
     renderForm();
 
-    expect(
-      (screen.getByLabelText("名称") as HTMLInputElement).value,
-    ).toBe("示例 agent 甲");
+    expect((screen.getByLabelText("名称") as HTMLInputElement).value).toBe(
+      "示例 agent 甲",
+    );
     expect(screen.getByText("调优配置")).toBeDefined();
     expect(screen.getByLabelText("最大推理迭代")).toBeDefined();
     expect(screen.getByLabelText("工具结果截断上限")).toBeDefined();
@@ -148,7 +150,9 @@ describe("AgentConfigForm 配置表单", () => {
 
     expect(screen.getByLabelText("压缩触发比例")).toBeDefined();
     // 触发与保留比例共用同一条界限提示,断言在场即可
-    expect(screen.getAllByText("允许范围大于 0 且不超过 0.9").length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText("允许范围大于 0 且不超过 0.9").length,
+    ).toBeGreaterThan(0);
   });
 
   it("展开后恢复默认:高危组整组回框架默认值上抛", () => {
@@ -164,7 +168,10 @@ describe("AgentConfigForm 配置表单", () => {
       },
     };
     render(
-      <NextIntlClientProvider locale="zh-CN" messages={{ admin: adminMessages }}>
+      <NextIntlClientProvider
+        locale="zh-CN"
+        messages={{ admin: adminMessages }}
+      >
         <AgentConfigForm
           draft={edited}
           modelConfigs={MODEL_CONFIGS}

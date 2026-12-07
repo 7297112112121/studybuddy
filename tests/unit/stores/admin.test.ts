@@ -33,8 +33,9 @@ function stubContractFetch(
       const href = typeof url === "string" ? url : url.toString();
       const method = init?.method ?? "GET";
       const key = `${method} ${href}`;
-      const payload =
-        responder?.(href, init) ?? byKey[key] ?? byKey[href] ?? { ok: true };
+      const payload = responder?.(href, init) ??
+        byKey[key] ??
+        byKey[href] ?? { ok: true };
       return contractBody(payload);
     },
   );
@@ -289,7 +290,11 @@ describe("saveDraft 双分支", () => {
     useAdminStore.setState({
       agents: [AGENT_VIEW],
       selectedId: "agt-1",
-      draft: { ...AGENT_VIEW, name: "   ", chatConfig: AGENT_CHAT_CONFIG_DEFAULTS },
+      draft: {
+        ...AGENT_VIEW,
+        name: "   ",
+        chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+      },
     });
 
     const result = await useAdminStore.getState().saveDraft();

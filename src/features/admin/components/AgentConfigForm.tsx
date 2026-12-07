@@ -60,13 +60,14 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
   const patchContext = (patch: Partial<AgentContextConfigView>) =>
     props.onDraftChange({
       ...draft,
-      chatConfig: { ...chat, contextConfig: { ...chat.contextConfig, ...patch } },
+      chatConfig: {
+        ...chat,
+        contextConfig: { ...chat.contextConfig, ...patch },
+      },
     });
 
   const fieldTone = (key: string) =>
-    props.modifiedFields.has(key)
-      ? "border-primary"
-      : "border-input";
+    props.modifiedFields.has(key) ? "border-primary" : "border-input";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pr-1">
@@ -185,7 +186,10 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
           </div>
         ))}
         {NORMAL_BOOLEAN_FIELDS.map((field) => (
-          <div key={field.key} className="flex items-center justify-between gap-2">
+          <div
+            key={field.key}
+            className="flex items-center justify-between gap-2"
+          >
             <Label className="text-xs text-muted-foreground" htmlFor={field.id}>
               {t(`config.field.${field.key}`)}
             </Label>
@@ -194,7 +198,9 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
               checked={chat.contextConfig[field.key]}
               disabled={props.disabled}
               onCheckedChange={(checked) =>
-                patchContext({ [field.key]: checked } as Partial<AgentContextConfigView>)
+                patchContext({
+                  [field.key]: checked,
+                } as Partial<AgentContextConfigView>)
               }
             />
           </div>
@@ -227,7 +233,10 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
         </div>
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
-            <Label className="text-xs text-muted-foreground" htmlFor="invitable">
+            <Label
+              className="text-xs text-muted-foreground"
+              htmlFor="invitable"
+            >
               {t("config.field.invitable")}
             </Label>
             <Switch
@@ -293,7 +302,10 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
           onChangeReact={(patch) =>
             props.onDraftChange({
               ...draft,
-              chatConfig: { ...chat, reactConfig: { ...chat.reactConfig, ...patch } },
+              chatConfig: {
+                ...chat,
+                reactConfig: { ...chat.reactConfig, ...patch },
+              },
             })
           }
           onResetDefaults={() =>
@@ -310,7 +322,8 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
                   stopOnReject:
                     AGENT_CHAT_CONFIG_DEFAULTS.reactConfig.stopOnReject,
                   interruptionRaiseCancelledError:
-                    AGENT_CHAT_CONFIG_DEFAULTS.reactConfig.interruptionRaiseCancelledError,
+                    AGENT_CHAT_CONFIG_DEFAULTS.reactConfig
+                      .interruptionRaiseCancelledError,
                 },
               },
             })

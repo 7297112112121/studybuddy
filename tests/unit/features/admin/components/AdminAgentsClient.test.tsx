@@ -4,7 +4,13 @@
  * 展示面测试,不在此测。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import AdminAgentsClient from "@/features/admin/components/AdminAgentsClient";
@@ -33,9 +39,11 @@ const contractAspect = vi.hoisted(() => ({
   useApiFailureHandler: vi.fn(),
 }));
 
-const handleApiFailure = vi.fn(async (_result: unknown, handlers: { onFailure: () => void }) => {
-  handlers.onFailure();
-});
+const handleApiFailure = vi.fn(
+  async (_result: unknown, handlers: { onFailure: () => void }) => {
+    handlers.onFailure();
+  },
+);
 
 vi.mock("@/stores/admin", () => ({
   useAdminStore: () => adminStore,
@@ -84,7 +92,10 @@ describe("AdminAgentsClient 装载与接线", () => {
   });
 
   it("装载失败契约经失败分支策略分派", async () => {
-    adminStore.loadAgents.mockResolvedValue({ ok: false, error: "LOAD_FAILED" });
+    adminStore.loadAgents.mockResolvedValue({
+      ok: false,
+      error: "LOAD_FAILED",
+    });
 
     renderClient();
 

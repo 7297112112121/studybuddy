@@ -58,7 +58,12 @@ const markdownComponents: Components = {
     </pre>
   ),
   a: ({ children, href }) => (
-    <a href={href} target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="text-primary underline underline-offset-2"
+    >
       {children}
     </a>
   ),
@@ -201,7 +206,9 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
                     {isUser ? (
                       text
                     ) : (
-                      <Markdown components={markdownComponents}>{text}</Markdown>
+                      <Markdown components={markdownComponents}>
+                        {text}
+                      </Markdown>
                     )}
                     {isStreamingLast && (
                       <span

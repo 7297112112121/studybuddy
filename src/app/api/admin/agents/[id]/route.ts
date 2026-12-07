@@ -46,9 +46,14 @@ export async function DELETE(
 ): Promise<Response> {
   const { id } = await context.params;
   const cookie = request.headers.get("cookie") ?? "";
-  const result = await withAdminApiContract(request, null, z.any(), async () => {
-    await adminDeleteAgent(id, cookie);
-    await deleteAgentModelBinding(id);
-  });
+  const result = await withAdminApiContract(
+    request,
+    null,
+    z.any(),
+    async () => {
+      await adminDeleteAgent(id, cookie);
+      await deleteAgentModelBinding(id);
+    },
+  );
   return respondWith(result);
 }

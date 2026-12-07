@@ -27,7 +27,12 @@ vi.mock("@/stores/auth-client", () => ({
 }));
 
 const session: AuthSession = {
-  user: { id: "user-1", name: "studybuddy_u1", username: "studybuddy_u1", role: "user" },
+  user: {
+    id: "user-1",
+    name: "studybuddy_u1",
+    username: "studybuddy_u1",
+    role: "user",
+  },
   session: {
     id: "session-1",
     userId: "user-1",
