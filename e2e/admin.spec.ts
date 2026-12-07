@@ -1,12 +1,14 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  E2E_PASSWORD,
   adminLogin,
-  createAdminViaUI,
   registerViaUI,
+  rootAdminCredentials,
   uniqueUsername,
 } from "./helpers/admin";
+
+const { username: adminUsername, password: adminPassword } =
+  rootAdminCredentials();
 
 test.describe("管理端守卫", () => {
   test("未登录直访 /admin → 落 /admin/login 并呈现管理员登录表单", async ({
@@ -34,10 +36,8 @@ test.describe("管理端守卫", () => {
 
 test.describe("管理员登录", () => {
   test("错误密码呈现「用户名或密码错误」并留在登录页", async ({ page }) => {
-    const username = await createAdminViaUI(page);
-
     await page.goto("/admin/login");
-    await page.locator("#admin-username").fill(username);
+    await page.locator("#admin-username").fill(adminUsername);
     await page.locator("#admin-password").fill("wrongPass123");
     await page.getByRole("button", { name: /^登录/ }).click();
 
@@ -48,17 +48,14 @@ test.describe("管理员登录", () => {
   test("管理员登录成功落 /admin:顶栏身份与 Agent 设置导航呈现", async ({
     page,
   }) => {
-    const username = await createAdminViaUI(page);
-
-    await adminLogin(page, username, E2E_PASSWORD);
+    await adminLogin(page, adminUsername, adminPassword);
 
     await expect(page.getByRole("link", { name: "Agent 设置" })).toBeVisible();
-    await expect(page.getByText(username)).toBeVisible();
+    await expect(page.getByText(adminUsername)).toBeVisible();
   });
 
   test("管理员已登录直访 /admin/login → 直进 /admin", async ({ page }) => {
-    const username = await createAdminViaUI(page);
-    await adminLogin(page, username);
+    await adminLogin(page, adminUsername);
 
     await page.goto("/admin/login");
 
@@ -70,8 +67,7 @@ test.describe("Agent 设置面板", () => {
   test("创建-编辑-对比-保存全旅程:输入不切对比视图,保存后清单落持久项", async ({
     page,
   }) => {
-    const username = await createAdminViaUI(page);
-    await adminLogin(page, username);
+    await adminLogin(page, adminUsername);
     const agentName = `e2e-agent-${uniqueUsername()}`;
 
     // 占位创建置顶并选中,从栏名称随占位值落定
@@ -124,11 +120,8 @@ test.describe("Agent 设置面板", () => {
     await expect(page).toHaveURL(/\/admin\/login$/);
   });
 
-  test("空名保存前置拦截:呈现必填提示不发请求,输入后解除", async ({
-    page,
-  }) => {
-    const username = await createAdminViaUI(page);
-    await adminLogin(page, username);
+  test("空名保存前置拦截:呈现必填提示不发请求,输入后解除", async ({ page }) => {
+    await adminLogin(page, adminUsername);
 
     await page.getByRole("button", { name: "新建 Agent", exact: true }).click();
     await page.locator("#agent-name").fill("");

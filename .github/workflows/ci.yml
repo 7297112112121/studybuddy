@@ -122,6 +122,10 @@ jobs:
       REDIS_URL: redis://localhost:6379
       BETTER_AUTH_SECRET: ci-only-a3f8e21c94b7d60518e2f4a9c3b1d7e8065f2c4a9b8d3e1f7a5c0b9d8e2f4a31
       BETTER_AUTH_URL: http://localhost:3000
+      # 根管理员引导占位(CI 专用,同 BETTER_AUTH_SECRET 性质):服务启动
+      # 引导注册,Playwright 用例与 webServer 服务进程同源消费
+      ROOT_ADMIN_USERNAME: rootadmin
+      ROOT_ADMIN_PASSWORD: RootAdmin123
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

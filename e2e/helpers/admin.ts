@@ -1,47 +1,32 @@
 /**
- * 管理端 e2e 共享基座(多消费者唯一实现):管理员造号(UI 全真注册 +
- * postgres 直连真库提权,真依赖不桩接)、管理员登录页全真登录。单消费者
+ * 管理端 e2e 共享基座(多消费者唯一实现):根管理员凭据经环境变量注入
+ * (根管理员环境变量 ROOT_ADMIN_USERNAME/ROOT_ADMIN_PASSWORD,服务启动
+ * 引导注册,见 src/instrumentation),管理员登录页全真登录。单消费者
  * 定位器留各 spec 文件内。
  */
 import { expect, type Page } from "@playwright/test";
-import postgres from "postgres";
 
-import { E2E_PASSWORD, registerViaUI, signOut, uniqueUsername } from "./auth";
+import { registerViaUI, uniqueUsername } from "./auth";
 
-export { E2E_PASSWORD, registerViaUI, signOut, uniqueUsername };
+export { registerViaUI, uniqueUsername };
 
-/**
- * 提权至管理员:postgres 直连真库 UPDATE role 列(管理员身份无公开注册
- * 通道,DB 直连是唯一真依赖路径)。连接串兜底与 tests/endpoint/global-setup
- * 保持一致。
- */
-export async function promoteToAdmin(username: string): Promise<void> {
-  const client = postgres(
-    process.env.DATABASE_URL ??
-      "postgresql://studybuddy:studybuddy@localhost:5432/studybuddy",
-    { max: 1 },
-  );
-  try {
-    await client`UPDATE "user" SET role = 'admin' WHERE username = ${username}`;
-  } finally {
-    await client.end();
+/** 根管理员凭据:环境变量注入,未注入即抛错暴露配置缺口,不静默兜底。 */
+export function rootAdminCredentials(): { username: string; password: string } {
+  const username = process.env.ROOT_ADMIN_USERNAME;
+  const password = process.env.ROOT_ADMIN_PASSWORD;
+  if (!username || !password) {
+    throw new Error(
+      "根管理员环境变量未注入(ROOT_ADMIN_USERNAME/ROOT_ADMIN_PASSWORD)",
+    );
   }
-}
-
-/** 造管理员号:UI 全真注册 → 退出(会话失效)→ 提权。号即唯一造号,不清理。 */
-export async function createAdminViaUI(page: Page): Promise<string> {
-  const username = uniqueUsername();
-  await registerViaUI(page, username);
-  await signOut(page);
-  await promoteToAdmin(username);
-  return username;
+  return { username, password };
 }
 
 /** 管理员登录页全真登录:成功落 /admin 并呈现退出登录入口。 */
 export async function adminLogin(
   page: Page,
   username: string,
-  password: string = E2E_PASSWORD,
+  password: string = rootAdminCredentials().password,
 ): Promise<void> {
   await page.goto("/admin/login");
   await page.locator("#admin-username").fill(username);
