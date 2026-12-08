@@ -2,7 +2,11 @@
  * admin 特性共享纯函数与常量:框架配置默认值镜像(新建占位与恢复默认
  * 共用)、草稿逐字段对比与客户端提交门校验;无 React 依赖。
  */
-import type { AdminAgentView, AgentChatConfigView } from "@/validation/admin";
+import type {
+  AdminAgentView,
+  AdminToolView,
+  AgentChatConfigView,
+} from "@/validation/admin";
 import {
   CONTEXT_BUFFER_RATIO_MAX,
   CONTEXT_RESERVE_RATIO_MAX,
@@ -236,4 +240,63 @@ export function invalidAgentDraftKeys(draft: AdminAgentView): string[] {
     keys.push("inviteDescription");
   }
   return keys;
+}
+
+/** 工具表单草稿:连接配置可变区以文本承载(JSON 串),提交时折算回契约形状。 */
+export type ToolDraft = {
+  name: string;
+  description: string;
+  isTeamDeveloped: boolean;
+  transport: "stdio" | "streamable_http";
+  url: string;
+  headersText: string;
+  command: string;
+  argsText: string;
+  envText: string;
+};
+
+/** 新建 mcp 工具占位草稿(transport 默认 HTTP)。 */
+export const EMPTY_TOOL_DRAFT: ToolDraft = {
+  name: "",
+  description: "",
+  isTeamDeveloped: false,
+  transport: "streamable_http",
+  url: "",
+  headersText: "",
+  command: "",
+  argsText: "",
+  envText: "",
+};
+
+/** 工具视图 → 表单草稿还原(连接配置折算为文本承载;连接为 null 的
+ *  内部工具不进编辑表单,草稿占位即可)。 */
+export function toolDraftFromView(view: AdminToolView): ToolDraft {
+  const config = view.connectionConfig;
+  if (config === null) {
+    return EMPTY_TOOL_DRAFT;
+  }
+  const base = {
+    name: view.name,
+    description: view.description,
+    isTeamDeveloped: view.isTeamDeveloped,
+  };
+  return config.transport === "stdio"
+    ? {
+        ...base,
+        transport: "stdio",
+        url: "",
+        headersText: "",
+        command: config.command,
+        argsText: JSON.stringify(config.args ?? [], null, 2),
+        envText: JSON.stringify(config.env ?? {}, null, 2),
+      }
+    : {
+        ...base,
+        transport: "streamable_http",
+        url: config.url,
+        headersText: JSON.stringify(config.headers ?? {}, null, 2),
+        command: "",
+        argsText: "",
+        envText: "",
+      };
 }

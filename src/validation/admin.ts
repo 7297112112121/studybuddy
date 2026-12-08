@@ -374,3 +374,9 @@ export const adminAgentToolsUpdateSchema = z.object({
 export type AdminAgentToolsUpdateInput = z.infer<
   typeof adminAgentToolsUpdateSchema
 >;
+
+/** agent 当前工具集读出参(agent 工具区段复选初始态数据源)。 */
+export const adminAgentToolsViewSchema = z.object({
+  toolIds: z.array(z.string()),
+});
+export type AdminAgentToolsView = z.infer<typeof adminAgentToolsViewSchema>;

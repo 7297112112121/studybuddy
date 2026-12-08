@@ -19,6 +19,7 @@ import {
   adminAgentCreatedViewSchema,
   adminAgentViewSchema,
   adminAgentViewsSchema,
+  adminAgentToolsViewSchema,
   adminToolAffectedAgentsSchema,
   adminToolViewSchema,
   adminToolViewsSchema,
@@ -27,6 +28,7 @@ import {
   modelConfigViewsSchema,
   type AdminAgentView,
   type AdminAgentToolsUpdateInput,
+  type AdminAgentToolsView,
   type AdminToolAffectedAgents,
   type AdminToolCreateInput,
   type AdminToolStateInput,
@@ -254,5 +256,16 @@ export function fetchAdminUpdateAgentTools(
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),
     },
+  );
+}
+
+/** 读端点:读指定 agent 当前工具集(agent 工具区段复选初始态)。 */
+export function fetchAdminAgentTools(
+  agentId: string,
+): Promise<ApiResult<AdminAgentToolsView, ApiErrorCode>> {
+  return requestContractResult<AdminAgentToolsView>(
+    apiAdminAgentTools(agentId),
+    undefined,
+    adminAgentToolsViewSchema,
   );
 }

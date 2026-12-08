@@ -8,7 +8,8 @@
   "brand": "管理控制台",
   "nav": {
     "agents": "Agent 设置",
-    "modelConfigs": "模型配置"
+    "modelConfigs": "模型配置",
+    "tools": "工具管理"
   },
   "topbar": {
     "signOut": "退出登录"
@@ -118,5 +119,51 @@
       "model": "请填写模型名称",
       "apiKey": "新建须填写 API Key"
     }
+  },
+  "tools": {
+    "create": "新建 MCP 工具",
+    "name": "名称",
+    "description": "描述",
+    "key": "工具标识(key)",
+    "categoryInternal": "内部",
+    "categoryMcp": "MCP",
+    "enabled": "已启用",
+    "disabled": "未启用",
+    "teamDeveloped": "本团队开发",
+    "readonlyNotice": "系统内部工具仅可启用/禁用,不可编辑",
+    "transport": "传输方式",
+    "transportHttp": "HTTP(streamable)",
+    "transportStdio": "stdio 子进程",
+    "url": "服务地址",
+    "headers": "请求头(JSON)",
+    "command": "启动命令",
+    "args": "启动参数(JSON 数组)",
+    "env": "环境变量(JSON)",
+    "newDisabledHint": "新工具创建后默认禁用,启用后方可配置到 Agent",
+    "stateToggle": "启用",
+    "save": "保存",
+    "cancel": "取消",
+    "emptyList": "暂无工具",
+    "emptyDetail": "从左侧选择一个工具,或新建一个",
+    "loadFailed": "工具清单加载失败",
+    "retry": "重试",
+    "saveFailed": "保存失败,请稍后重试",
+    "kickTitle": "确认禁用并踢出该工具?",
+    "kickDesc": "该工具仍被 {count} 个 Agent 使用,确认后将立即从其工具组踢出;重新启用不会自动复原,需逐个 Agent 重新配置。",
+    "kickLoading": "正在查询受影响 Agent…",
+    "kickConfirm": "确认踢出",
+    "error": {
+      "name": "请填写工具名称",
+      "url": "请填写服务地址",
+      "command": "请填写启动命令",
+      "headers": "请求头须为合法 JSON 对象",
+      "args": "启动参数须为合法 JSON 数组",
+      "env": "环境变量须为合法 JSON 对象"
+    }
+  },
+  "agentTools": {
+    "title": "工具",
+    "empty": "暂无可用工具",
+    "disabledHint": "以下工具已被禁用,保存后将从该 Agent 踢出"
   }
 }

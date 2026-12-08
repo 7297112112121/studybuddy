@@ -15,13 +15,21 @@ import {
   fetchAdminUpdateModelConfig,
 } from "@/api/admin";
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
-import type { AdminAgentView, ModelConfigView } from "@/validation/admin";
+import type {
+  AdminAgentToolsView,
+  AdminAgentView,
+  AdminToolView,
+  ModelConfigView,
+} from "@/validation/admin";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
 import {
   AGENT_CHAT_CONFIG_DEFAULTS,
+  EMPTY_TOOL_DRAFT,
   invalidAgentDraftKeys,
   invalidModelConfigDraftKeys,
+  toolDraftFromView,
   type ModelConfigDraft,
+  type ToolDraft,
 } from "@/features/admin/utils";
 
 /** 清单读域竞态守卫:单调序号,过期响应整体丢弃。 */
@@ -31,12 +39,16 @@ let agentsLoadSeq = 0;
 let modelConfigsLoadSeq = 0;
 
 /** 本地未持久 agent id 前缀(创建保存前仅存在于客户端)。 */
-const LOCAL_ID_PREFIX = "local-";
+export const LOCAL_ID_PREFIX = "local-";
 let localSeq = 0;
 
 /** 本地未持久模型配置 id 前缀(判定与 agent 占位一致)。 */
 const MODEL_LOCAL_ID_PREFIX = "model-local-";
 let modelLocalSeq = 0;
+
+/** 本地未持久工具 id 前缀(新建保存前仅存在于客户端)。 */
+const TOOL_LOCAL_ID_PREFIX = "tool-local-";
+let toolLocalSeq = 0;
 
 type AdminState = {
   agents: AdminAgentView[];
@@ -117,6 +129,66 @@ type AdminState = {
    *  级联删其会话);成功或占位移除后清空选中与草稿,失败置 deleteError
    *  且清单保留,返回末次契约结果。 */
   deleteAgent: () => Promise<ApiResult<undefined, ApiErrorCode> | null>;
+  // ── 工具域(工具管理页;agent 工具区段共用清单) ──
+  /** 平台工具清单(工具页与 agent 工具区段共用数据源)。 */
+  tools: AdminToolView[];
+  /** 工具清单装载失败标记。 */
+  toolsLoadError: boolean;
+  /** 工具页选中项 id(未持久占位含 tool-local- 前缀)。 */
+  selectedToolId: string | null;
+  /** 工具表单草稿(连接配置可变区文本承载)。 */
+  toolDraft: ToolDraft | null;
+  /** 工具保存校验失败字段键集合。 */
+  toolFieldErrors: string[];
+  /** 工具保存失败标记。 */
+  toolSaveError: boolean;
+  /** 工具启停请求在途:开关与弹窗确认钮禁用防双发。 */
+  toolToggling: boolean;
+  /** 禁用确认弹窗载荷(受影响 agent 名单):非 null 即弹窗开。 */
+  kickAgents: { agentId: string; agentName: string }[] | null;
+  /** 受影响名单反查在途标记。 */
+  kickLoading: boolean;
+  /** 当前选中 agent 的工具集草稿(复选选中态,整组替换提交)。 */
+  agentToolIds: string[];
+  /** 装载平台工具清单;返回末次契约结果(过期响应返回 null)。 */
+  loadTools: () => Promise<
+    ApiResult<AdminToolView[], ApiErrorCode | AiErrorCode> | null
+  >;
+  /** 选中工具并以全量值还原表单草稿。 */
+  selectTool: (toolId: string) => void;
+  /** 新建 mcp 工具占位(未持久,保存走创建,默认禁用)。 */
+  createTool: (placeholderName: string) => void;
+  /** 工具草稿整对象写回。 */
+  setToolDraft: (draft: ToolDraft) => void;
+  /** 保存工具草稿:未持久占位走创建,其余走更新;JSON 可变区折算与
+      提交门归实现轨。 */
+  saveToolDraft: () => Promise<
+    ApiResult<AdminToolView, ApiErrorCode | AiErrorCode> | null
+  >;
+  /** 放弃工具草稿(还原选中项全量原值)。 */
+  discardToolDraft: () => void;
+  /** 工具启停:启用直置;禁用先经受影响名单反查(有绑定开确认弹窗,
+      无绑定直接禁用)——编排归实现轨。 */
+  toggleToolState: (
+    tool: AdminToolView,
+    enabled: boolean,
+  ) => Promise<ApiResult<AdminToolView, ApiErrorCode | AiErrorCode> | null>;
+  /** 确认踢出:携带 confirmKick 提交禁用(编排归实现轨)。 */
+  confirmKick: () => Promise<
+    ApiResult<AdminToolView, ApiErrorCode | AiErrorCode> | null
+  >;
+  /** 取消禁用确认弹窗。 */
+  cancelKick: () => void;
+  /** 装载指定 agent 当前工具集(复选初始态)。 */
+  loadAgentTools: (
+    agentId: string,
+  ) => Promise<ApiResult<AdminAgentToolsView, ApiErrorCode> | null>;
+  /** agent 工具集复选勾选/取消(草稿写回)。 */
+  toggleAgentTool: (toolId: string, checked: boolean) => void;
+  /** agent 工具集整组替换提交(agent 保存链集成点)。 */
+  persistAgentTools: (
+    agentId: string,
+  ) => Promise<ApiResult<undefined, ApiErrorCode | AiErrorCode> | null>;
 };
 
 export const useAdminStore = create<AdminState>()((set, get) => ({
@@ -138,6 +210,16 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
   modelConfigDeleteError: false,
   modelConfigDeleteBlocked: false,
   modelConfigFieldErrors: [],
+  tools: [],
+  toolsLoadError: false,
+  selectedToolId: null,
+  toolDraft: null,
+  toolFieldErrors: [],
+  toolSaveError: false,
+  toolToggling: false,
+  kickAgents: null,
+  kickLoading: false,
+  agentToolIds: [],
 
   loadAgents: async () => {
     const seq = ++agentsLoadSeq;
@@ -482,5 +564,82 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
       deleting: false,
     }));
     return result;
+  },
+
+  loadTools: async () => {
+    // TODO: 取数装载与竞态守卫编排归实现轨
+    return null;
+  },
+
+  selectTool: (toolId) => {
+    const tool = get().tools.find((item) => item.id === toolId);
+    if (!tool) return;
+    set({
+      selectedToolId: toolId,
+      toolDraft: toolDraftFromView(tool),
+      toolSaveError: false,
+      toolFieldErrors: [],
+    });
+  },
+
+  createTool: (placeholderName) => {
+    set({
+      selectedToolId: `${TOOL_LOCAL_ID_PREFIX}${++toolLocalSeq}`,
+      toolDraft: { ...EMPTY_TOOL_DRAFT, name: placeholderName },
+      toolSaveError: false,
+      toolFieldErrors: [],
+    });
+  },
+
+  setToolDraft: (draft) => set({ toolDraft: draft, toolFieldErrors: [] }),
+
+  saveToolDraft: async () => {
+    // TODO: 客户端提交门(JSON 可变区折算、必填校验)与创建/更新分派归实现轨
+    return null;
+  },
+
+  discardToolDraft: () => {
+    const { tools, selectedToolId } = get();
+    const tool = tools.find((item) => item.id === selectedToolId);
+    if (!tool) return;
+    set({
+      toolDraft: toolDraftFromView(tool),
+      toolSaveError: false,
+      toolFieldErrors: [],
+    });
+  },
+
+  toggleToolState: async (tool, enabled) => {
+    // TODO: 启停编排归实现轨——启用直置;禁用先反查受影响名单,有绑定
+    // 开确认弹窗,无绑定直接禁用
+    void tool;
+    void enabled;
+    return null;
+  },
+
+  confirmKick: async () => {
+    // TODO: 携带 confirmKick 提交禁用并收口弹窗,归实现轨
+    return null;
+  },
+
+  cancelKick: () => set({ kickAgents: null }),
+
+  loadAgentTools: async (agentId) => {
+    // TODO: agent 当前工具集装载归实现轨
+    void agentId;
+    return null;
+  },
+
+  toggleAgentTool: (toolId, checked) =>
+    set((state) => ({
+      agentToolIds: checked
+        ? [...state.agentToolIds, toolId]
+        : state.agentToolIds.filter((id) => id !== toolId),
+    })),
+
+  persistAgentTools: async (agentId) => {
+    // TODO: 整组替换提交与 agent 保存链集成归实现轨
+    void agentId;
+    return null;
   },
 }));

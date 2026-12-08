@@ -35,6 +35,8 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
   return {
     agents: [AGENT],
     modelConfigs: [],
+    tools: [],
+    agentToolIds: new Set<string>(),
     selectedId: "agt-1",
     draft: AGENT,
     saveError: false,
@@ -45,6 +47,7 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
     onSelect: vi.fn(),
     onCreate: vi.fn(),
     onDraftChange: vi.fn(),
+    onToggleTool: vi.fn(),
     onSave: vi.fn(),
     onDiscard: vi.fn(),
     onDelete: vi.fn(),

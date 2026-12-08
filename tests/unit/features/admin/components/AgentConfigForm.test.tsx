@@ -44,10 +44,13 @@ function renderForm(
       <AgentConfigForm
         draft={DRAFT}
         modelConfigs={MODEL_CONFIGS}
+        tools={[]}
+        agentToolIds={new Set<string>()}
         modifiedFields={new Set<string>()}
         fieldErrors={new Set<string>()}
         disabled={false}
         onDraftChange={onDraftChange}
+        onToggleTool={vi.fn()}
         {...overrides}
       />
     </NextIntlClientProvider>,
@@ -235,10 +238,13 @@ describe("AgentConfigForm 配置表单", () => {
             { ...DRAFT, chatConfig: undefined } as unknown as AdminAgentView
           }
           modelConfigs={MODEL_CONFIGS}
+          tools={[]}
+          agentToolIds={new Set<string>()}
           modifiedFields={new Set<string>()}
           fieldErrors={new Set<string>()}
           disabled={false}
           onDraftChange={vi.fn()}
+          onToggleTool={vi.fn()}
         />
       </NextIntlClientProvider>,
     );
@@ -289,10 +295,13 @@ describe("AgentConfigForm 配置表单", () => {
         <AgentConfigForm
           draft={{ ...DRAFT, chatConfig: null } as unknown as AdminAgentView}
           modelConfigs={MODEL_CONFIGS}
+          tools={[]}
+          agentToolIds={new Set<string>()}
           modifiedFields={new Set<string>()}
           fieldErrors={new Set<string>()}
           disabled={false}
           onDraftChange={vi.fn()}
+          onToggleTool={vi.fn()}
         />
       </NextIntlClientProvider>,
     );
@@ -503,10 +512,13 @@ describe("AgentConfigForm 配置表单", () => {
         <AgentConfigForm
           draft={edited}
           modelConfigs={MODEL_CONFIGS}
+          tools={[]}
+          agentToolIds={new Set<string>()}
           modifiedFields={new Set<string>()}
           fieldErrors={new Set<string>()}
           disabled={false}
           onDraftChange={onDraftChange}
+          onToggleTool={vi.fn()}
         />
       </NextIntlClientProvider>,
     );
