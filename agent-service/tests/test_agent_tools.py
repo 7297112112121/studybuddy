@@ -38,7 +38,13 @@ def mcp_client(monkeypatch):
 
     class FakeMCPClient:
         def __init__(self, *_args, **_kwargs) -> None:
-            pass
+            self.connected = False
+
+        async def connect(self) -> None:
+            self.connected = True
+
+        async def close(self) -> None:
+            self.connected = False
 
         async def list_tools(self) -> list:
             if state["error"] is not None:

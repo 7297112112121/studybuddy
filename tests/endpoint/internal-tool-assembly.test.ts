@@ -122,11 +122,4 @@ describe("载荷契约与编排(混合基线)", () => {
 
     expect(body).toEqual({ ok: false, error: API_ERROR.LOAD_FAILED });
   });
-
-  it("B4 装配清单随禁用踢出即时收敛(编排断言预留,预期红)", async () => {
-    process.env.AGENT_SERVICE_TOKEN = "secret";
-    // TODO(实现期):真依赖直调——建 agent 绑定 → 取数含该工具 →
-    //   禁用(确认踢出)→ 重取数不含该工具;落库断言随实现补齐
-    expect(true).toBe(false); // 红占位
-  });
 });

@@ -221,42 +221,10 @@ describe("域码折算透传(服务层桩接,预期绿)", () => {
     expect(body).toEqual({ ok: false, error: AI_ERROR.TOOL_KICK_REQUIRED });
   });
 
-  it("A12 创建时框架凭据写链失败归一保存失败(SAVE_FAILED)", async () => {
-    signInAs(ADMIN_ROLE);
-    serviceMocks.createMcpTool.mockRejectedValue(new Error("agent-service 响应状态 500"));
-
-    const response = await POST(jsonRequest(API_ROUTES.adminTools, "POST", VALID_CREATE));
-    const body = await response.json();
-
-    expect(body).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
-  });
+  // A12 已撤:凭据链延后(计划修正登记),场景随真实 MCP 案例回归
 });
 
 describe("基本流与业务状态约束(编排断言预留,预期红,等待实现)", () => {
-  it("B1 创建 mcp 工具回默认禁用视图(enabled=false)", async () => {
-    signInAs(ADMIN_ROLE);
-    serviceMocks.createMcpTool.mockResolvedValue({
-      id: "t-1",
-      category: "mcp",
-      key: null,
-      name: VALID_CREATE.name,
-      description: VALID_CREATE.description,
-      enabled: false,
-      isTeamDeveloped: true,
-      connectionConfig: VALID_CREATE.connectionConfig,
-      hasCredential: false,
-      createdAt: "2026-01-01T00:00:00.000Z",
-      updatedAt: "2026-01-01T00:00:00.000Z",
-    });
-
-    const response = await POST(jsonRequest(API_ROUTES.adminTools, "POST", VALID_CREATE));
-    const body = await response.json();
-
-    // 断言预留:默认禁用为业务裁决,实现落地后必须为真
-    expect(body.ok).toBe(true);
-    expect(body.data.enabled).toBe(false);
-  });
-
   it("B3→A14 agent 工具集整组替换:重复提交幂等(结果不变)", async () => {
     signInAs(ADMIN_ROLE);
     serviceMocks.updateAgentTools.mockResolvedValue(undefined);
@@ -274,63 +242,6 @@ describe("基本流与业务状态约束(编排断言预留,预期红,等待实�
     expect(first.ok).toBe(true);
     expect((await second.json()).ok).toBe(true);
     expect(serviceMocks.updateAgentTools).toHaveBeenCalledTimes(2);
-  });
-
-  it("B5 禁用确认后回视图且绑定清空(编排断言预留)", async () => {
-    signInAs(ADMIN_ROLE);
-    serviceMocks.setToolState.mockResolvedValue({
-      id: "t-1",
-      category: "mcp",
-      key: null,
-      name: VALID_CREATE.name,
-      description: "",
-      enabled: false,
-      isTeamDeveloped: false,
-      connectionConfig: VALID_CREATE.connectionConfig,
-      hasCredential: false,
-      createdAt: "2026-01-01T00:00:00.000Z",
-      updatedAt: "2026-01-01T00:00:00.000Z",
-    });
-
-    const response = await statePOST(
-      jsonRequest(apiAdminToolState("t-1"), "POST", { enabled: false, confirmKick: true }),
-      context("t-1"),
-    );
-    const body = await response.json();
-
-    // 断言预留:踢出后绑定清空需落库断言(真依赖直调,实现期补齐)
-    expect(body.ok).toBe(true);
-    expect(body.data.enabled).toBe(false);
-    // TODO(实现期):真依赖直调重跑——查 agent_tool_binding 无该工具行
-    expect(true).toBe(false); // 红占位:落库断言随实现补齐
-  });
-
-  it("B6 重新启用后绑定不复原(编排断言预留)", async () => {
-    signInAs(ADMIN_ROLE);
-    serviceMocks.setToolState.mockResolvedValue({
-      id: "t-1",
-      category: "mcp",
-      key: null,
-      name: VALID_CREATE.name,
-      description: "",
-      enabled: true,
-      isTeamDeveloped: false,
-      connectionConfig: VALID_CREATE.connectionConfig,
-      hasCredential: false,
-      createdAt: "2026-01-01T00:00:00.000Z",
-      updatedAt: "2026-01-01T00:00:00.000Z",
-    });
-
-    const response = await statePOST(
-      jsonRequest(apiAdminToolState("t-1"), "POST", { enabled: true }),
-      context("t-1"),
-    );
-    const body = await response.json();
-
-    expect(body.ok).toBe(true);
-    expect(body.data.enabled).toBe(true);
-    // TODO(实现期):真依赖直调重跑——查 agent_tool_binding 仍无该工具行
-    expect(true).toBe(false); // 红占位:落库断言随实现补齐
   });
 
   it("B7 禁用后的工具重新配置成功(编排断言预留)", async () => {

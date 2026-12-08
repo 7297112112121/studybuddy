@@ -20,9 +20,8 @@ export async function GET(request: Request): Promise<Response> {
   return respondWith(result);
 }
 
-/** mcp 工具创建写端点:默认禁用(业务裁决),可选鉴权凭据入框架凭据存储。 */
+/** mcp 工具创建写端点:默认禁用(业务裁决);凭据链延后见计划修正登记。 */
 export async function POST(request: Request): Promise<Response> {
-  const cookie = request.headers.get("cookie") ?? "";
   let body: unknown = null;
   try {
     body = await request.json();
@@ -33,7 +32,7 @@ export async function POST(request: Request): Promise<Response> {
     request,
     body,
     adminToolCreateSchema,
-    (userId, input) => createMcpTool(input, userId, cookie),
+    (userId, input) => createMcpTool(input, userId),
   );
   return respondWith(result);
 }

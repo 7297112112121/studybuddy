@@ -5,40 +5,78 @@
  */
 import { eq } from "drizzle-orm";
 
+import { adminListAgents } from "@/ai/agent-client";
+import { AI_ERROR } from "@/ai/error";
 import { db } from "@/common/db";
+import { logger } from "@/common/logger";
 import { API_ERROR, ApiError } from "@/common/error";
-import { tool } from "@/db/schema";
-import type {
-  AdminAgentToolsUpdateInput,
-  AdminToolCreateInput,
-  AdminToolStateInput,
-  AdminToolUpdateInput,
-  AdminToolView,
+import { agentToolBinding, tool } from "@/db/schema";
+import {
+  findToolById,
+  listAffectedAgentIds,
+  rowToView,
+} from "@/services/tool/queries";
+import {
+  TOOL_CATEGORY_MCP,
+  type AdminAgentToolsUpdateInput,
+  type AdminToolCreateInput,
+  type AdminToolStateInput,
+  type AdminToolUpdateInput,
+  type AdminToolView,
 } from "@/validation/admin";
 
-/** 作用:创建 mcp 工具——名称唯一预检(重复归一输入无效)→ 可选鉴权
- *  凭据写入框架凭据存储(属主=当前管理员)→ 工具行落库(默认禁用,
- *  业务裁决);仅 mcp 可经本入口创建。 */
+/** 作用:创建 mcp 工具——名称唯一预检(重复归一输入无效)→ 工具行落库
+ *  (默认禁用,业务裁决)。凭据链延后(计划修正登记:合并约定未定,
+ *  credentialId 列保留,随真实 MCP 案例回归)。 */
 export async function createMcpTool(
   input: AdminToolCreateInput,
   ownerId: string,
-  cookie: string,
 ): Promise<AdminToolView> {
-  // TODO(实现):名称唯一预检 → 凭据写入(adminCreateCredential,凭据
-  //   类型判别值待实现期定)→ tool 行 insert(enabled=false)→ 视图
-  throw new Error("NotImplementedError");
+  const duplicate = await db
+    .select({ id: tool.id })
+    .from(tool)
+    .where(eq(tool.name, input.name))
+    .limit(1);
+  if (duplicate.length > 0) {
+    throw new ApiError(API_ERROR.INVALID_INPUT);
+  }
+  const [row] = await db
+    .insert(tool)
+    .values({
+      category: TOOL_CATEGORY_MCP,
+      name: input.name,
+      description: input.description,
+      isTeamDeveloped: input.isTeamDeveloped,
+      connectionConfig: input.connectionConfig,
+      ownerId,
+      enabled: false,
+    })
+    .returning();
+  return rowToView(row);
 }
 
 /** 作用:编辑工具元数据——行未命中归一缺失码;key 与分类不可改
- *  (契约层已剔除),凭据留空 = 保留旧值。 */
+ *  (契约层已剔除),凭据列不动。 */
 export async function updateTool(
   toolId: string,
   input: AdminToolUpdateInput,
-  cookie: string,
 ): Promise<AdminToolView> {
-  // TODO(实现):findToolById 未命中归一 NOT_FOUND → 凭据补旧值链
-  //   (对齐 updateModelConfig)→ update 行 → 视图
-  throw new Error("NotImplementedError");
+  const row = await findToolById(toolId);
+  if (row === undefined) {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  const [updated] = await db
+    .update(tool)
+    .set({
+      name: input.name ?? row.name,
+      description: input.description ?? row.description,
+      isTeamDeveloped: input.isTeamDeveloped ?? row.isTeamDeveloped,
+      connectionConfig: input.connectionConfig ?? row.connectionConfig,
+      updatedAt: new Date(),
+    })
+    .where(eq(tool.id, toolId))
+    .returning();
+  return rowToView(updated);
 }
 
 /**
@@ -63,13 +101,42 @@ export async function setToolState(
       throw new ApiError(API_ERROR.NOT_FOUND);
     }
     if (input.enabled) {
-      // TODO(实现):置 enabled=true,updatedAt;留痕(操作者、工具名)
-      throw new Error("NotImplementedError");
+      const [enabled] = await tx
+        .update(tool)
+        .set({ enabled: true, updatedAt: new Date() })
+        .where(eq(tool.id, toolId))
+        .returning();
+      logger.info(
+        { operatorId, toolId, toolName: row.name, affectedAgentIds: [] },
+        "工具启用",
+      );
+      return rowToView(enabled);
     }
-    // TODO(实现):查绑定数 → 绑定存在且 !confirmKick → ApiError(TOOL_KICK_REQUIRED);
-    //   确认链:删除该工具全部 agent_tool_binding 行 → 置 enabled=false →
-    //   留痕(操作者、工具名、受影响 agentId 清单)→ 回视图
-    throw new Error("NotImplementedError");
+    const affected = await tx
+      .select({ agentId: agentToolBinding.agentId })
+      .from(agentToolBinding)
+      .where(eq(agentToolBinding.toolId, toolId));
+    if (affected.length > 0 && !input.confirmKick) {
+      throw new ApiError(AI_ERROR.TOOL_KICK_REQUIRED);
+    }
+    await tx
+      .delete(agentToolBinding)
+      .where(eq(agentToolBinding.toolId, toolId));
+    const [disabled] = await tx
+      .update(tool)
+      .set({ enabled: false, updatedAt: new Date() })
+      .where(eq(tool.id, toolId))
+      .returning();
+    logger.info(
+      {
+        operatorId,
+        toolId,
+        toolName: row.name,
+        affectedAgentIds: affected.map((entry) => entry.agentId),
+      },
+      "工具禁用(踢出)",
+    );
+    return rowToView(disabled);
   });
 }
 
@@ -86,21 +153,55 @@ export async function updateAgentTools(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const toolIds = [...new Set(input.toolIds)];
-    // TODO(实现):SELECT ... FOR UPDATE 逐 id 锁行(空入参跳过);
-    //   缺失 → ApiError(TOOL_MISSING);任一 !enabled → ApiError(TOOL_DISABLED);
-    //   delete agentToolBinding where agentId → 批量 insert 新绑定 →
-    //   留痕(操作者、agentId、绑定工具清单)
-    throw new Error("NotImplementedError");
+    const locked: { id: string; enabled: boolean }[] = [];
+    for (const id of toolIds) {
+      const [row] = await tx
+        .select({ id: tool.id, enabled: tool.enabled })
+        .from(tool)
+        .where(eq(tool.id, id))
+        .for("update");
+      if (row === undefined) {
+        throw new ApiError(AI_ERROR.TOOL_MISSING);
+      }
+      if (!row.enabled) {
+        throw new ApiError(AI_ERROR.TOOL_DISABLED);
+      }
+      locked.push(row);
+    }
+    await tx
+      .delete(agentToolBinding)
+      .where(eq(agentToolBinding.agentId, agentId));
+    if (toolIds.length > 0) {
+      await tx
+        .insert(agentToolBinding)
+        .values(toolIds.map((id) => ({ agentId, toolId: id })));
+    }
+    logger.info(
+      { operatorId, agentId, toolIds: locked.map((row) => row.id) },
+      "agent 工具集替换",
+    );
   });
 }
 
 /** 作用:受影响 agent 清单——绑定 agentId 经框架 agent 端点补全名称
- *  (agent 名真源在框架存储,平台库只持 id),供禁用确认弹窗。 */
+ *  (agent 名真源在框架存储,平台库只持 id),供禁用确认弹窗;未命中
+ *  (绑定残留防御臂)以 agentId 兜底占位。载荷形对齐 wire 契约
+ *  adminToolAffectedAgentsSchema({agents:[...]})。 */
 export async function listAffectedAgents(
   toolId: string,
   cookie: string,
-): Promise<{ agentId: string; agentName: string }[]> {
-  // TODO(实现):listAffectedAgentIds(toolId) → adminListAgents(cookie)
-  //   按 id 过滤取 name;未命中(绑定残留防御臂)以 agentId 兜底占位
-  throw new Error("NotImplementedError");
+): Promise<{ agents: { agentId: string; agentName: string }[] }> {
+  const row = await findToolById(toolId);
+  if (row === undefined) {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  const agentIds = await listAffectedAgentIds(toolId);
+  const agents = await adminListAgents(cookie);
+  const nameById = new Map(agents.map((agent) => [agent.id, agent.name]));
+  return {
+    agents: agentIds.map((agentId) => ({
+      agentId,
+      agentName: nameById.get(agentId) ?? agentId,
+    })),
+  };
 }

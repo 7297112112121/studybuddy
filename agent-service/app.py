@@ -14,7 +14,6 @@ from fastapi import Header, HTTPException, Request
 from agentscope.app import create_app
 from agentscope.app.deps import get_current_user_id as _framework_user_id
 from agentscope.app.message_bus import InMemoryMessageBus
-from agentscope.app.storage import AsyncSQLAlchemyStorage
 from agentscope.app.workspace_manager import LocalWorkspaceManager
 
 from access_policy import PlatformAgentAccessPolicy
@@ -23,6 +22,7 @@ from adapters.auth import fetch_session_user_id
 from adapters.credential_holder import holder_for
 from adapters.next_client import InternalApiError
 from adapters.platform_credentials import fetch_platform_credential_refs
+from framework_storage import framework_storage
 from tool.agent_tools import assemble_tools
 
 STORAGE_URL = os.environ.get(
@@ -36,7 +36,7 @@ WORKSPACE_DIR = os.environ.get(
 )
 
 app = create_app(
-    storage=AsyncSQLAlchemyStorage(STORAGE_URL),
+    storage=framework_storage(),
     message_bus=InMemoryMessageBus(),
     workspace_manager=LocalWorkspaceManager(basedir=WORKSPACE_DIR),
     extra_agent_tools=assemble_tools,

@@ -14,7 +14,6 @@ export async function PATCH(
   context: RouteContext,
 ): Promise<Response> {
   const { id } = await context.params;
-  const cookie = request.headers.get("cookie") ?? "";
   let body: unknown = null;
   try {
     body = await request.json();
@@ -25,7 +24,7 @@ export async function PATCH(
     request,
     body,
     adminToolUpdateSchema,
-    (_userId, input) => updateTool(id, input, cookie),
+    (_userId, input) => updateTool(id, input),
   );
   return respondWith(result);
 }
