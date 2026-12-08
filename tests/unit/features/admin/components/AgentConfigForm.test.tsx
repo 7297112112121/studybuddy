@@ -44,10 +44,13 @@ function renderForm(
       <AgentConfigForm
         draft={DRAFT}
         modelConfigs={MODEL_CONFIGS}
+        tools={[]}
+        agentToolIds={new Set<string>()}
         modifiedFields={new Set<string>()}
         fieldErrors={new Set<string>()}
         disabled={false}
         onDraftChange={onDraftChange}
+        onToggleTool={vi.fn()}
         {...overrides}
       />
     </NextIntlClientProvider>,
@@ -235,10 +238,13 @@ describe("AgentConfigForm 配置表单", () => {
             { ...DRAFT, chatConfig: undefined } as unknown as AdminAgentView
           }
           modelConfigs={MODEL_CONFIGS}
+          tools={[]}
+          agentToolIds={new Set<string>()}
           modifiedFields={new Set<string>()}
           fieldErrors={new Set<string>()}
           disabled={false}
           onDraftChange={vi.fn()}
+          onToggleTool={vi.fn()}
         />
       </NextIntlClientProvider>,
     );
@@ -289,10 +295,13 @@ describe("AgentConfigForm 配置表单", () => {
         <AgentConfigForm
           draft={{ ...DRAFT, chatConfig: null } as unknown as AdminAgentView}
           modelConfigs={MODEL_CONFIGS}
+          tools={[]}
+          agentToolIds={new Set<string>()}
           modifiedFields={new Set<string>()}
           fieldErrors={new Set<string>()}
           disabled={false}
           onDraftChange={vi.fn()}
+          onToggleTool={vi.fn()}
         />
       </NextIntlClientProvider>,
     );
@@ -503,10 +512,13 @@ describe("AgentConfigForm 配置表单", () => {
         <AgentConfigForm
           draft={edited}
           modelConfigs={MODEL_CONFIGS}
+          tools={[]}
+          agentToolIds={new Set<string>()}
           modifiedFields={new Set<string>()}
           fieldErrors={new Set<string>()}
           disabled={false}
           onDraftChange={onDraftChange}
+          onToggleTool={vi.fn()}
         />
       </NextIntlClientProvider>,
     );
@@ -518,5 +530,14 @@ describe("AgentConfigForm 配置表单", () => {
     const next = onDraftChange.mock.calls.at(-1)?.[0] as AdminAgentView;
     expect(next.chatConfig?.contextConfig.triggerRatio).toBe(0.8);
     expect(next.chatConfig?.reactConfig.stopOnReject).toBe(false);
+  });
+
+  it("绑定模型缺省态:未绑定草稿下拉值为空,呈现「请选择」占位选项", () => {
+    renderForm();
+
+    expect((screen.getByLabelText("绑定模型") as HTMLSelectElement).value).toBe(
+      "",
+    );
+    expect(screen.getByRole("option", { name: "请选择" })).toBeDefined();
   });
 });

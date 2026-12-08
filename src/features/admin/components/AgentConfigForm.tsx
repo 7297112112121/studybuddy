@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 
 import type {
   AdminAgentView,
+  AdminToolView,
   AgentContextConfigView,
   ModelConfigView,
 } from "@/validation/admin";
@@ -17,17 +18,24 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
 import AgentDangerousConfig from "./AgentDangerousConfig";
+import AgentToolsSection from "./AgentToolsSection";
 
 type AgentConfigFormProps = {
   draft: AdminAgentView;
   /** 平台模型配置清单(绑定模型下拉源)。 */
   modelConfigs: ModelConfigView[];
+  /** 平台工具清单(工具区段复选源)。 */
+  tools: AdminToolView[];
+  /** 选中工具 id 集合(整组替换草稿)。 */
+  agentToolIds: ReadonlySet<string>;
   /** 修改字段键集合(未保存高亮自证)。 */
   modifiedFields: ReadonlySet<string>;
   /** 校验失败字段键集合(保存拦截就地呈现)。 */
   fieldErrors: ReadonlySet<string>;
   disabled: boolean;
   onDraftChange: (draft: AdminAgentView) => void;
+  /** 工具复选勾选/取消(草稿写回)。 */
+  onToggleTool: (toolId: string, checked: boolean) => void;
 };
 
 /** 调优区数值字段元数据:maxIters/宽限迭代归 reactConfig,其余归
@@ -136,6 +144,13 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
           className={`resize-y rounded-lg border bg-muted/60 p-3 font-mono text-xs leading-5 outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 ${fieldTone("systemPrompt")}`}
         />
       </section>
+
+      <AgentToolsSection
+        tools={props.tools}
+        selectedToolIds={props.agentToolIds}
+        disabled={props.disabled}
+        onToggleTool={props.onToggleTool}
+      />
 
       <section className="flex flex-col gap-3">
         <h3 className="text-xs font-medium text-muted-foreground">

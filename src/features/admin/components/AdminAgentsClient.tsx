@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
 import { useApiFailureHandler } from "@/api/contract";
-import { useAdminStore } from "@/stores/admin";
+import { LOCAL_ID_PREFIX, useAdminStore } from "@/stores/admin";
 import AgentManagerPanel from "@/features/admin/components/AgentManagerPanel";
 
 export default function AdminAgentsClient() {
@@ -17,6 +17,8 @@ export default function AdminAgentsClient() {
   const {
     agents,
     modelConfigs,
+    tools,
+    agentToolIds,
     selectedId,
     draft,
     saveError,
@@ -26,9 +28,12 @@ export default function AdminAgentsClient() {
     loadError,
     loadAgents,
     loadModelConfigs,
+    loadTools,
+    loadAgentTools,
     selectAgent,
     createAgent,
     setDraft,
+    toggleAgentTool,
     saveDraft,
     discardDraft,
     deleteAgent,
@@ -54,10 +59,24 @@ export default function AdminAgentsClient() {
     void loadModelConfigs();
   }, [loadModelConfigs]);
 
+  // 工具清单:agent 工具区段复选数据源,失败不阻断 agent 面板
+  useEffect(() => {
+    void loadTools();
+  }, [loadTools]);
+
+  // 选中 agent 变化时装载其当前工具集(复选初始态);未持久占位无服务端
+  // 资源,跳过装载(判定与保存创建分支一致)
+  useEffect(() => {
+    if (selectedId === null || selectedId.startsWith(LOCAL_ID_PREFIX)) return;
+    void loadAgentTools(selectedId);
+  }, [selectedId, loadAgentTools]);
+
   return (
     <AgentManagerPanel
       agents={agents}
       modelConfigs={modelConfigs}
+      tools={tools}
+      agentToolIds={new Set(agentToolIds)}
       selectedId={selectedId}
       draft={draft}
       saveError={saveError}
@@ -68,6 +87,7 @@ export default function AdminAgentsClient() {
       onSelect={selectAgent}
       onCreate={() => createAgent(t("panel.create"))}
       onDraftChange={setDraft}
+      onToggleTool={toggleAgentTool}
       onSave={() => void saveDraft()}
       onDiscard={discardDraft}
       onDelete={() => void deleteAgent()}

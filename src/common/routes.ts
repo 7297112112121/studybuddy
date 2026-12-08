@@ -5,6 +5,7 @@ export const ROUTES = {
   calendar: "/calendar",
   admin: "/admin",
   adminModelConfigs: "/admin/model-configs",
+  adminTools: "/admin/tools",
   adminLogin: "/admin/login",
 } as const;
 

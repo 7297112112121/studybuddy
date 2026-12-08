@@ -13,6 +13,7 @@ import { ROUTES } from "@/common/routes";
 const MENU_ITEMS = [
   { href: ROUTES.admin, labelKey: "nav.agents" },
   { href: ROUTES.adminModelConfigs, labelKey: "nav.modelConfigs" },
+  { href: ROUTES.adminTools, labelKey: "nav.tools" },
 ] as const;
 
 export default function AdminSidebar() {

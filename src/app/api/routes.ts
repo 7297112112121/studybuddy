@@ -10,6 +10,7 @@ export const API_ROUTES = {
   adminAgents: "/api/admin/agents",
   adminCredentialTypes: "/api/admin/credential-types",
   adminModelConfigs: "/api/admin/model-configs",
+  adminTools: "/api/admin/tools",
   authRegister: "/api/auth/register",
   calendarEntries: "/api/calendar/entries",
   chatAgents: "/api/chat/agents",
@@ -17,6 +18,7 @@ export const API_ROUTES = {
   chatSessions: "/api/chat/sessions",
   internalAgentOwners: "/api/internal/agent-owners",
   internalPlatformCredentials: "/api/internal/platform-credentials",
+  internalToolAssembly: "/api/internal/tool-assembly",
 } satisfies Record<string, Route>;
 
 /** 日历条目端点（动态段 [id]）:路径形状与条目 id 编码单点构造。 */
@@ -32,4 +34,24 @@ export function apiAdminAgent(agentId: string): Route {
 /** admin 模型配置端点（动态段 [id]）:路径形状与配置 id 编码单点构造。 */
 export function apiAdminModelConfig(configId: string): Route {
   return `/api/admin/model-configs/${encodeURIComponent(configId)}` as Route;
+}
+
+/** admin 工具端点（动态段 [id]）:路径形状与工具 id 编码单点构造。 */
+export function apiAdminTool(toolId: string): Route {
+  return `/api/admin/tools/${encodeURIComponent(toolId)}` as Route;
+}
+
+/** admin 工具状态端点（动态段 [id]）:启用/禁用(禁用即踢出)单点构造。 */
+export function apiAdminToolState(toolId: string): Route {
+  return `/api/admin/tools/${encodeURIComponent(toolId)}/state` as Route;
+}
+
+/** admin 工具受影响 agent 端点（动态段 [id]）:禁用确认弹窗反查。 */
+export function apiAdminToolAffectedAgents(toolId: string): Route {
+  return `/api/admin/tools/${encodeURIComponent(toolId)}/affected-agents` as Route;
+}
+
+/** admin agent 工具配置端点（动态段 [agentId]）:agent 工具集整组替换。 */
+export function apiAdminAgentTools(agentId: string): Route {
+  return `/api/admin/agents/${encodeURIComponent(agentId)}/tools` as Route;
 }

@@ -4,6 +4,8 @@
  */
 import { z } from "zod";
 
+import { mcpConnectionConfigSchema } from "@/validation/admin";
+
 /** 平台 agent 属主清单:内部读端点成功载荷(role=admin 且未封禁)。 */
 export const agentOwnersSchema = z.object({
   ownerIds: z.array(z.string()),
@@ -25,3 +27,22 @@ export const platformCredentialRefsSchema = z.object({
 export type PlatformCredentialRefs = z.infer<
   typeof platformCredentialRefsSchema
 >;
+
+/** 工具装配清单:内部读端点成功载荷——python extra_agent_tools 工厂
+ *  按 agent 取已启用绑定工具;internal 持注册表 key,mcp 持连接配置与
+ *  凭据引用(密钥由 python 经框架凭据存储就地解析,不经本端点)。 */
+export const toolAssemblySchema = z.object({
+  tools: z.array(
+    z.union([
+      z.object({ kind: z.literal("internal"), key: z.string() }),
+      z.object({
+        kind: z.literal("mcp"),
+        name: z.string(),
+        connectionConfig: mcpConnectionConfigSchema,
+        credentialId: z.string().nullable(),
+      }),
+    ]),
+  ),
+});
+
+export type ToolAssembly = z.infer<typeof toolAssemblySchema>;

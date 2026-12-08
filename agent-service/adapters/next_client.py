@@ -68,11 +68,14 @@ async def fetch_ok_data(path: str, cookie: str, params: dict[str, str]) -> Any:
     return _ok_data(await _fetch_json(path, cookie, params))
 
 
-async def fetch_ok_data_service(path: str) -> Any:
+async def fetch_ok_data_service(
+    path: str, params: dict[str, str] | None = None
+) -> Any:
     """统一接口读端点服务级通用形（无用户上下文，凭服务令牌头鉴权）：
-    `{ok:true}` 返回 data 载荷，失败臂原样带码。"""
+    `{ok:true}` 返回 data 载荷，失败臂原样带码；可选查询参数
+    （如按 agent 反查工具装配清单）。"""
     return _ok_data(
-        await _fetch_json(path, "", {}, {"x-service-token": SERVICE_TOKEN})
+        await _fetch_json(path, "", params or {}, {"x-service-token": SERVICE_TOKEN})
     )
 
 

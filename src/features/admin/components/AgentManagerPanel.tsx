@@ -8,7 +8,11 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import type { AdminAgentView, ModelConfigView } from "@/validation/admin";
+import type {
+  AdminAgentView,
+  AdminToolView,
+  ModelConfigView,
+} from "@/validation/admin";
 import { diffFieldKeys } from "@/features/admin/utils";
 import {
   AlertDialog,
@@ -28,6 +32,10 @@ type AgentManagerPanelProps = {
   agents: AdminAgentItem[];
   /** 平台模型配置清单(绑定模型下拉源)。 */
   modelConfigs: ModelConfigView[];
+  /** 平台工具清单(工具区段复选源)。 */
+  tools: AdminToolView[];
+  /** 选中工具 id 集合(整组替换草稿)。 */
+  agentToolIds: ReadonlySet<string>;
   selectedId: string | null;
   /** 编辑草稿:选中项还原或新建占位,整表单受控。 */
   draft: AdminAgentView | null;
@@ -42,6 +50,8 @@ type AgentManagerPanelProps = {
   onSelect: (id: string) => void;
   onCreate: () => void;
   onDraftChange: (draft: AdminAgentView) => void;
+  /** 工具复选勾选/取消(草稿写回)。 */
+  onToggleTool: (toolId: string, checked: boolean) => void;
   onSave: () => void;
   onDiscard: () => void;
   /** 删除当前选中项(确认层确认后触发,store 落定)。 */
@@ -155,6 +165,8 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
               <AgentConfigForm
                 draft={draft}
                 modelConfigs={props.modelConfigs}
+                tools={props.tools}
+                agentToolIds={props.agentToolIds}
                 modifiedFields={
                   modified
                     ? new Set(diffFieldKeys(selected, draft))
@@ -163,6 +175,7 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                 fieldErrors={props.fieldErrors}
                 disabled={!selected.editable}
                 onDraftChange={props.onDraftChange}
+                onToggleTool={props.onToggleTool}
               />
             </div>
             {selected.editable && (

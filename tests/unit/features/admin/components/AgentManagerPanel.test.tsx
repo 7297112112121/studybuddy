@@ -35,6 +35,8 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
   return {
     agents: [AGENT],
     modelConfigs: [],
+    tools: [],
+    agentToolIds: new Set<string>(),
     selectedId: "agt-1",
     draft: AGENT,
     saveError: false,
@@ -45,6 +47,7 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
     onSelect: vi.fn(),
     onCreate: vi.fn(),
     onDraftChange: vi.fn(),
+    onToggleTool: vi.fn(),
     onSave: vi.fn(),
     onDiscard: vi.fn(),
     onDelete: vi.fn(),
@@ -137,6 +140,20 @@ describe("AgentManagerPanel 主从面板", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "删除" }));
 
     expect(props.onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("删除确认后确认层关闭", () => {
+    const props = baseProps();
+    renderPanel(props);
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "删除",
+      }),
+    );
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("只读项禁用编辑:name 输入不可用且无保存钮", () => {
