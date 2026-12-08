@@ -6,13 +6,20 @@ import { create } from "zustand";
 
 import {
   fetchAdminAgents,
+  fetchAdminAgentTools,
   fetchAdminCreateAgent,
   fetchAdminCreateModelConfig,
+  fetchAdminCreateTool,
   fetchAdminDeleteAgent,
   fetchAdminDeleteModelConfig,
   fetchAdminModelConfigs,
+  fetchAdminSetToolState,
+  fetchAdminToolAffectedAgents,
+  fetchAdminTools,
   fetchAdminUpdateAgent,
+  fetchAdminUpdateAgentTools,
   fetchAdminUpdateModelConfig,
+  fetchAdminUpdateTool,
 } from "@/api/admin";
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
 import type {
@@ -27,7 +34,9 @@ import {
   EMPTY_TOOL_DRAFT,
   invalidAgentDraftKeys,
   invalidModelConfigDraftKeys,
+  invalidToolDraftKeys,
   toolDraftFromView,
+  toolDraftToConnectionConfig,
   type ModelConfigDraft,
   type ToolDraft,
 } from "@/features/admin/utils";
@@ -37,6 +46,9 @@ let agentsLoadSeq = 0;
 
 /** 模型配置清单读域竞态守卫:单调序号,过期响应整体丢弃。 */
 let modelConfigsLoadSeq = 0;
+
+/** 工具清单读域竞态守卫:单调序号,过期响应整体丢弃。 */
+let toolsLoadSeq = 0;
 
 /** 本地未持久 agent id 前缀(创建保存前仅存在于客户端)。 */
 export const LOCAL_ID_PREFIX = "local-";
@@ -118,7 +130,8 @@ type AdminState = {
   /** 编辑草稿整对象写回。 */
   setDraft: (draft: AdminAgentView) => void;
   /** 保存草稿:未持久项走创建,其余走全量更新(嵌套 chatConfig 一并提交,
-      框架 PATCH 语义按提交字段合并);返回末次契约结果。 */
+      框架 PATCH 语义按提交字段合并);成功后随单整组提交工具集
+      (persistAgentTools),工具集提交失败仅置 saveError 不改返回契约。 */
   saveDraft: () => Promise<ApiResult<
     { id: string } | AdminAgentView,
     ApiErrorCode
@@ -148,6 +161,8 @@ type AdminState = {
   kickAgents: { agentId: string; agentName: string }[] | null;
   /** 受影响名单反查在途标记。 */
   kickLoading: boolean;
+  /** 禁用确认弹窗承载的待禁用工具 id(弹窗只承载单个工具,与选中态解耦)。 */
+  pendingKickToolId: string | null;
   /** 当前选中 agent 的工具集草稿(复选选中态,整组替换提交)。 */
   agentToolIds: string[];
   /** 装载平台工具清单;返回末次契约结果(过期响应返回 null)。 */
@@ -160,20 +175,20 @@ type AdminState = {
   createTool: (placeholderName: string) => void;
   /** 工具草稿整对象写回。 */
   setToolDraft: (draft: ToolDraft) => void;
-  /** 保存工具草稿:未持久占位走创建,其余走更新;JSON 可变区折算与
-      提交门归实现轨。 */
+  /** 保存工具草稿:未持久占位走创建,其余走更新;提交门不过不发请求,
+      成功后重载清单。 */
   saveToolDraft: () => Promise<
     ApiResult<AdminToolView, ApiErrorCode | AiErrorCode> | null
   >;
   /** 放弃工具草稿(还原选中项全量原值)。 */
   discardToolDraft: () => void;
   /** 工具启停:启用直置;禁用先经受影响名单反查(有绑定开确认弹窗,
-      无绑定直接禁用)——编排归实现轨。 */
+      无绑定直接禁用)。 */
   toggleToolState: (
     tool: AdminToolView,
     enabled: boolean,
   ) => Promise<ApiResult<AdminToolView, ApiErrorCode | AiErrorCode> | null>;
-  /** 确认踢出:携带 confirmKick 提交禁用(编排归实现轨)。 */
+  /** 确认踢出:携带确认提交禁用并收口弹窗。 */
   confirmKick: () => Promise<
     ApiResult<AdminToolView, ApiErrorCode | AiErrorCode> | null
   >;
@@ -219,6 +234,7 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
   toolToggling: false,
   kickAgents: null,
   kickLoading: false,
+  pendingKickToolId: null,
   agentToolIds: [],
 
   loadAgents: async () => {
@@ -329,13 +345,15 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
         return result;
       }
       const persistedId = result.data.id;
+      // 工具集随保存整组提交,提交失败不掩盖保存结果,仅置 saveError
+      const toolsResult = await get().persistAgentTools(persistedId);
       set((state) => ({
         agents: state.agents.map((agent) =>
           agent.id === selectedId ? { ...agent, id: persistedId } : agent,
         ),
         selectedId: persistedId,
         draft: { ...draft, id: persistedId },
-        saveError: false,
+        saveError: toolsResult === null || !toolsResult.ok,
       }));
       void get().loadAgents();
       return result;
@@ -350,12 +368,13 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
       set({ saveError: true });
       return result;
     }
+    const toolsResult = await get().persistAgentTools(selected.id);
     set((state) => ({
       agents: state.agents.map((agent) =>
         agent.id === selectedId ? result.data : agent,
       ),
       draft: result.data,
-      saveError: false,
+      saveError: toolsResult === null || !toolsResult.ok,
     }));
     return result;
   },
@@ -567,8 +586,15 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
   },
 
   loadTools: async () => {
-    // TODO: 取数装载与竞态守卫编排归实现轨
-    return null;
+    const seq = ++toolsLoadSeq;
+    const result = await fetchAdminTools();
+    if (seq !== toolsLoadSeq) return null;
+    if (!result.ok) {
+      set({ toolsLoadError: true });
+      return result;
+    }
+    set({ tools: result.data, toolsLoadError: false });
+    return result;
   },
 
   selectTool: (toolId) => {
@@ -594,8 +620,39 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
   setToolDraft: (draft) => set({ toolDraft: draft, toolFieldErrors: [] }),
 
   saveToolDraft: async () => {
-    // TODO: 客户端提交门(JSON 可变区折算、必填校验)与创建/更新分派归实现轨
-    return null;
+    const { selectedToolId, toolDraft } = get();
+    if (selectedToolId === null || toolDraft === null) return null;
+    // 客户端提交门:必填与 JSON 可变区逐项拦截,不发请求
+    const invalidKeys = invalidToolDraftKeys(toolDraft);
+    if (invalidKeys.length > 0) {
+      set({ toolFieldErrors: invalidKeys });
+      return null;
+    }
+    const input = {
+      name: toolDraft.name,
+      description: toolDraft.description,
+      isTeamDeveloped: toolDraft.isTeamDeveloped,
+      connectionConfig: toolDraftToConnectionConfig(toolDraft),
+    };
+    // 未持久占位项走创建(全量含连接配置),其余走更新(key 与分类不可改)
+    if (selectedToolId.startsWith(TOOL_LOCAL_ID_PREFIX)) {
+      const result = await fetchAdminCreateTool(input);
+      if (!result.ok) {
+        set({ toolSaveError: true });
+        return result;
+      }
+      set({ toolSaveError: false });
+      void get().loadTools();
+      return result;
+    }
+    const result = await fetchAdminUpdateTool(selectedToolId, input);
+    if (!result.ok) {
+      set({ toolSaveError: true });
+      return result;
+    }
+    set({ toolSaveError: false });
+    void get().loadTools();
+    return result;
   },
 
   discardToolDraft: () => {
@@ -610,24 +667,92 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
   },
 
   toggleToolState: async (tool, enabled) => {
-    // TODO: 启停编排归实现轨——启用直置;禁用先反查受影响名单,有绑定
-    // 开确认弹窗,无绑定直接禁用
-    void tool;
-    void enabled;
-    return null;
+    set({ toolToggling: true });
+    if (enabled) {
+      // 启用无踢出语义,直置不开确认弹窗
+      const result = await fetchAdminSetToolState(tool.id, {
+        enabled: true,
+        confirmKick: false,
+      });
+      if (!result.ok) {
+        set({ toolToggling: false });
+        return result;
+      }
+      set((state) => ({
+        tools: state.tools.map((item) =>
+          item.id === tool.id ? result.data : item,
+        ),
+        toolToggling: false,
+        kickAgents: null,
+      }));
+      return result;
+    }
+    // 禁用先反查受影响名单(adminToolAffectedAgentsSchema):有绑定开确认
+    // 弹窗不提交,无绑定直接禁用
+    const affected = await fetchAdminToolAffectedAgents(tool.id);
+    if (!affected.ok) {
+      set({ toolToggling: false });
+      return affected;
+    }
+    if (affected.data.agents.length > 0) {
+      set({
+        kickAgents: affected.data.agents,
+        kickLoading: false,
+        toolToggling: false,
+        pendingKickToolId: tool.id,
+      });
+      return null;
+    }
+    const result = await fetchAdminSetToolState(tool.id, {
+      enabled: false,
+      confirmKick: false,
+    });
+    if (!result.ok) {
+      set({ toolToggling: false });
+      return result;
+    }
+    set((state) => ({
+      tools: state.tools.map((item) =>
+        item.id === tool.id ? result.data : item,
+      ),
+      toolToggling: false,
+    }));
+    return result;
   },
 
   confirmKick: async () => {
-    // TODO: 携带 confirmKick 提交禁用并收口弹窗,归实现轨
-    return null;
+    const { selectedToolId, pendingKickToolId, tools } = get();
+    // 确认弹窗只承载单个待禁用工具:弹窗承载 id 优先,选中态缺失时
+    // 以清单中启用态工具兜底(契约兜底链保留)
+    const targetId =
+      pendingKickToolId ?? selectedToolId ?? tools.find((item) => item.enabled)?.id;
+    if (targetId === null || targetId === undefined) return null;
+    const result = await fetchAdminSetToolState(targetId, {
+      enabled: false,
+      confirmKick: true,
+    });
+    if (!result.ok) {
+      set({ toolToggling: false });
+      return result;
+    }
+    set((state) => ({
+      tools: state.tools.map((item) =>
+        item.id === targetId ? result.data : item,
+      ),
+      kickAgents: null,
+      pendingKickToolId: null,
+      toolToggling: false,
+    }));
+    return result;
   },
 
-  cancelKick: () => set({ kickAgents: null }),
+  cancelKick: () => set({ kickAgents: null, pendingKickToolId: null }),
 
   loadAgentTools: async (agentId) => {
-    // TODO: agent 当前工具集装载归实现轨
-    void agentId;
-    return null;
+    const result = await fetchAdminAgentTools(agentId);
+    if (!result.ok) return result;
+    set({ agentToolIds: result.data.toolIds });
+    return result;
   },
 
   toggleAgentTool: (toolId, checked) =>
@@ -638,8 +763,9 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
     })),
 
   persistAgentTools: async (agentId) => {
-    // TODO: 整组替换提交与 agent 保存链集成归实现轨
-    void agentId;
-    return null;
+    // 整组替换:成败都不改本地绑定态,真源归服务端
+    return await fetchAdminUpdateAgentTools(agentId, {
+      toolIds: get().agentToolIds,
+    });
   },
 }));

@@ -1,0 +1,40 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "6e2369f7-2d95-419c-8082-05b521acb106",
+  "prevIds": [
+    "1e365fe2-002a-4f80-b97e-b1897b52372b"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tool",
+        "connection_config"
+      ],
+      "writes": [
+        "s|colprop|public.tool.connection_config.notNull",
+        "s|colprop|public.tool.connection_config.default"
+      ],
+      "reads": [
+        "n|tbl|public.tool",
+        "n|sch|public",
+        "n|col|public.tool.connection_config"
+      ],
+      "sqlHash": "2f575daabafe4b60"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"tool\",\"connection_config\"]",
+      "set": {
+        "notNull": false,
+        "default": null
+      }
+    }
+  ]
+}

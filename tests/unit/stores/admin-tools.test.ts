@@ -167,6 +167,32 @@ describe("saveToolDraft 保存编排", () => {
     expect(init.method).toBe("PATCH");
   });
 
+  it("可选 JSON 区留空:折算省略 args/env 键,提交门不拦截", async () => {
+    const fetchMock = stubContractFetch({
+      "POST /api/admin/tools": { ok: true, data: MCP_STDIO_TOOL },
+    });
+    useAdminStore.setState({
+      selectedToolId: "tool-local-1",
+      toolDraft: {
+        ...EMPTY_TOOL_DRAFT,
+        name: "代码运行器",
+        transport: "stdio",
+        command: "docker",
+      },
+    });
+
+    const result = await useAdminStore.getState().saveToolDraft();
+
+    expect(result).toEqual({ ok: true, data: MCP_STDIO_TOOL });
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({
+      name: "代码运行器",
+      description: "",
+      isTeamDeveloped: false,
+      connectionConfig: { transport: "stdio", command: "docker" },
+    });
+  });
+
   it("失败契约结果透传并置 toolSaveError", async () => {
     stubContractFetch({
       "POST /api/admin/tools": { ok: false, error: API_ERROR.SAVE_FAILED },
@@ -240,6 +266,38 @@ describe("toggleToolState 启停编排", () => {
 });
 
 describe("confirmKick 确认踢出编排", () => {
+  it("确认提交优先指向弹窗承载的待禁用工具(与选中态解耦)", async () => {
+    const disabled: AdminToolView = { ...INTERNAL_TOOL, enabled: false };
+    stubContractFetch({
+      "POST /api/admin/tools/tool-1/state": { ok: true, data: disabled },
+    });
+    useAdminStore.setState({
+      tools: [INTERNAL_TOOL, { ...MCP_STDIO_TOOL, enabled: true }],
+      selectedToolId: "tool-2",
+      pendingKickToolId: "tool-1",
+      kickAgents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }],
+    });
+
+    const result = await useAdminStore.getState().confirmKick();
+
+    expect(result).toEqual({ ok: true, data: disabled });
+    expect(useAdminStore.getState().pendingKickToolId).toBeNull();
+  });
+
+  it("禁用有绑定的工具开弹窗时记下待禁用工具 id", async () => {
+    stubContractFetch({
+      "GET /api/admin/tools/tool-1/affected-agents": {
+        ok: true,
+        data: { agents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }] },
+      },
+    });
+    useAdminStore.setState({ tools: [INTERNAL_TOOL], selectedToolId: "tool-2" });
+
+    await useAdminStore.getState().toggleToolState(INTERNAL_TOOL, false);
+
+    expect(useAdminStore.getState().pendingKickToolId).toBe("tool-1");
+  });
+
   it("携带 confirmKick=true 提交禁用,成功后收口弹窗", async () => {
     const disabled: AdminToolView = { ...INTERNAL_TOOL, enabled: false };
     stubContractFetch({

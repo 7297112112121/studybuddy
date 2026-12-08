@@ -62,7 +62,10 @@ describe("AgentToolsSection 工具区段", () => {
   it("启用工具呈现复选项,勾选触发 onToggleTool(工具 id 与目标态)", () => {
     const onToggleTool = renderSection();
 
-    fireEvent.click(screen.getByLabelText("代码运行器"));
+    // 包裹 label 含分类徽标文案,可及名以工具名前缀匹配
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /代码运行器/ }),
+    );
 
     expect(onToggleTool).toHaveBeenCalledWith("tool-2", true);
   });
@@ -70,9 +73,9 @@ describe("AgentToolsSection 工具区段", () => {
   it("未启用残留绑定呈禁选态且保持勾选", () => {
     renderSection();
 
-    const checkbox = screen.getByLabelText(
-      "日历查询",
-    ) as HTMLInputElement;
+    const checkbox = screen.getByRole("checkbox", {
+      name: /日历查询/,
+    }) as HTMLInputElement;
     expect(checkbox.checked).toBe(true);
     expect(checkbox.disabled).toBe(true);
   });
@@ -94,7 +97,9 @@ describe("AgentToolsSection 工具区段", () => {
   it("整表单禁用时复选框全部禁用", () => {
     renderSection({ disabled: true, selectedToolIds: new Set<string>() });
 
-    const checkbox = screen.getByLabelText("代码运行器") as HTMLInputElement;
+    const checkbox = screen.getByRole("checkbox", {
+      name: /代码运行器/,
+    }) as HTMLInputElement;
     expect(checkbox.disabled).toBe(true);
   });
 });

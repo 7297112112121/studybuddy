@@ -43,8 +43,9 @@ export const tool = pgTable(
     // 仅 mcp:是否本团队开发(纯展示,业务裁决)
     isTeamDeveloped: boolean().notNull().default(false),
     // mcp 连接配置(zod 判别联合约束形状:streamable_http | stdio);
+    // 内部工具无连接配置(NULL,默认 '{}' 违反 wire 契约已废弃);
     // 敏感值应入凭据 payload,本列只持非敏感连接参数
-    connectionConfig: jsonb().notNull().default({}),
+    connectionConfig: jsonb(),
     // 框架凭据存储中管理员属主凭据的资源 id(鉴权密钥唯一载体),可空
     credentialId: text(),
     // 创建该工具的管理员会话用户 id(凭据属主)

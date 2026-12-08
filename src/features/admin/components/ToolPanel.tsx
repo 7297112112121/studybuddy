@@ -79,7 +79,10 @@ export default function ToolPanel(props: ToolPanelProps) {
 
   return (
     <div className="flex h-full min-h-0 w-full overflow-hidden rounded-xl border border-border bg-card">
-      <aside className="flex w-[280px] shrink-0 flex-col border-r border-border">
+      <aside
+        data-testid="tool-list"
+        className="flex w-[280px] shrink-0 flex-col border-r border-border"
+      >
         <div className="p-4">
           <button
             type="button"
@@ -523,9 +526,7 @@ export default function ToolPanel(props: ToolPanelProps) {
             </ul>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={props.onCancelKick}>
-              {t("tools.cancel")}
-            </AlertDialogCancel>
+            <AlertDialogCancel>{t("tools.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               disabled={props.kickLoading || props.toggling}
               onClick={props.onConfirmKick}

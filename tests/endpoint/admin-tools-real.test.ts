@@ -25,7 +25,7 @@ vi.mock("@/ai/agent-client", () => agentClientMocks);
 import { PATCH } from "@/app/api/admin/tools/[id]/route";
 import { GET as affectedAgentsGET } from "@/app/api/admin/tools/[id]/affected-agents/route";
 import { POST as statePOST } from "@/app/api/admin/tools/[id]/state/route";
-import { POST } from "@/app/api/admin/tools/route";
+import { GET, POST } from "@/app/api/admin/tools/route";
 import { PUT as agentToolsPUT } from "@/app/api/admin/agents/[id]/tools/route";
 import {
   API_ROUTES,
@@ -97,6 +97,20 @@ function makeCreatePayload(tag: string) {
 }
 
 describe("B1/A6 创建(真依赖)", () => {
+  it("种子内部工具在清单回 connectionConfig=null(列默认 '{}' 违约修正回归锚)", async () => {
+    const response = await GET(
+      new Request(`${ORIGIN}${API_ROUTES.adminTools}`, { method: "GET" }),
+    );
+    const body = await response.json();
+
+    expect(body.ok).toBe(true);
+    const seed = body.data.find(
+      (item: { key: string | null }) => item.key === "calendar_query",
+    );
+    expect(seed).toBeDefined();
+    expect(seed.connectionConfig).toBeNull();
+  });
+
   it("B1 创建 mcp 工具默认禁用,行落库 enabled=false", async () => {
     const payload = makeCreatePayload("b1");
 

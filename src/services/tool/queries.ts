@@ -48,6 +48,16 @@ export async function listAffectedAgentIds(toolId: string): Promise<string[]> {
   return rows.map((row) => row.agentId);
 }
 
+/** 作用:取指定 agent 的当前绑定工具 id 清单(原始绑定,不做启用过滤,
+ *  禁用工具绑定由消费方自行剔除)。 */
+export async function listAgentToolIds(agentId: string): Promise<string[]> {
+  const rows = await db
+    .select({ toolId: agentToolBinding.toolId })
+    .from(agentToolBinding)
+    .where(eq(agentToolBinding.agentId, agentId));
+  return rows.map((row) => row.toolId);
+}
+
 /** 作用:取指定 agent 的已启用绑定工具装配清单(python 工厂消费):
  *  internal → 注册表 key;mcp → 连接配置 + 凭据引用(密钥不经过本读)。 */
 export async function listToolAssembly(

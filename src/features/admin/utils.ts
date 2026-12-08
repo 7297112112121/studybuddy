@@ -6,6 +6,7 @@ import type {
   AdminAgentView,
   AdminToolView,
   AgentChatConfigView,
+  McpConnectionConfig,
 } from "@/validation/admin";
 import {
   CONTEXT_BUFFER_RATIO_MAX,
@@ -299,4 +300,88 @@ export function toolDraftFromView(view: AdminToolView): ToolDraft {
         argsText: "",
         envText: "",
       };
+}
+
+/** 工具草稿客户端提交门:必填与 JSON 可变区逐项拦截,返回字段键数组;
+ *  env/headers 空白视为省略键不校验,不合法即拦截。 */
+export function invalidToolDraftKeys(draft: ToolDraft): string[] {
+  const keys: string[] = [];
+  if (draft.name.trim() === "") {
+    keys.push("name");
+  }
+  if (draft.transport === "stdio") {
+    if (draft.command.trim() === "") {
+      keys.push("command");
+    }
+    // 可选 JSON 区留空合法(折算省略键),仅非空的非法形状拦截
+    const args = parseJsonText(draft.argsText);
+    if (args !== null && !isStringArray(args)) {
+      keys.push("args");
+    }
+    const env = parseJsonText(draft.envText);
+    if (env !== null && !isStringRecord(env)) {
+      keys.push("env");
+    }
+  } else {
+    if (draft.url.trim() === "") {
+      keys.push("url");
+    }
+    const headers = parseJsonText(draft.headersText);
+    if (headers !== null && !isStringRecord(headers)) {
+      keys.push("headers");
+    }
+  }
+  return keys;
+}
+
+/** 工具草稿连接配置折算:JSON 文本还原为契约形状,空数组与空对象省略键,
+ *  与服务端 mcp 连接配置契约(mcpConnectionConfigSchema)对齐。 */
+export function toolDraftToConnectionConfig(
+  draft: ToolDraft,
+): McpConnectionConfig {
+  if (draft.transport === "stdio") {
+    const args = parseJsonText(draft.argsText);
+    const env = parseJsonText(draft.envText);
+    return {
+      transport: "stdio",
+      command: draft.command,
+      ...(isStringArray(args) && args.length > 0 ? { args } : {}),
+      ...(isStringRecord(env) && Object.keys(env).length > 0 ? { env } : {}),
+    };
+  }
+  const headers = parseJsonText(draft.headersText);
+  return {
+    transport: "streamable_http",
+    url: draft.url,
+    ...(isStringRecord(headers) && Object.keys(headers).length > 0
+      ? { headers }
+      : {}),
+  };
+}
+
+/** JSON 文本解析:空白视为空值归 null,解析失败亦归 null。 */
+function parseJsonText(text: string): unknown {
+  if (text.trim() === "") {
+    return null;
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === "string")
+  );
+}
+
+function isStringRecord(value: unknown): value is Record<string, string> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.values(value).every((item) => typeof item === "string")
+  );
 }

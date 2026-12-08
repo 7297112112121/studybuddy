@@ -4,7 +4,7 @@
  * 名单与确认/取消回调、空态与装载失败;store 编排归 stores 测试轨。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import ToolPanel from "@/features/admin/components/ToolPanel";
@@ -86,13 +86,15 @@ function renderPanel(props: PanelProps) {
 describe("ToolPanel 清单区", () => {
   it("清单项呈现名称、分类徽标与启用状态徽标", () => {
     renderPanel(baseProps());
+    // 徽标断言收窄到清单区:详情区开关标签会复用「已启用/未启用」文案
+    const list = within(screen.getByTestId("tool-list"));
 
-    expect(screen.getByText("日历查询")).toBeDefined();
-    expect(screen.getByText("代码运行器")).toBeDefined();
-    expect(screen.getByText("内部")).toBeDefined();
-    expect(screen.getByText("MCP")).toBeDefined();
-    expect(screen.getByText("已启用")).toBeDefined();
-    expect(screen.getByText("未启用")).toBeDefined();
+    expect(list.getByText("日历查询")).toBeDefined();
+    expect(list.getByText("代码运行器")).toBeDefined();
+    expect(list.getByText("内部")).toBeDefined();
+    expect(list.getByText("MCP")).toBeDefined();
+    expect(list.getByText("已启用")).toBeDefined();
+    expect(list.getByText("未启用")).toBeDefined();
   });
 
   it("清单装载失败呈现错误条,点击重试触发 onRetry", () => {
@@ -219,7 +221,10 @@ describe("ToolPanel mcp 工具表单", () => {
     expect(
       screen.getByText("新工具创建后默认禁用,启用后方可配置到 Agent"),
     ).toBeDefined();
-    expect(screen.queryByRole("switch")).toBeNull();
+    // 团队标记开关在场;启停开关(已启用/未启用标签)不渲染
+    expect(screen.getByRole("switch", { name: "本团队开发" })).toBeDefined();
+    expect(screen.queryByRole("switch", { name: "已启用" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "未启用" })).toBeNull();
   });
 
   it("保存失败呈现失败条", () => {

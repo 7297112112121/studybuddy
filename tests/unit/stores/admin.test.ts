@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AI_ERROR } from "@/ai/error";
 import { API_ERROR, type ApiResult } from "@/common/error";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/features/admin/utils";
 import { useAdminStore } from "@/stores/admin";
@@ -221,9 +222,11 @@ describe("saveDraft 双分支", () => {
     );
     expect(useAdminStore.getState().selectedId).toBe("agt-new");
     expect(useAdminStore.getState().saveError).toBe(false);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    const reloadCall = fetchMock.mock.calls[1];
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    const reloadCall = fetchMock.mock.calls[2];
     expect(String(reloadCall?.[0])).toBe("/api/admin/agents");
+    const toolsCall = fetchMock.mock.calls[1];
+    expect(String(toolsCall?.[0])).toBe("/api/admin/agents/agt-new/tools");
     expect(localId).not.toBe("agt-new");
   });
 
@@ -1692,5 +1695,123 @@ describe("discardModelConfigDraft 边界", () => {
     useAdminStore.getState().discardModelConfigDraft();
 
     expect(useAdminStore.getState().modelConfigDraft).toEqual(marker);
+  });
+});
+
+describe("saveDraft 工具集整组提交", () => {
+  it("agent 更新保存成功后整组提交工具集", async () => {
+    const updated = {
+      ...AGENT_VIEW,
+      name: "新名",
+      systemPrompt: "新提示词",
+      chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+    };
+    const fetchMock = stubContractFetch({
+      "PATCH /api/admin/agents/agt-1": { ok: true, data: updated },
+      "PUT /api/admin/agents/agt-1/tools": { ok: true },
+    });
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draft: { ...updated, id: "agt-1" },
+      agentToolIds: ["tool-1", "tool-2"],
+    });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toEqual({ ok: true, data: updated });
+    const putCall = fetchMock.mock.calls.find(
+      (call) => (call[1]?.method ?? "GET") === "PUT",
+    );
+    expect(String(putCall?.[0])).toBe("/api/admin/agents/agt-1/tools");
+    expect(JSON.parse(String(putCall?.[1]?.body))).toEqual({
+      toolIds: ["tool-1", "tool-2"],
+    });
+    expect(useAdminStore.getState().saveError).toBe(false);
+  });
+
+  it("占位创建保存成功后工具集随持久 id 提交", async () => {
+    useAdminStore.getState().createAgent("新建 Agent");
+    const localId = useAdminStore.getState().selectedId;
+    const fetchMock = stubContractFetch({
+      "POST /api/admin/agents": { ok: true, data: { id: "agt-new" } },
+      "PUT /api/admin/agents/agt-new/tools": { ok: true },
+      "GET /api/admin/agents": { ok: true, data: [AGENT_VIEW] },
+    });
+    useAdminStore.setState({
+      agents: [AGENT_VIEW, ...useAdminStore.getState().agents],
+      draft: {
+        ...AGENT_VIEW,
+        id: localId ?? "",
+        name: "正式名",
+        systemPrompt: "提示词",
+        createdAt: "",
+        chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+      },
+      agentToolIds: ["tool-1", "tool-2"],
+    });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toEqual({ ok: true, data: { id: "agt-new" } });
+    const putCall = fetchMock.mock.calls.find(
+      (call) => (call[1]?.method ?? "GET") === "PUT",
+    );
+    expect(String(putCall?.[0])).toBe("/api/admin/agents/agt-new/tools");
+    expect(JSON.parse(String(putCall?.[1]?.body))).toEqual({
+      toolIds: ["tool-1", "tool-2"],
+    });
+    expect(localId).not.toBe("agt-new");
+  });
+
+  it("工具集提交失败置 saveError 但不掩盖 agent 保存结果", async () => {
+    const updated = {
+      ...AGENT_VIEW,
+      name: "新名",
+      chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+    };
+    stubContractFetch({
+      "PATCH /api/admin/agents/agt-1": { ok: true, data: updated },
+      "PUT /api/admin/agents/agt-1/tools": {
+        ok: false,
+        error: AI_ERROR.TOOL_DISABLED,
+      } as never,
+    });
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draft: { ...updated, id: "agt-1" },
+      agentToolIds: ["tool-1"],
+    });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toEqual({ ok: true, data: updated });
+    expect(useAdminStore.getState().saveError).toBe(true);
+  });
+
+  it("agent 保存失败不发工具集请求", async () => {
+    const fetchMock = stubContractFetch({
+      "PATCH /api/admin/agents/agt-1": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+      "PUT /api/admin/agents/agt-1/tools": { ok: true },
+    });
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draft: { ...AGENT_VIEW, chatConfig: AGENT_CHAT_CONFIG_DEFAULTS },
+      agentToolIds: ["tool-1"],
+    });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
+    const putCalls = fetchMock.mock.calls.filter(
+      (call) => (call[1]?.method ?? "GET") === "PUT",
+    );
+    expect(putCalls).toHaveLength(0);
+    expect(useAdminStore.getState().saveError).toBe(true);
   });
 });
