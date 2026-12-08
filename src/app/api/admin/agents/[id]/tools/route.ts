@@ -1,0 +1,31 @@
+/**
+ * admin 域 agent 工具配置端点:agent 工具集整组替换(PUT)走管理员
+ * 契约变体;写入时事务内行锁校验启用门控(规则 1 原子校验),
+ * 未启用/缺失工具被拒绝(TOOL_DISABLED / TOOL_MISSING)。
+ */
+import { respondWith, withAdminApiContract } from "@/app/api/contract";
+import { updateAgentTools } from "@/services/tool/service";
+import { adminAgentToolsUpdateSchema } from "@/validation/admin";
+
+type RouteContext = { params: Promise<{ id: string }> };
+
+/** agent 工具集整组替换写端点:绑定以框架 agent id 为键。 */
+export async function PUT(
+  request: Request,
+  context: RouteContext,
+): Promise<Response> {
+  const { id } = await context.params;
+  let body: unknown = null;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
+  const result = await withAdminApiContract(
+    request,
+    body,
+    adminAgentToolsUpdateSchema,
+    (userId, input) => updateAgentTools(id, input, userId),
+  );
+  return respondWith(result);
+}

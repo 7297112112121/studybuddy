@@ -1,0 +1,64 @@
+/**
+ * 工具域读路径服务:工具清单、受影响 agent 反查与 python 装配取数的
+ * 唯一入口(统一接口读端点与内部服务级端点共引)。
+ */
+import { eq } from "drizzle-orm";
+
+import { db } from "@/common/db";
+import { agentToolBinding, tool } from "@/db/schema";
+import type {
+  AdminToolView,
+  ToolCategory,
+} from "@/validation/admin";
+import type { ToolAssembly } from "@/validation/internal";
+
+/** 行 → 管理视图:凭据只回执是否已关联,连接配置原样回显。 */
+function rowToView(row: typeof tool.$inferSelect): AdminToolView {
+  return {
+    id: row.id,
+    category: row.category as ToolCategory,
+    key: row.key,
+    name: row.name,
+    description: row.description,
+    enabled: row.enabled,
+    isTeamDeveloped: row.isTeamDeveloped,
+    connectionConfig: (row.connectionConfig ?? null) as AdminToolView["connectionConfig"],
+    hasCredential: row.credentialId !== null,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/** 作用:列全量工具清单(管理页取数用),按分类与名称排序。 */
+export async function listTools(): Promise<AdminToolView[]> {
+  // TODO(实现):select 全表,category/name 排序,rowToView 映射
+  throw new Error("NotImplementedError");
+}
+
+/** 作用:反查绑定指定工具的 agent id 清单(禁用确认弹窗用)。 */
+export async function listAffectedAgentIds(toolId: string): Promise<string[]> {
+  // TODO(实现):agentToolBinding where toolId = 入参,取 agentId 列
+  throw new Error("NotImplementedError");
+}
+
+/** 作用:取指定 agent 的已启用绑定工具装配清单(python 工厂消费):
+ *  internal → 注册表 key;mcp → 连接配置 + 凭据引用(密钥不经过本读)。 */
+export async function listToolAssembly(
+  agentId: string,
+): Promise<ToolAssembly> {
+  // TODO(实现):agentToolBinding join tool,where enabled = true 且
+  //   agentId = 入参;按 category 折算 internal/mcp 两臂载荷
+  throw new Error("NotImplementedError");
+}
+
+/** 作用:按 id 取单条工具行(服务层写路径复用)。 */
+export async function findToolById(
+  toolId: string,
+): Promise<typeof tool.$inferSelect | undefined> {
+  const [row] = await db
+    .select()
+    .from(tool)
+    .where(eq(tool.id, toolId))
+    .limit(1);
+  return row;
+}

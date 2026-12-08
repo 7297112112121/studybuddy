@@ -10,6 +10,12 @@ export const AI_ERROR = {
   MODEL_CONFIG_IN_USE: "AI_MODEL_CONFIG_IN_USE",
   // agent 绑定的模型配置缺失(管理端已强制必填,运行时为数据不一致防御臂)
   MODEL_MISSING: "AI_MODEL_MISSING",
+  // agent 工具配置写入时引用的工具行缺失(事务内行锁校验防御臂)
+  TOOL_MISSING: "AI_TOOL_MISSING",
+  // agent 工具配置写入时引用的工具未启用(规则 1 门控,DB 层原子校验)
+  TOOL_DISABLED: "AI_TOOL_DISABLED",
+  // 禁用被 agent 绑定的工具未携带踢出确认(规则 2 确认弹窗服务端防线)
+  TOOL_KICK_REQUIRED: "AI_TOOL_KICK_REQUIRED",
 } as const;
 
 export type AiErrorCode = (typeof AI_ERROR)[keyof typeof AI_ERROR];
@@ -20,4 +26,7 @@ export const AI_ERROR_STATUS: Record<AiErrorCode, number> = {
   [AI_ERROR.SESSION_MISSING]: 404,
   [AI_ERROR.MODEL_CONFIG_IN_USE]: 409,
   [AI_ERROR.MODEL_MISSING]: 404,
+  [AI_ERROR.TOOL_MISSING]: 404,
+  [AI_ERROR.TOOL_DISABLED]: 409,
+  [AI_ERROR.TOOL_KICK_REQUIRED]: 409,
 };
