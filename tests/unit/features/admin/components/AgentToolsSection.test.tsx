@@ -63,9 +63,7 @@ describe("AgentToolsSection 工具区段", () => {
     const onToggleTool = renderSection();
 
     // 包裹 label 含分类徽标文案,可及名以工具名前缀匹配
-    fireEvent.click(
-      screen.getByRole("checkbox", { name: /代码运行器/ }),
-    );
+    fireEvent.click(screen.getByRole("checkbox", { name: /代码运行器/ }));
 
     expect(onToggleTool).toHaveBeenCalledWith("tool-2", true);
   });

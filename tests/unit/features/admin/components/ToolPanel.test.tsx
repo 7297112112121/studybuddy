@@ -4,7 +4,13 @@
  * 名单与确认/取消回调、空态与装载失败;store 编排归 stores 测试轨。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import ToolPanel from "@/features/admin/components/ToolPanel";

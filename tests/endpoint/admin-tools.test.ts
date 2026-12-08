@@ -33,13 +33,16 @@ vi.mock("@/services/tool/service", () => serviceMocks);
 import { AI_ERROR } from "@/ai/error";
 import { ApiError, API_ERROR } from "@/common/error";
 import { PATCH } from "@/app/api/admin/tools/[id]/route";
-import {
-  GET as affectedAgentsGET,
-} from "@/app/api/admin/tools/[id]/affected-agents/route";
+import { GET as affectedAgentsGET } from "@/app/api/admin/tools/[id]/affected-agents/route";
 import { POST as statePOST } from "@/app/api/admin/tools/[id]/state/route";
 import { PUT as agentToolsPUT } from "@/app/api/admin/agents/[id]/tools/route";
 import { GET, POST } from "@/app/api/admin/tools/route";
-import { API_ROUTES, apiAdminAgentTools, apiAdminTool, apiAdminToolState } from "@/app/api/routes";
+import {
+  API_ROUTES,
+  apiAdminAgentTools,
+  apiAdminTool,
+  apiAdminToolState,
+} from "@/app/api/routes";
 import type { AuthSession } from "@/auth/queries";
 import {
   ADMIN_ROLE,
@@ -85,7 +88,11 @@ const VALID_CREATE = {
   name: "代码运行器",
   description: "stdio 形态 mcp 工具",
   isTeamDeveloped: true,
-  connectionConfig: { transport: "stdio", command: "docker", args: ["run", "srv"] },
+  connectionConfig: {
+    transport: "stdio",
+    command: "docker",
+    args: ["run", "srv"],
+  },
 };
 
 describe("权限门控(契约切面,已落地,预期绿)", () => {
@@ -126,7 +133,9 @@ describe("入参复验(契约切面,已落地,预期绿)", () => {
       connectionConfig: { transport: "websocket", url: "http://x" },
     };
 
-    const response = await POST(jsonRequest(API_ROUTES.adminTools, "POST", invalid));
+    const response = await POST(
+      jsonRequest(API_ROUTES.adminTools, "POST", invalid),
+    );
     const body = await response.json();
 
     expect(body.ok).toBe(false);
@@ -145,7 +154,11 @@ describe("入参复验(契约切面,已落地,预期绿)", () => {
     );
     const body = await response.json();
 
-    expect(body).toEqual({ ok: false, error: API_ERROR.INVALID_INPUT, fieldErrors: { enabled: expect.any(String) } });
+    expect(body).toEqual({
+      ok: false,
+      error: API_ERROR.INVALID_INPUT,
+      fieldErrors: { enabled: expect.any(String) },
+    });
   });
 
   it("A5 工具集载荷 toolIds 非数组归一输入无效", async () => {
@@ -174,17 +187,27 @@ describe("入参复验(契约切面,已落地,预期绿)", () => {
 describe("域码折算透传(服务层桩接,预期绿)", () => {
   it("A6 创建重名工具折算输入无效(业务裁决:重复归一 INVALID_INPUT)", async () => {
     signInAs(ADMIN_ROLE);
-    serviceMocks.createMcpTool.mockRejectedValue(new ApiError(API_ERROR.INVALID_INPUT));
+    serviceMocks.createMcpTool.mockRejectedValue(
+      new ApiError(API_ERROR.INVALID_INPUT),
+    );
 
-    const response = await POST(jsonRequest(API_ROUTES.adminTools, "POST", VALID_CREATE));
+    const response = await POST(
+      jsonRequest(API_ROUTES.adminTools, "POST", VALID_CREATE),
+    );
     const body = await response.json();
 
-    expect(body).toEqual({ ok: false, error: API_ERROR.INVALID_INPUT, fieldErrors: {} });
+    expect(body).toEqual({
+      ok: false,
+      error: API_ERROR.INVALID_INPUT,
+      fieldErrors: {},
+    });
   });
 
   it("A7 配置含未启用工具折算 TOOL_DISABLED", async () => {
     signInAs(ADMIN_ROLE);
-    serviceMocks.updateAgentTools.mockRejectedValue(new ApiError(AI_ERROR.TOOL_DISABLED));
+    serviceMocks.updateAgentTools.mockRejectedValue(
+      new ApiError(AI_ERROR.TOOL_DISABLED),
+    );
 
     const response = await agentToolsPUT(
       jsonRequest(apiAdminAgentTools("agent-1"), "PUT", { toolIds: ["t-1"] }),
@@ -197,7 +220,9 @@ describe("域码折算透传(服务层桩接,预期绿)", () => {
 
   it("A8 配置含缺失工具折算 TOOL_MISSING", async () => {
     signInAs(ADMIN_ROLE);
-    serviceMocks.updateAgentTools.mockRejectedValue(new ApiError(AI_ERROR.TOOL_MISSING));
+    serviceMocks.updateAgentTools.mockRejectedValue(
+      new ApiError(AI_ERROR.TOOL_MISSING),
+    );
 
     const response = await agentToolsPUT(
       jsonRequest(apiAdminAgentTools("agent-1"), "PUT", { toolIds: ["nope"] }),
@@ -210,10 +235,15 @@ describe("域码折算透传(服务层桩接,预期绿)", () => {
 
   it("A9 禁用有绑定的工具未携带确认折算 TOOL_KICK_REQUIRED", async () => {
     signInAs(ADMIN_ROLE);
-    serviceMocks.setToolState.mockRejectedValue(new ApiError(AI_ERROR.TOOL_KICK_REQUIRED));
+    serviceMocks.setToolState.mockRejectedValue(
+      new ApiError(AI_ERROR.TOOL_KICK_REQUIRED),
+    );
 
     const response = await statePOST(
-      jsonRequest(apiAdminToolState("t-1"), "POST", { enabled: false, confirmKick: false }),
+      jsonRequest(apiAdminToolState("t-1"), "POST", {
+        enabled: false,
+        confirmKick: false,
+      }),
       context("t-1"),
     );
     const body = await response.json();
@@ -261,7 +291,9 @@ describe("基本流与业务状态约束(编排断言预留,预期红,等待实�
 describe("目标数据不存在(契约折算,预期绿)", () => {
   it("A10 编辑不存在的工具归一缺失码(NOT_FOUND)", async () => {
     signInAs(ADMIN_ROLE);
-    serviceMocks.updateTool.mockRejectedValue(new ApiError(API_ERROR.NOT_FOUND));
+    serviceMocks.updateTool.mockRejectedValue(
+      new ApiError(API_ERROR.NOT_FOUND),
+    );
 
     const response = await PATCH(
       jsonRequest(apiAdminTool("nope"), "PATCH", { name: "改名" }),
@@ -274,10 +306,14 @@ describe("目标数据不存在(契约折算,预期绿)", () => {
 
   it("A11 受影响清单查询不存在的工具归一缺失码(NOT_FOUND)", async () => {
     signInAs(ADMIN_ROLE);
-    serviceMocks.listAffectedAgents.mockRejectedValue(new ApiError(API_ERROR.NOT_FOUND));
+    serviceMocks.listAffectedAgents.mockRejectedValue(
+      new ApiError(API_ERROR.NOT_FOUND),
+    );
 
     const response = await affectedAgentsGET(
-      getRequest(apiAdminTool("nope").replace("/affected-agents", "/affected-agents")),
+      getRequest(
+        apiAdminTool("nope").replace("/affected-agents", "/affected-agents"),
+      ),
       context("nope"),
     );
     const body = await response.json();

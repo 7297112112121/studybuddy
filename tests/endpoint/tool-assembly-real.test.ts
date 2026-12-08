@@ -23,14 +23,18 @@ afterAll(async () => {
     .from(tool)
     .where(like(tool.key, "t2real-%"));
   for (const row of stale) {
-    await db.delete(agentToolBinding).where(eq(agentToolBinding.toolId, row.id));
+    await db
+      .delete(agentToolBinding)
+      .where(eq(agentToolBinding.toolId, row.id));
     await db.delete(tool).where(eq(tool.id, row.id));
   }
   await db.$client.end();
 });
 
 /** 造数:启用中的内部工具 + agent 绑定(唯一 key/name 随机后缀防碰撞)。 */
-async function makeEnabledInternalTool(tag: string): Promise<{ toolId: string; agentId: string; key: string }> {
+async function makeEnabledInternalTool(
+  tag: string,
+): Promise<{ toolId: string; agentId: string; key: string }> {
   const suffix = crypto.randomUUID().slice(0, 8);
   const key = `t2real-${tag}-${suffix}`;
   const [row] = await db
@@ -76,7 +80,9 @@ describe("B4 装配清单随启用状态收敛(真依赖)", () => {
     expect(disabledBody.data.tools).toEqual([]);
 
     // 清理:先删绑定(FK restrict)再删工具行
-    await db.delete(agentToolBinding).where(eq(agentToolBinding.toolId, toolId));
+    await db
+      .delete(agentToolBinding)
+      .where(eq(agentToolBinding.toolId, toolId));
     await db.delete(tool).where(eq(tool.id, toolId));
   });
 });

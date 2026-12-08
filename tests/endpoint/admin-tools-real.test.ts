@@ -64,7 +64,12 @@ beforeEach(() => {
   agentClientMocks.adminListAgents.mockReset();
   agentClientMocks.adminListAgents.mockResolvedValue([]);
   const session: AuthSession = {
-    user: { id: "admin-1", name: "管理员", username: "admin", role: ADMIN_ROLE },
+    user: {
+      id: "admin-1",
+      name: "管理员",
+      username: "admin",
+      role: ADMIN_ROLE,
+    },
     session: { id: "s1", userId: "admin-1", expiresAt: new Date() },
   };
   getCurrentSessionMock.mockResolvedValue(session);
@@ -114,7 +119,9 @@ describe("B1/A6 创建(真依赖)", () => {
   it("B1 创建 mcp 工具默认禁用,行落库 enabled=false", async () => {
     const payload = makeCreatePayload("b1");
 
-    const response = await POST(jsonRequest(API_ROUTES.adminTools, "POST", payload));
+    const response = await POST(
+      jsonRequest(API_ROUTES.adminTools, "POST", payload),
+    );
     const body = await response.json();
 
     expect(body.ok).toBe(true);
@@ -132,10 +139,14 @@ describe("B1/A6 创建(真依赖)", () => {
 
   it("A6 重名创建归一输入无效(INVALID_INPUT)", async () => {
     const payload = makeCreatePayload("a6");
-    const first = await POST(jsonRequest(API_ROUTES.adminTools, "POST", payload));
+    const first = await POST(
+      jsonRequest(API_ROUTES.adminTools, "POST", payload),
+    );
     expect((await first.json()).ok).toBe(true);
 
-    const second = await POST(jsonRequest(API_ROUTES.adminTools, "POST", payload));
+    const second = await POST(
+      jsonRequest(API_ROUTES.adminTools, "POST", payload),
+    );
     const body = await second.json();
 
     expect(body).toEqual({
@@ -149,11 +160,16 @@ describe("B1/A6 创建(真依赖)", () => {
 describe("A10/编辑(真依赖)", () => {
   it("编辑工具元数据回更新视图,行落库同步", async () => {
     const payload = makeCreatePayload("patch");
-    const created = await POST(jsonRequest(API_ROUTES.adminTools, "POST", payload));
+    const created = await POST(
+      jsonRequest(API_ROUTES.adminTools, "POST", payload),
+    );
     const { id } = (await created.json()).data as { id: string };
 
     const response = await PATCH(
-      jsonRequest(apiAdminTool(id), "PATCH", { name: `${NAME_PREFIX}-patched`, description: "改过" }),
+      jsonRequest(apiAdminTool(id), "PATCH", {
+        name: `${NAME_PREFIX}-patched`,
+        description: "改过",
+      }),
       context(id),
     );
     const body = await response.json();
@@ -166,7 +182,9 @@ describe("A10/编辑(真依赖)", () => {
 
   it("A10 编辑不存在的工具归一缺失码(NOT_FOUND)", async () => {
     const response = await PATCH(
-      jsonRequest(apiAdminTool(crypto.randomUUID()), "PATCH", { name: `${NAME_PREFIX}-nope` }),
+      jsonRequest(apiAdminTool(crypto.randomUUID()), "PATCH", {
+        name: `${NAME_PREFIX}-nope`,
+      }),
       context(crypto.randomUUID()),
     );
     const body = await response.json();
@@ -177,7 +195,9 @@ describe("A10/编辑(真依赖)", () => {
 
 async function makeToolWithBinding(tag: string): Promise<string> {
   const payload = makeCreatePayload(tag);
-  const created = await POST(jsonRequest(API_ROUTES.adminTools, "POST", payload));
+  const created = await POST(
+    jsonRequest(API_ROUTES.adminTools, "POST", payload),
+  );
   const { id } = (await created.json()).data as { id: string };
   await db.insert(agentToolBinding).values({
     agentId: `agent-${tag}-${crypto.randomUUID().slice(0, 8)}`,
@@ -199,14 +219,20 @@ describe("B5/B6 禁用踢出与重启用(真依赖)", () => {
     const toolId = await makeToolWithBinding("b5");
 
     const rejected = await statePOST(
-      jsonRequest(apiAdminToolState(toolId), "POST", { enabled: false, confirmKick: false }),
+      jsonRequest(apiAdminToolState(toolId), "POST", {
+        enabled: false,
+        confirmKick: false,
+      }),
       context(toolId),
     );
     expect((await rejected.json()).error).toBe(AI_ERROR.TOOL_KICK_REQUIRED);
     expect(await countBindings(toolId)).toBe(1);
 
     const kicked = await statePOST(
-      jsonRequest(apiAdminToolState(toolId), "POST", { enabled: false, confirmKick: true }),
+      jsonRequest(apiAdminToolState(toolId), "POST", {
+        enabled: false,
+        confirmKick: true,
+      }),
       context(toolId),
     );
     const body = await kicked.json();
@@ -223,7 +249,10 @@ describe("B5/B6 禁用踢出与重启用(真依赖)", () => {
     const toolId = await makeToolWithBinding("b6");
     // 先确认踢出
     await statePOST(
-      jsonRequest(apiAdminToolState(toolId), "POST", { enabled: false, confirmKick: true }),
+      jsonRequest(apiAdminToolState(toolId), "POST", {
+        enabled: false,
+        confirmKick: true,
+      }),
       context(toolId),
     );
 
@@ -240,7 +269,9 @@ describe("B5/B6 禁用踢出与重启用(真依赖)", () => {
 
   it("A11 前置:禁用不存在的工具归一缺失码(NOT_FOUND)", async () => {
     const response = await statePOST(
-      jsonRequest(apiAdminToolState(crypto.randomUUID()), "POST", { enabled: true }),
+      jsonRequest(apiAdminToolState(crypto.randomUUID()), "POST", {
+        enabled: true,
+      }),
       context(crypto.randomUUID()),
     );
     const body = await response.json();
@@ -252,7 +283,9 @@ describe("B5/B6 禁用踢出与重启用(真依赖)", () => {
 /** 造数:启用中的工具(无绑定,agentId 由调用方指定)。 */
 async function makeEnabledTool(tag: string): Promise<string> {
   const payload = makeCreatePayload(tag);
-  const created = await POST(jsonRequest(API_ROUTES.adminTools, "POST", payload));
+  const created = await POST(
+    jsonRequest(API_ROUTES.adminTools, "POST", payload),
+  );
   const { id } = (await created.json()).data as { id: string };
   await db.update(tool).set({ enabled: true }).where(eq(tool.id, id));
   return id;
@@ -297,7 +330,9 @@ describe("B3/T5 agent 工具集整组替换(真依赖)", () => {
     const disabledId = ((await disabled.json()).data as { id: string }).id;
 
     const response = await agentToolsPUT(
-      jsonRequest(apiAdminAgentTools(agentId), "PUT", { toolIds: [enabledId, disabledId] }),
+      jsonRequest(apiAdminAgentTools(agentId), "PUT", {
+        toolIds: [enabledId, disabledId],
+      }),
       context(agentId),
     );
     const body = await response.json();
@@ -328,7 +363,9 @@ describe("B3/T5 agent 工具集整组替换(真依赖)", () => {
     agentClientMocks.adminListAgents.mockResolvedValue([]);
 
     const response = await affectedAgentsGET(
-      new Request(`${ORIGIN}${apiAdminToolAffectedAgents(toolId)}`, { method: "GET" }),
+      new Request(`${ORIGIN}${apiAdminToolAffectedAgents(toolId)}`, {
+        method: "GET",
+      }),
       context(toolId),
     );
     const body = await response.json();
@@ -340,7 +377,10 @@ describe("B3/T5 agent 工具集整组替换(真依赖)", () => {
 
   it("A11-真 查询不存在的工具归一缺失码(NOT_FOUND)", async () => {
     const response = await affectedAgentsGET(
-      new Request(`${ORIGIN}${apiAdminToolAffectedAgents(crypto.randomUUID())}`, { method: "GET" }),
+      new Request(
+        `${ORIGIN}${apiAdminToolAffectedAgents(crypto.randomUUID())}`,
+        { method: "GET" },
+      ),
       context(crypto.randomUUID()),
     );
     const body = await response.json();
@@ -350,9 +390,7 @@ describe("B3/T5 agent 工具集整组替换(真依赖)", () => {
 
   it("A14 并发禁用 vs 配置:行锁串行后不变量成立(禁用⇒无绑定残留)", async () => {
     const toolId = await makeEnabledTool("a14");
-    await db
-      .insert(agentToolBinding)
-      .values({ agentId, toolId });
+    await db.insert(agentToolBinding).values({ agentId, toolId });
 
     const [configResult, disableResult] = await Promise.all([
       agentToolsPUT(
@@ -360,7 +398,10 @@ describe("B3/T5 agent 工具集整组替换(真依赖)", () => {
         context(agentId),
       ),
       statePOST(
-        jsonRequest(apiAdminToolState(toolId), "POST", { enabled: false, confirmKick: true }),
+        jsonRequest(apiAdminToolState(toolId), "POST", {
+          enabled: false,
+          confirmKick: true,
+        }),
         context(toolId),
       ),
     ]);
@@ -375,7 +416,11 @@ describe("B3/T5 agent 工具集整组替换(真依赖)", () => {
       expect(disableOk).toBe(true);
       expect(bindings).toBe(0);
     } else {
-      expect(configOk || disableOk || disableBody.error === AI_ERROR.TOOL_KICK_REQUIRED).toBe(true);
+      expect(
+        configOk ||
+          disableOk ||
+          disableBody.error === AI_ERROR.TOOL_KICK_REQUIRED,
+      ).toBe(true);
     }
   });
 });

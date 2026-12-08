@@ -249,14 +249,11 @@ export function fetchAdminUpdateAgentTools(
   agentId: string,
   input: AdminAgentToolsUpdateInput,
 ): Promise<ApiResult<undefined, ApiErrorCode | AiErrorCode>> {
-  return requestContractResult(
-    apiAdminAgentTools(agentId),
-    {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(input),
-    },
-  );
+  return requestContractResult(apiAdminAgentTools(agentId), {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
 }
 
 /** 读端点:读指定 agent 当前工具集(agent 工具区段复选初始态)。 */

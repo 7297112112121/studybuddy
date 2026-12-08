@@ -12,7 +12,8 @@ import { EMPTY_TOOL_DRAFT, type ToolDraft } from "@/features/admin/utils";
 import type { AdminToolView } from "@/validation/admin";
 import { useAdminStore } from "@/stores/admin";
 
-type StubPayload = ApiResult<unknown, ApiErrorCode | AiErrorCode> | { ok: true };
+type StubPayload =
+  ApiResult<unknown, ApiErrorCode | AiErrorCode> | { ok: true };
 
 function contractBody(payload: StubPayload): Response {
   return new Response(JSON.stringify(payload), {
@@ -258,7 +259,9 @@ describe("toggleToolState 启停编排", () => {
     });
     useAdminStore.setState({ tools: [disabled] });
 
-    const result = await useAdminStore.getState().toggleToolState(disabled, false);
+    const result = await useAdminStore
+      .getState()
+      .toggleToolState(disabled, false);
 
     expect(result).toEqual({ ok: true, data: disabled });
     expect(useAdminStore.getState().kickAgents).toBeNull();
@@ -291,7 +294,10 @@ describe("confirmKick 确认踢出编排", () => {
         data: { agents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }] },
       },
     });
-    useAdminStore.setState({ tools: [INTERNAL_TOOL], selectedToolId: "tool-2" });
+    useAdminStore.setState({
+      tools: [INTERNAL_TOOL],
+      selectedToolId: "tool-2",
+    });
 
     await useAdminStore.getState().toggleToolState(INTERNAL_TOOL, false);
 
@@ -331,10 +337,7 @@ describe("loadAgentTools 装载编排", () => {
       ok: true,
       data: { toolIds: ["tool-1", "tool-2"] },
     });
-    expect(useAdminStore.getState().agentToolIds).toEqual([
-      "tool-1",
-      "tool-2",
-    ]);
+    expect(useAdminStore.getState().agentToolIds).toEqual(["tool-1", "tool-2"]);
   });
 });
 

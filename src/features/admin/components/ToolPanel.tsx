@@ -194,9 +194,7 @@ export default function ToolPanel(props: ToolPanelProps) {
                 id="tool-state"
                 checked={selected.enabled}
                 disabled={props.toggling}
-                onCheckedChange={(checked) =>
-                  props.onToggle(selected, checked)
-                }
+                onCheckedChange={(checked) => props.onToggle(selected, checked)}
               />
               <Label
                 htmlFor="tool-state"
@@ -235,7 +233,9 @@ export default function ToolPanel(props: ToolPanelProps) {
                   className={`h-10 rounded-lg border bg-muted/60 px-3 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring ${fieldTone("name")}`}
                 />
                 {props.fieldErrors.has("name") && (
-                  <p className="text-xs text-destructive">{errorText("name")}</p>
+                  <p className="text-xs text-destructive">
+                    {errorText("name")}
+                  </p>
                 )}
               </div>
               <div className="flex flex-col gap-1">

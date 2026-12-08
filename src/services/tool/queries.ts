@@ -23,7 +23,8 @@ export function rowToView(row: typeof tool.$inferSelect): AdminToolView {
     description: row.description,
     enabled: row.enabled,
     isTeamDeveloped: row.isTeamDeveloped,
-    connectionConfig: (row.connectionConfig ?? null) as AdminToolView["connectionConfig"],
+    connectionConfig: (row.connectionConfig ??
+      null) as AdminToolView["connectionConfig"],
     hasCredential: row.credentialId !== null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -32,10 +33,7 @@ export function rowToView(row: typeof tool.$inferSelect): AdminToolView {
 
 /** 作用:列全量工具清单(管理页取数用),按分类与名称排序。 */
 export async function listTools(): Promise<AdminToolView[]> {
-  const rows = await db
-    .select()
-    .from(tool)
-    .orderBy(tool.category, tool.name);
+  const rows = await db.select().from(tool).orderBy(tool.category, tool.name);
   return rows.map(rowToView);
 }
 
@@ -60,11 +58,15 @@ export async function listAgentToolIds(agentId: string): Promise<string[]> {
 
 /** 作用:取指定 agent 的已启用绑定工具装配清单(python 工厂消费):
  *  internal → 注册表 key;mcp → 连接配置 + 凭据引用(密钥不经过本读)。 */
-export async function listToolAssembly(
-  agentId: string,
-): Promise<ToolAssembly> {
+export async function listToolAssembly(agentId: string): Promise<ToolAssembly> {
   const rows = await db
-    .select({ category: tool.category, key: tool.key, name: tool.name, connectionConfig: tool.connectionConfig, credentialId: tool.credentialId })
+    .select({
+      category: tool.category,
+      key: tool.key,
+      name: tool.name,
+      connectionConfig: tool.connectionConfig,
+      credentialId: tool.credentialId,
+    })
     .from(agentToolBinding)
     .innerJoin(tool, eq(agentToolBinding.toolId, tool.id))
     .where(and(eq(agentToolBinding.agentId, agentId), eq(tool.enabled, true)));

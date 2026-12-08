@@ -166,9 +166,10 @@ type AdminState = {
   /** 当前选中 agent 的工具集草稿(复选选中态,整组替换提交)。 */
   agentToolIds: string[];
   /** 装载平台工具清单;返回末次契约结果(过期响应返回 null)。 */
-  loadTools: () => Promise<
-    ApiResult<AdminToolView[], ApiErrorCode | AiErrorCode> | null
-  >;
+  loadTools: () => Promise<ApiResult<
+    AdminToolView[],
+    ApiErrorCode | AiErrorCode
+  > | null>;
   /** 选中工具并以全量值还原表单草稿。 */
   selectTool: (toolId: string) => void;
   /** 新建 mcp 工具占位(未持久,保存走创建,默认禁用)。 */
@@ -177,9 +178,10 @@ type AdminState = {
   setToolDraft: (draft: ToolDraft) => void;
   /** 保存工具草稿:未持久占位走创建,其余走更新;提交门不过不发请求,
       成功后重载清单。 */
-  saveToolDraft: () => Promise<
-    ApiResult<AdminToolView, ApiErrorCode | AiErrorCode> | null
-  >;
+  saveToolDraft: () => Promise<ApiResult<
+    AdminToolView,
+    ApiErrorCode | AiErrorCode
+  > | null>;
   /** 放弃工具草稿(还原选中项全量原值)。 */
   discardToolDraft: () => void;
   /** 工具启停:启用直置;禁用先经受影响名单反查(有绑定开确认弹窗,
@@ -189,9 +191,10 @@ type AdminState = {
     enabled: boolean,
   ) => Promise<ApiResult<AdminToolView, ApiErrorCode | AiErrorCode> | null>;
   /** 确认踢出:携带确认提交禁用并收口弹窗。 */
-  confirmKick: () => Promise<
-    ApiResult<AdminToolView, ApiErrorCode | AiErrorCode> | null
-  >;
+  confirmKick: () => Promise<ApiResult<
+    AdminToolView,
+    ApiErrorCode | AiErrorCode
+  > | null>;
   /** 取消禁用确认弹窗。 */
   cancelKick: () => void;
   /** 装载指定 agent 当前工具集(复选初始态)。 */
@@ -725,7 +728,9 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
     // 确认弹窗只承载单个待禁用工具:弹窗承载 id 优先,选中态缺失时
     // 以清单中启用态工具兜底(契约兜底链保留)
     const targetId =
-      pendingKickToolId ?? selectedToolId ?? tools.find((item) => item.enabled)?.id;
+      pendingKickToolId ??
+      selectedToolId ??
+      tools.find((item) => item.enabled)?.id;
     if (targetId === null || targetId === undefined) return null;
     const result = await fetchAdminSetToolState(targetId, {
       enabled: false,

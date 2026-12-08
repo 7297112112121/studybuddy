@@ -1,13 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { adminLogin, rootAdminCredentials, uniqueUsername } from "./helpers/admin";
+import {
+  adminLogin,
+  rootAdminCredentials,
+  uniqueUsername,
+} from "./helpers/admin";
 
 const { username: adminUsername } = rootAdminCredentials();
 
 test.describe("工具管理面板", () => {
-  test("必填拦截:空名保存就地呈现提示不发请求,输入后解除", async ({
-    page,
-  }) => {
+  test("必填拦截:空名保存就地呈现提示不发请求,输入后解除", async ({ page }) => {
     await adminLogin(page, adminUsername);
     await page.goto("/admin/tools");
     await page.getByRole("button", { name: "新建 MCP 工具" }).click();
@@ -93,9 +95,7 @@ test.describe("工具管理面板", () => {
     await page.locator("#agent-model").selectOption({ label: modelName });
 
     // 工具区段勾选启用中的工具,随保存整组提交
-    await page
-      .getByRole("checkbox", { name: new RegExp(toolName) })
-      .check();
+    await page.getByRole("checkbox", { name: new RegExp(toolName) }).check();
     await page.getByRole("button", { name: "保存", exact: true }).click();
     await expect(
       page.getByRole("button", { name: new RegExp(agentName) }),

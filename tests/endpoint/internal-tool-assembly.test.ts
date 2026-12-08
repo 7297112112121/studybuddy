@@ -38,7 +38,8 @@ function assemblyRequest(token: string | null, agentId?: string): Request {
   if (token !== null) {
     headers["x-service-token"] = token;
   }
-  const query = agentId === undefined ? "" : `?agentId=${encodeURIComponent(agentId)}`;
+  const query =
+    agentId === undefined ? "" : `?agentId=${encodeURIComponent(agentId)}`;
   return new Request(`${ORIGIN}${API_ROUTES.internalToolAssembly}${query}`, {
     method: "GET",
     headers,
@@ -105,7 +106,9 @@ describe("载荷契约与编排(混合基线)", () => {
 
   it("I4 装配载荷偏离契约留痕后归一加载失败(LOAD_FAILED,预期绿)", async () => {
     process.env.AGENT_SERVICE_TOKEN = "secret";
-    queriesMocks.listToolAssembly.mockResolvedValue({ tools: [{ kind: "oops" }] });
+    queriesMocks.listToolAssembly.mockResolvedValue({
+      tools: [{ kind: "oops" }],
+    });
 
     const response = await GET(assemblyRequest("secret", "agent-1"));
     const body = await response.json();

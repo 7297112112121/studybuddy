@@ -21,6 +21,8 @@ import adminMessages from "@/locales/zh-CN/admin.json";
 const adminStore = vi.hoisted(() => ({
   agents: [] as AdminAgentView[],
   modelConfigs: [] as never[],
+  tools: [] as never[],
+  agentToolIds: [] as string[],
   selectedId: null as string | null,
   draft: null as AdminAgentView | null,
   loadError: false,
@@ -28,9 +30,12 @@ const adminStore = vi.hoisted(() => ({
   saveError: false,
   loadAgents: vi.fn(),
   loadModelConfigs: vi.fn(),
+  loadTools: vi.fn(),
+  loadAgentTools: vi.fn(),
   selectAgent: vi.fn(),
   createAgent: vi.fn(),
   setDraft: vi.fn(),
+  toggleAgentTool: vi.fn(),
   saveDraft: vi.fn(),
   discardDraft: vi.fn(),
 }));
@@ -46,6 +51,7 @@ const handleApiFailure = vi.fn(
 );
 
 vi.mock("@/stores/admin", () => ({
+  LOCAL_ID_PREFIX: "local-",
   useAdminStore: () => adminStore,
 }));
 
@@ -57,6 +63,8 @@ afterEach(() => {
   cleanup();
   adminStore.loadAgents.mockReset();
   adminStore.loadModelConfigs.mockReset();
+  adminStore.loadTools.mockReset();
+  adminStore.loadAgentTools.mockReset();
   adminStore.selectAgent.mockReset();
   adminStore.createAgent.mockReset();
   adminStore.saveDraft.mockReset();
