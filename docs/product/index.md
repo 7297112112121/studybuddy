@@ -12,3 +12,4 @@ sidebar_position: 10
 | AXY-22 | 已批准 | P0 | AXY-8 | 2026-11-17 | [story](./AXY-22-study-calendar/story) | [proposal](./AXY-22-study-calendar/proposal) | — |
 | AXY-23 | 已批准 | P1 | AXY-22 | 2026-11-19 | [story](./AXY-23-week-view/story) | [proposal](./AXY-23-week-view/proposal) | — |
 | AXY-25 | 已批准 | P1 | AXY-8 | 2026-11-23 | [story](./AXY-25-chat-companion/story) | [proposal](./AXY-25-chat-companion/proposal) | — |
+| AXY-26 | 已批准 | P1 | 无 | 2026-12-09 | [story](./AXY-26-platform-role-publish/story) | — | — |
