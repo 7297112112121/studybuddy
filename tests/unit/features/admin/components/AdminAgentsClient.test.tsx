@@ -10,6 +10,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -38,6 +39,7 @@ const adminStore = vi.hoisted(() => ({
   toggleAgentTool: vi.fn(),
   saveDraft: vi.fn(),
   discardDraft: vi.fn(),
+  deleteAgent: vi.fn(),
 }));
 
 const contractAspect = vi.hoisted(() => ({
@@ -61,6 +63,8 @@ vi.mock("@/api/contract", () => ({
 
 afterEach(() => {
   cleanup();
+  adminStore.selectedId = null;
+  adminStore.agents = [];
   adminStore.loadAgents.mockReset();
   adminStore.loadModelConfigs.mockReset();
   adminStore.loadTools.mockReset();
@@ -69,6 +73,7 @@ afterEach(() => {
   adminStore.createAgent.mockReset();
   adminStore.saveDraft.mockReset();
   adminStore.discardDraft.mockReset();
+  adminStore.deleteAgent.mockReset();
   contractAspect.useApiFailureHandler.mockReset();
   contractAspect.useApiFailureHandler.mockReturnValue(handleApiFailure);
 });
@@ -82,12 +87,16 @@ const AGENT: AdminAgentView = {
   chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
 };
 
-function renderClient() {
-  return render(
+function clientUi() {
+  return (
     <NextIntlClientProvider locale="zh-CN" messages={{ admin: adminMessages }}>
       <AdminAgentsClient />
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
+}
+
+function renderClient() {
+  return render(clientUi());
 }
 
 describe("AdminAgentsClient 装载与接线", () => {
@@ -163,5 +172,110 @@ describe("AdminAgentsClient 装载与接线", () => {
 
     expect(adminStore.saveDraft).toHaveBeenCalledTimes(1);
     expect(adminStore.discardDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it("删除经确认层后直转 store deleteAgent", async () => {
+    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
+    adminStore.agents = [AGENT];
+    adminStore.selectedId = "agt-1";
+    adminStore.draft = AGENT;
+
+    renderClient();
+    fireEvent.click(await screen.findByRole("button", { name: "删除" }));
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "删除",
+      }),
+    );
+
+    expect(adminStore.deleteAgent).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("AdminAgentsClient 工具集装载", () => {
+  it("选中持久 agent 装载其工具集", async () => {
+    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
+    adminStore.selectedId = "agt-1";
+
+    renderClient();
+
+    await waitFor(() =>
+      expect(adminStore.loadAgentTools).toHaveBeenCalledWith("agt-1"),
+    );
+  });
+
+  it("未持久占位 id 跳过工具集装载", async () => {
+    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
+    adminStore.selectedId = "local-1";
+
+    renderClient();
+
+    await waitFor(() => expect(adminStore.loadAgents).toHaveBeenCalledTimes(1));
+    expect(adminStore.loadAgentTools).not.toHaveBeenCalled();
+  });
+
+  it("挂载即并行拉取模型配置与工具清单", async () => {
+    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
+
+    renderClient();
+
+    await waitFor(() => {
+      expect(adminStore.loadModelConfigs).toHaveBeenCalledTimes(1);
+      expect(adminStore.loadTools).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("selectedId 变化重新装载对应 agent 的工具集", async () => {
+    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
+
+    const { rerender } = renderClient();
+    adminStore.selectedId = "agt-1";
+    rerender(clientUi());
+
+    await waitFor(() =>
+      expect(adminStore.loadAgentTools).toHaveBeenCalledWith("agt-1"),
+    );
+  });
+});
+
+describe("AdminAgentsClient 装载依赖", () => {
+  it("loadAgents 依赖变化重新拉取清单", async () => {
+    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
+
+    const { rerender } = renderClient();
+    await waitFor(() => expect(adminStore.loadAgents).toHaveBeenCalledTimes(1));
+
+    adminStore.loadAgents = vi.fn().mockResolvedValue({ ok: true, data: [] });
+    rerender(clientUi());
+
+    await waitFor(() => expect(adminStore.loadAgents).toHaveBeenCalledTimes(1));
+  });
+
+  it("loadModelConfigs 依赖变化重新拉取", async () => {
+    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
+
+    const { rerender } = renderClient();
+    await waitFor(() =>
+      expect(adminStore.loadModelConfigs).toHaveBeenCalledTimes(1),
+    );
+
+    adminStore.loadModelConfigs = vi.fn();
+    rerender(clientUi());
+
+    await waitFor(() =>
+      expect(adminStore.loadModelConfigs).toHaveBeenCalledTimes(1),
+    );
+  });
+
+  it("loadTools 依赖变化重新拉取", async () => {
+    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
+
+    const { rerender } = renderClient();
+    await waitFor(() => expect(adminStore.loadTools).toHaveBeenCalledTimes(1));
+
+    adminStore.loadTools = vi.fn();
+    rerender(clientUi());
+
+    await waitFor(() => expect(adminStore.loadTools).toHaveBeenCalledTimes(1));
   });
 });

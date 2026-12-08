@@ -1814,4 +1814,32 @@ describe("saveDraft 工具集整组提交", () => {
     expect(putCalls).toHaveLength(0);
     expect(useAdminStore.getState().saveError).toBe(true);
   });
+
+  it("占位创建保存成功但工具集提交失败:置 saveError 不掩盖保存契约", async () => {
+    useAdminStore.getState().createAgent("新建 Agent");
+    const localId = useAdminStore.getState().selectedId;
+    stubContractFetch({
+      "POST /api/admin/agents": { ok: true, data: { id: "agt-new" } },
+      "PUT /api/admin/agents/agt-new/tools": {
+        ok: false,
+        error: AI_ERROR.TOOL_DISABLED,
+      } as never,
+    });
+    useAdminStore.setState({
+      draft: {
+        ...AGENT_VIEW,
+        id: localId ?? "",
+        name: "正式名",
+        systemPrompt: "提示词",
+        createdAt: "",
+        chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+      },
+      agentToolIds: ["tool-1"],
+    });
+
+    const result = await useAdminStore.getState().saveDraft();
+
+    expect(result).toEqual({ ok: true, data: { id: "agt-new" } });
+    expect(useAdminStore.getState().saveError).toBe(true);
+  });
 });

@@ -531,4 +531,13 @@ describe("AgentConfigForm 配置表单", () => {
     expect(next.chatConfig?.contextConfig.triggerRatio).toBe(0.8);
     expect(next.chatConfig?.reactConfig.stopOnReject).toBe(false);
   });
+
+  it("绑定模型缺省态:未绑定草稿下拉值为空,呈现「请选择」占位选项", () => {
+    renderForm();
+
+    expect((screen.getByLabelText("绑定模型") as HTMLSelectElement).value).toBe(
+      "",
+    );
+    expect(screen.getByRole("option", { name: "请选择" })).toBeDefined();
+  });
 });

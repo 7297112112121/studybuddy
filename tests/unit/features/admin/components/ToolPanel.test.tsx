@@ -302,3 +302,313 @@ describe("ToolPanel 禁用确认弹窗", () => {
     ).toBe(true);
   });
 });
+
+describe("ToolPanel 清单区样式与交互", () => {
+  /** 清单区内取工具行按钮元素(按工具名反查最近 button 祖先)。 */
+  function listItem(listName: string) {
+    const list = within(screen.getByTestId("tool-list"));
+    return list.getByText(listName).closest("button") as HTMLElement;
+  }
+
+  it("选中清单项描边主色带底色,未选中项描边透明", () => {
+    renderPanel(baseProps());
+
+    expect(listItem("代码运行器").className).toContain("border-primary");
+    expect(listItem("代码运行器").className).toContain("bg-accent");
+    expect(listItem("日历查询").className).toContain("border-transparent");
+    expect(listItem("日历查询").className).toContain("border-l-2");
+  });
+
+  it("清单项点击触发 onSelect(携带工具 id)", () => {
+    const onSelect = vi.fn();
+    renderPanel(baseProps({ onSelect }));
+
+    fireEvent.click(listItem("日历查询"));
+
+    expect(onSelect).toHaveBeenCalledWith("tool-1");
+  });
+
+  it("内部工具徽标灰调、MCP 工具徽标主色调,启用/未启用状态点色区分", () => {
+    renderPanel(baseProps());
+
+    const internalBadge = within(listItem("日历查询")).getByText("内部");
+    expect(internalBadge.className).toContain("text-[10px]");
+    expect(internalBadge.className).toContain("bg-muted");
+    const mcpBadge = within(listItem("代码运行器")).getByText("MCP");
+    expect(mcpBadge.className).toContain("bg-primary/10");
+
+    const internalDot = listItem("日历查询").querySelector(
+      "span[aria-hidden='true']",
+    );
+    expect(internalDot?.className).toContain("bg-emerald-500");
+    const mcpDot = listItem("代码运行器").querySelector(
+      "span[aria-hidden='true']",
+    );
+    expect(mcpDot?.className).toContain("bg-muted-foreground/40");
+  });
+
+  it("新建入口按钮呈现默认文案", () => {
+    renderPanel(baseProps());
+
+    expect(screen.getByRole("button", { name: "新建 MCP 工具" })).toBeDefined();
+  });
+});
+
+describe("ToolPanel 详情占位与新建判定", () => {
+  it("无选中无草稿:详情区呈现占位引导文案", () => {
+    renderPanel(baseProps({ tools: [], selectedId: null, draft: null }));
+
+    expect(screen.getByText("从左侧选择一个工具,或新建一个")).toBeDefined();
+  });
+
+  it("selectedId 为空但草稿在场:不提示新建默认禁用,启停区不渲染", () => {
+    renderPanel(baseProps({ tools: [], selectedId: null }));
+
+    expect(
+      screen.queryByText("新工具创建后默认禁用,启用后方可配置到 Agent"),
+    ).toBeNull();
+    expect(screen.queryByRole("switch", { name: "已启用" })).toBeNull();
+    expect(screen.queryByRole("switch", { name: "未启用" })).toBeNull();
+  });
+
+  it("编辑既有工具:不提示新建默认禁用", () => {
+    renderPanel(baseProps());
+
+    expect(
+      screen.queryByText("新工具创建后默认禁用,启用后方可配置到 Agent"),
+    ).toBeNull();
+  });
+});
+
+describe("ToolPanel 内部工具详情字段", () => {
+  it("内部工具详情呈现名称/标识/描述标签与只读描述正文", () => {
+    renderPanel(
+      baseProps({
+        selectedId: "tool-1",
+        draft: toolDraftFromView(INTERNAL_TOOL),
+      }),
+    );
+
+    expect(screen.getByText("名称")).toBeDefined();
+    expect(screen.getByText("工具标识(key)")).toBeDefined();
+    expect(screen.getByText("描述")).toBeDefined();
+    expect(screen.getByText("查询用户日历空闲时段")).toBeDefined();
+  });
+
+  it("内部工具 key 为空:标识区不渲染", () => {
+    renderPanel(
+      baseProps({
+        selectedId: "tool-1",
+        draft: toolDraftFromView(INTERNAL_TOOL),
+        tools: [{ ...INTERNAL_TOOL, key: null }],
+      }),
+    );
+
+    expect(screen.queryByText("工具标识(key)")).toBeNull();
+  });
+
+  it("内部工具描述为空:描述区不渲染", () => {
+    renderPanel(
+      baseProps({
+        selectedId: "tool-1",
+        draft: toolDraftFromView(INTERNAL_TOOL),
+        tools: [{ ...INTERNAL_TOOL, description: "" }],
+      }),
+    );
+
+    expect(screen.queryByText("描述")).toBeNull();
+  });
+});
+
+describe("ToolPanel mcp 表单字段", () => {
+  it("表单字段标签经 label 关联:名称/描述/启动参数/环境变量在场", () => {
+    renderPanel(baseProps());
+
+    expect(screen.getByLabelText("名称")).toBeDefined();
+    expect(screen.getByLabelText("描述")).toBeDefined();
+    expect(screen.getByLabelText("启动参数(JSON 数组)")).toBeDefined();
+    expect(screen.getByLabelText("环境变量(JSON)")).toBeDefined();
+  });
+
+  it("传输方式下拉呈现两种传输选项文案", () => {
+    renderPanel(baseProps());
+
+    expect(
+      screen.getByRole("option", { name: "HTTP(streamable)" }),
+    ).toBeDefined();
+    expect(screen.getByRole("option", { name: "stdio 子进程" })).toBeDefined();
+  });
+
+  it.each([
+    { label: "名称", key: "name", value: "新名", transport: "stdio" },
+    { label: "描述", key: "description", value: "新描述", transport: "stdio" },
+    { label: "启动命令", key: "command", value: "python", transport: "stdio" },
+    {
+      label: "启动参数(JSON 数组)",
+      key: "argsText",
+      value: '["-v"]',
+      transport: "stdio",
+    },
+    {
+      label: "环境变量(JSON)",
+      key: "envText",
+      value: '{"K":"V"}',
+      transport: "stdio",
+    },
+    {
+      label: "服务地址",
+      key: "url",
+      value: "http://127.0.0.1:9000/mcp",
+      transport: "http",
+    },
+    {
+      label: "请求头(JSON)",
+      key: "headersText",
+      value: '{"Authorization":"x"}',
+      transport: "http",
+    },
+  ] as const)(
+    "$label 编辑经整对象上抛对应键",
+    ({ label, key, value, transport }) => {
+      const onDraftChange = vi.fn();
+      renderPanel(
+        baseProps({
+          onDraftChange,
+          draft:
+            transport === "http"
+              ? { ...MCP_DRAFT, transport: "streamable_http" }
+              : MCP_DRAFT,
+        }),
+      );
+
+      fireEvent.change(screen.getByLabelText(label), {
+        target: { value },
+      });
+
+      expect(onDraftChange).toHaveBeenCalledWith(
+        expect.objectContaining({ [key]: value }),
+      );
+    },
+  );
+
+  it("团队开关切换经整对象上抛翻转后的 isTeamDeveloped", () => {
+    const onDraftChange = vi.fn();
+    renderPanel(baseProps({ onDraftChange }));
+
+    fireEvent.click(screen.getByRole("switch", { name: "本团队开发" }));
+
+    expect(onDraftChange).toHaveBeenCalledWith(
+      expect.objectContaining({ isTeamDeveloped: true }),
+    );
+  });
+
+  it("保存/放弃按钮回调直转", () => {
+    const props = baseProps();
+    renderPanel(props);
+
+    fireEvent.click(screen.getByRole("button", { name: "保存" }));
+    fireEvent.click(screen.getByRole("button", { name: "放弃改动" }));
+
+    expect(props.onSave).toHaveBeenCalledTimes(1);
+    expect(props.onDiscard).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { label: "名称", id: "tool-name", transport: "stdio" },
+    { label: "服务地址", id: "tool-url", transport: "http" },
+    { label: "请求头(JSON)", id: "tool-headers", transport: "http" },
+    { label: "启动命令", id: "tool-command", transport: "stdio" },
+    { label: "启动参数(JSON 数组)", id: "tool-args", transport: "stdio" },
+    { label: "环境变量(JSON)", id: "tool-env", transport: "stdio" },
+  ] as const)("%s 输入标记 aria-invalid", ({ id, transport }) => {
+    renderPanel(
+      baseProps({
+        fieldErrors: new Set([
+          "name",
+          "url",
+          "headers",
+          "command",
+          "args",
+          "env",
+        ]),
+        draft:
+          transport === "http"
+            ? { ...MCP_DRAFT, transport: "streamable_http" }
+            : MCP_DRAFT,
+      }),
+    );
+
+    expect(document.getElementById(id)?.getAttribute("aria-invalid")).toBe(
+      "true",
+    );
+  });
+
+  it("HTTP 草稿错误字段描边主警示色,服务地址/请求头错误文案就地呈现", () => {
+    renderPanel(
+      baseProps({
+        fieldErrors: new Set(["url", "headers"]),
+        draft: { ...MCP_DRAFT, transport: "streamable_http" },
+      }),
+    );
+
+    expect(
+      (screen.getByLabelText("服务地址") as HTMLElement).className,
+    ).toContain("border-destructive");
+    expect(
+      (screen.getByLabelText("请求头(JSON)") as HTMLElement).className,
+    ).toContain("border-destructive");
+    expect(screen.getByText("请填写服务地址")).toBeDefined();
+    expect(screen.getByText("请求头须为合法 JSON 对象")).toBeDefined();
+  });
+
+  it("stdio 草稿错误文案就地呈现", () => {
+    renderPanel(
+      baseProps({
+        fieldErrors: new Set(["command", "args", "env"]),
+      }),
+    );
+
+    expect(
+      (screen.getByLabelText("启动命令") as HTMLElement).className,
+    ).toContain("border-destructive");
+    expect(
+      (screen.getByLabelText("启动参数(JSON 数组)") as HTMLElement).className,
+    ).toContain("border-destructive");
+    expect(
+      (screen.getByLabelText("环境变量(JSON)") as HTMLElement).className,
+    ).toContain("border-destructive");
+    expect(screen.getByText("请填写启动命令")).toBeDefined();
+    expect(screen.getByText("启动参数须为合法 JSON 数组")).toBeDefined();
+    expect(screen.getByText("环境变量须为合法 JSON 对象")).toBeDefined();
+  });
+
+  it("名称错误输入描边主警示色", () => {
+    renderPanel(baseProps({ fieldErrors: new Set(["name"]) }));
+
+    expect((screen.getByLabelText("名称") as HTMLElement).className).toContain(
+      "border-destructive",
+    );
+  });
+
+  it("无字段错误:错误文案不渲染,名称输入描边中性色", () => {
+    renderPanel(baseProps());
+
+    expect(screen.queryByText("请填写工具名称")).toBeNull();
+    expect(screen.queryByText("请求头须为合法 JSON 对象")).toBeNull();
+    expect((screen.getByLabelText("名称") as HTMLElement).className).toContain(
+      "border-input",
+    );
+  });
+
+  it("编辑既有 mcp 工具:呈现启停开关(未启用标签),切换上抛 onToggle", () => {
+    const onToggle = vi.fn();
+    renderPanel(baseProps({ onToggle }));
+
+    const toggle = screen.getByRole("switch", { name: "未启用" });
+    expect(toggle).toBeDefined();
+
+    fireEvent.click(toggle);
+
+    expect(onToggle).toHaveBeenCalledWith(MCP_TOOL, true);
+  });
+});

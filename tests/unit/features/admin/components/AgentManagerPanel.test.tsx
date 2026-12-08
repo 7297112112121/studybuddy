@@ -142,6 +142,20 @@ describe("AgentManagerPanel 主从面板", () => {
     expect(props.onDelete).toHaveBeenCalledTimes(1);
   });
 
+  it("删除确认后确认层关闭", () => {
+    const props = baseProps();
+    renderPanel(props);
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "删除",
+      }),
+    );
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
   it("只读项禁用编辑:name 输入不可用且无保存钮", () => {
     renderPanel(
       baseProps({

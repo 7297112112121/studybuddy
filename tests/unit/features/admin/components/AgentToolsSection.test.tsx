@@ -100,4 +100,61 @@ describe("AgentToolsSection 工具区段", () => {
     }) as HTMLInputElement;
     expect(checkbox.disabled).toBe(true);
   });
+
+  it("主区呈现区段标题", () => {
+    renderSection();
+
+    expect(screen.getByText("工具")).toBeDefined();
+  });
+
+  it("空态仍呈现区段标题", () => {
+    renderSection({ tools: [], selectedToolIds: new Set<string>() });
+
+    expect(screen.getByText("工具")).toBeDefined();
+  });
+});
+
+describe("AgentToolsSection 行样式与分类徽标", () => {
+  /** 取工具行的包裹 label 元素(按工具名反查最近 label 祖先)。 */
+  function row(name: RegExp) {
+    return screen
+      .getByRole("checkbox", { name })
+      .closest("label") as HTMLElement;
+  }
+
+  it("启用且勾选中的工具不视为残留绑定:复选可用且无踢出提示", () => {
+    renderSection({
+      tools: [ENABLED_TOOL],
+      selectedToolIds: new Set(["tool-2"]),
+    });
+
+    const checkbox = screen.getByRole("checkbox", {
+      name: /代码运行器/,
+    }) as HTMLInputElement;
+    expect(checkbox.disabled).toBe(false);
+    expect(row(/代码运行器/).className).toContain("cursor-pointer");
+    expect(
+      screen.queryByText("以下工具已被禁用,保存后将从该 Agent 踢出"),
+    ).toBeNull();
+  });
+
+  it("启用 mcp 工具行呈现 MCP 分类徽标", () => {
+    renderSection({ tools: [ENABLED_TOOL], selectedToolIds: new Set() });
+
+    expect(row(/代码运行器/).className).toContain("flex items-center");
+    expect(screen.getByText("MCP")).toBeDefined();
+  });
+
+  it("仅残留禁用绑定时呈现禁选行而非空态,行内呈内部徽标", () => {
+    renderSection({
+      tools: [STALE_BOUND_TOOL],
+      selectedToolIds: new Set(["tool-3"]),
+    });
+
+    expect(screen.getByRole("checkbox", { name: /日历查询/ })).toBeDefined();
+    expect(row(/日历查询/).className).toContain("cursor-not-allowed");
+    expect(row(/日历查询/).className).toContain("opacity-50");
+    expect(screen.getByText("内部")).toBeDefined();
+    expect(screen.queryByText("暂无可用工具")).toBeNull();
+  });
 });
