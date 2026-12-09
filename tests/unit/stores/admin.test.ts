@@ -60,6 +60,7 @@ const AGENT_VIEW = {
   editable: true,
   chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
   modelConfigId: "cfg-1",
+  published: true,
 };
 
 const MODEL_CONFIG_VIEW = {
@@ -774,6 +775,7 @@ const LOCAL_AGENT_VIEW = {
   editable: true,
   chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
   modelConfigId: "",
+  published: true,
 };
 
 describe("loadAgents 装载合并", () => {
@@ -876,6 +878,8 @@ describe("createAgent 占位契约", () => {
       createdAt: "",
       editable: true,
       chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+      // 新建占位即未发布:保存前不出现在用户角色列表
+      published: false,
     });
     expect(state.draft).toEqual({
       id: state.selectedId,
@@ -885,6 +889,7 @@ describe("createAgent 占位契约", () => {
       editable: true,
       chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
       modelConfigId: "",
+      published: false,
     });
     expect(state.saveError).toBe(false);
     expect(state.fieldErrors).toEqual([]);
@@ -1841,5 +1846,166 @@ describe("saveDraft 工具集整组提交", () => {
 
     expect(result).toEqual({ ok: true, data: { id: "agt-new" } });
     expect(useAdminStore.getState().saveError).toBe(true);
+  });
+});
+
+describe("发布域编排(AXY-26 骨架红靶,实现轨落地后转绿)", () => {
+  it("requestPublish 置待变更态开风险弹窗并清失败标记", () => {
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      publishError: true,
+    });
+
+    useAdminStore.getState().requestPublish(true);
+
+    expect(useAdminStore.getState().pendingPublish).toBe(true);
+    expect(useAdminStore.getState().publishError).toBe(false);
+  });
+
+  it("requestPublish 未持久占位拦截不弹窗", () => {
+    const placeholder = {
+      ...AGENT_VIEW,
+      id: "local-1",
+      createdAt: "",
+    };
+    useAdminStore.setState({
+      agents: [placeholder],
+      selectedId: "local-1",
+      draft: placeholder,
+    });
+
+    expect(() => useAdminStore.getState().requestPublish(true)).toThrow();
+
+    expect(useAdminStore.getState().pendingPublish).toBeNull();
+  });
+
+  it("confirmPublish 提交发布(幂等)并写回清单行与草稿,收弹窗", async () => {
+    stubContractFetch({
+      // 写端点成功无载荷(统一接口契约)
+      "PUT /api/admin/agents/agt-1/publish": { ok: true },
+    });
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draft: AGENT_VIEW,
+      pendingPublish: false,
+    });
+
+    const result = await useAdminStore.getState().confirmPublish();
+
+    expect(result?.ok).toBe(true);
+    expect(useAdminStore.getState().agents[0]?.published).toBe(false);
+    expect(useAdminStore.getState().draft?.published).toBe(false);
+    expect(useAdminStore.getState().pendingPublish).toBeNull();
+    expect(useAdminStore.getState().publishing).toBe(false);
+  });
+
+  it("confirmPublish 失败置 publishError 留弹窗重试(BR-05)", async () => {
+    stubContractFetch({
+      "PUT /api/admin/agents/agt-1/publish": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draft: AGENT_VIEW,
+      pendingPublish: false,
+    });
+
+    await useAdminStore.getState().confirmPublish();
+
+    expect(useAdminStore.getState().publishError).toBe(true);
+    expect(useAdminStore.getState().pendingPublish).toBe(false);
+  });
+
+  it("cancelPublish 收弹窗清失败标记,发布状态不变(AC-3)", () => {
+    useAdminStore.setState({
+      agents: [AGENT_VIEW],
+      pendingPublish: false,
+      publishError: true,
+    });
+
+    useAdminStore.getState().cancelPublish();
+
+    expect(useAdminStore.getState().pendingPublish).toBeNull();
+    expect(useAdminStore.getState().publishError).toBe(false);
+    expect(useAdminStore.getState().agents[0]?.published).toBe(true);
+  });
+});
+
+describe("职位域编排(AXY-26 骨架红靶,实现轨落地后转绿)", () => {
+  const POSITION_VIEW = {
+    id: "pos-1",
+    name: "示例职位甲",
+    basePrompt: "提示词原文",
+    createdAt: "2026-12-01T10:00:00",
+    updatedAt: "2026-12-01T10:00:00",
+  };
+
+  it("loadPositions 清单写入并清装载失败标记", async () => {
+    stubContractFetch({
+      "/api/admin/positions": { ok: true, data: [POSITION_VIEW] },
+    });
+
+    const result = await useAdminStore.getState().loadPositions();
+
+    expect(result?.ok).toBe(true);
+    expect(useAdminStore.getState().positions).toEqual([POSITION_VIEW]);
+    expect(useAdminStore.getState().positionsLoadError).toBe(false);
+  });
+
+  it("createPosition 占位置顶置选中,空草稿预填占位名", () => {
+    useAdminStore.getState().createPosition("新建职位");
+
+    const state = useAdminStore.getState();
+    expect(state.positions[0]?.id).toContain("pos-local-");
+    expect(state.positions[0]?.name).toBe("新建职位");
+    expect(state.selectedPositionId).toBe(state.positions[0]?.id);
+    expect(state.positionDraft?.name).toBe("新建职位");
+  });
+
+  it("savePositionDraft 未持久占位走创建,成功后重载清单", async () => {
+    const created = { ...POSITION_VIEW, id: "pos-new", name: "示例职位乙" };
+    const fetchMock = stubContractFetch({
+      "POST /api/admin/positions": { ok: true, data: created },
+    });
+    useAdminStore.setState({
+      positions: [{ ...POSITION_VIEW, id: "pos-local-1", name: "示例职位乙" }],
+      selectedPositionId: "pos-local-1",
+      positionDraft: {
+        id: "pos-local-1",
+        name: "示例职位乙",
+        basePrompt: "提示词原文",
+      },
+    });
+
+    const result = await useAdminStore.getState().savePositionDraft();
+
+    expect(result?.ok).toBe(true);
+    // 创建 POST + 成功后重载清单 GET(对齐 store 既有「成功后重载」先例)
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("deletePosition 命中行硬删并清选中与草稿", async () => {
+    stubContractFetch({ "DELETE /api/admin/positions/pos-1": { ok: true } });
+    useAdminStore.setState({
+      positions: [POSITION_VIEW],
+      selectedPositionId: "pos-1",
+      positionDraft: {
+        id: "pos-1",
+        name: "示例职位甲",
+        basePrompt: "提示词原文",
+      },
+    });
+
+    const result = await useAdminStore.getState().deletePosition();
+
+    expect(result?.ok).toBe(true);
+    expect(useAdminStore.getState().positions).toEqual([]);
+    expect(useAdminStore.getState().selectedPositionId).toBeNull();
+    expect(useAdminStore.getState().positionDraft).toBeNull();
   });
 });

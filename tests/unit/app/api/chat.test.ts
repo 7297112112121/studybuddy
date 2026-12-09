@@ -20,6 +20,7 @@ import {
   triggerChat,
 } from "@/ai/agent-client";
 import { getAgentModelConfig } from "@/services/model-config/queries";
+import { listAgentPublishStates } from "@/services/agent-publish/queries";
 import { createChatUiMessageStream } from "@/ai/chat-stream";
 import { GET as getAgents } from "@/app/api/chat/agents/route";
 import { GET as getMessages } from "@/app/api/chat/messages/route";
@@ -43,6 +44,9 @@ vi.mock("@/ai/agent-client", () => ({
 vi.mock("@/services/model-config/queries", () => ({
   getAgentModelConfig: vi.fn(),
 }));
+vi.mock("@/services/agent-publish/queries", () => ({
+  listAgentPublishStates: vi.fn(),
+}));
 vi.mock("@/ai/chat-stream", () => ({
   createChatUiMessageStream: vi.fn(),
 }));
@@ -64,6 +68,8 @@ beforeEach(() => {
   vi.mocked(logger.error).mockClear();
   vi.mocked(chatCreateSession).mockReset();
   vi.mocked(getAgentModelConfig).mockReset();
+  // 发布状态空清单:过滤直通,保持本文件 agents 断言为 python 清单透传
+  vi.mocked(listAgentPublishStates).mockReset().mockResolvedValue([]);
   vi.mocked(listAgents).mockReset();
   vi.mocked(listSessions).mockReset();
   vi.mocked(getSessionEventCursor).mockReset();

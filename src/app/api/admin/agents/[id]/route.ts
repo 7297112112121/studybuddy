@@ -1,7 +1,9 @@
 /** admin 域单条 agent 端点:更新(PATCH)与删除(DELETE)走管理员契约变体;
- *  模型绑定(业务裁决:保存必填)随写链 upsert,删除时清绑定残留。 */
+ *  模型绑定(业务裁决:保存必填)随写链 upsert,删除时清模型绑定与发布
+ *  状态残留。 */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
 import { adminDeleteAgent, adminUpdateAgent } from "@/ai/agent-client";
+import { deleteAgentPublishState } from "@/services/agent-publish/service";
 import {
   deleteAgentModelBinding,
   upsertAgentModelBinding,
@@ -38,7 +40,7 @@ export async function PATCH(
 }
 
 /** 删除指定 agent;无请求体,无入参占位直通契约切面;python 侧级联删其
- *  会话,Next 侧清模型绑定残留。 */
+ *  会话,Next 侧清模型绑定与发布状态残留。 */
 export async function DELETE(
   request: Request,
   context: RouteContext,
@@ -52,6 +54,7 @@ export async function DELETE(
     async () => {
       await adminDeleteAgent(id, cookie);
       await deleteAgentModelBinding(id);
+      await deleteAgentPublishState(id);
     },
   );
   return respondWith(result);

@@ -8,8 +8,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getCurrentSessionMock, adminClientMocks, bindingMocks } = vi.hoisted(
-  () => ({
+const { getCurrentSessionMock, adminClientMocks, bindingMocks, publishMocks } =
+  vi.hoisted(() => ({
     getCurrentSessionMock: vi.fn(),
     adminClientMocks: {
       adminListAgents: vi.fn(),
@@ -20,8 +20,10 @@ const { getCurrentSessionMock, adminClientMocks, bindingMocks } = vi.hoisted(
       upsertAgentModelBinding: vi.fn(),
       deleteAgentModelBinding: vi.fn(),
     },
-  }),
-);
+    publishMocks: {
+      initAgentPublishState: vi.fn(),
+    },
+  }));
 
 vi.mock("@/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
@@ -30,6 +32,8 @@ vi.mock("@/auth", () => ({
 vi.mock("@/ai/agent-client", () => adminClientMocks);
 
 vi.mock("@/services/model-config/service", () => bindingMocks);
+
+vi.mock("@/services/agent-publish/service", () => publishMocks);
 
 import { AI_ERROR } from "@/ai/error";
 import { ApiError } from "@/common/error";
@@ -56,6 +60,7 @@ beforeEach(() => {
   adminClientMocks.adminUpdateAgent.mockReset();
   bindingMocks.upsertAgentModelBinding.mockReset();
   bindingMocks.deleteAgentModelBinding.mockReset();
+  publishMocks.initAgentPublishState.mockReset();
 });
 
 /** 会话桩:按角色返回登录态(角色即权限判定的桩面)。 */

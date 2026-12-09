@@ -1,15 +1,20 @@
 {
   "error": {
     "nameRequired": "请填写 agent 名称",
-    "nameTooLong": "agent 名称不能超过 100 字",
+    "nameTooLong": "agent 名称需为 1–50 个字",
     "promptRequired": "请填写系统提示词",
-    "promptTooLong": "系统提示词不能超过 8000 字"
+    "promptTooLong": "系统提示词不能超过 8000 字",
+    "positionNameRequired": "职位名称需为 1–20 个字",
+    "positionNameTooLong": "职位名称需为 1–20 个字",
+    "positionPromptRequired": "基础提示词需为 1–2000 字",
+    "positionPromptTooLong": "基础提示词需为 1–2000 字"
   },
   "brand": "管理控制台",
   "nav": {
     "agents": "Agent 设置",
     "modelConfigs": "模型配置",
-    "tools": "工具管理"
+    "tools": "工具管理",
+    "positions": "职位管理"
   },
   "topbar": {
     "signOut": "退出登录"
@@ -43,7 +48,16 @@
     "unsaved": "有未保存改动",
     "saveFailed": "保存失败,请稍后重试",
     "loadFailed": "清单加载失败",
-    "retry": "重试"
+    "retry": "重试",
+    "published": "已发布",
+    "unpublished": "未发布",
+    "publish": "对外发布",
+    "unpublish": "取消对外发布",
+    "publishConfirmTitle": "确认对外发布该 Agent?",
+    "publishConfirmDesc": "发布后「{name}」将出现在所有用户的角色列表中,用户即可选用对话;发布前请确认角色内容无风险。",
+    "unpublishConfirmTitle": "确认取消对外发布?",
+    "unpublishConfirmDesc": "取消后「{name}」将从用户角色列表中撤下,用户不再可见;既有对话历史保留,可继续对话。",
+    "publishFailed": "操作没有成功,请重试"
   },
   "config": {
     "sectionNormal": "调优配置",
@@ -165,5 +179,26 @@
     "title": "工具",
     "empty": "暂无可用工具",
     "disabledHint": "以下工具已被禁用,保存后将从该 Agent 踢出"
+  },
+  "pos": {
+    "create": "新建职位",
+    "name": "职位名称",
+    "basePrompt": "基础提示词",
+    "save": "保存",
+    "delete": "删除",
+    "cancel": "取消",
+    "deleteConfirmTitle": "确认删除该职位?",
+    "deleteConfirmDesc": "将删除「{name}」,删除即移出可选清单;已创建的用户级角色不受影响。",
+    "deleteFailed": "删除失败,请重试",
+    "saveFailed": "保存失败,请稍后重试",
+    "loadFailed": "职位清单加载失败",
+    "retry": "重试",
+    "emptyList": "暂无职位",
+    "emptyDetail": "从左侧选择一个职位,或新建一个",
+    "createdAt": "创建于 {time}",
+    "error": {
+      "name": "职位名称需为 1–20 个字",
+      "basePrompt": "基础提示词需为 1–2000 字"
+    }
   }
 }

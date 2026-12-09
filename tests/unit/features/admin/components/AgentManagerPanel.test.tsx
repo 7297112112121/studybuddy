@@ -52,6 +52,12 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
     onDiscard: vi.fn(),
     onDelete: vi.fn(),
     onRetry: vi.fn(),
+    publishing: false,
+    publishError: false,
+    pendingPublish: null,
+    onTogglePublish: vi.fn(),
+    onConfirmPublish: vi.fn(),
+    onCancelPublish: vi.fn(),
     ...overrides,
   };
 }
@@ -328,5 +334,100 @@ describe("AgentManagerPanel 主从面板", () => {
     fireEvent.click(screen.getByRole("button", { name: "重试" }));
 
     expect(props.onRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("发布域(AXY-26 平台角色发布管理)", () => {
+  const AGENT_UNPUBLISHED: AdminAgentView = { ...AGENT, published: false };
+
+  it("清单行呈现发布状态徽标(缺省=已发布,false=未发布)", () => {
+    renderPanel(baseProps());
+
+    expect(screen.getByText("已发布")).toBeDefined();
+
+    cleanup();
+    renderPanel(
+      baseProps({ agents: [AGENT_UNPUBLISHED], draft: AGENT_UNPUBLISHED }),
+    );
+    expect(screen.getByText("未发布")).toBeDefined();
+  });
+
+  it("操作条发布钮按当前态翻转:已发布呈「取消对外发布」,未发布呈「对外发布」", () => {
+    renderPanel(baseProps());
+    expect(screen.getByRole("button", { name: "取消对外发布" })).toBeDefined();
+
+    cleanup();
+    renderPanel(
+      baseProps({ agents: [AGENT_UNPUBLISHED], draft: AGENT_UNPUBLISHED }),
+    );
+    expect(screen.getByRole("button", { name: "对外发布" })).toBeDefined();
+  });
+
+  it("未持久占位(createdAt 为空)不呈现发布钮", () => {
+    const placeholder: AdminAgentView = { ...AGENT_UNPUBLISHED, createdAt: "" };
+    renderPanel(baseProps({ agents: [placeholder], draft: placeholder }));
+
+    expect(screen.queryByRole("button", { name: "对外发布" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "取消对外发布" })).toBeNull();
+  });
+
+  it("发布钮点击目标态直传 onTogglePublish(未发布→true)", () => {
+    const onTogglePublish = vi.fn();
+    renderPanel(
+      baseProps({
+        agents: [AGENT_UNPUBLISHED],
+        draft: AGENT_UNPUBLISHED,
+        onTogglePublish,
+      }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "对外发布" }));
+
+    expect(onTogglePublish).toHaveBeenCalledTimes(1);
+    expect(onTogglePublish).toHaveBeenCalledWith(true);
+  });
+
+  it("风险弹窗开:呈现方向对应标题与风险文案,确认转 onConfirmPublish", () => {
+    const onConfirmPublish = vi.fn();
+    renderPanel(baseProps({ pendingPublish: true, onConfirmPublish }));
+
+    expect(screen.getByText("确认对外发布该 Agent?")).toBeDefined();
+    expect(screen.getByText(/将出现在所有用户的角色列表中/)).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "对外发布" }));
+    expect(onConfirmPublish).toHaveBeenCalledTimes(1);
+  });
+
+  it("取消发布方向弹窗文案对应,取消钮转 onCancelPublish 且状态不变", () => {
+    const onCancelPublish = vi.fn();
+    renderPanel(baseProps({ pendingPublish: false, onCancelPublish }));
+
+    expect(screen.getByText("确认取消对外发布?")).toBeDefined();
+    expect(screen.getByText(/将从用户角色列表中撤下/)).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(onCancelPublish).toHaveBeenCalledTimes(1);
+  });
+
+  it("publishing 在途确认钮禁用防双发", () => {
+    renderPanel(baseProps({ pendingPublish: true, publishing: true }));
+
+    const dialog = screen.getByRole("alertdialog");
+    expect(
+      within(dialog).getByRole("button", { name: "对外发布" }),
+    ).toHaveProperty("disabled", true);
+  });
+
+  it("publishError 失败条呈现于弹窗内(操作没有成功,请重试)", () => {
+    renderPanel(baseProps({ pendingPublish: true, publishError: true }));
+
+    expect(screen.getByText("操作没有成功,请重试")).toBeDefined();
+  });
+
+  it("弹窗关(pendingPublish 为 null)不呈现风险弹窗", () => {
+    renderPanel(baseProps({ pendingPublish: null }));
+
+    expect(screen.queryByText("确认对外发布该 Agent?")).toBeNull();
+    expect(screen.queryByText("确认取消对外发布?")).toBeNull();
   });
 });

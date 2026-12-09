@@ -13,6 +13,8 @@ import {
   CONTEXT_RESERVE_RATIO_MAX,
   CONTEXT_TOOL_RESULT_LIMIT_MIN,
   CONTEXT_TRIGGER_RATIO_MAX,
+  POSITION_NAME_MAX,
+  POSITION_PROMPT_MAX,
   REACT_GRACE_ITERS_MIN,
   REACT_MAX_ITERS_MIN,
 } from "@/validation/admin";
@@ -45,6 +47,22 @@ export function invalidModelConfigDraftKeys(
   }
   if (isNew && draft.apiKey.trim() === "") {
     keys.push("apiKey");
+  }
+  return keys;
+}
+
+/** 职位草稿客户端提交门:必填与长度上限逐项拦截(BR-02/BR-03),
+ *  返回字段键数组。 */
+export function invalidPositionDraftKeys(draft: PositionDraft): string[] {
+  const keys: string[] = [];
+  if (draft.name.trim() === "" || draft.name.length > POSITION_NAME_MAX) {
+    keys.push("name");
+  }
+  if (
+    draft.basePrompt.trim() === "" ||
+    draft.basePrompt.length > POSITION_PROMPT_MAX
+  ) {
+    keys.push("basePrompt");
   }
   return keys;
 }
@@ -385,3 +403,10 @@ function isStringRecord(value: unknown): value is Record<string, string> {
     Object.values(value).every((item) => typeof item === "string")
   );
 }
+
+/** 职位编辑草稿(名称与基础提示词两字段,整表单受控)。 */
+export type PositionDraft = {
+  id: string;
+  name: string;
+  basePrompt: string;
+};

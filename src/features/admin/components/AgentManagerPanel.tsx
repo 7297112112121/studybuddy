@@ -57,6 +57,18 @@ type AgentManagerPanelProps = {
   /** 删除当前选中项(确认层确认后触发,store 落定)。 */
   onDelete: () => void;
   onRetry: () => void;
+  /** 发布/取消发布请求在途:弹窗确认钮禁用防双发。 */
+  publishing: boolean;
+  /** 发布操作失败标记:风险弹窗内呈现失败条(BR-05)。 */
+  publishError: boolean;
+  /** 风险弹窗承载的待变更发布态(true=发布/false=取消;null 即弹窗关)。 */
+  pendingPublish: boolean | null;
+  /** 发起发布/取消发布(风险弹窗开合入口,目标态直传)。 */
+  onTogglePublish: (published: boolean) => void;
+  /** 确认风险弹窗(确认钮直转,store 落定)。 */
+  onConfirmPublish: () => void;
+  /** 取消风险弹窗:状态不变(BR-05/AC-3)。 */
+  onCancelPublish: () => void;
 };
 
 export default function AgentManagerPanel(props: AgentManagerPanelProps) {
@@ -129,6 +141,17 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                       {agent.editable
                         ? t("panel.editable")
                         : t("panel.readonly")}
+                    </span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                        agent.published === false
+                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                          : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {agent.published === false
+                        ? t("panel.unpublished")
+                        : t("panel.published")}
                     </span>
                   </span>
                   <span className="text-[11px] text-muted-foreground">
@@ -207,6 +230,20 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                   >
                     {t("panel.discard")}
                   </button>
+                  {/* 发布/取消发布仅对持久项开放:未持久占位无服务端资源 */}
+                  {selected.createdAt !== "" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        props.onTogglePublish(selected.published === false)
+                      }
+                      className="h-9 rounded-lg border border-primary/50 px-4 text-sm text-primary transition-colors hover:bg-primary/10 active:bg-primary/15"
+                    >
+                      {selected.published === false
+                        ? t("panel.publish")
+                        : t("panel.unpublish")}
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setConfirmingDelete(true)}
@@ -215,6 +252,45 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                     {t("panel.delete")}
                   </button>
                 </div>
+                <AlertDialog
+                  open={props.pendingPublish !== null}
+                  onOpenChange={(nextOpen) => {
+                    if (!nextOpen) props.onCancelPublish();
+                  }}
+                >
+                  <AlertDialogContent>
+                    <AlertDialogTitle>
+                      {props.pendingPublish
+                        ? t("panel.publishConfirmTitle")
+                        : t("panel.unpublishConfirmTitle")}
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      {props.pendingPublish
+                        ? t("panel.publishConfirmDesc", { name: selected.name })
+                        : t("panel.unpublishConfirmDesc", {
+                            name: selected.name,
+                          })}
+                    </AlertDialogDescription>
+                    {props.publishError && (
+                      <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                        <span aria-hidden>⚠</span>
+                        <span>{t("panel.publishFailed")}</span>
+                      </div>
+                    )}
+                    <AlertDialogFooter>
+                      {/* 取消经 onOpenChange(false) 单路径收口,不双发 */}
+                      <AlertDialogCancel>{t("panel.cancel")}</AlertDialogCancel>
+                      <AlertDialogAction
+                        disabled={props.publishing}
+                        onClick={props.onConfirmPublish}
+                      >
+                        {props.pendingPublish
+                          ? t("panel.publish")
+                          : t("panel.unpublish")}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
                 <AlertDialog
                   open={confirmingDelete}
                   onOpenChange={(nextOpen) =>
