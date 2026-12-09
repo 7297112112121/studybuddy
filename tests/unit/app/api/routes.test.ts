@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
 import {
   API_ROUTES,
   apiAdminAgent,
+  apiAdminAgentPublish,
   apiAdminAgentTools,
+  apiAdminPosition,
   apiAdminModelConfig,
   apiAdminTool,
   apiAdminToolAffectedAgents,
@@ -21,6 +23,7 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       adminAgents: "/api/admin/agents",
       adminCredentialTypes: "/api/admin/credential-types",
       adminModelConfigs: "/api/admin/model-configs",
+      adminPositions: "/api/admin/positions",
       adminTools: "/api/admin/tools",
       authRegister: "/api/auth/register",
       calendarEntries: "/api/calendar/entries",
@@ -60,6 +63,14 @@ describe("动态段端点构造(encodeURIComponent 编码单点)", () => {
     expect(apiAdminToolAffectedAgents("t/1")).toBe(
       "/api/admin/tools/t%2F1/affected-agents",
     );
+  });
+
+  it("apiAdminAgentPublish 编码 agent id 并携带 /publish 后缀", () => {
+    expect(apiAdminAgentPublish("a/1")).toBe("/api/admin/agents/a%2F1/publish");
+  });
+
+  it("apiAdminPosition 编码职位 id 落入 admin 职位动态段", () => {
+    expect(apiAdminPosition("p/1")).toBe("/api/admin/positions/p%2F1");
   });
 
   it("apiAdminAgentTools 编码 agent id 并携带 /tools 后缀", () => {

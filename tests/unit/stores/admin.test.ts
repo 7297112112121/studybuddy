@@ -1973,9 +1973,7 @@ describe("职位域编排(AXY-26 骨架红靶,实现轨落地后转绿)", () => 
       "POST /api/admin/positions": { ok: true, data: created },
     });
     useAdminStore.setState({
-      positions: [
-        { ...POSITION_VIEW, id: "pos-local-1", name: "示例职位乙" },
-      ],
+      positions: [{ ...POSITION_VIEW, id: "pos-local-1", name: "示例职位乙" }],
       selectedPositionId: "pos-local-1",
       positionDraft: {
         id: "pos-local-1",

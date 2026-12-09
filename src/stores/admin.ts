@@ -263,7 +263,10 @@ type AdminState = {
   setPositionDraft: (draft: PositionDraft) => void;
   /** 保存职位草稿:未持久占位走创建,其余走更新(缺省合并);客户端提交
       门不过不发请求,成功后重载清单。 */
-  savePositionDraft: () => Promise<ApiResult<PositionView, ApiErrorCode> | null>;
+  savePositionDraft: () => Promise<ApiResult<
+    PositionView,
+    ApiErrorCode
+  > | null>;
   /** 放弃职位草稿(还原选中项全量原值)。 */
   discardPositionDraft: () => void;
   /** 删除当前选中职位:未持久占位纯本地移除,持久项调删除端点(硬删,
@@ -899,8 +902,7 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
     return result;
   },
 
-  cancelPublish: () =>
-    set({ pendingPublish: null, publishError: false }),
+  cancelPublish: () => set({ pendingPublish: null, publishError: false }),
 
   // ── 职位域(职位管理页) ──
 

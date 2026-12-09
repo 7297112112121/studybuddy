@@ -69,9 +69,7 @@ describe("PositionPanel 职位管理面板", () => {
   it("无选中项呈现空态引导", () => {
     renderPanel(baseProps({ selectedId: null, draft: null }));
 
-    expect(
-      screen.getByText("从左侧选择一个职位,或新建一个"),
-    ).toBeDefined();
+    expect(screen.getByText("从左侧选择一个职位,或新建一个")).toBeDefined();
   });
 
   it("清单渲染名称与创建时间", () => {
@@ -127,15 +125,11 @@ describe("PositionPanel 职位管理面板", () => {
   it("字段校验失败就地呈现对应文案并标注 aria-invalid", () => {
     renderPanel(baseProps({ fieldErrors: new Set(["name", "basePrompt"]) }));
 
-    expect(
-      screen.getByText("职位名称需为 1–20 个字"),
-    ).toBeDefined();
-    expect(
-      screen.getByText("基础提示词需为 1–2000 字"),
-    ).toBeDefined();
-    expect(
-      screen.getByLabelText("职位名称").getAttribute("aria-invalid"),
-    ).toBe("true");
+    expect(screen.getByText("职位名称需为 1–20 个字")).toBeDefined();
+    expect(screen.getByText("基础提示词需为 1–2000 字")).toBeDefined();
+    expect(screen.getByLabelText("职位名称").getAttribute("aria-invalid")).toBe(
+      "true",
+    );
   });
 
   it("提示词字数计数呈现(当前长度 / 上限)", () => {
@@ -163,7 +157,11 @@ describe("PositionPanel 职位管理面板", () => {
       basePrompt: "",
     };
     renderPanel(
-      baseProps({ positions: [], selectedId: "pos-local-1", draft: placeholder }),
+      baseProps({
+        positions: [],
+        selectedId: "pos-local-1",
+        draft: placeholder,
+      }),
     );
 
     expect(screen.queryByRole("button", { name: "删除" })).toBeNull();
@@ -175,9 +173,7 @@ describe("PositionPanel 职位管理面板", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "删除" }));
     const dialog = screen.getByRole("alertdialog");
-    expect(
-      within(dialog).getByText(/删除即移出可选清单/),
-    ).toBeDefined();
+    expect(within(dialog).getByText(/删除即移出可选清单/)).toBeDefined();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
     expect(onDelete).not.toHaveBeenCalled();

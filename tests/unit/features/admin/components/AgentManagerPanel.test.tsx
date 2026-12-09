@@ -354,9 +354,7 @@ describe("发布域(AXY-26 平台角色发布管理)", () => {
 
   it("操作条发布钮按当前态翻转:已发布呈「取消对外发布」,未发布呈「对外发布」", () => {
     renderPanel(baseProps());
-    expect(
-      screen.getByRole("button", { name: "取消对外发布" }),
-    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "取消对外发布" })).toBeDefined();
 
     cleanup();
     renderPanel(
@@ -367,14 +365,10 @@ describe("发布域(AXY-26 平台角色发布管理)", () => {
 
   it("未持久占位(createdAt 为空)不呈现发布钮", () => {
     const placeholder: AdminAgentView = { ...AGENT_UNPUBLISHED, createdAt: "" };
-    renderPanel(
-      baseProps({ agents: [placeholder], draft: placeholder }),
-    );
+    renderPanel(baseProps({ agents: [placeholder], draft: placeholder }));
 
     expect(screen.queryByRole("button", { name: "对外发布" })).toBeNull();
-    expect(
-      screen.queryByRole("button", { name: "取消对外发布" }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "取消对外发布" })).toBeNull();
   });
 
   it("发布钮点击目标态直传 onTogglePublish(未发布→true)", () => {
@@ -395,9 +389,7 @@ describe("发布域(AXY-26 平台角色发布管理)", () => {
 
   it("风险弹窗开:呈现方向对应标题与风险文案,确认转 onConfirmPublish", () => {
     const onConfirmPublish = vi.fn();
-    renderPanel(
-      baseProps({ pendingPublish: true, onConfirmPublish }),
-    );
+    renderPanel(baseProps({ pendingPublish: true, onConfirmPublish }));
 
     expect(screen.getByText("确认对外发布该 Agent?")).toBeDefined();
     expect(screen.getByText(/将出现在所有用户的角色列表中/)).toBeDefined();
@@ -408,9 +400,7 @@ describe("发布域(AXY-26 平台角色发布管理)", () => {
 
   it("取消发布方向弹窗文案对应,取消钮转 onCancelPublish 且状态不变", () => {
     const onCancelPublish = vi.fn();
-    renderPanel(
-      baseProps({ pendingPublish: false, onCancelPublish }),
-    );
+    renderPanel(baseProps({ pendingPublish: false, onCancelPublish }));
 
     expect(screen.getByText("确认取消对外发布?")).toBeDefined();
     expect(screen.getByText(/将从用户角色列表中撤下/)).toBeDefined();

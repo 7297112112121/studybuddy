@@ -206,9 +206,7 @@ describe("ChatRail 聊天轨组合层", () => {
     fireEvent.click(screen.getByRole("button", { name: "返回角色列表" }));
 
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(
-      screen.getByRole("option", { name: "学习规划师" }),
-    ).toBeDefined();
+    expect(screen.getByRole("option", { name: "学习规划师" })).toBeDefined();
   });
 
   it("首轮装载成功不进入失败分支", async () => {

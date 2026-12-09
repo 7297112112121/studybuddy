@@ -279,9 +279,7 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                     )}
                     <AlertDialogFooter>
                       {/* 取消经 onOpenChange(false) 单路径收口,不双发 */}
-                      <AlertDialogCancel>
-                        {t("panel.cancel")}
-                      </AlertDialogCancel>
+                      <AlertDialogCancel>{t("panel.cancel")}</AlertDialogCancel>
                       <AlertDialogAction
                         disabled={props.publishing}
                         onClick={props.onConfirmPublish}

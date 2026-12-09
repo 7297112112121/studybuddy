@@ -64,14 +64,14 @@ describe("AgentChatList 角色聊天列表", () => {
     renderList({ selectedAgentId: "agt-1" });
 
     expect(
-      screen.getByRole("option", { name: "学习规划师" }).getAttribute(
-        "aria-selected",
-      ),
+      screen
+        .getByRole("option", { name: "学习规划师" })
+        .getAttribute("aria-selected"),
     ).toBe("true");
     expect(
-      screen.getByRole("option", { name: "答疑伙伴" }).getAttribute(
-        "aria-selected",
-      ),
+      screen
+        .getByRole("option", { name: "答疑伙伴" })
+        .getAttribute("aria-selected"),
     ).toBe("false");
   });
 
@@ -97,9 +97,7 @@ describe("AgentChatList 角色聊天列表", () => {
 
     fireEvent.click(header);
     expect(header.getAttribute("aria-expanded")).toBe("true");
-    expect(
-      screen.getByRole("option", { name: "学习规划师" }),
-    ).toBeDefined();
+    expect(screen.getByRole("option", { name: "学习规划师" })).toBeDefined();
   });
 
   it("组头折叠不影响他组:用户角色组占位保持呈现", () => {
