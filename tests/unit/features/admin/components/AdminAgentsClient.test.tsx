@@ -40,6 +40,13 @@ const adminStore = vi.hoisted(() => ({
   saveDraft: vi.fn(),
   discardDraft: vi.fn(),
   deleteAgent: vi.fn(),
+  // 发布域桩(pendingPublish 必须为 null,undefined 会误开风险弹窗)
+  publishing: false,
+  publishError: false,
+  pendingPublish: null as boolean | null,
+  requestPublish: vi.fn(),
+  confirmPublish: vi.fn(),
+  cancelPublish: vi.fn(),
 }));
 
 const contractAspect = vi.hoisted(() => ({

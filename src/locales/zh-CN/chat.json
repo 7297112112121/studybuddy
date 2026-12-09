@@ -6,7 +6,12 @@
   "agent": {
     "label": "学习伙伴",
     "loadFailed": "学习伙伴装载失败,点击重试",
-    "createFailed": "会话创建失败,点击重试"
+    "createFailed": "会话创建失败,点击重试",
+    "back": "返回角色列表",
+    "platformGroup": "平台角色",
+    "userGroup": "用户角色",
+    "emptyPlatformGroup": "暂无平台角色",
+    "emptyUserGroup": "暂无用户角色"
   },
   "empty": {
     "greeting": "嗨,我是你的学习伙伴,聊点什么?",

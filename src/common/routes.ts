@@ -6,6 +6,7 @@ export const ROUTES = {
   admin: "/admin",
   adminModelConfigs: "/admin/model-configs",
   adminTools: "/admin/tools",
+  adminPositions: "/admin/positions",
   adminLogin: "/admin/login",
 } as const;
 

@@ -37,6 +37,12 @@ export default function AdminAgentsClient() {
     saveDraft,
     discardDraft,
     deleteAgent,
+    publishing,
+    publishError,
+    pendingPublish,
+    requestPublish,
+    confirmPublish,
+    cancelPublish,
   } = useAdminStore();
   const handleApiFailure = useApiFailureHandler();
 
@@ -92,6 +98,12 @@ export default function AdminAgentsClient() {
       onDiscard={discardDraft}
       onDelete={() => void deleteAgent()}
       onRetry={() => void loadAgents()}
+      publishing={publishing}
+      publishError={publishError}
+      pendingPublish={pendingPublish}
+      onTogglePublish={requestPublish}
+      onConfirmPublish={() => void confirmPublish()}
+      onCancelPublish={cancelPublish}
     />
   );
 }

@@ -9,16 +9,21 @@ import {
   fetchAdminAgentTools,
   fetchAdminCreateAgent,
   fetchAdminCreateModelConfig,
+  fetchAdminCreatePosition,
   fetchAdminCreateTool,
   fetchAdminDeleteAgent,
   fetchAdminDeleteModelConfig,
+  fetchAdminDeletePosition,
   fetchAdminModelConfigs,
+  fetchAdminPositions,
+  fetchAdminSetAgentPublish,
   fetchAdminSetToolState,
   fetchAdminToolAffectedAgents,
   fetchAdminTools,
   fetchAdminUpdateAgent,
   fetchAdminUpdateAgentTools,
   fetchAdminUpdateModelConfig,
+  fetchAdminUpdatePosition,
   fetchAdminUpdateTool,
 } from "@/api/admin";
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
@@ -27,6 +32,7 @@ import type {
   AdminAgentView,
   AdminToolView,
   ModelConfigView,
+  PositionView,
 } from "@/validation/admin";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
 import {
@@ -34,10 +40,12 @@ import {
   EMPTY_TOOL_DRAFT,
   invalidAgentDraftKeys,
   invalidModelConfigDraftKeys,
+  invalidPositionDraftKeys,
   invalidToolDraftKeys,
   toolDraftFromView,
   toolDraftToConnectionConfig,
   type ModelConfigDraft,
+  type PositionDraft,
   type ToolDraft,
 } from "@/features/admin/utils";
 
@@ -61,6 +69,13 @@ let modelLocalSeq = 0;
 /** 本地未持久工具 id 前缀(新建保存前仅存在于客户端)。 */
 const TOOL_LOCAL_ID_PREFIX = "tool-local-";
 let toolLocalSeq = 0;
+
+/** 职位清单读域竞态守卫:单调序号,过期响应整体丢弃。 */
+let positionsLoadSeq = 0;
+
+/** 本地未持久职位 id 前缀(判定与 agent 占位一致)。 */
+const POSITION_LOCAL_ID_PREFIX = "pos-local-";
+let positionLocalSeq = 0;
 
 type AdminState = {
   agents: AdminAgentView[];
@@ -207,6 +222,53 @@ type AdminState = {
   persistAgentTools: (
     agentId: string,
   ) => Promise<ApiResult<undefined, ApiErrorCode | AiErrorCode> | null>;
+  // ── 发布域(agent 面板;BR-05 风险弹窗为唯一触发通道) ──
+  /** 发布/取消发布请求在途:弹窗确认钮禁用防双发。 */
+  publishing: boolean;
+  /** 发布操作失败标记:风险弹窗内呈现失败条(BR-05)。 */
+  publishError: boolean;
+  /** 风险弹窗承载的待变更发布态(true=发布/false=取消;null 即弹窗关)。 */
+  pendingPublish: boolean | null;
+  /** 发起发布/取消发布(未持久占位拦截;仅开弹窗,不提交)。 */
+  requestPublish: (published: boolean) => void;
+  /** 确认风险弹窗:提交发布状态变更(BR-05 确认后唯一触发通道;写端点
+      成功无载荷)。 */
+  confirmPublish: () => Promise<ApiResult<undefined, ApiErrorCode> | null>;
+  /** 取消风险弹窗:状态不变(BR-05/AC-3)。 */
+  cancelPublish: () => void;
+  // ── 职位域(职位管理页) ──
+  /** 职位清单。 */
+  positions: PositionView[];
+  /** 职位清单装载失败标记。 */
+  positionsLoadError: boolean;
+  /** 职位页选中项 id(未持久占位含 pos-local- 前缀)。 */
+  selectedPositionId: string | null;
+  /** 职位表单草稿。 */
+  positionDraft: PositionDraft | null;
+  /** 职位保存校验失败字段键集合。 */
+  positionFieldErrors: string[];
+  /** 职位保存失败标记。 */
+  positionSaveError: boolean;
+  /** 职位删除进行中标记。 */
+  positionDeleting: boolean;
+  /** 职位删除失败标记。 */
+  positionDeleteError: boolean;
+  /** 装载职位清单;返回末次契约结果。 */
+  loadPositions: () => Promise<ApiResult<PositionView[], ApiErrorCode> | null>;
+  /** 选中职位并以全量值还原表单草稿。 */
+  selectPosition: (positionId: string) => void;
+  /** 创建职位占位项(未持久,保存走创建分支)。 */
+  createPosition: (placeholderName: string) => void;
+  /** 职位草稿整对象写回。 */
+  setPositionDraft: (draft: PositionDraft) => void;
+  /** 保存职位草稿:未持久占位走创建,其余走更新(缺省合并);客户端提交
+      门不过不发请求,成功后重载清单。 */
+  savePositionDraft: () => Promise<ApiResult<PositionView, ApiErrorCode> | null>;
+  /** 放弃职位草稿(还原选中项全量原值)。 */
+  discardPositionDraft: () => void;
+  /** 删除当前选中职位:未持久占位纯本地移除,持久项调删除端点(硬删,
+      不追溯已创建用户级角色);失败置 positionDeleteError 且清单保留。 */
+  deletePosition: () => Promise<ApiResult<undefined, ApiErrorCode> | null>;
 };
 
 export const useAdminStore = create<AdminState>()((set, get) => ({
@@ -239,6 +301,17 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
   kickLoading: false,
   pendingKickToolId: null,
   agentToolIds: [],
+  publishing: false,
+  publishError: false,
+  pendingPublish: null,
+  positions: [],
+  positionsLoadError: false,
+  selectedPositionId: null,
+  positionDraft: null,
+  positionFieldErrors: [],
+  positionSaveError: false,
+  positionDeleting: false,
+  positionDeleteError: false,
 
   loadAgents: async () => {
     const seq = ++agentsLoadSeq;
@@ -775,5 +848,197 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
     return await fetchAdminUpdateAgentTools(agentId, {
       toolIds: get().agentToolIds,
     });
+  },
+
+  // ── 发布域(BR-05:风险弹窗为唯一触发通道) ──
+
+  requestPublish: (published) => {
+    const { agents, selectedId } = get();
+    const selected = agents.find((agent) => agent.id === selectedId);
+    // 未持久占位无服务端资源,不可发布(判定与保存创建分支一致);
+    // 面板已隐藏其发布钮,此 throw 为防御性不变量
+    if (
+      !selected ||
+      selected.id.startsWith(LOCAL_ID_PREFIX) ||
+      selected.createdAt === ""
+    ) {
+      throw new Error("未持久占位不可发布");
+    }
+    // 仅开弹窗不提交,目标态交弹窗承载
+    set({ pendingPublish: published, publishError: false });
+  },
+
+  confirmPublish: async () => {
+    const { agents, selectedId, pendingPublish } = get();
+    const selected = agents.find((agent) => agent.id === selectedId);
+    if (!selected || pendingPublish === null) return null;
+    set({ publishing: true, publishError: false });
+    // 幂等无效果:重复确认服务端无二次效果;禁止级联清理既有会话(BR-06)
+    const result = await fetchAdminSetAgentPublish(selected.id, {
+      published: pendingPublish,
+    });
+    if (!result.ok) {
+      // 失败留弹窗重试(BR-05「操作没有成功,请重试」)
+      set({ publishing: false, publishError: true });
+      return result;
+    }
+    // 写端点成功无载荷:以确认的目标态写回清单行与草稿(真源在服务端,
+    // 重开页面经清单读端点对齐)
+    const published = pendingPublish;
+    set((state) => ({
+      agents: state.agents.map((agent) =>
+        agent.id === selectedId ? { ...agent, published } : agent,
+      ),
+      draft:
+        state.draft && state.draft.id === selectedId
+          ? { ...state.draft, published }
+          : state.draft,
+      publishing: false,
+      pendingPublish: null,
+    }));
+    return result;
+  },
+
+  cancelPublish: () =>
+    set({ pendingPublish: null, publishError: false }),
+
+  // ── 职位域(职位管理页) ──
+
+  loadPositions: async () => {
+    const seq = ++positionsLoadSeq;
+    const result = await fetchAdminPositions();
+    if (seq !== positionsLoadSeq) return null;
+    if (!result.ok) {
+      set({ positionsLoadError: true });
+      return result;
+    }
+    set({ positions: result.data, positionsLoadError: false });
+    return result;
+  },
+
+  selectPosition: (positionId) => {
+    const position = get().positions.find((item) => item.id === positionId);
+    if (!position) return;
+    set({
+      selectedPositionId: positionId,
+      positionDraft: {
+        id: position.id,
+        name: position.name,
+        basePrompt: position.basePrompt,
+      },
+      positionSaveError: false,
+      positionFieldErrors: [],
+    });
+  },
+
+  createPosition: (placeholderName) => {
+    const id = `${POSITION_LOCAL_ID_PREFIX}${++positionLocalSeq}`;
+    set({
+      positions: [
+        {
+          id,
+          name: placeholderName,
+          basePrompt: "",
+          createdAt: "",
+          updatedAt: "",
+        },
+        ...get().positions,
+      ],
+      selectedPositionId: id,
+      positionDraft: { id, name: placeholderName, basePrompt: "" },
+      positionSaveError: false,
+      positionFieldErrors: [],
+    });
+  },
+
+  setPositionDraft: (draft) =>
+    set({ positionDraft: draft, positionFieldErrors: [] }),
+
+  savePositionDraft: async () => {
+    const { positions, selectedPositionId, positionDraft } = get();
+    const selected = positions.find((item) => item.id === selectedPositionId);
+    if (selectedPositionId === null || positionDraft === null || !selected) {
+      return null;
+    }
+    // 客户端提交门(BR-02/BR-03):界限不过逐字段拦截,不发请求
+    const invalidKeys = invalidPositionDraftKeys(positionDraft);
+    if (invalidKeys.length > 0) {
+      set({ positionFieldErrors: invalidKeys });
+      return null;
+    }
+    const input = {
+      name: positionDraft.name,
+      basePrompt: positionDraft.basePrompt,
+    };
+    // 未持久占位走创建(重名归一 INVALID_INPUT 呈现),其余走更新
+    const isPlaceholder =
+      selectedPositionId.startsWith(POSITION_LOCAL_ID_PREFIX) ||
+      selected.createdAt === "";
+    const result = isPlaceholder
+      ? await fetchAdminCreatePosition(input)
+      : await fetchAdminUpdatePosition(selectedPositionId, input);
+    if (!result.ok) {
+      set({ positionSaveError: true });
+      return result;
+    }
+    set({ positionSaveError: false });
+    // 成功后重载清单对齐服务端真源(名称唯一裁决在服务端)
+    void get().loadPositions();
+    return result;
+  },
+
+  discardPositionDraft: () => {
+    const { positions, selectedPositionId } = get();
+    const position = positions.find((item) => item.id === selectedPositionId);
+    if (!position) return;
+    set({
+      positionDraft: {
+        id: position.id,
+        name: position.name,
+        basePrompt: position.basePrompt,
+      },
+      positionSaveError: false,
+      positionFieldErrors: [],
+    });
+  },
+
+  deletePosition: async () => {
+    const { positions, selectedPositionId } = get();
+    const selected = positions.find((item) => item.id === selectedPositionId);
+    if (!selected) return null;
+    const clearSelected = {
+      selectedPositionId: null,
+      positionDraft: null,
+    };
+    // 未持久占位项:无服务端资源,纯本地移除(判定与保存创建分支一致)
+    if (
+      selectedPositionId?.startsWith(POSITION_LOCAL_ID_PREFIX) ||
+      selected.createdAt === ""
+    ) {
+      set((state) => ({
+        positions: state.positions.filter(
+          (item) => item.id !== selectedPositionId,
+        ),
+        ...clearSelected,
+        positionDeleting: false,
+        positionDeleteError: false,
+      }));
+      return { ok: true };
+    }
+    set({ positionDeleting: true, positionDeleteError: false });
+    // 硬删即移出清单,不追溯已创建用户级角色(C-03);行未命中归一 NOT_FOUND
+    const result = await fetchAdminDeletePosition(selectedPositionId!);
+    if (!result.ok) {
+      set({ positionDeleting: false, positionDeleteError: true });
+      return result;
+    }
+    set((state) => ({
+      positions: state.positions.filter(
+        (item) => item.id !== selectedPositionId,
+      ),
+      ...clearSelected,
+      positionDeleting: false,
+    }));
+    return result;
   },
 }));

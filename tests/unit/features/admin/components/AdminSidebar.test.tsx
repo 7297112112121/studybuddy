@@ -31,14 +31,20 @@ function renderSidebar() {
 }
 
 describe("AdminSidebar 管理端侧栏菜单", () => {
-  it("渲染两个菜单项并指向各自路由", () => {
+  it("渲染全部菜单项并指向各自路由(含职位管理)", () => {
     renderSidebar();
 
     const agents = screen.getByText("Agent 设置");
     const modelConfigs = screen.getByText("模型配置");
+    const tools = screen.getByText("工具管理");
+    const positions = screen.getByText("职位管理");
     expect(agents.closest("a")?.getAttribute("href")).toBe("/admin");
     expect(modelConfigs.closest("a")?.getAttribute("href")).toBe(
       "/admin/model-configs",
+    );
+    expect(tools.closest("a")?.getAttribute("href")).toBe("/admin/tools");
+    expect(positions.closest("a")?.getAttribute("href")).toBe(
+      "/admin/positions",
     );
   });
 

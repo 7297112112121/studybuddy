@@ -1,17 +1,18 @@
 "use client";
 
 /**
- * AI 伙伴聊天轨组合层:首轮装载 agent 清单(订阅 chat store),agent 下拉
- * 定目标,选中 agent 挂聊天线程;装载与自动建会话失败经失败分支策略呈现
- * 重试行。
+ * AI 伙伴聊天轨组合层:单栏状态切换——默认呈现角色聊天列表(不挂线程),
+ * 点选角色即解析目标并切换为该角色聊天面板,返回钮回到角色面板;装载与
+ * 自动建会话失败经失败分支策略呈现重试行。
  */
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { ArrowLeft } from "lucide-react";
 
 import { useApiFailureHandler } from "@/api/contract";
 import { useChatStore } from "@/stores/chat";
 
-import AgentSelector from "./AgentSelector";
+import AgentChatList from "./AgentChatList";
 import ChatThread from "./ChatThread";
 
 export default function ChatRail() {
@@ -23,6 +24,8 @@ export default function ChatRail() {
   const loadAgents = useChatStore((state) => state.loadAgents);
   const selectAgent = useChatStore((state) => state.selectAgent);
   const handleApiFailure = useApiFailureHandler();
+  // 单栏视图态:list=角色面板(默认),chat=当前角色聊天面板(返回钮回流)
+  const [view, setView] = useState<"list" | "chat">("list");
   const [loadFailed, setLoadFailed] = useState(false);
   const [createFailed, setCreateFailed] = useState(false);
 
@@ -54,7 +57,10 @@ export default function ChatRail() {
         void handleApiFailure(result, {
           onFailure: () => setCreateFailed(true),
         });
+        return;
       }
+      // 目标解析成功才切入聊天面板;竞态过期(null)留在角色面板
+      if (result) setView("chat");
     });
   };
 
@@ -81,33 +87,39 @@ export default function ChatRail() {
       </div>
     );
   }
-  if (agents.length === 0) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
-        {t("empty.noAgent")}
-      </div>
-    );
-  }
   if (createFailed) {
     return retryEntry(t("agent.createFailed"), () =>
       handleSelect(selectedAgentId ?? ""),
     );
   }
-  if (target === null) {
+  if (view === "list") {
     return (
-      <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
-        {t("empty.loading")}
+      <div className="flex min-h-0 flex-1 flex-col p-3">
+        <AgentChatList
+          agents={agents}
+          selectedAgentId={selectedAgentId}
+          onSelect={handleSelect}
+        />
       </div>
     );
   }
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
-      <AgentSelector
-        agents={agents}
-        selectedAgentId={selectedAgentId}
-        onSelect={handleSelect}
-      />
-      <ChatThread key={target.sessionId} target={target} />
+    <div className="flex min-h-0 flex-1 flex-col p-3">
+      <button
+        type="button"
+        onClick={() => setView("list")}
+        className="mb-2 flex h-8 cursor-pointer items-center gap-1.5 self-start rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+        {t("agent.back")}
+      </button>
+      {target === null ? (
+        <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
+          {t("empty.loading")}
+        </div>
+      ) : (
+        <ChatThread key={target.sessionId} target={target} />
+      )}
     </div>
   );
 }
