@@ -5,7 +5,7 @@
  */
 import { z } from "zod";
 
-export const ADMIN_AGENT_NAME_MAX = 100;
+export const ADMIN_AGENT_NAME_MAX = 50;
 export const ADMIN_AGENT_SYSTEM_PROMPT_MAX = 8000;
 
 /** 框架约束镜像(AgentScope ContextConfig/ReActConfig pydantic 界限):
@@ -153,6 +153,13 @@ export const adminAgentUpdateSchema = z.object({
 
 export type AdminAgentUpdateInput = z.infer<typeof adminAgentUpdateSchema>;
 
+/** 发布/取消发布入参:布尔开关即唯一转换通道,重复提交幂等无效果。 */
+export const adminAgentPublishSchema = z.object({
+  published: z.boolean(),
+});
+
+export type AdminAgentPublishInput = z.infer<typeof adminAgentPublishSchema>;
+
 /** 模型配置创建:apiKey 必填;providerType 值域为框架凭据类型官方注册
  *  表,服务层动态校验,wire 层仅非空约束。 */
 export const modelConfigCreateSchema = z.object({
@@ -253,6 +260,9 @@ export const adminAgentViewSchema = z.object({
   // 模型绑定在 Next 侧(框架 agent 记录无此概念),经绑定表合并;
   // python 直出的记录无该字段,实现期合并后转必填
   modelConfigId: z.string().optional(),
+  // 发布状态在 Next 侧(框架 agent 记录无此概念),经发布状态表合并;
+  // 缺行视为已发布(存量兜底);python 直出的记录无该字段,合并后下发
+  published: z.boolean().optional(),
 });
 
 export type AdminAgentView = z.infer<typeof adminAgentViewSchema>;
@@ -348,6 +358,56 @@ export const adminToolUpdateSchema = z.object({
   connectionConfig: mcpConnectionConfigSchema.optional(),
 });
 export type AdminToolUpdateInput = z.infer<typeof adminToolUpdateSchema>;
+
+/** 职位界限:名称与基础提示词的字数上限,UI maxLength 与服务端复验同源。 */
+export const POSITION_NAME_MAX = 20;
+export const POSITION_PROMPT_MAX = 2000;
+
+/** 职位新增入参:名称与基础提示词均必填,空白拒绝。 */
+export const positionCreateSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "admin.error.positionNameRequired")
+    .max(POSITION_NAME_MAX, "admin.error.positionNameTooLong"),
+  basePrompt: z
+    .string()
+    .trim()
+    .min(1, "admin.error.positionPromptRequired")
+    .max(POSITION_PROMPT_MAX, "admin.error.positionPromptTooLong"),
+});
+
+export type AdminPositionCreateInput = z.infer<typeof positionCreateSchema>;
+
+/** 职位编辑入参:全部可选(PATCH 语义,仅提交字段参与合并)。 */
+export const positionUpdateSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "admin.error.positionNameRequired")
+    .max(POSITION_NAME_MAX, "admin.error.positionNameTooLong")
+    .optional(),
+  basePrompt: z
+    .string()
+    .trim()
+    .min(1, "admin.error.positionPromptRequired")
+    .max(POSITION_PROMPT_MAX, "admin.error.positionPromptTooLong")
+    .optional(),
+});
+
+export type AdminPositionUpdateInput = z.infer<typeof positionUpdateSchema>;
+
+/** 职位管理视图(wire 出参):日期折 ISO 字符串。 */
+export const positionViewSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  basePrompt: z.string(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+export type PositionView = z.infer<typeof positionViewSchema>;
+export const positionViewsSchema = z.array(positionViewSchema);
 
 /**
  * 启用/禁用入参:禁用即物理踢出(业务裁决);confirmKick 为确认弹窗

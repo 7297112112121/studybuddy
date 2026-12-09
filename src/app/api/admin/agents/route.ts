@@ -4,13 +4,15 @@
  */
 import { adminCreateAgent, adminListAgents } from "@/ai/agent-client";
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
+import { listAgentPublishStates } from "@/services/agent-publish/queries";
+import { initAgentPublishState } from "@/services/agent-publish/service";
 import { listAgentModelBindings } from "@/services/model-config/queries";
 import { upsertAgentModelBinding } from "@/services/model-config/service";
 import { adminAgentCreateSchema } from "@/validation/admin";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 
-/** agent 列表读端点:平台 agent 清单(含系统提示词)合并模型绑定,
- *  管理页取数用。 */
+/** agent 列表读端点:平台 agent 清单(含系统提示词)合并模型绑定与
+ *  发布状态,管理页取数用。 */
 export async function GET(request: Request): Promise<Response> {
   const cookie = request.headers.get("cookie") ?? "";
   const result = await withAdminApiContract(
@@ -18,16 +20,22 @@ export async function GET(request: Request): Promise<Response> {
     null,
     NO_INPUT_SCHEMA,
     async () => {
-      const [agents, bindings] = await Promise.all([
+      const [agents, bindings, publishStates] = await Promise.all([
         adminListAgents(cookie),
         listAgentModelBindings(),
+        listAgentPublishStates(),
       ]);
       const bindingMap = new Map(
         bindings.map((binding) => [binding.agentId, binding.modelConfigId]),
       );
+      const publishMap = new Map(
+        publishStates.map((state) => [state.agentId, state.published]),
+      );
       return agents.map((agent) => ({
         ...agent,
         modelConfigId: bindingMap.get(agent.id),
+        // 缺行视为已发布(存量兜底)
+        published: publishMap.get(agent.id) ?? true,
       }));
     },
   );
@@ -51,6 +59,8 @@ export async function POST(request: Request): Promise<Response> {
     async (_userId, input) => {
       const created = await adminCreateAgent(input, cookie);
       await upsertAgentModelBinding(created.id, input.modelConfigId);
+      // 新建即未发布:显式初始化发布状态行
+      await initAgentPublishState(created.id);
       return created;
     },
   );

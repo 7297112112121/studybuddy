@@ -1,9 +1,9 @@
 /**
- * agent 列表读端点:转发 python 对当前用户可见的 agent 清单,供会话
+ * agent 列表读端点:用户侧角色列表(发布过滤内化发布域服务),供会话
  * 选择器定位作用域;python 端无数据返回空列表,不设域码。
  */
-import { listAgents } from "@/ai/agent-client";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
+import { listVisibleAgents } from "@/services/agent-publish/service";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 
 export async function GET(request: Request): Promise<Response> {
@@ -12,7 +12,7 @@ export async function GET(request: Request): Promise<Response> {
     request,
     null,
     NO_INPUT_SCHEMA,
-    () => listAgents(cookie),
+    () => listVisibleAgents(cookie),
   );
   return respondWith(result);
 }

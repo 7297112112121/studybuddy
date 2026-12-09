@@ -10,6 +10,7 @@ export const API_ROUTES = {
   adminAgents: "/api/admin/agents",
   adminCredentialTypes: "/api/admin/credential-types",
   adminModelConfigs: "/api/admin/model-configs",
+  adminPositions: "/api/admin/positions",
   adminTools: "/api/admin/tools",
   authRegister: "/api/auth/register",
   calendarEntries: "/api/calendar/entries",
@@ -54,4 +55,14 @@ export function apiAdminToolAffectedAgents(toolId: string): Route {
 /** admin agent 工具配置端点（动态段 [agentId]）:agent 工具集整组替换。 */
 export function apiAdminAgentTools(agentId: string): Route {
   return `/api/admin/agents/${encodeURIComponent(agentId)}/tools` as Route;
+}
+
+/** admin agent 发布端点（动态段 [agentId]）:发布/取消发布唯一转换通道。 */
+export function apiAdminAgentPublish(agentId: string): Route {
+  return `/api/admin/agents/${encodeURIComponent(agentId)}/publish` as Route;
+}
+
+/** admin 职位端点（动态段 [id]）:职位修改/删除单点构造。 */
+export function apiAdminPosition(positionId: string): Route {
+  return `/api/admin/positions/${encodeURIComponent(positionId)}` as Route;
 }

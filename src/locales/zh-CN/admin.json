@@ -1,9 +1,13 @@
 {
   "error": {
     "nameRequired": "请填写 agent 名称",
-    "nameTooLong": "agent 名称不能超过 100 字",
+    "nameTooLong": "agent 名称需为 1–50 个字",
     "promptRequired": "请填写系统提示词",
-    "promptTooLong": "系统提示词不能超过 8000 字"
+    "promptTooLong": "系统提示词不能超过 8000 字",
+    "positionNameRequired": "职位名称需为 1–20 个字",
+    "positionNameTooLong": "职位名称需为 1–20 个字",
+    "positionPromptRequired": "基础提示词需为 1–2000 字",
+    "positionPromptTooLong": "基础提示词需为 1–2000 字"
   },
   "brand": "管理控制台",
   "nav": {

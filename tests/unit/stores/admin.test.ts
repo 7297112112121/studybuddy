@@ -60,6 +60,7 @@ const AGENT_VIEW = {
   editable: true,
   chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
   modelConfigId: "cfg-1",
+  published: true,
 };
 
 const MODEL_CONFIG_VIEW = {
@@ -774,6 +775,7 @@ const LOCAL_AGENT_VIEW = {
   editable: true,
   chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
   modelConfigId: "",
+  published: true,
 };
 
 describe("loadAgents 装载合并", () => {

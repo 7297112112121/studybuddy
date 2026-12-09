@@ -304,6 +304,8 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
           createdAt: "",
           editable: true,
           chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+          // 新建占位即未发布,保存前不出现在用户角色列表
+          published: false,
         },
         ...get().agents,
       ],
@@ -316,6 +318,7 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
         editable: true,
         chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
         modelConfigId: "",
+        published: false,
       },
       saveError: false,
       fieldErrors: [],
