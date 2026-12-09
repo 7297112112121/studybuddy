@@ -30,7 +30,7 @@ import {
 } from "@/validation/admin";
 
 const ORIGIN = "http://localhost";
-const NAME_PREFIX = "t26pos";
+const NAME_PREFIX = "t26p";
 
 afterAll(async () => {
   // 清理本文件造数(按名称前缀,含历史红跑残留)
@@ -53,7 +53,8 @@ beforeEach(() => {
 });
 
 function uniqueName(tag: string): string {
-  return `${NAME_PREFIX}-${tag}-${crypto.randomUUID().slice(0, 8)}`;
+  // 造号名含前后缀合计须落在职位名称上限(20 字)内
+  return `${NAME_PREFIX}-${tag}-${crypto.randomUUID().slice(0, 6)}`;
 }
 
 function jsonRequest(path: string, method: string, body?: unknown): Request {
@@ -206,7 +207,7 @@ describe("权限面", () => {
   });
 
   it("普通角色归一禁止访问(FORBIDDEN)且原数据未动", async () => {
-    const name = uniqueName("forbidden");
+    const name = uniqueName("fbd");
     await createPositionViaEndpoint(name);
     getCurrentSessionMock.mockResolvedValue({
       user: { id: "u-1", name: "学生", username: "stu", role: "user" },
@@ -253,7 +254,7 @@ describe("参数校验(边界)", () => {
 });
 
 describe("并发", () => {
-  it("并发重名创建恰一成功(与完成序无关)", async () => {
+  it("并发重名创建恰一成功,败者折算输入无效(与完成序无关)", async () => {
     const name = uniqueName("race");
 
     const responses = await Promise.all([
@@ -262,8 +263,13 @@ describe("并发", () => {
     ]);
     const bodies = await Promise.all(responses.map((r) => r.json()));
     const okCount = bodies.filter((b) => b.ok === true).length;
+    const failedErrors = bodies
+      .filter((b) => b.ok !== true)
+      .map((b) => b.error);
 
     expect(okCount).toBe(1);
+    // 穿过预检的并发窗口由 DB 唯一约束兜底,折算为契约码而非兜底码
+    expect(failedErrors).toEqual([API_ERROR.INVALID_INPUT]);
     const rows = await db
       .select()
       .from(position)

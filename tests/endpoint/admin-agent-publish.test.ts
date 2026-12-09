@@ -12,6 +12,7 @@ const { getCurrentSessionMock, agentClientMocks } = vi.hoisted(() => ({
   getCurrentSessionMock: vi.fn(),
   agentClientMocks: {
     adminListAgents: vi.fn(),
+    listAgents: vi.fn(),
   },
 }));
 
@@ -24,6 +25,7 @@ vi.mock("@/ai/agent-client", () => agentClientMocks);
 import { PUT } from "@/app/api/admin/agents/[id]/publish/route";
 import { apiAdminAgentPublish } from "@/app/api/routes";
 import type { AuthSession } from "@/auth/queries";
+import type { AdminAgentSummary } from "@/ai/agent-client";
 import { AI_ERROR } from "@/ai/error";
 import { API_ERROR } from "@/common/error";
 import { db } from "@/common/db";
@@ -72,6 +74,20 @@ function context(agentId: string): { params: Promise<{ id: string }> } {
   return { params: Promise.resolve({ id: agentId }) };
 }
 
+/** python 管理端清单桩:回含目标 agent 的摘要(chatConfig 形状与存在性判定无关)。 */
+function stubExistingAgent(agentId: string): void {
+  agentClientMocks.adminListAgents.mockResolvedValue([
+    {
+      id: agentId,
+      name: "目标角色",
+      systemPrompt: "",
+      createdAt: "2026-12-09T10:00:00",
+      editable: true,
+      chatConfig: {} as AdminAgentSummary["chatConfig"],
+    },
+  ]);
+}
+
 async function readPublishRow(agentId: string) {
   const rows = await db
     .select()
@@ -83,6 +99,7 @@ async function readPublishRow(agentId: string) {
 describe("发布/取消发布转换(基本流)", () => {
   it("发布写入目标发布态,库内行 published=true", async () => {
     const agentId = uniqueAgentId("pub");
+    stubExistingAgent(agentId);
 
     const response = await PUT(putRequest(agentId, true), context(agentId));
 
@@ -93,6 +110,7 @@ describe("发布/取消发布转换(基本流)", () => {
 
   it("取消发布回写 false,库内行 published=false", async () => {
     const agentId = uniqueAgentId("unpub");
+    stubExistingAgent(agentId);
     await PUT(putRequest(agentId, true), context(agentId));
 
     const response = await PUT(putRequest(agentId, false), context(agentId));
@@ -104,6 +122,7 @@ describe("发布/取消发布转换(基本流)", () => {
 
   it("重复发布同值幂等无效果(仍单行,状态不变)", async () => {
     const agentId = uniqueAgentId("idem");
+    stubExistingAgent(agentId);
     await PUT(putRequest(agentId, true), context(agentId));
 
     await PUT(putRequest(agentId, true), context(agentId));
@@ -180,5 +199,36 @@ describe("参数校验(边界)", () => {
     const response = await PUT(request, context(agentId));
 
     expect((await response.json()).error).toBe(API_ERROR.INVALID_INPUT);
+  });
+});
+
+describe("并发(同 agent 并发转换)", () => {
+  it("并发发布/取消与完成序无关:全数受理,终态行唯一且为提交值之一", async () => {
+    const agentId = uniqueAgentId("race");
+    agentClientMocks.adminListAgents.mockResolvedValue([
+      {
+        id: agentId,
+        name: "并发角色",
+        systemPrompt: "",
+        createdAt: "2026-12-09T10:00:00",
+        editable: true,
+        chatConfig: {} as AdminAgentSummary["chatConfig"],
+      },
+    ]);
+
+    const responses = await Promise.all([
+      PUT(putRequest(agentId, true), context(agentId)),
+      PUT(putRequest(agentId, false), context(agentId)),
+      PUT(putRequest(agentId, true), context(agentId)),
+    ]);
+    const bodies = await Promise.all(responses.map((r) => r.json()));
+
+    expect(bodies.every((body) => body.ok === true)).toBe(true);
+    const rows = await db
+      .select()
+      .from(agentPublishState)
+      .where(eq(agentPublishState.agentId, agentId));
+    expect(rows).toHaveLength(1);
+    expect([true, false]).toContain(rows[0].published);
   });
 });

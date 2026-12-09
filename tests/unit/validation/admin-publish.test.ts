@@ -14,6 +14,7 @@ import {
   adminAgentViewSchema,
   positionCreateSchema,
   positionUpdateSchema,
+  type AdminAgentChatConfigInput,
 } from "@/validation/admin";
 
 describe("职位创建契约(positionCreateSchema)", () => {
@@ -125,6 +126,30 @@ describe("界限常量对齐锁定(改动即有意变更,须同步本测试)", (
 });
 
 describe("发布状态合并字段(adminAgentViewSchema)", () => {
+  // 本组断言目标为 published 字段可选性,chatConfig 取界限内合法值
+  const chatConfig: AdminAgentChatConfigInput = {
+    contextConfig: {
+      triggerRatio: 0.8,
+      reserveRatio: 0.1,
+      contextBufferRatio: 0.2,
+      compressionPrompt: "压缩模板",
+      summaryTemplate: "摘要模板",
+      summarySchema: {},
+      toolResultLimit: 50000,
+      compressionFallbackToTruncation: false,
+      compressionToolEnabled: false,
+      maxImageNum: 0,
+    },
+    reactConfig: {
+      maxIters: 5,
+      structuredOutputGraceIters: 1,
+      stopOnReject: false,
+      interruptionMessage: "中断提示",
+      interruptionRaiseCancelledError: false,
+    },
+    inviteConfig: { invitable: false, inviteDescription: null },
+  };
+
   it("缺 published 通过(python 直出形态,合并前)", () => {
     const result = adminAgentViewSchema.safeParse({
       id: "agt-1",
@@ -132,7 +157,7 @@ describe("发布状态合并字段(adminAgentViewSchema)", () => {
       systemPrompt: "提示词",
       createdAt: "2026-12-09T10:00:00",
       editable: true,
-      chatConfig: {},
+      chatConfig,
     });
     expect(result.success).toBe(true);
   });
@@ -144,7 +169,7 @@ describe("发布状态合并字段(adminAgentViewSchema)", () => {
       systemPrompt: "提示词",
       createdAt: "2026-12-09T10:00:00",
       editable: true,
-      chatConfig: {},
+      chatConfig,
       published: false,
     });
     expect(result.success).toBe(true);

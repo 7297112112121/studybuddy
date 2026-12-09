@@ -3,14 +3,17 @@
  * (@/common/db、@/services/agent-publish/queries、@/ai/agent-client、
  * @/common/logger),证存在性校验与 upsert 幂等、创建链初始化、删除链
  * 清理、用户侧清单读取侧过滤;事务与落库真值归接口轨真依赖直调。
- * 预期运行结果全红(服务体为骨架占位),等待实现落地。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { eq } from "drizzle-orm";
 
 import { adminListAgents, listAgents } from "@/ai/agent-client";
 import { AI_ERROR } from "@/ai/error";
 import { db } from "@/common/db";
 import { API_ERROR, ApiError } from "@/common/error";
+import { logger } from "@/common/logger";
+import { agentPublishState } from "@/db/schema";
 import { listAgentPublishStates } from "@/services/agent-publish/queries";
 import type { AdminAgentSummary } from "@/ai/agent-client";
 import {
@@ -42,16 +45,49 @@ vi.mock("@/common/logger", () => ({
 
 const selectMock = vi.mocked(db.select);
 const insertMock = vi.mocked(db.insert);
+const updateMock = vi.mocked(db.update);
 const deleteMock = vi.mocked(db.delete);
 const listAgentPublishStatesMock = vi.mocked(listAgentPublishStates);
 const adminListAgentsMock = vi.mocked(adminListAgents);
 const listAgentsMock = vi.mocked(listAgents);
 
+/** 存在性校验命中的管理端 agent 清单桩行。 */
+const EXISTING_AGENT: AdminAgentSummary = {
+  id: "agt-1",
+  name: "角色甲",
+  systemPrompt: "",
+  createdAt: "2026-12-09T10:00:00",
+  editable: true,
+  // 本组用例断言目标为存在性判定,chatConfig 形状与判定无关,空壳占位
+  chatConfig: {} as AdminAgentSummary["chatConfig"],
+};
+
+/** 桩定 insert 链:values/onConflictDoUpdate 暴露为可观测 mock,链尾恒已决。 */
+function stubInsert(): {
+  valuesMock: ReturnType<typeof vi.fn>;
+  conflictMock: ReturnType<typeof vi.fn>;
+} {
+  const conflictMock = vi.fn().mockResolvedValue(undefined);
+  const valuesMock = vi.fn(() => ({ onConflictDoUpdate: conflictMock }));
+  insertMock.mockReturnValue({ values: valuesMock } as never);
+  return { valuesMock, conflictMock };
+}
+
+/** 桩定 delete 链:where 暴露为可观测 mock,链尾恒已决。 */
+function stubDelete(): { whereMock: ReturnType<typeof vi.fn> } {
+  const whereMock = vi.fn().mockResolvedValue(undefined);
+  deleteMock.mockReturnValue({ where: whereMock } as never);
+  return { whereMock };
+}
+
 beforeEach(() => {
-  [selectMock, insertMock, deleteMock].forEach((m) => m.mockReset());
+  [selectMock, insertMock, updateMock, deleteMock].forEach((m) =>
+    m.mockReset(),
+  );
   listAgentPublishStatesMock.mockReset();
   adminListAgentsMock.mockReset();
   listAgentsMock.mockReset();
+  vi.mocked(logger.info).mockReset();
 });
 
 describe("setAgentPublishState 发布转换", () => {
@@ -75,35 +111,66 @@ describe("setAgentPublishState 发布转换", () => {
   });
 
   it("发布存在的 agent 写入目标发布态并留痕(操作者、对象、结果)", async () => {
-    adminListAgentsMock.mockResolvedValue([]);
-    // TODO 断言预留:桩接 insert 链式返回后,断言 upsert 载荷
-    //   { agentId: "agt-1", published: true } 与 onConflictDoUpdate 目标,
-    //   以及 logger.info 携 { operatorId: "admin-1", agentId: "agt-1", published: true }
+    const { valuesMock, conflictMock } = stubInsert();
+    adminListAgentsMock.mockResolvedValue([EXISTING_AGENT]);
+
     await expect(
       setAgentPublishState("agt-1", true, "admin-1", "cookie"),
-    ).rejects.toThrow();
+    ).resolves.toBeUndefined();
+
+    expect(valuesMock.mock.calls[0]?.[0]).toEqual({
+      agentId: "agt-1",
+      published: true,
+    });
+    expect(conflictMock.mock.calls[0]?.[0]).toEqual({
+      target: agentPublishState.agentId,
+      set: { published: true, updatedAt: expect.any(Date) },
+    });
+    expect(logger.info).toHaveBeenCalledWith(
+      { operatorId: "admin-1", agentId: "agt-1", published: true },
+      "平台级角色发布状态变更",
+    );
   });
 
   it("重复发布同值幂等无效果(二次调用同载荷,状态不翻转)", async () => {
-    // TODO 断言预留:两次 setAgentPublishState("agt-1", true, …) 后
-    //   upsert 载荷逐字相同,无 delete/update 分支介入
-    await expect(
-      setAgentPublishState("agt-1", true, "admin-1", "cookie"),
-    ).rejects.toThrow();
+    const { valuesMock, conflictMock } = stubInsert();
+    adminListAgentsMock.mockResolvedValue([EXISTING_AGENT]);
+
+    await setAgentPublishState("agt-1", true, "admin-1", "cookie");
+    await setAgentPublishState("agt-1", true, "admin-1", "cookie");
+
+    expect(valuesMock).toHaveBeenCalledTimes(2);
+    expect(valuesMock.mock.calls[0]).toEqual(valuesMock.mock.calls[1]);
+    expect(conflictMock).toHaveBeenCalledTimes(2);
+    expect(updateMock).not.toHaveBeenCalled();
+    expect(deleteMock).not.toHaveBeenCalled();
   });
 });
 
 describe("initAgentPublishState 创建链初始化", () => {
   it("新建平台级角色显式插入未发布行", async () => {
-    // TODO 断言预留:insert 载荷 { agentId: "agt-new", published: false }
-    await expect(initAgentPublishState("agt-new")).rejects.toThrow();
+    const { valuesMock, conflictMock } = stubInsert();
+
+    await expect(initAgentPublishState("agt-new")).resolves.toBeUndefined();
+
+    expect(valuesMock.mock.calls[0]?.[0]).toEqual({
+      agentId: "agt-new",
+      published: false,
+    });
+    expect(conflictMock).not.toHaveBeenCalled();
   });
 });
 
 describe("deleteAgentPublishState 删除链清理", () => {
   it("按 agentId 删除发布行", async () => {
-    // TODO 断言预留:delete 链 where agentPublishState.agentId === "agt-1"
-    await expect(deleteAgentPublishState("agt-1")).rejects.toThrow();
+    const { whereMock } = stubDelete();
+
+    await expect(deleteAgentPublishState("agt-1")).resolves.toBeUndefined();
+
+    expect(deleteMock).toHaveBeenCalledWith(agentPublishState);
+    expect(whereMock.mock.calls[0]?.[0]).toEqual(
+      eq(agentPublishState.agentId, "agt-1"),
+    );
   });
 });
 

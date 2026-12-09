@@ -878,6 +878,8 @@ describe("createAgent 占位契约", () => {
       createdAt: "",
       editable: true,
       chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+      // 新建占位即未发布:保存前不出现在用户角色列表
+      published: false,
     });
     expect(state.draft).toEqual({
       id: state.selectedId,
@@ -887,6 +889,7 @@ describe("createAgent 占位契约", () => {
       editable: true,
       chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
       modelConfigId: "",
+      published: false,
     });
     expect(state.saveError).toBe(false);
     expect(state.fieldErrors).toEqual([]);

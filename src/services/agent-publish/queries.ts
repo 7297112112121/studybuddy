@@ -1,4 +1,6 @@
 /** 发布域读路径查询;产出供管理端清单合并、用户侧过滤与创建初始化消费。 */
+import { db } from "@/common/db";
+import { agentPublishState } from "@/db/schema";
 
 export type AgentPublishStateRow = {
   agentId: string;
@@ -9,6 +11,10 @@ export type AgentPublishStateRow = {
 export async function listAgentPublishStates(): Promise<
   AgentPublishStateRow[]
 > {
-  // TODO 待实现:发布状态表全量查询
-  throw new Error("TODO: 待实现");
+  return db
+    .select({
+      agentId: agentPublishState.agentId,
+      published: agentPublishState.published,
+    })
+    .from(agentPublishState);
 }
