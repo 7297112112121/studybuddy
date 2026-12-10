@@ -1,5 +1,5 @@
 /**
- * 统一接口端点路径锁定(src/app/api/routes):静态路径字面值全集与动态段
+ * 统一接口端点路径锁定(src/config/routes):静态路径字面值全集与动态段
  * 构造产出逐字锁定;改动即有意变更,须同步本测试与全部消费方。
  */
 import { describe, expect, it } from "vitest";
@@ -16,7 +16,7 @@ import {
   apiAdminToolState,
   apiCalendarEntry,
   apiChatUserRole,
-} from "@/app/api/routes";
+} from "@/config/routes";
 
 describe("API_ROUTES 静态端点路径锁定", () => {
   it("路径全集与现行契约逐字一致(改动即有意变更,须同步本测试)", () => {

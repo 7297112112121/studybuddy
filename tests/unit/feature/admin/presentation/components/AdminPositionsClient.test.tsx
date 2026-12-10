@@ -47,7 +47,7 @@ vi.mock("@/stores/admin", () => ({
   useAdminStore: () => adminStore,
 }));
 
-vi.mock("@/api/contract", () => ({
+vi.mock("@/share/api/contract", () => ({
   useApiFailureHandler: contractAspect.useApiFailureHandler,
 }));
 

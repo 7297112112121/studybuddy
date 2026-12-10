@@ -42,7 +42,7 @@ import {
   apiAdminAgentTools,
   apiAdminTool,
   apiAdminToolState,
-} from "@/app/api/routes";
+} from "@/config/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 import {

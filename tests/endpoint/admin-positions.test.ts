@@ -18,7 +18,7 @@ vi.mock("@/feature/auth", () => ({
 
 import { GET, POST } from "@/app/api/admin/positions/route";
 import { DELETE, PUT } from "@/app/api/admin/positions/[id]/route";
-import { API_ROUTES, apiAdminPosition } from "@/app/api/routes";
+import { API_ROUTES, apiAdminPosition } from "@/config/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { API_ERROR } from "@/config/error";
 import { db } from "@/config/db";

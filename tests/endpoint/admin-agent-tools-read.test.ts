@@ -17,7 +17,7 @@ vi.mock("@/feature/auth", () => ({
 
 import { GET } from "@/app/api/admin/agents/[id]/tools/route";
 import { POST as toolPOST } from "@/app/api/admin/tools/route";
-import { API_ROUTES, apiAdminAgentTools } from "@/app/api/routes";
+import { API_ROUTES, apiAdminAgentTools } from "@/config/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { db } from "@/config/db";
 import { agentToolBinding, tool } from "@/db/schema";

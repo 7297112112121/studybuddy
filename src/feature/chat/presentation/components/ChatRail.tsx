@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "lucide-react";
 
-import { useApiFailureHandler } from "@/api/contract";
+import { useApiFailureHandler } from "@/share/api/contract";
 import { useChatStore } from "@/stores/chat";
 
 import AgentChatList from "./AgentChatList";

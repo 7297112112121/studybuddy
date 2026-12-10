@@ -56,7 +56,7 @@ vi.mock("@/stores/calendar", () => ({
     },
   ),
 }));
-vi.mock("@/api/contract", () => ({
+vi.mock("@/share/api/contract", () => ({
   useApiFailureHandler: () => {
     if (!failureHandlerCtl.fresh) return handleApiFailure;
     const fn = vi.fn();

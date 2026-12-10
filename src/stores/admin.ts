@@ -6,28 +6,36 @@ import { create } from "zustand";
 
 import {
   fetchAdminAgents,
-  fetchAdminAgentGuidance,
-  fetchAdminAgentTools,
   fetchAdminCreateAgent,
-  fetchAdminCreateModelConfig,
-  fetchAdminCreatePosition,
-  fetchAdminCreateTool,
   fetchAdminDeleteAgent,
+  fetchAdminUpdateAgent,
+} from "@/feature/admin/api";
+import {
+  fetchAdminCreateModelConfig,
   fetchAdminDeleteModelConfig,
-  fetchAdminDeletePosition,
   fetchAdminModelConfigs,
-  fetchAdminPositions,
-  fetchAdminSetAgentGuidance,
-  fetchAdminSetAgentPublish,
+  fetchAdminUpdateModelConfig,
+} from "@/feature/model-config/api";
+import {
+  fetchAdminAgentTools,
+  fetchAdminCreateTool,
   fetchAdminSetToolState,
   fetchAdminToolAffectedAgents,
   fetchAdminTools,
-  fetchAdminUpdateAgent,
   fetchAdminUpdateAgentTools,
-  fetchAdminUpdateModelConfig,
-  fetchAdminUpdatePosition,
   fetchAdminUpdateTool,
-} from "@/api/admin";
+} from "@/feature/tool/api";
+import {
+  fetchAdminAgentGuidance,
+  fetchAdminSetAgentGuidance,
+} from "@/feature/agent-guidance/api";
+import { fetchAdminSetAgentPublish } from "@/feature/agent-publish/api";
+import {
+  fetchAdminCreatePosition,
+  fetchAdminDeletePosition,
+  fetchAdminPositions,
+  fetchAdminUpdatePosition,
+} from "@/feature/position/api";
 import { AI_ERROR, type AiErrorCode } from "@/share/ai/error";
 import type { AdminAgentGuidanceView } from "@/feature/agent-guidance/validation";
 import type { AdminAgentToolsView, AdminAgentView } from "@/feature/admin/validation";

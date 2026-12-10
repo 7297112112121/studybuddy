@@ -8,7 +8,7 @@
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
-import { useApiFailureHandler } from "@/api/contract";
+import { useApiFailureHandler } from "@/share/api/contract";
 import { useAdminStore } from "@/stores/admin";
 import PositionPanel from "@/feature/admin/presentation/components/PositionPanel";
 

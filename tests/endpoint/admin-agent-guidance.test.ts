@@ -22,7 +22,7 @@ vi.mock("@/feature/auth", () => ({
 vi.mock("@/share/ai/agent-client", () => agentClientMocks);
 
 import { GET, PUT } from "@/app/api/admin/agents/[id]/guidance/route";
-import { apiAdminAgentGuidance } from "@/app/api/routes";
+import { apiAdminAgentGuidance } from "@/config/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import type { AdminAgentSummary } from "@/share/ai/agent-client";
 import { AI_ERROR } from "@/share/ai/error";

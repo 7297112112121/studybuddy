@@ -3,10 +3,10 @@
  * 与契约结果类型;登录/登出走 Better Auth 托管端点(authClient),不经统一
  * 接口,不在收编范围。
  */
-import { requestContractResult } from "@/api/contract";
+import { requestContractResult } from "@/share/api/contract";
 import { USERNAME_ALREADY_REGISTERED } from "@/feature/auth/error";
 import type { ApiErrorCode, ApiResult } from "@/config/error";
-import { API_ROUTES } from "@/app/api/routes";
+import { API_ROUTES } from "@/config/routes";
 import type { RegisterFormInput } from "@/feature/auth/validation";
 
 /** 注册端点契约结果:公共技术码之外含认证域码(账户名已存在)。 */

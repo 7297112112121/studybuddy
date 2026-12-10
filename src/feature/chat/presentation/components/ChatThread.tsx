@@ -13,8 +13,8 @@ import { DefaultChatTransport } from "ai";
 import { useTranslations } from "next-intl";
 import Markdown, { type Components } from "react-markdown";
 
-import { fetchChatMessages } from "@/api/chat";
-import { useApiFailureHandler } from "@/api/contract";
+import { fetchChatMessages } from "@/feature/chat/api";
+import { useApiFailureHandler } from "@/share/api/contract";
 import { CHAT_TEXT_MAX } from "@/feature/chat/validation";
 
 type ChatTarget = { agentId: string; sessionId: string };

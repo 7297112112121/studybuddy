@@ -1,29 +1,22 @@
 /**
- * admin 域统一接口客户端端点词汇测试(src/api/admin):fetch 全桩断言
- * 写端点请求组装(方法、URL、content-type 头)与读端点接线;契约结果
- * 解析语义归契约切面测试,此处只证端点词汇与请求头单一来源。
+ * 工具域统一接口客户端端点词汇测试(src/feature/tool/api.ts):fetch 全桩
+ * 断言写端点请求组装(方法、URL、content-type 头);契约结果解析语义归
+ * 契约切面测试,此处只证端点词汇与请求头单一来源。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  fetchAdminCreateAgent,
-  fetchAdminCreateModelConfig,
   fetchAdminCreateTool,
-  fetchAdminCredentialTypes,
   fetchAdminSetToolState,
-  fetchAdminUpdateAgent,
   fetchAdminUpdateAgentTools,
-  fetchAdminUpdateModelConfig,
   fetchAdminUpdateTool,
-} from "@/api/admin";
+} from "@/feature/tool/api";
 import {
   API_ROUTES,
-  apiAdminAgent,
   apiAdminAgentTools,
-  apiAdminModelConfig,
   apiAdminTool,
   apiAdminToolState,
-} from "@/app/api/routes";
+} from "@/config/routes";
 
 function stubContractFetch(): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn(async (): Promise<Response> => {
@@ -40,44 +33,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("admin 写端点请求组装", () => {
+describe("工具写端点请求组装", () => {
   it.each([
-    [
-      "创建 agent",
-      () =>
-        fetchAdminCreateAgent({
-          name: "n",
-          systemPrompt: "p",
-          chatConfig: {} as never,
-          modelConfigId: "cfg-1",
-        }),
-      "POST",
-      API_ROUTES.adminAgents,
-    ] as const,
-    [
-      "更新 agent",
-      () => fetchAdminUpdateAgent("agt-1", { modelConfigId: "cfg-1" }),
-      "PATCH",
-      apiAdminAgent("agt-1"),
-    ] as const,
-    [
-      "创建模型配置",
-      () =>
-        fetchAdminCreateModelConfig({
-          name: "n",
-          providerType: "p",
-          model: "m",
-          apiKey: "k",
-        }),
-      "POST",
-      API_ROUTES.adminModelConfigs,
-    ] as const,
-    [
-      "更新模型配置",
-      () => fetchAdminUpdateModelConfig("cfg-1", { name: "n" }),
-      "PATCH",
-      apiAdminModelConfig("cfg-1"),
-    ] as const,
     [
       "创建工具",
       () =>
@@ -130,34 +87,6 @@ describe("admin 写端点请求组装", () => {
 
   it.each([
     [
-      "创建 agent",
-      () =>
-        fetchAdminCreateAgent({
-          name: "n",
-          systemPrompt: "p",
-          chatConfig: {} as never,
-          modelConfigId: "cfg-1",
-        }),
-    ] as const,
-    [
-      "更新 agent",
-      () => fetchAdminUpdateAgent("agt-1", { modelConfigId: "cfg-1" }),
-    ] as const,
-    [
-      "创建模型配置",
-      () =>
-        fetchAdminCreateModelConfig({
-          name: "n",
-          providerType: "p",
-          model: "m",
-          apiKey: "k",
-        }),
-    ] as const,
-    [
-      "更新模型配置",
-      () => fetchAdminUpdateModelConfig("cfg-1", { name: "n" }),
-    ] as const,
-    [
       "创建工具",
       () =>
         fetchAdminCreateTool({
@@ -182,19 +111,6 @@ describe("admin 写端点请求组装", () => {
 
     const result = await invoke();
 
-    expect(result).toEqual({ ok: false, error: "SAVE_FAILED" });
-  });
-});
-
-describe("admin 读端点接线", () => {
-  it("凭据类型清单:GET 端点词汇且契约结果透传", async () => {
-    const fetchMock = stubContractFetch();
-
-    const result = await fetchAdminCredentialTypes();
-
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe(API_ROUTES.adminCredentialTypes);
-    expect(init.method ?? "GET").toBe("GET");
     expect(result).toEqual({ ok: false, error: "SAVE_FAILED" });
   });
 });

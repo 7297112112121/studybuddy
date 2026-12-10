@@ -8,8 +8,8 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { fetchAdminCredentialTypes } from "@/api/admin";
-import { useApiFailureHandler } from "@/api/contract";
+import { fetchAdminCredentialTypes } from "@/feature/model-config/api";
+import { useApiFailureHandler } from "@/share/api/contract";
 import type { CredentialTypeItem } from "@/share/ai/agent-client";
 import { useAdminStore } from "@/stores/admin";
 import ModelConfigPanel from "@/feature/admin/presentation/components/ModelConfigPanel";

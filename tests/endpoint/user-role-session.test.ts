@@ -39,7 +39,7 @@ import {
   API_ROUTES,
   apiAdminAgentGuidance,
   apiAdminPositionModelConfig,
-} from "@/app/api/routes";
+} from "@/config/routes";
 import { AI_ERROR } from "@/share/ai/error";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { API_ERROR } from "@/config/error";

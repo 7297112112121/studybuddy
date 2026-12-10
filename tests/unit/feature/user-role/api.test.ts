@@ -5,14 +5,14 @@
  */
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 
-import { API_ROUTES, apiChatUserRole } from "@/app/api/routes";
+import { API_ROUTES, apiChatUserRole } from "@/config/routes";
 import { userRoleViewsSchema } from "@/feature/user-role/validation";
 
 const contract = vi.hoisted(() => ({
   requestContractResult: vi.fn(),
 }));
 
-vi.mock("@/api/contract", () => ({
+vi.mock("@/share/api/contract", () => ({
   requestContractResult: contract.requestContractResult,
 }));
 
@@ -21,7 +21,7 @@ import {
   fetchChatUserRoleDelete,
   fetchChatUserRoleUpdate,
   fetchChatUserRoleUpsert,
-} from "@/api/chat";
+} from "@/feature/user-role/api";
 
 const VIEW = {
   agentId: "agt-role-1",

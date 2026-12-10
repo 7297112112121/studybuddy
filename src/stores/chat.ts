@@ -9,11 +9,13 @@ import {
   fetchChatAgents,
   fetchChatCreateSession,
   fetchChatSessions,
+} from "@/feature/chat/api";
+import {
   fetchChatUserRoles,
   fetchChatUserRoleDelete,
   fetchChatUserRoleUpdate,
   fetchChatUserRoleUpsert,
-} from "@/api/chat";
+} from "@/feature/user-role/api";
 import type { ApiErrorCode, ApiResult } from "@/config/error";
 import type { ChatAgentView } from "@/feature/chat/validation";
 import type { UserRoleUpdateInput, UserRoleUpsertInput, UserRoleView } from "@/feature/user-role/validation";

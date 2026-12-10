@@ -22,7 +22,7 @@ vi.mock("@/feature/auth", () => ({
 vi.mock("@/share/ai/agent-client", () => agentClientMocks);
 
 import { GET } from "@/app/api/chat/agents/route";
-import { API_ROUTES } from "@/app/api/routes";
+import { API_ROUTES } from "@/config/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { db } from "@/config/db";
 import { agentPublishState } from "@/db/schema";

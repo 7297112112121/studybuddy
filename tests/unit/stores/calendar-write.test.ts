@@ -1,7 +1,7 @@
 /**
  * 日历 store 写路径编排单测(src/stores/calendar.ts createEntry/updateEntry/
  * deleteEntry):成功即写后失效——导航读域与今日读域并行重取(各有锚点才取);
- * 失败原样透传结果、不触发刷新。请求层经 vi.mock("@/api/calendar") 桩接
+ * 失败原样透传结果、不触发刷新。请求层经 vi.mock("@/feature/calendar/api") 桩接
  * (相邻下一层),与读路径 calendar.test.ts 的 fetch 桩分文件。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,12 +12,12 @@ import {
   deleteCalendarEntry,
   fetchCalendarEntries,
   updateCalendarEntry,
-} from "@/api/calendar";
+} from "@/feature/calendar/api";
 import { API_ERROR, type ApiResult } from "@/config/error";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 import { useCalendarStore } from "@/stores/calendar";
 
-vi.mock("@/api/calendar", () => ({
+vi.mock("@/feature/calendar/api", () => ({
   fetchCalendarEntries: vi.fn(),
   createCalendarEntry: vi.fn(),
   updateCalendarEntry: vi.fn(),

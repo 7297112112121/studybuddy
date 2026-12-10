@@ -39,7 +39,7 @@ import { AI_ERROR } from "@/share/ai/error";
 import { ApiError } from "@/config/error";
 import { PATCH } from "@/app/api/admin/agents/[id]/route";
 import { GET, POST } from "@/app/api/admin/agents/route";
-import { API_ROUTES, apiAdminAgent } from "@/app/api/routes";
+import { API_ROUTES, apiAdminAgent } from "@/config/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { API_ERROR } from "@/config/error";
 import {

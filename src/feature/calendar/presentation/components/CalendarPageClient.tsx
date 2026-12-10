@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { useApiFailureHandler } from "@/api/contract";
+import { useApiFailureHandler } from "@/share/api/contract";
 import { localToday } from "@/util/date";
 import type { ApiFailure } from "@/config/error";
 import type { CalendarEntryView } from "@/feature/calendar/validation";

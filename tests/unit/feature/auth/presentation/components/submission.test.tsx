@@ -24,8 +24,8 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import AuthCard from "@/feature/auth/presentation/components/AuthCard";
 import authMessages from "@/share/locales/zh-CN/auth.json";
-import type { RegisterApiResult } from "@/api/auth";
-import { API_ROUTES } from "@/app/api/routes";
+import type { RegisterApiResult } from "@/feature/auth/api";
+import { API_ROUTES } from "@/config/routes";
 
 const routerReplace = vi.hoisted(() => vi.fn());
 // signIn.username 经 hoisted 桩注入拦截（沿用 T8 validation.test 形态），

@@ -7,7 +7,7 @@
  */
 import { useState, type ChangeEvent, type SubmitEvent } from "react";
 
-import { useApiFailureHandler } from "@/api/contract";
+import { useApiFailureHandler } from "@/share/api/contract";
 import { toFieldErrors } from "@/config/error";
 import { useCalendarStore } from "@/stores/calendar";
 import {

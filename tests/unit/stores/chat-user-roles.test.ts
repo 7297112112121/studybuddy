@@ -1,5 +1,5 @@
 /**
- * chat store 用户角色编排测试(api/chat 桩):loadUserRoles 装载写自身、
+ * chat store 用户角色编排测试(chat/user-role 域 api 桩):loadUserRoles 装载写自身、
  * 三个写 action 成功后重取清单刷新、失败结果原样返回不抛出(调用侧呈现
  * BR-07 文案);竞态守卫复用 loadSeq 归实现细节不在此断言。红靶:store
  * action 尚为实现轨 TODO 壳。
@@ -18,10 +18,13 @@ const chatApi = vi.hoisted(() => ({
   fetchChatUserRoleDelete: vi.fn(),
 }));
 
-vi.mock("@/api/chat", () => ({
+vi.mock("@/feature/chat/api", () => ({
   fetchChatAgents: chatApi.fetchChatAgents,
   fetchChatCreateSession: chatApi.fetchChatCreateSession,
   fetchChatSessions: chatApi.fetchChatSessions,
+}));
+
+vi.mock("@/feature/user-role/api", () => ({
   fetchChatUserRoles: chatApi.fetchChatUserRoles,
   fetchChatUserRoleUpsert: chatApi.fetchChatUserRoleUpsert,
   fetchChatUserRoleUpdate: chatApi.fetchChatUserRoleUpdate,

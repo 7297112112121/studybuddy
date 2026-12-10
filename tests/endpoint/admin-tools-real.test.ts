@@ -33,7 +33,7 @@ import {
   apiAdminTool,
   apiAdminToolAffectedAgents,
   apiAdminToolState,
-} from "@/app/api/routes";
+} from "@/config/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { AI_ERROR } from "@/share/ai/error";
 import { API_ERROR } from "@/config/error";

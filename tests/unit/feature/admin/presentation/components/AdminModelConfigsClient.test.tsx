@@ -53,11 +53,11 @@ vi.mock("@/stores/admin", () => ({
   useAdminStore: () => adminStore,
 }));
 
-vi.mock("@/api/contract", () => ({
+vi.mock("@/share/api/contract", () => ({
   useApiFailureHandler: contractAspect.useApiFailureHandler,
 }));
 
-vi.mock("@/api/admin", () => apiAspect);
+vi.mock("@/feature/model-config/api", () => apiAspect);
 
 vi.mock("@/feature/admin/presentation/components/ModelConfigPanel", () => ({
   default: (props: Record<string, unknown>) => {

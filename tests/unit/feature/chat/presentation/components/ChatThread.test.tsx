@@ -50,11 +50,11 @@ vi.mock("ai", () => ({
   DefaultChatTransport: chatTransport.DefaultChatTransport,
 }));
 
-vi.mock("@/api/chat", () => ({
+vi.mock("@/feature/chat/api", () => ({
   fetchChatMessages: chatApi.fetchChatMessages,
 }));
 
-vi.mock("@/api/contract", () => ({
+vi.mock("@/share/api/contract", () => ({
   useApiFailureHandler: contractAspect.useApiFailureHandler,
 }));
 

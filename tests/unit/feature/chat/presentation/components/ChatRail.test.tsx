@@ -50,7 +50,7 @@ const failureDispatch = vi.hoisted(() =>
   }),
 );
 
-vi.mock("@/api/contract", () => ({
+vi.mock("@/share/api/contract", () => ({
   useApiFailureHandler: () => failureDispatch,
   // 线程挂载的历史读同经本切面,桩空载荷防未处理 rejection
   requestContractResult: vi.fn(async () => ({ ok: true, data: [] })),
