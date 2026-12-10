@@ -116,10 +116,7 @@ describe("admin agents 权限门", () => {
       GET(getRequest()),
       PATCH(patchRequest("agent-1", { name: "n" }), patchContext("agent-1")),
     ]);
-    expect(bodies).toEqual([
-      API_ERROR.UNAUTHORIZED,
-      API_ERROR.UNAUTHORIZED,
-    ]);
+    expect(bodies).toEqual([API_ERROR.UNAUTHORIZED, API_ERROR.UNAUTHORIZED]);
   });
 
   it("普通角色会话各方法归一禁止访问(FORBIDDEN)且不触达下游", async () => {
@@ -128,10 +125,7 @@ describe("admin agents 权限门", () => {
       GET(getRequest()),
       PATCH(patchRequest("agent-1", { name: "n" }), patchContext("agent-1")),
     ]);
-    expect(bodies).toEqual([
-      API_ERROR.FORBIDDEN,
-      API_ERROR.FORBIDDEN,
-    ]);
+    expect(bodies).toEqual([API_ERROR.FORBIDDEN, API_ERROR.FORBIDDEN]);
     expect(adminClientMocks.adminListAgents).not.toHaveBeenCalled();
     expect(adminClientMocks.adminUpdateAgent).not.toHaveBeenCalled();
   });

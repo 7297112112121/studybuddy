@@ -5,13 +5,9 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  adminAgentUpdateSchema,
-} from "@/feature/admin/validation";
+import { adminAgentUpdateSchema } from "@/feature/admin/validation";
 import { adminAgentViewSchema } from "@/feature/admin/validation";
-import {
-  ADMIN_AGENT_SYSTEM_PROMPT_MAX,
-} from "@/feature/admin/validation";
+import { ADMIN_AGENT_SYSTEM_PROMPT_MAX } from "@/feature/admin/validation";
 import type { AgentChatConfigView } from "@/feature/admin/validation";
 
 /** 框架配置合法夹具(界限内全量;schema 演进后 agent 入参必带 chatConfig)。 */

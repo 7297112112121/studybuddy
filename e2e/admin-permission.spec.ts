@@ -15,15 +15,13 @@ test.describe("AXY-29 平台角色管理收敛", () => {
     await adminLogin(page, adminUsername, adminPassword);
     await page.goto("/admin");
 
-    await expect(
-      page.getByRole("button", { name: "新建 Agent" }),
-    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "新建 Agent" })).toHaveCount(
+      0,
+    );
     await expect(page.getByRole("button", { name: "删除" })).toHaveCount(0);
   });
 
-  test("AC-1 创建/删除通道服务端关闭:直调被拒(预期红)", async ({
-    page,
-  }) => {
+  test("AC-1 创建/删除通道服务端关闭:直调被拒(预期红)", async ({ page }) => {
     await adminLogin(page, adminUsername, adminPassword);
 
     const createResponse = await page.request.post("/api/admin/agents", {

@@ -366,8 +366,6 @@ describe("AXY-29 平台角色管理收敛", () => {
 
     expect(screen.getByRole("button", { name: "保存" })).toBeDefined();
     expect(screen.getByRole("button", { name: "放弃改动" })).toBeDefined();
-    expect(
-      screen.getByRole("button", { name: "取消对外发布" }),
-    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "取消对外发布" })).toBeDefined();
   });
 });

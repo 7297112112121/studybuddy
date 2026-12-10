@@ -542,7 +542,6 @@ describe("AgentConfigForm 配置表单", () => {
   });
 });
 
-
 describe("AXY-29 引导配置退役", () => {
   it("AC-3 引导配置区段与主动发问开关不再呈现(预期绿)", () => {
     renderForm();

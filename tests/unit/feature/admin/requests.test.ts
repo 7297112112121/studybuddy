@@ -5,9 +5,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  fetchAdminUpdateAgent,
-} from "@/feature/admin/requests";
+import { fetchAdminUpdateAgent } from "@/feature/admin/requests";
 import { apiAdminAgent } from "@/config/routes";
 
 function stubContractFetch(): ReturnType<typeof vi.fn> {

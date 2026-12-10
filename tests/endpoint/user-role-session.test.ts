@@ -35,10 +35,7 @@ vi.mock("@/share/ai/agent-client", async (importOriginal) => {
 
 import { PUT as PUT_POSITION_MODEL_CONFIG } from "@/app/api/admin/positions/[id]/model-config/route";
 import { POST } from "@/app/api/chat/sessions/route";
-import {
-  API_ROUTES,
-  apiAdminPositionModelConfig,
-} from "@/config/routes";
+import { API_ROUTES, apiAdminPositionModelConfig } from "@/config/routes";
 import { AI_ERROR } from "@/share/ai/error";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { API_ERROR } from "@/config/error";
