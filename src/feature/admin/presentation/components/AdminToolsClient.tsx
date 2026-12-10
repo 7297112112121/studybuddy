@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
 import { useApiFailureHandler } from "@/share/api/contract";
-import { useAdminStore } from "@/stores/admin";
+import { useToolStore } from "@/feature/tool/presentation/store";
 import ToolPanel from "@/feature/admin/presentation/components/ToolPanel";
 
 export default function AdminToolsClient() {
@@ -33,7 +33,7 @@ export default function AdminToolsClient() {
     toggleToolState,
     confirmKick,
     cancelKick,
-  } = useAdminStore();
+  } = useToolStore();
   const handleApiFailure = useApiFailureHandler();
 
   useEffect(() => {

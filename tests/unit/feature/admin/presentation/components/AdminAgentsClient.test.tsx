@@ -19,10 +19,18 @@ import type { AdminAgentView } from "@/feature/admin/validation";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/agent-config";
 import adminMessages from "@/share/locales/zh-CN/admin.json";
 
+const modelConfigStore = vi.hoisted(() => ({
+  modelConfigs: [] as never[],
+  loadModelConfigs: vi.fn(),
+}));
+
+const toolStore = vi.hoisted(() => ({
+  tools: [] as never[],
+  loadTools: vi.fn(),
+}));
+
 const adminStore = vi.hoisted(() => ({
   agents: [] as AdminAgentView[],
-  modelConfigs: [] as never[],
-  tools: [] as never[],
   agentToolIds: [] as string[],
   selectedId: null as string | null,
   draft: null as AdminAgentView | null,
@@ -30,8 +38,6 @@ const adminStore = vi.hoisted(() => ({
   fieldErrors: [] as string[],
   saveError: false,
   loadAgents: vi.fn(),
-  loadModelConfigs: vi.fn(),
-  loadTools: vi.fn(),
   loadAgentTools: vi.fn(),
   // 引导配置域桩(draft/baseline null = 未装载,区段不呈现)
   guidanceDraft: null,
@@ -69,9 +75,20 @@ const handleApiFailure = vi.fn(
   },
 );
 
-vi.mock("@/stores/admin", () => ({
+vi.mock("@/feature/admin/presentation/store", () => ({
   LOCAL_ID_PREFIX: "local-",
-  useAdminStore: () => adminStore,
+  useAdminAgentsStore: () => adminStore,
+}));
+
+vi.mock("@/feature/model-config/presentation/store", () => ({
+  useModelConfigStore: (
+    selector?: (state: typeof modelConfigStore) => unknown,
+  ) => (selector ? selector(modelConfigStore) : modelConfigStore),
+}));
+
+vi.mock("@/feature/tool/presentation/store", () => ({
+  useToolStore: (selector?: (state: typeof toolStore) => unknown) =>
+    selector ? selector(toolStore) : toolStore,
 }));
 
 vi.mock("@/share/api/contract", () => ({
@@ -83,8 +100,8 @@ afterEach(() => {
   adminStore.selectedId = null;
   adminStore.agents = [];
   adminStore.loadAgents.mockReset();
-  adminStore.loadModelConfigs.mockReset();
-  adminStore.loadTools.mockReset();
+  modelConfigStore.loadModelConfigs.mockReset();
+  toolStore.loadTools.mockReset();
   adminStore.loadAgentTools.mockReset();
   // 引导桩用 clear 保留既有实现(reset 会清掉 resolved 返回值)
   adminStore.loadAgentGuidance.mockClear();
@@ -240,8 +257,8 @@ describe("AdminAgentsClient 工具集装载", () => {
     renderClient();
 
     await waitFor(() => {
-      expect(adminStore.loadModelConfigs).toHaveBeenCalledTimes(1);
-      expect(adminStore.loadTools).toHaveBeenCalledTimes(1);
+      expect(modelConfigStore.loadModelConfigs).toHaveBeenCalledTimes(1);
+      expect(toolStore.loadTools).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -276,14 +293,14 @@ describe("AdminAgentsClient 装载依赖", () => {
 
     const { rerender } = renderClient();
     await waitFor(() =>
-      expect(adminStore.loadModelConfigs).toHaveBeenCalledTimes(1),
+      expect(modelConfigStore.loadModelConfigs).toHaveBeenCalledTimes(1),
     );
 
-    adminStore.loadModelConfigs = vi.fn();
+    modelConfigStore.loadModelConfigs = vi.fn();
     rerender(clientUi());
 
     await waitFor(() =>
-      expect(adminStore.loadModelConfigs).toHaveBeenCalledTimes(1),
+      expect(modelConfigStore.loadModelConfigs).toHaveBeenCalledTimes(1),
     );
   });
 
@@ -291,11 +308,11 @@ describe("AdminAgentsClient 装载依赖", () => {
     adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
 
     const { rerender } = renderClient();
-    await waitFor(() => expect(adminStore.loadTools).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(toolStore.loadTools).toHaveBeenCalledTimes(1));
 
-    adminStore.loadTools = vi.fn();
+    toolStore.loadTools = vi.fn();
     rerender(clientUi());
 
-    await waitFor(() => expect(adminStore.loadTools).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(toolStore.loadTools).toHaveBeenCalledTimes(1));
   });
 });

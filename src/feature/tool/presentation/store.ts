@@ -1,0 +1,264 @@
+/**
+ * 工具客户端持有层:平台工具清单与工具表单草稿(连接配置可变区文本
+ * 承载)、启停与禁用确认弹窗编排;编排 action 调统一接口客户端端点词汇
+ * (tool),竞态守卫与装载落定内化。agent 面板的工具集绑定态归 agent
+ * 配置持有层(admin),本持有层只承载工具页段。
+ */
+import { create } from "zustand";
+
+import {
+  fetchAdminCreateTool,
+  fetchAdminSetToolState,
+  fetchAdminToolAffectedAgents,
+  fetchAdminTools,
+  fetchAdminUpdateTool,
+} from "@/feature/tool/requests";
+import { type AiErrorCode } from "@/share/ai/error";
+import type { AdminToolView } from "@/feature/tool/validation";
+import type { ApiErrorCode, ApiResult } from "@/config/error";
+import {
+  EMPTY_TOOL_DRAFT,
+  invalidToolDraftKeys,
+  toolDraftFromView,
+  toolDraftToConnectionConfig,
+  type ToolDraft,
+} from "@/feature/tool/domain/tool-draft";
+
+/** 清单读域竞态守卫:单调序号,过期响应整体丢弃。 */
+let toolsLoadSeq = 0;
+
+/** 本地未持久工具 id 前缀(新建保存前仅存在于客户端)。 */
+const TOOL_LOCAL_ID_PREFIX = "tool-local-";
+let toolLocalSeq = 0;
+
+type ToolState = {
+  /** 平台工具清单(工具页数据源)。 */
+  tools: AdminToolView[];
+  /** 工具清单装载失败标记。 */
+  toolsLoadError: boolean;
+  /** 工具页选中项 id(未持久占位含 tool-local- 前缀)。 */
+  selectedToolId: string | null;
+  /** 工具表单草稿(连接配置可变区文本承载)。 */
+  toolDraft: ToolDraft | null;
+  /** 工具保存校验失败字段键集合。 */
+  toolFieldErrors: string[];
+  /** 工具保存失败标记。 */
+  toolSaveError: boolean;
+  /** 工具启停请求在途:开关与弹窗确认钮禁用防双发。 */
+  toolToggling: boolean;
+  /** 禁用确认弹窗载荷(受影响 agent 名单):非 null 即弹窗开。 */
+  kickAgents: { agentId: string; agentName: string }[] | null;
+  /** 受影响名单反查在途标记。 */
+  kickLoading: boolean;
+  /** 禁用确认弹窗承载的待禁用工具 id(弹窗只承载单个工具,与选中态解耦)。 */
+  pendingKickToolId: string | null;
+  /** 装载平台工具清单;返回末次契约结果(过期响应返回 null)。 */
+  loadTools: () => Promise<ApiResult<
+    AdminToolView[],
+    ApiErrorCode | AiErrorCode
+  > | null>;
+  /** 选中工具并以全量值还原表单草稿。 */
+  selectTool: (toolId: string) => void;
+  /** 新建 mcp 工具占位(未持久,保存走创建,默认禁用)。 */
+  createTool: (placeholderName: string) => void;
+  /** 工具草稿整对象写回。 */
+  setToolDraft: (draft: ToolDraft) => void;
+  /** 保存工具草稿:未持久占位走创建,其余走更新;提交门不过不发请求,
+      成功后重载清单。 */
+  saveToolDraft: () => Promise<ApiResult<
+    AdminToolView,
+    ApiErrorCode | AiErrorCode
+  > | null>;
+  /** 放弃工具草稿(还原选中项全量原值)。 */
+  discardToolDraft: () => void;
+  /** 工具启停:启用直置;禁用先经受影响名单反查(有绑定开确认弹窗,
+      无绑定直接禁用)。 */
+  toggleToolState: (
+    tool: AdminToolView,
+    enabled: boolean,
+  ) => Promise<ApiResult<AdminToolView, ApiErrorCode | AiErrorCode> | null>;
+  /** 确认踢出:携带确认提交禁用并收口弹窗。 */
+  confirmKick: () => Promise<ApiResult<
+    AdminToolView,
+    ApiErrorCode | AiErrorCode
+  > | null>;
+  /** 取消禁用确认弹窗。 */
+  cancelKick: () => void;
+};
+
+export const useToolStore = create<ToolState>()((set, get) => ({
+  tools: [],
+  toolsLoadError: false,
+  selectedToolId: null,
+  toolDraft: null,
+  toolFieldErrors: [],
+  toolSaveError: false,
+  toolToggling: false,
+  kickAgents: null,
+  kickLoading: false,
+  pendingKickToolId: null,
+
+  loadTools: async () => {
+    const seq = ++toolsLoadSeq;
+    const result = await fetchAdminTools();
+    if (seq !== toolsLoadSeq) return null;
+    if (!result.ok) {
+      set({ toolsLoadError: true });
+      return result;
+    }
+    set({ tools: result.data, toolsLoadError: false });
+    return result;
+  },
+
+  selectTool: (toolId) => {
+    const tool = get().tools.find((item) => item.id === toolId);
+    if (!tool) return;
+    set({
+      selectedToolId: toolId,
+      toolDraft: toolDraftFromView(tool),
+      toolSaveError: false,
+      toolFieldErrors: [],
+    });
+  },
+
+  createTool: (placeholderName) => {
+    set({
+      selectedToolId: `${TOOL_LOCAL_ID_PREFIX}${++toolLocalSeq}`,
+      toolDraft: { ...EMPTY_TOOL_DRAFT, name: placeholderName },
+      toolSaveError: false,
+      toolFieldErrors: [],
+    });
+  },
+
+  setToolDraft: (draft) => set({ toolDraft: draft, toolFieldErrors: [] }),
+
+  saveToolDraft: async () => {
+    const { selectedToolId, toolDraft } = get();
+    if (selectedToolId === null || toolDraft === null) return null;
+    // 客户端提交门:必填与 JSON 可变区逐项拦截,不发请求
+    const invalidKeys = invalidToolDraftKeys(toolDraft);
+    if (invalidKeys.length > 0) {
+      set({ toolFieldErrors: invalidKeys });
+      return null;
+    }
+    const input = {
+      name: toolDraft.name,
+      description: toolDraft.description,
+      isTeamDeveloped: toolDraft.isTeamDeveloped,
+      connectionConfig: toolDraftToConnectionConfig(toolDraft),
+    };
+    // 未持久占位项走创建(全量含连接配置),其余走更新(key 与分类不可改)
+    if (selectedToolId.startsWith(TOOL_LOCAL_ID_PREFIX)) {
+      const result = await fetchAdminCreateTool(input);
+      if (!result.ok) {
+        set({ toolSaveError: true });
+        return result;
+      }
+      set({ toolSaveError: false });
+      void get().loadTools();
+      return result;
+    }
+    const result = await fetchAdminUpdateTool(selectedToolId, input);
+    if (!result.ok) {
+      set({ toolSaveError: true });
+      return result;
+    }
+    set({ toolSaveError: false });
+    void get().loadTools();
+    return result;
+  },
+
+  discardToolDraft: () => {
+    const { tools, selectedToolId } = get();
+    const tool = tools.find((item) => item.id === selectedToolId);
+    if (!tool) return;
+    set({
+      toolDraft: toolDraftFromView(tool),
+      toolSaveError: false,
+      toolFieldErrors: [],
+    });
+  },
+
+  toggleToolState: async (tool, enabled) => {
+    set({ toolToggling: true });
+    if (enabled) {
+      // 启用无踢出语义,直置不开确认弹窗
+      const result = await fetchAdminSetToolState(tool.id, {
+        enabled: true,
+        confirmKick: false,
+      });
+      if (!result.ok) {
+        set({ toolToggling: false });
+        return result;
+      }
+      set((state) => ({
+        tools: state.tools.map((item) =>
+          item.id === tool.id ? result.data : item,
+        ),
+        toolToggling: false,
+        kickAgents: null,
+      }));
+      return result;
+    }
+    // 禁用先反查受影响名单(adminToolAffectedAgentsSchema):有绑定开确认
+    // 弹窗不提交,无绑定直接禁用
+    const affected = await fetchAdminToolAffectedAgents(tool.id);
+    if (!affected.ok) {
+      set({ toolToggling: false });
+      return affected;
+    }
+    if (affected.data.agents.length > 0) {
+      set({
+        kickAgents: affected.data.agents,
+        kickLoading: false,
+        toolToggling: false,
+        pendingKickToolId: tool.id,
+      });
+      return null;
+    }
+    const result = await fetchAdminSetToolState(tool.id, {
+      enabled: false,
+      confirmKick: false,
+    });
+    if (!result.ok) {
+      set({ toolToggling: false });
+      return result;
+    }
+    set((state) => ({
+      tools: state.tools.map((item) =>
+        item.id === tool.id ? result.data : item,
+      ),
+      toolToggling: false,
+    }));
+    return result;
+  },
+
+  confirmKick: async () => {
+    const { selectedToolId, pendingKickToolId, tools } = get();
+    // 确认弹窗只承载单个待禁用工具:弹窗承载 id 优先,选中态缺失时
+    // 以清单中启用态工具兜底(契约兜底链保留)
+    const targetId =
+      pendingKickToolId ?? selectedToolId ?? tools.find((item) => item.enabled)
+        ?.id;
+    if (targetId === null || targetId === undefined) return null;
+    const result = await fetchAdminSetToolState(targetId, {
+      enabled: false,
+      confirmKick: true,
+    });
+    if (!result.ok) {
+      set({ toolToggling: false });
+      return result;
+    }
+    set((state) => ({
+      tools: state.tools.map((item) =>
+        item.id === targetId ? result.data : item,
+      ),
+      kickAgents: null,
+      pendingKickToolId: null,
+      toolToggling: false,
+    }));
+    return result;
+  },
+
+  cancelKick: () => set({ kickAgents: null, pendingKickToolId: null }),
+}));

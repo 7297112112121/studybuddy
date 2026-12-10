@@ -49,8 +49,8 @@ const handleApiFailure = vi.fn(
   },
 );
 
-vi.mock("@/stores/admin", () => ({
-  useAdminStore: () => adminStore,
+vi.mock("@/feature/tool/presentation/store", () => ({
+  useToolStore: () => adminStore,
 }));
 
 vi.mock("@/share/api/contract", () => ({

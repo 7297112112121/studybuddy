@@ -9,15 +9,18 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
 import { useApiFailureHandler } from "@/share/api/contract";
-import { LOCAL_ID_PREFIX, useAdminStore } from "@/stores/admin";
+import {
+  LOCAL_ID_PREFIX,
+  useAdminAgentsStore,
+} from "@/feature/admin/presentation/store";
+import { useModelConfigStore } from "@/feature/model-config/presentation/store";
+import { useToolStore } from "@/feature/tool/presentation/store";
 import AgentManagerPanel from "@/feature/admin/presentation/components/AgentManagerPanel";
 
 export default function AdminAgentsClient() {
   const t = useTranslations("admin");
   const {
     agents,
-    modelConfigs,
-    tools,
     agentToolIds,
     selectedId,
     draft,
@@ -27,8 +30,6 @@ export default function AdminAgentsClient() {
     fieldErrors,
     loadError,
     loadAgents,
-    loadModelConfigs,
-    loadTools,
     loadAgentTools,
     selectAgent,
     createAgent,
@@ -49,7 +50,13 @@ export default function AdminAgentsClient() {
     guidanceLoadError,
     loadAgentGuidance,
     setGuidanceDraft,
-  } = useAdminStore();
+  } = useAdminAgentsStore();
+  // 模型配置清单:agent 表单绑定模型下拉的数据源
+  const modelConfigs = useModelConfigStore((s) => s.modelConfigs);
+  const loadModelConfigs = useModelConfigStore((s) => s.loadModelConfigs);
+  // 工具清单:agent 工具区段复选数据源
+  const tools = useToolStore((s) => s.tools);
+  const loadTools = useToolStore((s) => s.loadTools);
   const handleApiFailure = useApiFailureHandler();
 
   useEffect(() => {

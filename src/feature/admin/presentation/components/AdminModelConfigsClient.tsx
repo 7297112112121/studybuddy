@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 import { fetchAdminCredentialTypes } from "@/feature/model-config/requests";
 import { useApiFailureHandler } from "@/share/api/contract";
 import type { CredentialTypeItem } from "@/share/ai/agent-client";
-import { useAdminStore } from "@/stores/admin";
+import { useModelConfigStore } from "@/feature/model-config/presentation/store";
 import ModelConfigPanel from "@/feature/admin/presentation/components/ModelConfigPanel";
 
 export default function AdminModelConfigsClient() {
@@ -33,7 +33,7 @@ export default function AdminModelConfigsClient() {
     saveModelConfigDraft,
     discardModelConfigDraft,
     deleteModelConfig,
-  } = useAdminStore();
+  } = useModelConfigStore();
   const handleApiFailure = useApiFailureHandler();
   // 类型注册表为表单引用数据,页面本地态即可(无跨页消费)
   const [credentialTypes, setCredentialTypes] = useState<CredentialTypeItem[]>(

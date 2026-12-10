@@ -1,19 +1,17 @@
 /**
- * admin store 工具域编排测试:fetch 全桩(vi.stubGlobal),断言工具清单
- * 装载与竞态、选中/占位/写回/放弃草稿、保存创建/更新分派(JSON 可变区
- * 折算)与提交门拦截、启停与禁用确认弹窗编排、agent 工具集装载、勾选
- * 与整组替换;面板呈现归组件测试轨。
+ * tool store 编排测试:fetch 全桩(vi.stubGlobal),断言工具清单装载与竞态、
+ * 选中/占位/写回/放弃草稿、保存创建/更新分派(JSON 可变区折算)与提交门
+ * 拦截、启停与禁用确认弹窗编排;面板呈现归组件测试轨。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-import { AI_ERROR, type AiErrorCode } from "@/share/ai/error";
+import type { AiErrorCode } from "@/share/ai/error";
 import { API_ERROR, type ApiErrorCode, type ApiResult } from "@/config/error";
 import {
   EMPTY_TOOL_DRAFT,
   type ToolDraft,
 } from "@/feature/tool/domain/tool-draft";
 import type { AdminToolView } from "@/feature/tool/validation";
-import { useAdminStore } from "@/stores/admin";
+import { useToolStore } from "@/feature/tool/presentation/store";
 
 type StubPayload =
   ApiResult<unknown, ApiErrorCode | AiErrorCode> | { ok: true };
@@ -43,7 +41,7 @@ function stubContractFetch(byKey: Record<string, StubPayload> = {}) {
 }
 
 beforeEach(() => {
-  useAdminStore.setState(useAdminStore.getInitialState(), true);
+  useToolStore.setState(useToolStore.getInitialState(), true);
 });
 
 afterEach(() => {
@@ -101,17 +99,17 @@ describe("loadTools 装载编排", () => {
       },
     });
 
-    const result = await useAdminStore.getState().loadTools();
+    const result = await useToolStore.getState().loadTools();
 
     expect(result).toEqual({
       ok: true,
       data: [INTERNAL_TOOL, MCP_STDIO_TOOL],
     });
-    expect(useAdminStore.getState().tools).toEqual([
+    expect(useToolStore.getState().tools).toEqual([
       INTERNAL_TOOL,
       MCP_STDIO_TOOL,
     ]);
-    expect(useAdminStore.getState().toolsLoadError).toBe(false);
+    expect(useToolStore.getState().toolsLoadError).toBe(false);
   });
 
   it("失败契约结果透传并置 toolsLoadError", async () => {
@@ -119,10 +117,10 @@ describe("loadTools 装载编排", () => {
       "GET /api/admin/tools": { ok: false, error: API_ERROR.LOAD_FAILED },
     });
 
-    const result = await useAdminStore.getState().loadTools();
+    const result = await useToolStore.getState().loadTools();
 
     expect(result).toEqual({ ok: false, error: API_ERROR.LOAD_FAILED });
-    expect(useAdminStore.getState().toolsLoadError).toBe(true);
+    expect(useToolStore.getState().toolsLoadError).toBe(true);
   });
 });
 
@@ -131,12 +129,12 @@ describe("saveToolDraft 保存编排", () => {
     const fetchMock = stubContractFetch({
       "POST /api/admin/tools": { ok: true, data: MCP_STDIO_TOOL },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       selectedToolId: "tool-local-1",
       toolDraft: STDIO_DRAFT,
     });
 
-    const result = await useAdminStore.getState().saveToolDraft();
+    const result = await useToolStore.getState().saveToolDraft();
 
     expect(result).toEqual({ ok: true, data: MCP_STDIO_TOOL });
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -158,12 +156,12 @@ describe("saveToolDraft 保存编排", () => {
     const fetchMock = stubContractFetch({
       "PATCH /api/admin/tools/tool-2": { ok: true, data: MCP_STDIO_TOOL },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       selectedToolId: "tool-2",
       toolDraft: STDIO_DRAFT,
     });
 
-    const result = await useAdminStore.getState().saveToolDraft();
+    const result = await useToolStore.getState().saveToolDraft();
 
     expect(result).toEqual({ ok: true, data: MCP_STDIO_TOOL });
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -175,7 +173,7 @@ describe("saveToolDraft 保存编排", () => {
     const fetchMock = stubContractFetch({
       "POST /api/admin/tools": { ok: true, data: MCP_STDIO_TOOL },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       selectedToolId: "tool-local-1",
       toolDraft: {
         ...EMPTY_TOOL_DRAFT,
@@ -185,7 +183,7 @@ describe("saveToolDraft 保存编排", () => {
       },
     });
 
-    const result = await useAdminStore.getState().saveToolDraft();
+    const result = await useToolStore.getState().saveToolDraft();
 
     expect(result).toEqual({ ok: true, data: MCP_STDIO_TOOL });
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -201,15 +199,15 @@ describe("saveToolDraft 保存编排", () => {
     stubContractFetch({
       "POST /api/admin/tools": { ok: false, error: API_ERROR.SAVE_FAILED },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       selectedToolId: "tool-local-1",
       toolDraft: STDIO_DRAFT,
     });
 
-    const result = await useAdminStore.getState().saveToolDraft();
+    const result = await useToolStore.getState().saveToolDraft();
 
     expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
-    expect(useAdminStore.getState().toolSaveError).toBe(true);
+    expect(useToolStore.getState().toolSaveError).toBe(true);
   });
 });
 
@@ -218,9 +216,9 @@ describe("toggleToolState 启停编排", () => {
     const fetchMock = stubContractFetch({
       "POST /api/admin/tools/tool-2/state": { ok: true, data: MCP_STDIO_TOOL },
     });
-    useAdminStore.setState({ tools: [MCP_STDIO_TOOL] });
+    useToolStore.setState({ tools: [MCP_STDIO_TOOL] });
 
-    const result = await useAdminStore
+    const result = await useToolStore
       .getState()
       .toggleToolState(MCP_STDIO_TOOL, true);
 
@@ -230,7 +228,7 @@ describe("toggleToolState 启停编排", () => {
       enabled: true,
       confirmKick: false,
     });
-    expect(useAdminStore.getState().kickAgents).toBeNull();
+    expect(useToolStore.getState().kickAgents).toBeNull();
   });
 
   it("禁用有绑定的工具:先反查受影响名单,名单非空即开确认弹窗不提交", async () => {
@@ -240,15 +238,15 @@ describe("toggleToolState 启停编排", () => {
         data: { agents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }] },
       },
     });
-    useAdminStore.setState({ tools: [INTERNAL_TOOL] });
+    useToolStore.setState({ tools: [INTERNAL_TOOL] });
 
-    await useAdminStore.getState().toggleToolState(INTERNAL_TOOL, false);
+    await useToolStore.getState().toggleToolState(INTERNAL_TOOL, false);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(useAdminStore.getState().kickAgents).toEqual([
+    expect(useToolStore.getState().kickAgents).toEqual([
       { agentId: "agt-1", agentName: "示例 agent 甲" },
     ]);
-    expect(useAdminStore.getState().kickLoading).toBe(false);
+    expect(useToolStore.getState().kickLoading).toBe(false);
   });
 
   it("禁用无绑定的工具:直接提交禁用,不开确认弹窗", async () => {
@@ -260,14 +258,14 @@ describe("toggleToolState 启停编排", () => {
       },
       "POST /api/admin/tools/tool-2/state": { ok: true, data: disabled },
     });
-    useAdminStore.setState({ tools: [disabled] });
+    useToolStore.setState({ tools: [disabled] });
 
-    const result = await useAdminStore
+    const result = await useToolStore
       .getState()
       .toggleToolState(disabled, false);
 
     expect(result).toEqual({ ok: true, data: disabled });
-    expect(useAdminStore.getState().kickAgents).toBeNull();
+    expect(useToolStore.getState().kickAgents).toBeNull();
   });
 });
 
@@ -277,17 +275,17 @@ describe("confirmKick 确认踢出编排", () => {
     stubContractFetch({
       "POST /api/admin/tools/tool-1/state": { ok: true, data: disabled },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       tools: [INTERNAL_TOOL, { ...MCP_STDIO_TOOL, enabled: true }],
       selectedToolId: "tool-2",
       pendingKickToolId: "tool-1",
       kickAgents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }],
     });
 
-    const result = await useAdminStore.getState().confirmKick();
+    const result = await useToolStore.getState().confirmKick();
 
     expect(result).toEqual({ ok: true, data: disabled });
-    expect(useAdminStore.getState().pendingKickToolId).toBeNull();
+    expect(useToolStore.getState().pendingKickToolId).toBeNull();
   });
 
   it("禁用有绑定的工具开弹窗时记下待禁用工具 id", async () => {
@@ -297,14 +295,14 @@ describe("confirmKick 确认踢出编排", () => {
         data: { agents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }] },
       },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       tools: [INTERNAL_TOOL],
       selectedToolId: "tool-2",
     });
 
-    await useAdminStore.getState().toggleToolState(INTERNAL_TOOL, false);
+    await useToolStore.getState().toggleToolState(INTERNAL_TOOL, false);
 
-    expect(useAdminStore.getState().pendingKickToolId).toBe("tool-1");
+    expect(useToolStore.getState().pendingKickToolId).toBe("tool-1");
   });
 
   it("携带 confirmKick=true 提交禁用,成功后收口弹窗", async () => {
@@ -312,76 +310,22 @@ describe("confirmKick 确认踢出编排", () => {
     stubContractFetch({
       "POST /api/admin/tools/tool-1/state": { ok: true, data: disabled },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       tools: [INTERNAL_TOOL],
       kickAgents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }],
     });
 
-    const result = await useAdminStore.getState().confirmKick();
+    const result = await useToolStore.getState().confirmKick();
 
     expect(result).toEqual({ ok: true, data: disabled });
-    expect(useAdminStore.getState().kickAgents).toBeNull();
-    expect(useAdminStore.getState().toolToggling).toBe(false);
+    expect(useToolStore.getState().kickAgents).toBeNull();
+    expect(useToolStore.getState().toolToggling).toBe(false);
   });
 });
-
-describe("loadAgentTools 装载编排", () => {
-  it("agent 当前工具集写入复选选中态", async () => {
-    stubContractFetch({
-      "GET /api/admin/agents/agt-1/tools": {
-        ok: true,
-        data: { toolIds: ["tool-1", "tool-2"] },
-      },
-    });
-
-    const result = await useAdminStore.getState().loadAgentTools("agt-1");
-
-    expect(result).toEqual({
-      ok: true,
-      data: { toolIds: ["tool-1", "tool-2"] },
-    });
-    expect(useAdminStore.getState().agentToolIds).toEqual(["tool-1", "tool-2"]);
-  });
-});
-
-describe("persistAgentTools 整组替换编排", () => {
-  it("PUT 携带整组 toolIds,成功载荷无 data", async () => {
-    const fetchMock = stubContractFetch({
-      "PUT /api/admin/agents/agt-1/tools": { ok: true },
-    });
-    useAdminStore.setState({ agentToolIds: ["tool-1", "tool-2"] });
-
-    const result = await useAdminStore.getState().persistAgentTools("agt-1");
-
-    expect(result).toEqual({ ok: true });
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("/api/admin/agents/agt-1/tools");
-    expect(init.method).toBe("PUT");
-    expect(JSON.parse(init.body as string)).toEqual({
-      toolIds: ["tool-1", "tool-2"],
-    });
-  });
-
-  it("失败契约结果透传:整组拒绝不落任何绑定(TOOL_DISABLED)", async () => {
-    stubContractFetch({
-      "PUT /api/admin/agents/agt-1/tools": {
-        ok: false,
-        error: AI_ERROR.TOOL_DISABLED,
-      },
-    });
-    useAdminStore.setState({ agentToolIds: ["tool-1"] });
-
-    const result = await useAdminStore.getState().persistAgentTools("agt-1");
-
-    expect(result).toEqual({ ok: false, error: AI_ERROR.TOOL_DISABLED });
-  });
-});
-
-// ── 变异门禁补口:工具域编排全分支 ──
 
 describe("store 初始状态(工具域)", () => {
   it("初始状态各失败与进行中标记干净、集合为空、选中为空", () => {
-    const state = useAdminStore.getInitialState();
+    const state = useToolStore.getInitialState();
     expect(state.tools).toEqual([]);
     expect(state.toolsLoadError).toBe(false);
     expect(state.selectedToolId).toBeNull();
@@ -392,13 +336,12 @@ describe("store 初始状态(工具域)", () => {
     expect(state.kickAgents).toBeNull();
     expect(state.kickLoading).toBe(false);
     expect(state.pendingKickToolId).toBeNull();
-    expect(state.agentToolIds).toEqual([]);
   });
 });
 
 describe("selectTool 选中与未命中", () => {
   it("选中还原选中项全量草稿并清失败标记(stdio 形态)", () => {
-    useAdminStore.setState({
+    useToolStore.setState({
       tools: [INTERNAL_TOOL, MCP_STDIO_TOOL],
       selectedToolId: null,
       toolDraft: null,
@@ -406,9 +349,9 @@ describe("selectTool 选中与未命中", () => {
       toolFieldErrors: ["url"],
     });
 
-    useAdminStore.getState().selectTool("tool-2");
+    useToolStore.getState().selectTool("tool-2");
 
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.selectedToolId).toBe("tool-2");
     expect(state.toolDraft).toEqual({
       name: "代码运行器",
@@ -426,11 +369,11 @@ describe("selectTool 选中与未命中", () => {
   });
 
   it("选中不存在的工具无操作", () => {
-    useAdminStore.setState({ tools: [MCP_STDIO_TOOL] });
+    useToolStore.setState({ tools: [MCP_STDIO_TOOL] });
 
-    useAdminStore.getState().selectTool("nope");
+    useToolStore.getState().selectTool("nope");
 
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.selectedToolId).toBeNull();
     expect(state.toolDraft).toBeNull();
   });
@@ -438,14 +381,14 @@ describe("selectTool 选中与未命中", () => {
 
 describe("createTool 占位契约", () => {
   it("占位草稿逐字段对齐 EMPTY_TOOL_DRAFT 并清失败标记", () => {
-    useAdminStore.setState({
+    useToolStore.setState({
       toolSaveError: true,
       toolFieldErrors: ["name"],
     });
 
-    useAdminStore.getState().createTool("新建工具");
+    useToolStore.getState().createTool("新建工具");
 
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.selectedToolId?.startsWith("tool-local-")).toBe(true);
     expect(state.toolDraft).toEqual({ ...EMPTY_TOOL_DRAFT, name: "新建工具" });
     expect(state.toolSaveError).toBe(false);
@@ -453,10 +396,10 @@ describe("createTool 占位契约", () => {
   });
 
   it("连续创建序号单调递增", () => {
-    useAdminStore.getState().createTool("甲");
-    const first = useAdminStore.getState().selectedToolId;
-    useAdminStore.getState().createTool("乙");
-    const second = useAdminStore.getState().selectedToolId;
+    useToolStore.getState().createTool("甲");
+    const first = useToolStore.getState().selectedToolId;
+    useToolStore.getState().createTool("乙");
+    const second = useToolStore.getState().selectedToolId;
 
     const firstSeq = Number(first?.slice("tool-local-".length));
     const secondSeq = Number(second?.slice("tool-local-".length));
@@ -467,11 +410,11 @@ describe("createTool 占位契约", () => {
 
 describe("setToolDraft 整对象写回", () => {
   it("草稿写回并清字段错误", () => {
-    useAdminStore.setState({ toolFieldErrors: ["url"] });
+    useToolStore.setState({ toolFieldErrors: ["url"] });
 
-    useAdminStore.getState().setToolDraft(STDIO_DRAFT);
+    useToolStore.getState().setToolDraft(STDIO_DRAFT);
 
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.toolDraft).toEqual(STDIO_DRAFT);
     expect(state.toolFieldErrors).toEqual([]);
   });
@@ -480,9 +423,9 @@ describe("setToolDraft 整对象写回", () => {
 describe("saveToolDraft 前置守卫", () => {
   it("无选中保存为空操作(不发请求)", async () => {
     const fetchMock = stubContractFetch();
-    useAdminStore.setState({ selectedToolId: null, toolDraft: STDIO_DRAFT });
+    useToolStore.setState({ selectedToolId: null, toolDraft: STDIO_DRAFT });
 
-    const result = await useAdminStore.getState().saveToolDraft();
+    const result = await useToolStore.getState().saveToolDraft();
 
     expect(result).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -490,9 +433,9 @@ describe("saveToolDraft 前置守卫", () => {
 
   it("无草稿保存为空操作(不发请求)", async () => {
     const fetchMock = stubContractFetch();
-    useAdminStore.setState({ selectedToolId: "tool-2", toolDraft: null });
+    useToolStore.setState({ selectedToolId: "tool-2", toolDraft: null });
 
-    const result = await useAdminStore.getState().saveToolDraft();
+    const result = await useToolStore.getState().saveToolDraft();
 
     expect(result).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -500,7 +443,7 @@ describe("saveToolDraft 前置守卫", () => {
 
   it("提交门不过逐字段拦截:不发请求置字段错误", async () => {
     const fetchMock = stubContractFetch();
-    useAdminStore.setState({
+    useToolStore.setState({
       selectedToolId: "tool-local-1",
       toolDraft: {
         ...EMPTY_TOOL_DRAFT,
@@ -510,10 +453,10 @@ describe("saveToolDraft 前置守卫", () => {
       },
     });
 
-    const result = await useAdminStore.getState().saveToolDraft();
+    const result = await useToolStore.getState().saveToolDraft();
 
     expect(result).toBeNull();
-    expect(useAdminStore.getState().toolFieldErrors).toEqual([
+    expect(useToolStore.getState().toolFieldErrors).toEqual([
       "name",
       "command",
       "args",
@@ -528,16 +471,16 @@ describe("saveToolDraft 创建分支成败", () => {
     stubContractFetch({
       "POST /api/admin/tools": { ok: true, data: MCP_STDIO_TOOL },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       selectedToolId: "tool-local-1",
       toolDraft: STDIO_DRAFT,
       toolSaveError: true,
     });
 
-    const result = await useAdminStore.getState().saveToolDraft();
+    const result = await useToolStore.getState().saveToolDraft();
 
     expect(result).toEqual({ ok: true, data: MCP_STDIO_TOOL });
-    expect(useAdminStore.getState().toolSaveError).toBe(false);
+    expect(useToolStore.getState().toolSaveError).toBe(false);
   });
 });
 
@@ -546,16 +489,16 @@ describe("saveToolDraft 更新分支成败", () => {
     stubContractFetch({
       "PATCH /api/admin/tools/tool-2": { ok: true, data: MCP_STDIO_TOOL },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       selectedToolId: "tool-2",
       toolDraft: STDIO_DRAFT,
       toolSaveError: true,
     });
 
-    const result = await useAdminStore.getState().saveToolDraft();
+    const result = await useToolStore.getState().saveToolDraft();
 
     expect(result).toEqual({ ok: true, data: MCP_STDIO_TOOL });
-    expect(useAdminStore.getState().toolSaveError).toBe(false);
+    expect(useToolStore.getState().toolSaveError).toBe(false);
   });
 
   it("更新失败透传并置 toolSaveError", async () => {
@@ -565,21 +508,21 @@ describe("saveToolDraft 更新分支成败", () => {
         error: API_ERROR.SAVE_FAILED,
       },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       selectedToolId: "tool-2",
       toolDraft: STDIO_DRAFT,
     });
 
-    const result = await useAdminStore.getState().saveToolDraft();
+    const result = await useToolStore.getState().saveToolDraft();
 
     expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
-    expect(useAdminStore.getState().toolSaveError).toBe(true);
+    expect(useToolStore.getState().toolSaveError).toBe(true);
   });
 });
 
 describe("discardToolDraft 放弃还原", () => {
   it("草稿还原为选中项全量原值并清失败标记", () => {
-    useAdminStore.setState({
+    useToolStore.setState({
       tools: [INTERNAL_TOOL, MCP_STDIO_TOOL],
       selectedToolId: "tool-2",
       toolDraft: { ...EMPTY_TOOL_DRAFT, name: "改过的名" },
@@ -587,9 +530,9 @@ describe("discardToolDraft 放弃还原", () => {
       toolFieldErrors: ["url"],
     });
 
-    useAdminStore.getState().discardToolDraft();
+    useToolStore.getState().discardToolDraft();
 
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.toolDraft).toEqual({
       name: "代码运行器",
       description: "stdio 形态 mcp 工具",
@@ -606,15 +549,15 @@ describe("discardToolDraft 放弃还原", () => {
   });
 
   it("选中项不在清单时放弃为空操作", () => {
-    useAdminStore.setState({
+    useToolStore.setState({
       tools: [],
       selectedToolId: "nope",
       toolDraft: STDIO_DRAFT,
     });
 
-    useAdminStore.getState().discardToolDraft();
+    useToolStore.getState().discardToolDraft();
 
-    expect(useAdminStore.getState().toolDraft).toEqual(STDIO_DRAFT);
+    expect(useToolStore.getState().toolDraft).toEqual(STDIO_DRAFT);
   });
 });
 
@@ -631,18 +574,18 @@ describe("toggleToolState 启用分支成败", () => {
           }),
       ),
     );
-    useAdminStore.setState({ tools: [INTERNAL_TOOL, MCP_STDIO_TOOL] });
+    useToolStore.setState({ tools: [INTERNAL_TOOL, MCP_STDIO_TOOL] });
 
-    const pending = useAdminStore
+    const pending = useToolStore
       .getState()
       .toggleToolState(MCP_STDIO_TOOL, true);
-    expect(useAdminStore.getState().toolToggling).toBe(true);
+    expect(useToolStore.getState().toolToggling).toBe(true);
 
     resolvePost(contractBody({ ok: true, data: enabled }));
     const result = await pending;
 
     expect(result).toEqual({ ok: true, data: enabled });
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.tools).toEqual([INTERNAL_TOOL, enabled]);
     expect(state.toolToggling).toBe(false);
     expect(state.kickAgents).toBeNull();
@@ -655,15 +598,15 @@ describe("toggleToolState 启用分支成败", () => {
         error: API_ERROR.SAVE_FAILED,
       },
     });
-    useAdminStore.setState({ tools: [MCP_STDIO_TOOL] });
+    useToolStore.setState({ tools: [MCP_STDIO_TOOL] });
 
-    const result = await useAdminStore
+    const result = await useToolStore
       .getState()
       .toggleToolState(MCP_STDIO_TOOL, true);
 
     expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
-    expect(useAdminStore.getState().toolToggling).toBe(false);
-    expect(useAdminStore.getState().tools).toEqual([MCP_STDIO_TOOL]);
+    expect(useToolStore.getState().toolToggling).toBe(false);
+    expect(useToolStore.getState().tools).toEqual([MCP_STDIO_TOOL]);
   });
 });
 
@@ -678,9 +621,9 @@ describe("toggleToolState 禁用分支成败", () => {
       },
       "POST /api/admin/tools/tool-2/state": { ok: true, data: disabled },
     });
-    useAdminStore.setState({ tools: [INTERNAL_TOOL, enabled] });
+    useToolStore.setState({ tools: [INTERNAL_TOOL, enabled] });
 
-    const result = await useAdminStore
+    const result = await useToolStore
       .getState()
       .toggleToolState(enabled, false);
 
@@ -692,7 +635,7 @@ describe("toggleToolState 禁用分支成败", () => {
       enabled: false,
       confirmKick: false,
     });
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.tools).toEqual([INTERNAL_TOOL, disabled]);
     expect(state.toolToggling).toBe(false);
     expect(state.kickAgents).toBeNull();
@@ -705,14 +648,14 @@ describe("toggleToolState 禁用分支成败", () => {
         error: API_ERROR.LOAD_FAILED,
       },
     });
-    useAdminStore.setState({ tools: [MCP_STDIO_TOOL] });
+    useToolStore.setState({ tools: [MCP_STDIO_TOOL] });
 
-    const result = await useAdminStore
+    const result = await useToolStore
       .getState()
       .toggleToolState(MCP_STDIO_TOOL, false);
 
     expect(result).toEqual({ ok: false, error: API_ERROR.LOAD_FAILED });
-    expect(useAdminStore.getState().toolToggling).toBe(false);
+    expect(useToolStore.getState().toolToggling).toBe(false);
     const postCalls = fetchMock.mock.calls.filter(
       (call) => (call[1]?.method ?? "GET") === "POST",
     );
@@ -730,14 +673,14 @@ describe("toggleToolState 禁用分支成败", () => {
         error: API_ERROR.SAVE_FAILED,
       },
     });
-    useAdminStore.setState({ tools: [MCP_STDIO_TOOL] });
+    useToolStore.setState({ tools: [MCP_STDIO_TOOL] });
 
-    const result = await useAdminStore
+    const result = await useToolStore
       .getState()
       .toggleToolState(MCP_STDIO_TOOL, false);
 
     expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.toolToggling).toBe(false);
     expect(state.tools).toEqual([MCP_STDIO_TOOL]);
     expect(state.kickAgents).toBeNull();
@@ -750,18 +693,18 @@ describe("toggleToolState 禁用分支成败", () => {
         data: { agents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }] },
       },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       tools: [INTERNAL_TOOL, MCP_STDIO_TOOL],
       toolToggling: true,
       kickLoading: true,
     });
 
-    const result = await useAdminStore
+    const result = await useToolStore
       .getState()
       .toggleToolState(INTERNAL_TOOL, false);
 
     expect(result).toBeNull();
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.kickAgents).toEqual([
       { agentId: "agt-1", agentName: "示例 agent 甲" },
     ]);
@@ -778,14 +721,14 @@ describe("confirmKick 编排", () => {
     const fetchMock = stubContractFetch({
       "POST /api/admin/tools/tool-1/state": { ok: true, data: disabled },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       tools: [INTERNAL_TOOL, MCP_STDIO_TOOL],
       selectedToolId: null,
       pendingKickToolId: null,
       kickAgents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }],
     });
 
-    const result = await useAdminStore.getState().confirmKick();
+    const result = await useToolStore.getState().confirmKick();
 
     expect(result).toEqual({ ok: true, data: disabled });
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -794,7 +737,7 @@ describe("confirmKick 编排", () => {
       enabled: false,
       confirmKick: true,
     });
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.tools).toEqual([disabled, MCP_STDIO_TOOL]);
     expect(state.kickAgents).toBeNull();
     expect(state.pendingKickToolId).toBeNull();
@@ -808,17 +751,17 @@ describe("confirmKick 编排", () => {
         error: API_ERROR.SAVE_FAILED,
       },
     });
-    useAdminStore.setState({
+    useToolStore.setState({
       tools: [INTERNAL_TOOL],
       pendingKickToolId: "tool-1",
       kickAgents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }],
       toolToggling: true,
     });
 
-    const result = await useAdminStore.getState().confirmKick();
+    const result = await useToolStore.getState().confirmKick();
 
     expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.toolToggling).toBe(false);
     expect(state.kickAgents).toEqual([
       { agentId: "agt-1", agentName: "示例 agent 甲" },
@@ -828,13 +771,13 @@ describe("confirmKick 编排", () => {
 
   it("无待禁用工具且清单无启用态工具:空操作返回 null", async () => {
     const fetchMock = stubContractFetch();
-    useAdminStore.setState({
+    useToolStore.setState({
       tools: [{ ...INTERNAL_TOOL, enabled: false }],
       selectedToolId: null,
       pendingKickToolId: null,
     });
 
-    const result = await useAdminStore.getState().confirmKick();
+    const result = await useToolStore.getState().confirmKick();
 
     expect(result).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -843,51 +786,16 @@ describe("confirmKick 编排", () => {
 
 describe("cancelKick 取消弹窗", () => {
   it("清空弹窗载荷与待禁用工具 id", () => {
-    useAdminStore.setState({
+    useToolStore.setState({
       kickAgents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }],
       pendingKickToolId: "tool-1",
     });
 
-    useAdminStore.getState().cancelKick();
+    useToolStore.getState().cancelKick();
 
-    const state = useAdminStore.getState();
+    const state = useToolStore.getState();
     expect(state.kickAgents).toBeNull();
     expect(state.pendingKickToolId).toBeNull();
-  });
-});
-
-describe("loadAgentTools 装载编排", () => {
-  it("失败契约结果透传且不动复选选中态", async () => {
-    stubContractFetch({
-      "GET /api/admin/agents/agt-1/tools": {
-        ok: false,
-        error: API_ERROR.LOAD_FAILED,
-      },
-    });
-    useAdminStore.setState({ agentToolIds: ["tool-9"] });
-
-    const result = await useAdminStore.getState().loadAgentTools("agt-1");
-
-    expect(result).toEqual({ ok: false, error: API_ERROR.LOAD_FAILED });
-    expect(useAdminStore.getState().agentToolIds).toEqual(["tool-9"]);
-  });
-});
-
-describe("toggleAgentTool 勾选与取消", () => {
-  it("勾选追加工具 id", () => {
-    useAdminStore.setState({ agentToolIds: ["tool-1"] });
-
-    useAdminStore.getState().toggleAgentTool("tool-2", true);
-
-    expect(useAdminStore.getState().agentToolIds).toEqual(["tool-1", "tool-2"]);
-  });
-
-  it("取消勾选移除对应工具 id", () => {
-    useAdminStore.setState({ agentToolIds: ["tool-1", "tool-2"] });
-
-    useAdminStore.getState().toggleAgentTool("tool-1", false);
-
-    expect(useAdminStore.getState().agentToolIds).toEqual(["tool-2"]);
   });
 });
 
@@ -911,15 +819,15 @@ describe("loadTools 装载竞态", () => {
       ),
     );
 
-    const firstResult = useAdminStore.getState().loadTools();
-    const secondResult = useAdminStore.getState().loadTools();
+    const firstResult = useToolStore.getState().loadTools();
+    const secondResult = useToolStore.getState().loadTools();
 
     resolveSecond(contractBody({ ok: true, data: [MCP_STDIO_TOOL] }));
     expect(await secondResult).toEqual({ ok: true, data: [MCP_STDIO_TOOL] });
-    expect(useAdminStore.getState().tools).toEqual([MCP_STDIO_TOOL]);
+    expect(useToolStore.getState().tools).toEqual([MCP_STDIO_TOOL]);
 
     resolveFirst(contractBody({ ok: true, data: [INTERNAL_TOOL] }));
     expect(await firstResult).toBeNull();
-    expect(useAdminStore.getState().tools).toEqual([MCP_STDIO_TOOL]);
+    expect(useToolStore.getState().tools).toEqual([MCP_STDIO_TOOL]);
   });
 });

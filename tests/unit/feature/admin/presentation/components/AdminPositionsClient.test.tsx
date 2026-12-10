@@ -43,8 +43,8 @@ const panelProps = vi.hoisted(() => ({
   calls: [] as Record<string, unknown>[],
 }));
 
-vi.mock("@/stores/admin", () => ({
-  useAdminStore: () => adminStore,
+vi.mock("@/feature/position/presentation/store", () => ({
+  usePositionStore: () => adminStore,
 }));
 
 vi.mock("@/share/api/contract", () => ({

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API_ERROR, type ApiResult } from "@/config/error";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/agent-config";
-import { useAdminStore } from "@/stores/admin";
+import { useAdminAgentsStore } from "@/feature/admin/presentation/store";
 
 function contractBody(payload: ApiResult<unknown> | { ok: true }): Response {
   return new Response(JSON.stringify(payload), {
@@ -37,7 +37,7 @@ function stubContractFetch(
 }
 
 beforeEach(() => {
-  useAdminStore.setState(useAdminStore.getInitialState(), true);
+  useAdminAgentsStore.setState(useAdminAgentsStore.getInitialState(), true);
 });
 
 afterEach(() => {
@@ -59,8 +59,8 @@ async function seedSelectedAgent(): Promise<void> {
   stubContractFetch({
     "GET /api/admin/agents": { ok: true, data: [AGENT_VIEW] },
   });
-  await useAdminStore.getState().loadAgents();
-  useAdminStore.getState().selectAgent("agt-g1");
+  await useAdminAgentsStore.getState().loadAgents();
+  useAdminAgentsStore.getState().selectAgent("agt-g1");
 }
 
 describe("admin store 引导配置编排", () => {
@@ -73,11 +73,13 @@ describe("admin store 引导配置编排", () => {
       },
     });
 
-    const result = await useAdminStore.getState().loadAgentGuidance("agt-g1");
+    const result = await useAdminAgentsStore
+      .getState()
+      .loadAgentGuidance("agt-g1");
 
     expect(result?.ok).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const { guidanceBaseline, guidanceDraft } = useAdminStore.getState();
+    const { guidanceBaseline, guidanceDraft } = useAdminAgentsStore.getState();
     expect(guidanceBaseline).toEqual({
       proactiveOnboarding: true,
       openingPrompt: "欢迎语",
@@ -94,11 +96,13 @@ describe("admin store 引导配置编排", () => {
       },
     });
 
-    const result = await useAdminStore.getState().loadAgentGuidance("agt-g1");
+    const result = await useAdminAgentsStore
+      .getState()
+      .loadAgentGuidance("agt-g1");
 
     expect(result?.ok).toBe(false);
-    expect(useAdminStore.getState().guidanceLoadError).toBe(true);
-    expect(useAdminStore.getState().guidanceDraft).toBeNull();
+    expect(useAdminAgentsStore.getState().guidanceLoadError).toBe(true);
+    expect(useAdminAgentsStore.getState().guidanceDraft).toBeNull();
   });
 
   it("setGuidanceDraft:整对象写回草稿,baseline 不动", async () => {
@@ -109,30 +113,30 @@ describe("admin store 引导配置编排", () => {
         data: { proactiveOnboarding: true, openingPrompt: "欢迎语" },
       },
     });
-    await useAdminStore.getState().loadAgentGuidance("agt-g1");
+    await useAdminAgentsStore.getState().loadAgentGuidance("agt-g1");
 
-    useAdminStore.getState().setGuidanceDraft({
+    useAdminAgentsStore.getState().setGuidanceDraft({
       proactiveOnboarding: false,
       openingPrompt: null,
     });
 
-    expect(useAdminStore.getState().guidanceDraft?.proactiveOnboarding).toBe(
-      false,
-    );
-    expect(useAdminStore.getState().guidanceBaseline?.proactiveOnboarding).toBe(
-      true,
-    );
+    expect(
+      useAdminAgentsStore.getState().guidanceDraft?.proactiveOnboarding,
+    ).toBe(false);
+    expect(
+      useAdminAgentsStore.getState().guidanceBaseline?.proactiveOnboarding,
+    ).toBe(true);
   });
 
   it("persistAgentGuidance:启用态提交携提示词;关闭态仅提交开关", async () => {
     await seedSelectedAgent();
     const fetchMock = stubContractFetch();
 
-    useAdminStore.getState().setGuidanceDraft({
+    useAdminAgentsStore.getState().setGuidanceDraft({
       proactiveOnboarding: true,
       openingPrompt: "你好,想扮演哪个职位?",
     });
-    await useAdminStore.getState().persistAgentGuidance("agt-g1");
+    await useAdminAgentsStore.getState().persistAgentGuidance("agt-g1");
 
     const guidanceCalls = fetchMock.mock.calls.filter(
       ([url, init]) =>
@@ -143,11 +147,11 @@ describe("admin store 引导配置编排", () => {
       openingPrompt: "你好,想扮演哪个职位?",
     });
 
-    useAdminStore.getState().setGuidanceDraft({
+    useAdminAgentsStore.getState().setGuidanceDraft({
       proactiveOnboarding: false,
       openingPrompt: null,
     });
-    await useAdminStore.getState().persistAgentGuidance("agt-g1");
+    await useAdminAgentsStore.getState().persistAgentGuidance("agt-g1");
 
     const disabledBody = JSON.parse(
       String(
@@ -164,18 +168,18 @@ describe("admin store 引导配置编排", () => {
     await seedSelectedAgent();
     const fetchMock = stubContractFetch();
 
-    useAdminStore.getState().setGuidanceDraft({
+    useAdminAgentsStore.getState().setGuidanceDraft({
       proactiveOnboarding: true,
       openingPrompt: null,
     });
-    await useAdminStore.getState().persistAgentGuidance("agt-g1");
+    await useAdminAgentsStore.getState().persistAgentGuidance("agt-g1");
 
     const guidancePutCalls = fetchMock.mock.calls.filter(
       ([url, init]) =>
         String(url).endsWith("/guidance") && init?.method === "PUT",
     );
     expect(guidancePutCalls).toHaveLength(0);
-    expect(useAdminStore.getState().guidanceFieldErrors).toEqual([
+    expect(useAdminAgentsStore.getState().guidanceFieldErrors).toEqual([
       "openingPrompt",
     ]);
   });
@@ -189,12 +193,12 @@ describe("admin store 引导配置编排", () => {
         error: API_ERROR.SAVE_FAILED,
       },
     });
-    useAdminStore.getState().setGuidanceDraft({
+    useAdminAgentsStore.getState().setGuidanceDraft({
       proactiveOnboarding: true,
       openingPrompt: "欢迎语",
     });
 
-    const result = await useAdminStore.getState().saveDraft();
+    const result = await useAdminAgentsStore.getState().saveDraft();
 
     expect(result?.ok).toBe(true);
     const guidancePut = fetchMock.mock.calls.filter(
@@ -202,23 +206,23 @@ describe("admin store 引导配置编排", () => {
         String(url).endsWith("/guidance") && init?.method === "PUT",
     );
     expect(guidancePut).toHaveLength(1);
-    expect(useAdminStore.getState().saveError).toBe(true);
+    expect(useAdminAgentsStore.getState().saveError).toBe(true);
   });
 
   it("discardDraft:草稿还原为 baseline,校验错误清空", async () => {
     await seedSelectedAgent();
-    await useAdminStore.getState().loadAgentGuidance("agt-g1");
+    await useAdminAgentsStore.getState().loadAgentGuidance("agt-g1");
     stubContractFetch();
 
-    useAdminStore.getState().setGuidanceDraft({
+    useAdminAgentsStore.getState().setGuidanceDraft({
       proactiveOnboarding: false,
       openingPrompt: null,
     });
-    useAdminStore.getState().discardDraft();
+    useAdminAgentsStore.getState().discardDraft();
 
-    expect(useAdminStore.getState().guidanceDraft).toEqual(
-      useAdminStore.getState().guidanceBaseline,
+    expect(useAdminAgentsStore.getState().guidanceDraft).toEqual(
+      useAdminAgentsStore.getState().guidanceBaseline,
     );
-    expect(useAdminStore.getState().guidanceFieldErrors).toEqual([]);
+    expect(useAdminAgentsStore.getState().guidanceFieldErrors).toEqual([]);
   });
 });

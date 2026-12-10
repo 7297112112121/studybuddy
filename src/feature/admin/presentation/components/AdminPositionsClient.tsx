@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
 import { useApiFailureHandler } from "@/share/api/contract";
-import { useAdminStore } from "@/stores/admin";
+import { usePositionStore } from "@/feature/position/presentation/store";
 import PositionPanel from "@/feature/admin/presentation/components/PositionPanel";
 
 export default function AdminPositionsClient() {
@@ -30,7 +30,7 @@ export default function AdminPositionsClient() {
     savePositionDraft,
     discardPositionDraft,
     deletePosition,
-  } = useAdminStore();
+  } = usePositionStore();
   const handleApiFailure = useApiFailureHandler();
 
   useEffect(() => {
