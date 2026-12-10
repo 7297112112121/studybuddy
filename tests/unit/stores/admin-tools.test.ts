@@ -8,7 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AI_ERROR, type AiErrorCode } from "@/share/ai/error";
 import { API_ERROR, type ApiErrorCode, type ApiResult } from "@/config/error";
-import { EMPTY_TOOL_DRAFT, type ToolDraft } from "@/feature/admin/domain/utils";
+import {
+  EMPTY_TOOL_DRAFT,
+  type ToolDraft,
+} from "@/feature/admin/domain/tool-draft";
 import type { AdminToolView } from "@/feature/tool/validation";
 import { useAdminStore } from "@/stores/admin";
 

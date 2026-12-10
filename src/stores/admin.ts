@@ -38,24 +38,33 @@ import {
 } from "@/feature/position/requests";
 import { AI_ERROR, type AiErrorCode } from "@/share/ai/error";
 import type { AdminAgentGuidanceView } from "@/feature/agent-guidance/validation";
-import type { AdminAgentToolsView, AdminAgentView } from "@/feature/admin/validation";
+import type {
+  AdminAgentToolsView,
+  AdminAgentView,
+} from "@/feature/admin/validation";
 import type { AdminToolView } from "@/feature/tool/validation";
 import type { ModelConfigView } from "@/feature/model-config/validation";
 import type { PositionView } from "@/feature/position/validation";
 import type { ApiErrorCode, ApiResult } from "@/config/error";
 import {
   AGENT_CHAT_CONFIG_DEFAULTS,
-  EMPTY_TOOL_DRAFT,
   invalidAgentDraftKeys,
+} from "@/feature/admin/domain/agent-config";
+import {
   invalidModelConfigDraftKeys,
+  type ModelConfigDraft,
+} from "@/feature/admin/domain/model-config-draft";
+import {
   invalidPositionDraftKeys,
+  type PositionDraft,
+} from "@/feature/admin/domain/position-draft";
+import {
+  EMPTY_TOOL_DRAFT,
   invalidToolDraftKeys,
   toolDraftFromView,
   toolDraftToConnectionConfig,
-  type ModelConfigDraft,
-  type PositionDraft,
   type ToolDraft,
-} from "@/feature/admin/domain/utils";
+} from "@/feature/admin/domain/tool-draft";
 
 /** 清单读域竞态守卫:单调序号,过期响应整体丢弃。 */
 let agentsLoadSeq = 0;

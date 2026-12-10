@@ -12,7 +12,7 @@ import type { AdminAgentGuidanceView } from "@/feature/agent-guidance/validation
 import type { AdminAgentView } from "@/feature/admin/validation";
 import type { AdminToolView } from "@/feature/tool/validation";
 import type { ModelConfigView } from "@/feature/model-config/validation";
-import { diffFieldKeys } from "@/feature/admin/domain/utils";
+import { diffFieldKeys } from "@/feature/admin/domain/agent-config";
 import {
   AlertDialog,
   AlertDialogAction,

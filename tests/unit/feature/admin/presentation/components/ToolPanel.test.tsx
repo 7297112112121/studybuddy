@@ -14,8 +14,8 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 
 import ToolPanel from "@/feature/admin/presentation/components/ToolPanel";
-import type { ToolDraft } from "@/feature/admin/domain/utils";
-import { toolDraftFromView } from "@/feature/admin/domain/utils";
+import type { ToolDraft } from "@/feature/admin/domain/tool-draft";
+import { toolDraftFromView } from "@/feature/admin/domain/tool-draft";
 import type { AdminToolView } from "@/feature/tool/validation";
 import adminMessages from "@/share/locales/zh-CN/admin.json";
 

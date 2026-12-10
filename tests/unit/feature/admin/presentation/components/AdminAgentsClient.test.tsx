@@ -16,7 +16,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import AdminAgentsClient from "@/feature/admin/presentation/components/AdminAgentsClient";
 import type { AdminAgentView } from "@/feature/admin/validation";
-import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/utils";
+import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/agent-config";
 import adminMessages from "@/share/locales/zh-CN/admin.json";
 
 const adminStore = vi.hoisted(() => ({

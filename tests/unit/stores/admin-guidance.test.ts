@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API_ERROR, type ApiResult } from "@/config/error";
-import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/utils";
+import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/agent-config";
 import { useAdminStore } from "@/stores/admin";
 
 function contractBody(payload: ApiResult<unknown> | { ok: true }): Response {
