@@ -7,7 +7,7 @@ import type { InferSelectModel } from "drizzle-orm";
 
 import { db } from "@/common/db";
 import { modelConfig, positionModelBinding, userRole } from "@/db/schema";
-import { rowToView as modelConfigRowToView } from "@/model-config/application/usecases/queries";
+import { rowToView as modelConfigRowToView } from "@/feature/model-config/application/usecases/queries";
 import type { ModelConfigView } from "@/validation/admin";
 import type { UserRoleView } from "@/validation/user-role";
 
