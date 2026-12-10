@@ -1,7 +1,8 @@
 /**
  * 账户域校验单一真源:账户名与密码长度界限、正则(规则),注册/登录
- * 表单 wire 契约与字段错误类型,及根管理员环境变量引导契约;界限同源
- * 注入正则量词、规则浮层与 Better Auth 插件配置。
+ * 表单 wire 契约与字段错误类型,根管理员环境变量引导契约,平台角色
+ * 值域与 agent 属主清单出参契约;界限同源注入正则量词、规则浮层与
+ * Better Auth 插件配置。
  */
 import { z } from "zod";
 
@@ -108,3 +109,14 @@ export const rootAdminEnvSchema = z.object({
   username: z.string().regex(USERNAME_RE),
   password: z.string().regex(PASSWORD_RE),
 });
+
+/** 平台角色值域:admin 插件配置与守卫判定同源。 */
+export const USER_ROLE = "user";
+export const ADMIN_ROLE = "admin";
+
+/** 平台 agent 属主清单:内部读端点成功载荷(role=admin 且未封禁)。 */
+export const agentOwnersSchema = z.object({
+  ownerIds: z.array(z.string()),
+});
+
+export type AgentOwners = z.infer<typeof agentOwnersSchema>;

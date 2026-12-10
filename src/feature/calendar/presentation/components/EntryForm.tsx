@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 import { useEntryForm } from "../actions/forms";
 import EntryFieldRow from "./EntryFieldRow";

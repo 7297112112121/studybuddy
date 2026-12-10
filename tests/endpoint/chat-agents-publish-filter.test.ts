@@ -26,7 +26,7 @@ import { API_ROUTES } from "@/app/api/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { db } from "@/common/db";
 import { agentPublishState } from "@/db/schema";
-import { ADMIN_ROLE } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 const ORIGIN = "http://localhost";
 const AGENT_PREFIX = "agt-t26f-";

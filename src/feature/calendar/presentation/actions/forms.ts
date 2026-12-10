@@ -14,8 +14,8 @@ import {
   calendarEntryInputSchema,
   type CalendarEntryInput,
   type CalendarFieldErrors,
-} from "@/validation/calendar";
-import type { CalendarEntryView } from "@/validation/calendar";
+} from "@/feature/calendar/validation";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 type UseEntryFormProps = {
   /** 提交日期（新建模式固定；编辑模式被表单内日期控件初值覆盖）。 */
   date: string;

@@ -14,7 +14,7 @@ import {
   PASSWORD_MIN_LENGTH,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
-} from "@/validation/auth";
+} from "@/feature/auth/validation";
 
 beforeEach(() => {
   vi.resetModules();

@@ -17,7 +17,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import TodayPanel from "@/feature/calendar/presentation/components/TodayPanel";
 import calendarMessages from "@/locales/zh-CN/calendar.json";
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 const deleteEntryMock = vi.hoisted(() => vi.fn());
 const resyncMock = vi.hoisted(() => vi.fn());

@@ -9,7 +9,7 @@ import { db } from "@/common/db";
 import { logger } from "@/common/logger";
 import { user } from "@/db/schema";
 import { ApiError } from "@/common/error";
-import { ADMIN_ROLE } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 import { USERNAME_ALREADY_REGISTERED } from "@/feature/auth/error";
 import { bootstrapRootAdmin } from "@/feature/auth/infrastructure/root-admin";
 import { registerWithUsername } from "@/feature/auth/application/usecases/service";

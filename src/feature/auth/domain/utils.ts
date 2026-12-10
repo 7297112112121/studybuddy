@@ -1,6 +1,6 @@
 /**
  * 认证域纯计算工具:字段规则浮层的实时拆解(无 React、无状态、无 JSX)。
- * 规则界限与正则单一来源在 src/validation/auth,此处只做按条拆解呈现;
+ * 规则界限与正则单一来源在 src/feature/auth/validation,此处只做按条拆解呈现;
  * 不变量:每条 passed 全真 ⇔ 表单 schema 对应字段通过(必填 required 除外)。
  */
 import {
@@ -8,7 +8,7 @@ import {
   PASSWORD_MIN_LENGTH,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
-} from "@/validation/auth";
+} from "@/feature/auth/validation";
 
 /**
  * 字段规则清单项（AXY-8 UI 优化：聚焦浮层实时侦测）。

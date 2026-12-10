@@ -13,7 +13,7 @@ import { useTranslations } from "next-intl";
 import { useApiFailureHandler } from "@/api/contract";
 import { localToday } from "@/common/date";
 import type { ApiFailure } from "@/common/error";
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 import { useCalendarStore } from "@/stores/calendar";
 
 import {

@@ -16,7 +16,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-import { USER_ROLE } from "@/validation/admin";
+import { USER_ROLE } from "@/feature/auth/validation";
 
 const pgTable = snakeCase.table;
 

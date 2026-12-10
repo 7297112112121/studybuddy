@@ -29,14 +29,11 @@ import {
   fetchAdminUpdateTool,
 } from "@/api/admin";
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
-import type {
-  AdminAgentGuidanceView,
-  AdminAgentToolsView,
-  AdminAgentView,
-  AdminToolView,
-  ModelConfigView,
-  PositionView,
-} from "@/validation/admin";
+import type { AdminAgentGuidanceView } from "@/feature/agent-guidance/validation";
+import type { AdminAgentToolsView, AdminAgentView } from "@/feature/admin/validation";
+import type { AdminToolView } from "@/feature/tool/validation";
+import type { ModelConfigView } from "@/feature/model-config/validation";
+import type { PositionView } from "@/feature/position/validation";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
 import {
   AGENT_CHAT_CONFIG_DEFAULTS,

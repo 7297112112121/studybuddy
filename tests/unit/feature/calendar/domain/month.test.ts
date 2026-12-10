@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildMonthGrid } from "@/feature/calendar/domain/utils";
 import { addMonths } from "@/feature/calendar/domain/utils";
-import { isValidDateString } from "@/validation/calendar";
+import { isValidDateString } from "@/feature/calendar/validation";
 import { formatHhmm, monthRange } from "@/feature/calendar/application/usecases/queries";
 
 /**

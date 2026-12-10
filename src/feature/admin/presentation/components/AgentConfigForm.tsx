@@ -7,14 +7,11 @@
  */
 import { useTranslations } from "next-intl";
 
-import type {
-  AdminAgentGuidanceView,
-  AdminAgentView,
-  AdminToolView,
-  AgentContextConfigView,
-  ModelConfigView,
-} from "@/validation/admin";
-import { OPENING_PROMPT_MAX } from "@/validation/admin";
+import type { AdminAgentGuidanceView } from "@/feature/agent-guidance/validation";
+import type { AdminAgentView, AgentContextConfigView } from "@/feature/admin/validation";
+import type { AdminToolView } from "@/feature/tool/validation";
+import type { ModelConfigView } from "@/feature/model-config/validation";
+import { OPENING_PROMPT_MAX } from "@/feature/agent-guidance/validation";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/utils";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";

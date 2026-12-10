@@ -22,11 +22,7 @@ import {
   findUserRoleByPosition,
   type UserRoleRow,
 } from "@/feature/user-role/application/usecases/queries";
-import type {
-  UserRoleUpsertInput,
-  UserRoleUpdateInput,
-  UserRoleView,
-} from "@/validation/user-role";
+import type { UserRoleUpsertInput, UserRoleUpdateInput, UserRoleView } from "@/feature/user-role/validation";
 
 /** 归属断言:角色不存在或不属于该用户按未找到(NOT_FOUND)归一。 */
 function assertOwned(

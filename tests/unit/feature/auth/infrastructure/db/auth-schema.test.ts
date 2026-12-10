@@ -9,7 +9,7 @@ import {
   USER_EMAIL_UNIQUE_NAME,
   USER_USERNAME_INDEX_NAME,
 } from "@/db/schema";
-import { USER_ROLE } from "@/validation/admin";
+import { USER_ROLE } from "@/feature/auth/validation";
 
 /** 将列清单转成 name -> column 的映射，便于按列断言。 */
 function columnMap(table: Parameters<typeof getTableConfig>[0]) {

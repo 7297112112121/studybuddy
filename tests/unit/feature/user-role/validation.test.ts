@@ -1,21 +1,17 @@
 /**
  * 用户角色域校验界限单测(归属单测轨):创建/修改请求界限与文案键、
- * 开关启用与开头提示词的交叉约束、界限常量锁定。校验层为已实现产出,
- * 本文件预期全绿;写路径行为语义归接口轨与 E2E 轨。
+ * 界限常量锁定。校验层为已实现产出,本文件预期全绿;写路径行为语义
+ * 归接口轨与 E2E 轨。
  */
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 
 import {
-  OPENING_PROMPT_MAX,
-  adminAgentGuidanceSchema,
-} from "@/validation/admin";
-import {
   USER_ROLE_NAME_MAX,
   USER_ROLE_PROMPT_MAX,
   userRoleUpdateSchema,
   userRoleUpsertSchema,
-} from "@/validation/user-role";
+} from "@/feature/user-role/validation";
 
 type ChatIssue = { path: PropertyKey[]; message: string };
 
@@ -119,50 +115,6 @@ describe("userRoleUpdateSchema", () => {
     const result = userRoleUpdateSchema.safeParse({ prompt: "新提示词" });
     expect(result.success).toBe(true);
     expect(result.data).toEqual({ prompt: "新提示词" });
-  });
-});
-
-describe("adminAgentGuidanceSchema", () => {
-  it("开关启用而开头提示词缺失时拒绝", () => {
-    const issues: ChatIssue[] = issuesOf(adminAgentGuidanceSchema, {
-      proactiveOnboarding: true,
-    });
-    expect(
-      issues.some(
-        (issue) => issue.message === "admin.error.openingPromptRequired",
-      ),
-    ).toBe(true);
-  });
-
-  it(`开头提示词超 ${OPENING_PROMPT_MAX} 字时拒绝`, () => {
-    const issues: ChatIssue[] = issuesOf(adminAgentGuidanceSchema, {
-      proactiveOnboarding: true,
-      openingPrompt: "词".repeat(OPENING_PROMPT_MAX + 1),
-    });
-    expect(
-      issues.some(
-        (issue) => issue.message === "admin.error.openingPromptTooLong",
-      ),
-    ).toBe(true);
-  });
-
-  it("开关关闭时开头提示词可缺省", () => {
-    const result = adminAgentGuidanceSchema.safeParse({
-      proactiveOnboarding: false,
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("开关启用且开头提示词在界限内时通过", () => {
-    const result = adminAgentGuidanceSchema.safeParse({
-      proactiveOnboarding: true,
-      openingPrompt: "  开场引导  ",
-    });
-    expect(result.success).toBe(true);
-    expect(result.data).toEqual({
-      proactiveOnboarding: true,
-      openingPrompt: "开场引导",
-    });
   });
 });
 

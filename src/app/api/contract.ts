@@ -5,11 +5,12 @@
  */
 import { NextResponse } from "next/server";
 
-import type { z } from "zod";
+import { z } from "zod";
 
 import { AI_ERROR_STATUS, type AiErrorCode } from "@/ai/error";
 import { getCurrentSession, type AuthSession } from "@/feature/auth";
 import { AUTH_ERROR_STATUS, USERNAME_ALREADY_REGISTERED } from "@/feature/auth/error";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 import { logger } from "@/common/logger";
 import {
   API_ERROR,
@@ -23,10 +24,12 @@ import {
   USER_ROLE_ERROR_STATUS,
   type UserRoleErrorCode,
 } from "@/feature/user-role/error";
-import { ADMIN_ROLE } from "@/validation/admin";
 
 /** 端点方向:决定技术报错兜底码——读归加载失败(LOAD_FAILED),写归保存失败(SAVE_FAILED);由请求方法推导,不在调用侧手写。 */
 type ContractDirection = "read" | "write";
+
+/** 无入参占位:写端点无请求体、读端点无查询参数时,route 壳以本占位过契约内核,避免各壳复引 zod。 */
+export const NO_INPUT_SCHEMA = z.any();
 
 /** 方向由请求方法推导:读端点(GET)归读,其余方法归写。 */
 function directionFromRequest(request: Request): ContractDirection {

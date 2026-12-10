@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "cn";
 
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 import { PX_PER_MINUTE, minutesToHhmm, type WeekDay } from "../../domain/utils";
 import WeekDayColumn from "./WeekDayColumn";

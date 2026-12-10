@@ -4,7 +4,7 @@
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
 import { setAgentPublishState } from "@/feature/agent-publish/application/usecases/service";
-import { adminAgentPublishSchema } from "@/validation/admin";
+import { adminAgentPublishSchema } from "@/feature/agent-publish/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

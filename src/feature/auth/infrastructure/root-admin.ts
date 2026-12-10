@@ -10,8 +10,8 @@ import { ApiError } from "@/common/error";
 import { db } from "@/common/db";
 import { logger } from "@/common/logger";
 import { user } from "@/db/schema";
-import { ADMIN_ROLE } from "@/validation/admin";
-import { rootAdminEnvSchema } from "@/validation/auth";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
+import { rootAdminEnvSchema } from "@/feature/auth/validation";
 
 import { USERNAME_ALREADY_REGISTERED } from "../error";
 import { registerWithUsername } from "../application/usecases/service";

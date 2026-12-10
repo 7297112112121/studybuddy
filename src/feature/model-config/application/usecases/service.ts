@@ -14,11 +14,8 @@ import { AI_ERROR } from "@/ai/error";
 import { db } from "@/common/db";
 import { API_ERROR, ApiError } from "@/common/error";
 import { agentModelBinding, modelConfig } from "@/db/schema";
-import type {
-  ModelConfigCreateInput,
-  ModelConfigUpdateInput,
-} from "@/validation/admin";
-import type { ModelConfigView } from "@/validation/admin";
+import type { ModelConfigCreateInput, ModelConfigUpdateInput } from "@/feature/model-config/validation";
+import type { ModelConfigView } from "@/feature/model-config/validation";
 import { rowToView } from "@/feature/model-config/application/usecases/queries";
 
 /** 作用:创建模型配置——名称唯一预检(重复归一输入无效)→ 框架凭据

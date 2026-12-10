@@ -17,8 +17,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { TOOL_CATEGORY_INTERNAL } from "@/validation/admin";
-import type { AdminToolView } from "@/validation/admin";
+import { TOOL_CATEGORY_INTERNAL } from "@/feature/tool/validation";
+import type { AdminToolView } from "@/feature/tool/validation";
 import type { ToolDraft } from "@/feature/admin/domain/utils";
 
 type ToolPanelProps = {

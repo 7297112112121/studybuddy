@@ -1,5 +1,5 @@
 /**
- * 发布域的 drizzle 表定义;wire 契约在 src/validation/admin.ts(校验单一
+ * 发布域的 drizzle 表定义;wire 契约在 src/feature/agent-publish/validation.ts(校验单一
  * 真源)。平台级角色发布状态是 Next 侧业务数据,agent 本体在框架存储
  * (python 侧),本表以框架 agent id 为键、不设外键。
  */

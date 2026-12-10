@@ -9,10 +9,7 @@ import { respondWith, withSessionApiContract } from "@/app/api/contract";
 import { ApiError } from "@/common/error";
 import { runOpeningPrompt } from "@/feature/agent-guidance/application/usecases/service";
 import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
-import {
-  chatSessionCreateSchema,
-  chatSessionsQuerySchema,
-} from "@/validation/chat";
+import { chatSessionCreateSchema, chatSessionsQuerySchema } from "@/feature/chat/validation";
 
 export async function GET(request: Request): Promise<Response> {
   const cookie = request.headers.get("cookie") ?? "";

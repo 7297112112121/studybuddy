@@ -22,32 +22,40 @@ import {
   adminAgentCreatedViewSchema,
   adminAgentViewSchema,
   adminAgentViewsSchema,
-  adminAgentGuidanceViewSchema,
   adminAgentToolsViewSchema,
+  type AdminAgentView,
+  type AdminAgentToolsUpdateInput,
+  type AdminAgentToolsView,
+  type AgentChatConfigView,
+} from "@/feature/admin/validation";
+import {
+  adminAgentGuidanceViewSchema,
+  type AdminAgentGuidanceInput,
+  type AdminAgentGuidanceView,
+} from "@/feature/agent-guidance/validation";
+import {
   adminToolAffectedAgentsSchema,
   adminToolViewSchema,
   adminToolViewsSchema,
-  credentialTypeItemsSchema,
-  modelConfigViewSchema,
-  modelConfigViewsSchema,
-  positionViewSchema,
-  positionViewsSchema,
-  type AdminAgentView,
-  type AdminAgentGuidanceInput,
-  type AdminAgentGuidanceView,
-  type AdminAgentToolsUpdateInput,
-  type AdminAgentToolsView,
   type AdminToolAffectedAgents,
   type AdminToolCreateInput,
   type AdminToolStateInput,
   type AdminToolUpdateInput,
   type AdminToolView,
-  type AgentChatConfigView,
+} from "@/feature/tool/validation";
+import {
+  credentialTypeItemsSchema,
+  modelConfigViewSchema,
+  modelConfigViewsSchema,
+  type ModelConfigView,
+} from "@/feature/model-config/validation";
+import {
+  positionViewSchema,
+  positionViewsSchema,
   type AdminPositionCreateInput,
   type AdminPositionUpdateInput,
-  type ModelConfigView,
   type PositionView,
-} from "@/validation/admin";
+} from "@/feature/position/validation";
 
 /** 读端点:列平台 agent 清单(含系统提示词与可编辑标记)。 */
 export function fetchAdminAgents(): Promise<

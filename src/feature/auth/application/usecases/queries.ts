@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { and, eq } from "drizzle-orm";
 
 import { db } from "@/common/db";
-import { USER_ROLE, ADMIN_ROLE } from "@/validation/admin";
+import { USER_ROLE, ADMIN_ROLE } from "@/feature/auth/validation";
 import { user } from "@/db/schema";
 
 import { auth } from "../../infrastructure/better-auth.server";

@@ -2,22 +2,17 @@
  * admin 特性共享纯函数与常量:框架配置默认值镜像(新建占位与恢复默认
  * 共用)、草稿逐字段对比与客户端提交门校验;无 React 依赖。
  */
-import type {
-  AdminAgentView,
-  AdminToolView,
-  AgentChatConfigView,
-  McpConnectionConfig,
-} from "@/validation/admin";
+import type { AdminAgentView, AgentChatConfigView } from "@/feature/admin/validation";
+import type { AdminToolView, McpConnectionConfig } from "@/feature/tool/validation";
 import {
   CONTEXT_BUFFER_RATIO_MAX,
   CONTEXT_RESERVE_RATIO_MAX,
   CONTEXT_TOOL_RESULT_LIMIT_MIN,
   CONTEXT_TRIGGER_RATIO_MAX,
-  POSITION_NAME_MAX,
-  POSITION_PROMPT_MAX,
   REACT_GRACE_ITERS_MIN,
   REACT_MAX_ITERS_MIN,
-} from "@/validation/admin";
+} from "@/feature/admin/validation";
+import { POSITION_NAME_MAX, POSITION_PROMPT_MAX } from "@/feature/position/validation";
 
 /** 模型配置编辑草稿(apiKey 只写不读:编辑回显恒空,空串提交 = 保留旧值)。 */
 export type ModelConfigDraft = {

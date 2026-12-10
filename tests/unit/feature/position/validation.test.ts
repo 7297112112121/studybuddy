@@ -1,21 +1,15 @@
 /**
- * 职位与发布契约界限单测(归属单测轨):职位创建/编辑界限与文案键、
- * 发布开关入参、发布状态合并字段可选锚;契约即设计定稿,本文件随骨架
- * 落盘即为绿,红靶在 services 与 endpoint 轨。
- * 对齐锁定:界限常量字面值与文案键锁定,改动即有意变更,须同步本测试。
+ * position 域校验界限单测(归属单测轨):职位创建/编辑请求界限与文案键、
+ * 界限常量锁定;落库真值与端点行为归接口轨承接。
  */
 import { describe, expect, it } from "vitest";
 
 import {
-  ADMIN_AGENT_NAME_MAX,
   POSITION_NAME_MAX,
   POSITION_PROMPT_MAX,
-  adminAgentPublishSchema,
-  adminAgentViewSchema,
   positionCreateSchema,
   positionUpdateSchema,
-  type AdminAgentChatConfigInput,
-} from "@/validation/admin";
+} from "@/feature/position/validation";
 
 describe("职位创建契约(positionCreateSchema)", () => {
   it("名称与基础提示词均在界限内的入参通过", () => {
@@ -95,22 +89,6 @@ describe("职位编辑契约(positionUpdateSchema)", () => {
   });
 });
 
-describe("发布开关入参契约(adminAgentPublishSchema)", () => {
-  it.each([true, false])("布尔值 %s 通过", (published) => {
-    expect(adminAgentPublishSchema.safeParse({ published }).success).toBe(true);
-  });
-
-  it("缺 published 拒绝", () => {
-    expect(adminAgentPublishSchema.safeParse({}).success).toBe(false);
-  });
-
-  it("非布尔 published 拒绝", () => {
-    expect(
-      adminAgentPublishSchema.safeParse({ published: "true" }).success,
-    ).toBe(false);
-  });
-});
-
 describe("界限常量对齐锁定(改动即有意变更,须同步本测试)", () => {
   it("职位名称上限为 20", () => {
     expect(POSITION_NAME_MAX).toBe(20);
@@ -118,60 +96,5 @@ describe("界限常量对齐锁定(改动即有意变更,须同步本测试)", (
 
   it("职位基础提示词上限为 2000", () => {
     expect(POSITION_PROMPT_MAX).toBe(2000);
-  });
-
-  it("agent 名称上限收紧为 50", () => {
-    expect(ADMIN_AGENT_NAME_MAX).toBe(50);
-  });
-});
-
-describe("发布状态合并字段(adminAgentViewSchema)", () => {
-  // 本组断言目标为 published 字段可选性,chatConfig 取界限内合法值
-  const chatConfig: AdminAgentChatConfigInput = {
-    contextConfig: {
-      triggerRatio: 0.8,
-      reserveRatio: 0.1,
-      contextBufferRatio: 0.2,
-      compressionPrompt: "压缩模板",
-      summaryTemplate: "摘要模板",
-      summarySchema: {},
-      toolResultLimit: 50000,
-      compressionFallbackToTruncation: false,
-      compressionToolEnabled: false,
-      maxImageNum: 0,
-    },
-    reactConfig: {
-      maxIters: 5,
-      structuredOutputGraceIters: 1,
-      stopOnReject: false,
-      interruptionMessage: "中断提示",
-      interruptionRaiseCancelledError: false,
-    },
-    inviteConfig: { invitable: false, inviteDescription: null },
-  };
-
-  it("缺 published 通过(python 直出形态,合并前)", () => {
-    const result = adminAgentViewSchema.safeParse({
-      id: "agt-1",
-      name: "示例",
-      systemPrompt: "提示词",
-      createdAt: "2026-12-09T10:00:00",
-      editable: true,
-      chatConfig,
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("含 published 通过(合并后形态)", () => {
-    const result = adminAgentViewSchema.safeParse({
-      id: "agt-1",
-      name: "示例",
-      systemPrompt: "提示词",
-      createdAt: "2026-12-09T10:00:00",
-      editable: true,
-      chatConfig,
-      published: false,
-    });
-    expect(result.success).toBe(true);
   });
 });

@@ -30,7 +30,7 @@ import { AI_ERROR } from "@/ai/error";
 import { API_ERROR } from "@/common/error";
 import { db } from "@/common/db";
 import { agentPublishState } from "@/db/schema";
-import { ADMIN_ROLE } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 const ORIGIN = "http://localhost";
 const AGENT_PREFIX = "agt-t26-";

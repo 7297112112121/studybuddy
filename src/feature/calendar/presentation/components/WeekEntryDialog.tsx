@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 import { useEntryDeleteConfirm } from "../actions/forms";
 import EntryDeleteConfirm from "./EntryDeleteConfirm";

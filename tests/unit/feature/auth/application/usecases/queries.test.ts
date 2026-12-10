@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { toAuthSession } from "@/feature/auth/application/usecases/queries";
-import { USER_ROLE } from "@/validation/admin";
+import { USER_ROLE } from "@/feature/auth/validation";
 
 /** 与 toAuthSession 入参同形的原始载荷构造基座(字段满足拣选所需即可)。 */
 function rawSession(overrides?: {

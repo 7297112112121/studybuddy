@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AI_ERROR } from "@/ai/error";
-import type { ChatMessageView } from "@/validation/chat";
+import type { ChatMessageView } from "@/feature/chat/validation";
 import { getCurrentSession, type AuthSession } from "@/feature/auth";
 import { API_ERROR, ApiError } from "@/common/error";
 import { logger } from "@/common/logger";

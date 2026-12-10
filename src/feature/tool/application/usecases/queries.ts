@@ -6,12 +6,8 @@ import { and, eq } from "drizzle-orm";
 
 import { db } from "@/common/db";
 import { agentToolBinding, tool } from "@/db/schema";
-import type {
-  AdminToolView,
-  McpConnectionConfig,
-  ToolCategory,
-} from "@/validation/admin";
-import type { ToolAssembly } from "@/validation/internal";
+import type { AdminToolView, McpConnectionConfig, ToolCategory } from "@/feature/tool/validation";
+import type { ToolAssembly } from "@/feature/tool/validation";
 
 /** 行 → 管理视图:凭据只回执是否已关联,连接配置原样回显。 */
 export function rowToView(row: typeof tool.$inferSelect): AdminToolView {

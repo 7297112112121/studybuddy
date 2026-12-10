@@ -8,7 +8,7 @@ import { listToolAssembly } from "@/feature/tool/application/usecases/queries";
 import { respondWith } from "@/app/api/contract";
 import { API_ERROR } from "@/common/error";
 import { logger } from "@/common/logger";
-import { toolAssemblySchema } from "@/validation/internal";
+import { toolAssemblySchema } from "@/feature/tool/validation";
 
 export async function GET(request: Request): Promise<Response> {
   const token = request.headers.get("x-service-token") ?? "";

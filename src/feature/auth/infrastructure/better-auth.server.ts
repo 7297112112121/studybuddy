@@ -25,8 +25,8 @@ import {
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
   USERNAME_RE,
-} from "@/validation/auth";
-import { ADMIN_ROLE, USER_ROLE } from "@/validation/admin";
+} from "@/feature/auth/validation";
+import { ADMIN_ROLE, USER_ROLE } from "@/feature/auth/validation";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {

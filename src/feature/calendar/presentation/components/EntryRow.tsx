@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 import { timePrefix } from "../../domain/utils";
 import { useEntryDeleteConfirm } from "../actions/forms";

@@ -8,9 +8,9 @@ import { z } from "zod";
 
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
 import { ApiError } from "@/common/error";
-import type { AdminAgentView, AgentChatConfigView } from "@/validation/admin";
-import type { ChatMessageView } from "@/validation/chat";
-import { CHAT_HISTORY_DEFAULT } from "@/validation/chat";
+import type { AdminAgentView, AgentChatConfigView } from "@/feature/admin/validation";
+import type { ChatMessageView } from "@/feature/chat/validation";
+import { CHAT_HISTORY_DEFAULT } from "@/feature/chat/validation";
 
 /** 列 agent:GET /agent/ 响应的消费面(零镜像,只取标识/名称/创建时刻;
     agent 名与展示元数据在 data 嵌套,顶层 id 为资源记录 id,即会话与

@@ -39,7 +39,7 @@ import { AI_ERROR } from "@/ai/error";
 import { API_ERROR } from "@/common/error";
 import { db } from "@/common/db";
 import { agentToolBinding, tool } from "@/db/schema";
-import { ADMIN_ROLE } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 const ORIGIN = "http://localhost";
 const NAME_PREFIX = "t3real";

@@ -21,7 +21,7 @@ import { API_ROUTES, apiAdminAgentTools } from "@/app/api/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { db } from "@/common/db";
 import { agentToolBinding, tool } from "@/db/schema";
-import { ADMIN_ROLE } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 const ORIGIN = "http://localhost";
 const NAME_PREFIX = "t4read";

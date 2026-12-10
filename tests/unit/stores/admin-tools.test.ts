@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
 import { API_ERROR, type ApiErrorCode, type ApiResult } from "@/common/error";
 import { EMPTY_TOOL_DRAFT, type ToolDraft } from "@/feature/admin/domain/utils";
-import type { AdminToolView } from "@/validation/admin";
+import type { AdminToolView } from "@/feature/tool/validation";
 import { useAdminStore } from "@/stores/admin";
 
 type StubPayload =

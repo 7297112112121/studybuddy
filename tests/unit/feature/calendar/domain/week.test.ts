@@ -4,7 +4,7 @@ import {
   buildWeekDays,
   weekStartFor,
 } from "@/feature/calendar/domain/utils";
-import { isValidWeekStart } from "@/validation/calendar";
+import { isValidWeekStart } from "@/feature/calendar/validation";
 import { weekRange } from "@/feature/calendar/application/usecases/queries";
 
 /**
@@ -129,7 +129,7 @@ import {
   timeToMinutes,
   type WeekBlock,
 } from "@/feature/calendar/domain/utils";
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 /** 构造带时间条目视图(startTime 恒非 null,全天条目不进 layoutDayBlocks)。 */
 function entry(

@@ -1,8 +1,7 @@
 /** 单条日历条目端点:改(PUT)与删(DELETE)共用同一契约切面。 */
-import { respondWith, withSessionApiContract } from "@/app/api/contract";
+import { respondWith, withSessionApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
 import { deleteEntry, updateEntry } from "@/feature/calendar/application/usecases/service";
-import { calendarEntryInputSchema } from "@/validation/calendar";
-import { NO_INPUT_SCHEMA } from "@/validation/contract";
+import { calendarEntryInputSchema } from "@/feature/calendar/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

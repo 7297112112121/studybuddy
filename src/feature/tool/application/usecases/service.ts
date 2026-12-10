@@ -18,12 +18,12 @@ import {
 } from "@/feature/tool/application/usecases/queries";
 import {
   TOOL_CATEGORY_MCP,
-  type AdminAgentToolsUpdateInput,
   type AdminToolCreateInput,
   type AdminToolStateInput,
   type AdminToolUpdateInput,
   type AdminToolView,
-} from "@/validation/admin";
+} from "@/feature/tool/validation";
+import { type AdminAgentToolsUpdateInput } from "@/feature/admin/validation";
 
 /** 作用:创建 mcp 工具——名称唯一预检(重复归一输入无效)→ 工具行落库
  *  (默认禁用,业务裁决)。凭据链延后(计划修正登记:合并约定未定,

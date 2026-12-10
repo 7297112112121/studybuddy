@@ -14,14 +14,14 @@ import {
   type ChatAgentView,
   type ChatMessageView,
   type ChatSessionView,
-} from "@/validation/chat";
+} from "@/feature/chat/validation";
 import {
   userRoleViewSchema,
   userRoleViewsSchema,
   type UserRoleUpdateInput,
   type UserRoleUpsertInput,
   type UserRoleView,
-} from "@/validation/user-role";
+} from "@/feature/user-role/validation";
 
 /** 读端点:列当前用户可见 agent,载荷经响应契约 schema 复验。 */
 export function fetchChatAgents(): Promise<

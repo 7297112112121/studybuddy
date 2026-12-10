@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { loginFormSchema, registerFormSchema } from "@/validation/auth";
+import {
+  ADMIN_ROLE,
+  USER_ROLE,
+  agentOwnersSchema,
+  loginFormSchema,
+  registerFormSchema,
+} from "@/feature/auth/validation";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -9,7 +15,7 @@ import {
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
   USERNAME_RE,
-} from "@/validation/auth";
+} from "@/feature/auth/validation";
 
 /** 取 safeParse 失败 issues 的快捷断言（zod message 即 i18n key）。 */
 function issuesOf(schema: z.ZodType, input: unknown) {
@@ -195,5 +201,24 @@ describe("registerFormSchema（注册提交门与端点复验共用）", () => {
       hasIssue(issues, "confirmPassword", "auth.register.passwordMismatch"),
     ).toBe(true);
     expect(hasIssue(issues, "agreement", "auth.agreement.required")).toBe(true);
+  });
+});
+
+describe("角色值域常量", () => {
+  it("角色判别值字面值锁定(改动即有意变更,须同步本测试)", () => {
+    expect(USER_ROLE).toBe("user");
+    expect(ADMIN_ROLE).toBe("admin");
+  });
+});
+
+describe("agentOwnersSchema(平台 agent 属主清单)", () => {
+  it("接受属主 id 清单并原样产出", () => {
+    expect(agentOwnersSchema.parse({ ownerIds: ["u-1", "u-2"] })).toEqual({
+      ownerIds: ["u-1", "u-2"],
+    });
+  });
+
+  it("拒绝缺 ownerIds", () => {
+    expect(agentOwnersSchema.safeParse({}).success).toBe(false);
   });
 });

@@ -3,7 +3,7 @@ import AccountField from "./AccountField";
 import PasswordField from "./PasswordField";
 import SubmitButton from "./SubmitButton";
 import ViewSwitchLink from "./ViewSwitchLink";
-import type { AuthFormErrors } from "@/validation/auth";
+import type { AuthFormErrors } from "@/feature/auth/validation";
 import type { AuthFormValues, AuthTopError } from "../actions/forms";
 import type { AuthView } from "../routes";
 

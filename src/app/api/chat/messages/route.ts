@@ -5,7 +5,7 @@
  */
 import { listSessionMessages } from "@/ai/agent-client";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
-import { chatMessagesQuerySchema } from "@/validation/chat";
+import { chatMessagesQuerySchema } from "@/feature/chat/validation";
 
 export async function GET(request: Request): Promise<Response> {
   const cookie = request.headers.get("cookie") ?? "";

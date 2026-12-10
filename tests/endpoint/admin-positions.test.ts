@@ -23,11 +23,8 @@ import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { API_ERROR } from "@/common/error";
 import { db } from "@/common/db";
 import { position } from "@/db/schema";
-import {
-  ADMIN_ROLE,
-  POSITION_NAME_MAX,
-  POSITION_PROMPT_MAX,
-} from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
+import { POSITION_NAME_MAX, POSITION_PROMPT_MAX } from "@/feature/position/validation";
 
 const ORIGIN = "http://localhost";
 const NAME_PREFIX = "t26p";

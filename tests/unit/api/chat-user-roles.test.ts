@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 
 import { API_ROUTES, apiChatUserRole } from "@/app/api/routes";
-import { userRoleViewsSchema } from "@/validation/user-role";
+import { userRoleViewsSchema } from "@/feature/user-role/validation";
 
 const contract = vi.hoisted(() => ({
   requestContractResult: vi.fn(),

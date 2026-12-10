@@ -4,7 +4,7 @@
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
 import { setToolState } from "@/feature/tool/application/usecases/service";
-import { adminToolStateSchema } from "@/validation/admin";
+import { adminToolStateSchema } from "@/feature/tool/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

@@ -45,11 +45,11 @@ import { API_ERROR } from "@/common/error";
 import {
   ADMIN_AGENT_NAME_MAX,
   ADMIN_AGENT_SYSTEM_PROMPT_MAX,
-  ADMIN_ROLE,
   CONTEXT_TRIGGER_RATIO_MAX,
   REACT_MAX_ITERS_MIN,
-} from "@/validation/admin";
-import type { AgentChatConfigView } from "@/validation/admin";
+} from "@/feature/admin/validation";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
+import type { AgentChatConfigView } from "@/feature/admin/validation";
 
 const ORIGIN = "http://localhost";
 

@@ -15,12 +15,8 @@ import {
   fetchChatUserRoleUpsert,
 } from "@/api/chat";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
-import type { ChatAgentView } from "@/validation/chat";
-import type {
-  UserRoleUpdateInput,
-  UserRoleUpsertInput,
-  UserRoleView,
-} from "@/validation/user-role";
+import type { ChatAgentView } from "@/feature/chat/validation";
+import type { UserRoleUpdateInput, UserRoleUpsertInput, UserRoleView } from "@/feature/user-role/validation";
 
 /** agent 与会话读域竞态守卫:单调序号,过期响应整体丢弃;selectAgent/
     loadAgents 共域(selectAgent 发起即视为新一轮装载)。 */

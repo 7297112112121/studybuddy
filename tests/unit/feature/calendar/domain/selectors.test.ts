@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 import {
   selectTodaysSchedule,
   selectWeekUnscheduled,

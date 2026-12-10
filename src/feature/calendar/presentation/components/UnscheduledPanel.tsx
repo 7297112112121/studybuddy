@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 import { weekdayKeyOf } from "../../domain/utils";
 import EntryRow from "./EntryRow";

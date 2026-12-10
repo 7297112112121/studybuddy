@@ -10,7 +10,7 @@ import { ApiError } from "@/common/error";
 import { logger } from "@/common/logger";
 import { agentGuidanceConfig } from "@/db/schema";
 import { getAgentGuidance } from "@/feature/agent-guidance/application/usecases/queries";
-import type { AdminAgentGuidanceInput } from "@/validation/admin";
+import type { AdminAgentGuidanceInput } from "@/feature/agent-guidance/validation";
 
 /** 设置指定平台级角色的引导配置;agent 存在性经管理端清单校验,未命中
  *  归一缺失(AI_AGENT_MISSING);开关关闭时开头提示词一并置空。 */

@@ -11,7 +11,7 @@ import { NextIntlClientProvider } from "next-intl";
 import WeekView from "@/feature/calendar/presentation/components/WeekView";
 import { buildWeekDays } from "@/feature/calendar/domain/utils";
 import calendarMessages from "@/locales/zh-CN/calendar.json";
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 afterEach(cleanup);
 

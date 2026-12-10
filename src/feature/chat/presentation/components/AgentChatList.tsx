@@ -11,8 +11,8 @@ import type { KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 
-import type { ChatAgentView } from "@/validation/chat";
-import type { UserRoleView } from "@/validation/user-role";
+import type { ChatAgentView } from "@/feature/chat/validation";
+import type { UserRoleView } from "@/feature/user-role/validation";
 
 type AgentChatListProps = {
   agents: ChatAgentView[];

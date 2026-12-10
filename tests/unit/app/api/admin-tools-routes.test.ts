@@ -31,7 +31,8 @@ import { GET, POST } from "@/app/api/admin/tools/route";
 import { API_ROUTES, apiAdminTool, apiAdminToolState } from "@/app/api/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { API_ERROR } from "@/common/error";
-import { ADMIN_ROLE, type AdminToolView } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
+import { type AdminToolView } from "@/feature/tool/validation";
 
 const ORIGIN = "http://localhost";
 

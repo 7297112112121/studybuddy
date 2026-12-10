@@ -7,7 +7,7 @@
  */
 import { useTranslations } from "next-intl";
 
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 import { formatMonthDay } from "../../domain/utils";
 import EntryRow from "./EntryRow";

@@ -15,7 +15,7 @@ import Markdown, { type Components } from "react-markdown";
 
 import { fetchChatMessages } from "@/api/chat";
 import { useApiFailureHandler } from "@/api/contract";
-import { CHAT_TEXT_MAX } from "@/validation/chat";
+import { CHAT_TEXT_MAX } from "@/feature/chat/validation";
 
 type ChatTarget = { agentId: string; sessionId: string };
 

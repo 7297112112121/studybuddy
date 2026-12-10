@@ -1,5 +1,5 @@
 /**
- * 职位域的 drizzle 表定义;wire 契约在 src/validation/admin.ts(校验单一
+ * 职位域的 drizzle 表定义;wire 契约在 src/feature/position/validation.ts(校验单一
  * 真源)。职位是管理员维护的创建底稿,无发布语义、不进用户角色列表。
  */
 import { snakeCase, text, timestamp, uuid } from "drizzle-orm/pg-core";

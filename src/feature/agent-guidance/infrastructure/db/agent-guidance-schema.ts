@@ -1,6 +1,6 @@
 /**
- * 平台级 agent 引导配置域的 drizzle 表定义;入参契约在 src/validation/
- * admin.ts(校验单一真源)。配置是 Next 侧业务数据,agent 本体在框架存储,
+ * 平台级 agent 引导配置域的 drizzle 表定义;入参契约在
+ * src/feature/agent-guidance/validation.ts(校验单一真源)。配置是 Next 侧业务数据,agent 本体在框架存储,
  * 本表以框架 agent id 为键、不设外键(与发布状态表同词汇)。
  */
 import { boolean, snakeCase, text, timestamp } from "drizzle-orm/pg-core";

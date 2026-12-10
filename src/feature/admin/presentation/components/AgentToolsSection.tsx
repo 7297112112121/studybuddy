@@ -6,8 +6,8 @@
  */
 import { useTranslations } from "next-intl";
 
-import { TOOL_CATEGORY_INTERNAL } from "@/validation/admin";
-import type { AdminToolView } from "@/validation/admin";
+import { TOOL_CATEGORY_INTERNAL } from "@/feature/tool/validation";
+import type { AdminToolView } from "@/feature/tool/validation";
 
 type AgentToolsSectionProps = {
   tools: AdminToolView[];

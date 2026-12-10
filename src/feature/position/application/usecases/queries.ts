@@ -4,7 +4,7 @@ import type { InferSelectModel } from "drizzle-orm";
 
 import { db } from "@/common/db";
 import { position } from "@/db/schema";
-import type { PositionView } from "@/validation/admin";
+import type { PositionView } from "@/feature/position/validation";
 
 type PositionRow = InferSelectModel<typeof position>;
 

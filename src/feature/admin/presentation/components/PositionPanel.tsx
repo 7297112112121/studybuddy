@@ -8,8 +8,8 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import type { PositionView } from "@/validation/admin";
-import { POSITION_PROMPT_MAX } from "@/validation/admin";
+import type { PositionView } from "@/feature/position/validation";
+import { POSITION_PROMPT_MAX } from "@/feature/position/validation";
 import type { PositionDraft } from "@/feature/admin/domain/utils";
 import {
   AlertDialog,

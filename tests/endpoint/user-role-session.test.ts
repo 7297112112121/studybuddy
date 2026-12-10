@@ -52,7 +52,7 @@ import {
   positionModelBinding,
   userRole,
 } from "@/db/schema";
-import { ADMIN_ROLE } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 const ORIGIN = "http://localhost";
 const PREFIX = "t27s";

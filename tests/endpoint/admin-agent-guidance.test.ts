@@ -28,7 +28,8 @@ import type { AdminAgentSummary } from "@/ai/agent-client";
 import { AI_ERROR } from "@/ai/error";
 import { db } from "@/common/db";
 import { agentGuidanceConfig } from "@/db/schema";
-import { ADMIN_ROLE, OPENING_PROMPT_MAX } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
+import { OPENING_PROMPT_MAX } from "@/feature/agent-guidance/validation";
 
 const ORIGIN = "http://localhost";
 const AGENT_PREFIX = "agt-t27g-";

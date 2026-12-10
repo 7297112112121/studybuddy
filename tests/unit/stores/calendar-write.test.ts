@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CalendarEntryInput } from "@/validation/calendar";
+import type { CalendarEntryInput } from "@/feature/calendar/validation";
 import {
   createCalendarEntry,
   deleteCalendarEntry,
@@ -14,7 +14,7 @@ import {
   updateCalendarEntry,
 } from "@/api/calendar";
 import { API_ERROR, type ApiResult } from "@/common/error";
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 import { useCalendarStore } from "@/stores/calendar";
 
 vi.mock("@/api/calendar", () => ({

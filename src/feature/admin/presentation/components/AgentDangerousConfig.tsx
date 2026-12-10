@@ -8,12 +8,12 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import type { AgentContextConfigView } from "@/validation/admin";
+import type { AgentContextConfigView } from "@/feature/admin/validation";
 import {
   CONTEXT_BUFFER_RATIO_MAX,
   CONTEXT_RESERVE_RATIO_MAX,
   CONTEXT_TRIGGER_RATIO_MAX,
-} from "@/validation/admin";
+} from "@/feature/admin/validation";
 import {
   AlertDialog,
   AlertDialogAction,

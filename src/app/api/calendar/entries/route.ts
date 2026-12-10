@@ -5,10 +5,7 @@
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
 import { listMonthEntries, listWeekEntries } from "@/feature/calendar/application/usecases/queries";
 import { createEntry } from "@/feature/calendar/application/usecases/service";
-import {
-  calendarEntriesQuerySchema,
-  calendarEntryInputSchema,
-} from "@/validation/calendar";
+import { calendarEntriesQuerySchema, calendarEntryInputSchema } from "@/feature/calendar/validation";
 
 /** 条目集合读端点:?week=周一锚点读一周区间,?view=month&month=YYYY-MM 读月度区间。 */
 export async function GET(request: Request): Promise<Response> {

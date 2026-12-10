@@ -35,13 +35,9 @@ import { GET, POST } from "@/app/api/admin/model-configs/route";
 import { GET as credentialTypesGET } from "@/app/api/admin/credential-types/route";
 import { API_ROUTES, apiAdminModelConfig } from "@/app/api/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
-import {
-  MODEL_CONFIG_BASE_URL_MAX,
-  MODEL_CONFIG_MODEL_MAX,
-  MODEL_CONFIG_NAME_MAX,
-  ADMIN_ROLE,
-} from "@/validation/admin";
-import type { ModelConfigView } from "@/validation/admin";
+import { MODEL_CONFIG_BASE_URL_MAX, MODEL_CONFIG_MODEL_MAX, MODEL_CONFIG_NAME_MAX } from "@/feature/model-config/validation";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
+import type { ModelConfigView } from "@/feature/model-config/validation";
 
 const ORIGIN = "http://localhost";
 

@@ -44,13 +44,13 @@ import {
   apiAdminToolState,
 } from "@/app/api/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 import {
-  ADMIN_ROLE,
   TOOL_DESCRIPTION_MAX,
   TOOL_NAME_MAX,
   adminToolCreateSchema,
   adminToolStateSchema,
-} from "@/validation/admin";
+} from "@/feature/tool/validation";
 
 const ORIGIN = "http://localhost";
 

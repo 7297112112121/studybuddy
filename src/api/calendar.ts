@@ -9,7 +9,7 @@ import {
   calendarEntryViewsSchema,
   type CalendarEntryInput,
   type CalendarEntryView,
-} from "@/validation/calendar";
+} from "@/feature/calendar/validation";
 
 /** 读端点:按周锚点(周一)取条目集合,以数据载荷(data)携带条目视图,
     载荷经响应契约 schema 复验。 */

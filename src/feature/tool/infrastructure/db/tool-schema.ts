@@ -1,6 +1,5 @@
 /**
- * 文件作用:工具域的 drizzle 表定义;wire 契约在 src/validation/admin.ts,
- * 内部装配契约在 src/validation/internal.ts(校验单一真源)。工具元数据
+ * 文件作用:工具域的 drizzle 表定义;wire 契约在 src/feature/tool/validation.ts(校验单一真源)。工具元数据
  * 入 Next 库(平台管控真源),MCP 鉴权密钥不入本库——落框架凭据存储
  * (credentialId 关联,属主=管理员),工具行只持引用。
  */

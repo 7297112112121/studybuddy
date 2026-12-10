@@ -3,13 +3,12 @@
  * (DELETE,存在 agent 绑定时阻止)走管理员契约变体;框架凭据与 Next
  * 配置行双侧同删。
  */
-import { respondWith, withAdminApiContract } from "@/app/api/contract";
+import { respondWith, withAdminApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
 import {
   deleteModelConfig,
   updateModelConfig,
 } from "@/feature/model-config/application/usecases/service";
-import { modelConfigUpdateSchema } from "@/validation/admin";
-import { NO_INPUT_SCHEMA } from "@/validation/contract";
+import { modelConfigUpdateSchema } from "@/feature/model-config/validation";
 
 /** 模型配置更新写端点:全量提交更新字段,apiKey 空则补旧值。 */
 export async function PATCH(

@@ -1,5 +1,5 @@
 /**
- * 用户角色域的 drizzle 表定义;wire 契约在 src/validation/user-role.ts(校验
+ * 用户角色域的 drizzle 表定义;wire 契约在 src/feature/user-role/validation.ts(校验
  * 单一真源)。角色本体的框架形态是用户属主的框架 agent(python 侧存储),
  * 本表是 Next 侧元数据真源,以框架 agent id 为键、不设外键。
  */

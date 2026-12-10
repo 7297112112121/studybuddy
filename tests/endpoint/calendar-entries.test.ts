@@ -20,7 +20,7 @@ vi.mock("@/feature/auth", () => ({
 
 import { DELETE, PUT } from "@/app/api/calendar/entries/[id]/route";
 import { GET, POST } from "@/app/api/calendar/entries/route";
-import { calendarEntryViewSchema } from "@/validation/calendar";
+import { calendarEntryViewSchema } from "@/feature/calendar/validation";
 import { API_ROUTES, apiCalendarEntry } from "@/app/api/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { db } from "@/common/db";

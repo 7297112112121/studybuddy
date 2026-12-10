@@ -15,11 +15,7 @@ import {
   POSITION_NAME_UNIQUE_CONSTRAINT,
 } from "@/feature/position/error";
 import { findPositionById, rowToView } from "@/feature/position/application/usecases/queries";
-import type {
-  AdminPositionCreateInput,
-  AdminPositionUpdateInput,
-  PositionView,
-} from "@/validation/admin";
+import type { AdminPositionCreateInput, AdminPositionUpdateInput, PositionView } from "@/feature/position/validation";
 
 /** 判定错误链上是否为职位名称唯一约束冲突(并发窗口穿过预检落 DB 层时)。 */
 function isPositionNameUniqueViolation(error: unknown): boolean {

@@ -2,19 +2,12 @@ import { getTableConfig } from "drizzle-orm/pg-core";
 import { describe, expect, it } from "vitest";
 
 import { calendarEntry } from "@/db/schema";
-import {
-  calendarEntriesQuerySchema,
-  calendarEntryInputSchema,
-} from "@/validation/calendar";
-import {
-  TIME_HHMM_RE,
-  formatYearMonth,
-  parseYearMonth,
-} from "@/validation/calendar";
+import { calendarEntriesQuerySchema, calendarEntryInputSchema } from "@/feature/calendar/validation";
+import { TIME_HHMM_RE, formatYearMonth, parseYearMonth } from "@/feature/calendar/validation";
 
 /**
  * calendar 表定义与条目入参契约单测（AXY-22 design「数据模型」「契约」节）。
- * 表定义在 src/db,zod 契约在 src/validation/calendar(校验单一真源)。
+ * 表定义在 src/db,zod 契约在 src/feature/calendar/validation(校验单一真源)。
  * 断言值逐字取自 tasks.md Task 2「失败测试」行。
  */
 

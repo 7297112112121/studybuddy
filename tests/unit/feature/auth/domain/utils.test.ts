@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { loginFormSchema } from "@/validation/auth";
+import { loginFormSchema } from "@/feature/auth/validation";
 import {
   accountRuleStates,
   confirmPasswordRuleStates,

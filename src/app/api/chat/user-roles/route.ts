@@ -2,11 +2,11 @@
  * 用户角色集合端点:列表(GET)与创建(POST);创建对同一职位已有角色
  * 等同修改(不产生第二个),回执为角色视图。
  */
-import { respondWith, withSessionApiContract } from "@/app/api/contract";
+import { respondWith, withSessionApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
 import { listUserRoles } from "@/feature/user-role/application/usecases/queries";
 import { upsertUserRole } from "@/feature/user-role/application/usecases/service";
-import { NO_INPUT_SCHEMA } from "@/validation/contract";
-import { userRoleUpsertSchema } from "@/validation/user-role";
+
+import { userRoleUpsertSchema } from "@/feature/user-role/validation";
 
 /** 读端点:列归属用户的全部用户级角色(角色列表用户段取数)。 */
 export async function GET(request: Request): Promise<Response> {

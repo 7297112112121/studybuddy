@@ -1,7 +1,7 @@
 /**
  * admin 域校验界限单测(归属单测轨):chatConfig 框架界限镜像与
- * superRefine 交叉约束、agent/模型配置请求界限与文案键、角色值域
- * 常量;wire 出参复验锚归 tests/unit/app/api 承接。
+ * superRefine 交叉约束、agent 创建/修改请求界限与文案键;wire 出参
+ * 复验锚归 tests/unit/app/api 承接。
  */
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
@@ -10,25 +10,17 @@ import {
   ADMIN_AGENT_NAME_MAX,
   ADMIN_AGENT_SYSTEM_PROMPT_MAX,
   ADMIN_AGENT_TEMPLATE_MAX,
-  ADMIN_ROLE,
   CONTEXT_BUFFER_RATIO_MAX,
   CONTEXT_RESERVE_RATIO_MAX,
   CONTEXT_TOOL_RESULT_LIMIT_MIN,
   CONTEXT_TRIGGER_RATIO_MAX,
-  MODEL_CONFIG_BASE_URL_MAX,
-  MODEL_CONFIG_MODEL_MAX,
-  MODEL_CONFIG_NAME_MAX,
   REACT_GRACE_ITERS_MIN,
   REACT_MAX_ITERS_MIN,
-  USER_ROLE,
   adminAgentChatConfigSchema,
   adminAgentCreateSchema,
   adminAgentUpdateSchema,
-  credentialTypeItemsSchema,
-  modelConfigCreateSchema,
-  modelConfigUpdateSchema,
   type AdminAgentChatConfigInput,
-} from "@/validation/admin";
+} from "@/feature/admin/validation";
 
 type ChatIssue = { path: PropertyKey[]; message: string };
 
@@ -93,13 +85,6 @@ function withInvite(
     inviteConfig: { ...VALID_CHAT_CONFIG.inviteConfig, ...patch },
   };
 }
-
-describe("角色值域常量", () => {
-  it("角色判别值字面值锁定(改动即有意变更,须同步本测试)", () => {
-    expect(USER_ROLE).toBe("user");
-    expect(ADMIN_ROLE).toBe("admin");
-  });
-});
 
 describe("adminAgentChatConfigSchema 界限(框架 ContextConfig/ReActConfig 镜像)", () => {
   it("接受界限内全量合法配置", () => {
@@ -480,205 +465,5 @@ describe("adminAgentUpdateSchema 界限(保存即整表单全量提交)", () => 
     expect(
       hasIssue(issues, "modelConfigId", "admin.error.modelConfigRequired"),
     ).toBe(true);
-  });
-});
-
-describe("credentialTypeItemsSchema(凭据类型注册表读锚)", () => {
-  it("接受 type 与 title 注册表项并原样产出", () => {
-    expect(
-      credentialTypeItemsSchema.parse([{ type: "openai", title: "OpenAI" }]),
-    ).toEqual([{ type: "openai", title: "OpenAI" }]);
-  });
-
-  it("拒绝缺 title 的注册表项(项形状两字段完整)", () => {
-    expect(
-      credentialTypeItemsSchema.safeParse([{ type: "openai" }]).success,
-    ).toBe(false);
-  });
-});
-
-describe("modelConfigCreateSchema(模型配置创建)", () => {
-  const VALID_CONFIG = {
-    name: "配置一",
-    providerType: "openai",
-    model: "gpt-x",
-    apiKey: "sk-x",
-    baseUrl: "https://api.example.com",
-  };
-
-  it("接受全量合法入参", () => {
-    expect(modelConfigCreateSchema.safeParse(VALID_CONFIG).success).toBe(true);
-  });
-
-  it("接受缺可选 baseUrl", () => {
-    expect(
-      modelConfigCreateSchema.safeParse({
-        name: "配置一",
-        providerType: "openai",
-        model: "gpt-x",
-        apiKey: "sk-x",
-      }).success,
-    ).toBe(true);
-  });
-
-  it("拒绝空 name 并产出必填文案键", () => {
-    const issues = issuesOf(modelConfigCreateSchema, {
-      ...VALID_CONFIG,
-      name: "",
-    });
-    expect(hasIssue(issues, "name", "admin.error.modelNameRequired")).toBe(
-      true,
-    );
-  });
-
-  it("接受恰为上限长度的 name", () => {
-    expect(
-      modelConfigCreateSchema.safeParse({
-        ...VALID_CONFIG,
-        name: "a".repeat(MODEL_CONFIG_NAME_MAX),
-      }).success,
-    ).toBe(true);
-  });
-
-  it("拒绝超上限一位的 name 并产出越界文案键", () => {
-    const issues = issuesOf(modelConfigCreateSchema, {
-      ...VALID_CONFIG,
-      name: "a".repeat(MODEL_CONFIG_NAME_MAX + 1),
-    });
-    expect(hasIssue(issues, "name", "admin.error.modelNameTooLong")).toBe(true);
-  });
-
-  it("拒绝空 providerType 并产出必填文案键", () => {
-    const issues = issuesOf(modelConfigCreateSchema, {
-      ...VALID_CONFIG,
-      providerType: "",
-    });
-    expect(
-      hasIssue(issues, "providerType", "admin.error.providerTypeRequired"),
-    ).toBe(true);
-  });
-
-  it("拒绝空 model 并产出必填文案键", () => {
-    const issues = issuesOf(modelConfigCreateSchema, {
-      ...VALID_CONFIG,
-      model: "",
-    });
-    expect(hasIssue(issues, "model", "admin.error.modelRequired")).toBe(true);
-  });
-
-  it("接受恰为上限长度的 model", () => {
-    expect(
-      modelConfigCreateSchema.safeParse({
-        ...VALID_CONFIG,
-        model: "a".repeat(MODEL_CONFIG_MODEL_MAX),
-      }).success,
-    ).toBe(true);
-  });
-
-  it("拒绝超上限一位的 model 并产出越界文案键", () => {
-    const issues = issuesOf(modelConfigCreateSchema, {
-      ...VALID_CONFIG,
-      model: "a".repeat(MODEL_CONFIG_MODEL_MAX + 1),
-    });
-    expect(hasIssue(issues, "model", "admin.error.modelTooLong")).toBe(true);
-  });
-
-  it("拒绝空 apiKey 并产出必填文案键(创建必填)", () => {
-    const issues = issuesOf(modelConfigCreateSchema, {
-      ...VALID_CONFIG,
-      apiKey: "",
-    });
-    expect(hasIssue(issues, "apiKey", "admin.error.apiKeyRequired")).toBe(true);
-  });
-
-  it("接受恰为上限长度的 baseUrl", () => {
-    expect(
-      modelConfigCreateSchema.safeParse({
-        ...VALID_CONFIG,
-        baseUrl: "h".repeat(MODEL_CONFIG_BASE_URL_MAX),
-      }).success,
-    ).toBe(true);
-  });
-
-  it("拒绝超上限一位的 baseUrl 并产出越界文案键", () => {
-    const issues = issuesOf(modelConfigCreateSchema, {
-      ...VALID_CONFIG,
-      baseUrl: "h".repeat(MODEL_CONFIG_BASE_URL_MAX + 1),
-    });
-    expect(hasIssue(issues, "baseUrl", "admin.error.baseUrlTooLong")).toBe(
-      true,
-    );
-  });
-});
-
-describe("modelConfigUpdateSchema(模型配置更新,全部可选)", () => {
-  it("接受空对象(全字段可选)", () => {
-    expect(modelConfigUpdateSchema.safeParse({}).success).toBe(true);
-  });
-
-  it("接受空 apiKey(空串=保留旧值,业务裁决)", () => {
-    expect(modelConfigUpdateSchema.safeParse({ apiKey: "" }).success).toBe(
-      true,
-    );
-  });
-
-  it("接受全字段部分更新并原样产出", () => {
-    expect(
-      modelConfigUpdateSchema.parse({
-        name: "配置一",
-        providerType: "openai",
-        model: "gpt-x",
-        apiKey: "",
-        baseUrl: "https://api.example.com",
-      }),
-    ).toEqual({
-      name: "配置一",
-      providerType: "openai",
-      model: "gpt-x",
-      apiKey: "",
-      baseUrl: "https://api.example.com",
-    });
-  });
-
-  it("拒绝空 name 并产出必填文案键", () => {
-    const issues = issuesOf(modelConfigUpdateSchema, { name: "" });
-    expect(hasIssue(issues, "name", "admin.error.modelNameRequired")).toBe(
-      true,
-    );
-  });
-
-  it("拒绝超上限一位的 name 并产出越界文案键", () => {
-    const issues = issuesOf(modelConfigUpdateSchema, {
-      name: "a".repeat(MODEL_CONFIG_NAME_MAX + 1),
-    });
-    expect(hasIssue(issues, "name", "admin.error.modelNameTooLong")).toBe(true);
-  });
-
-  it("拒绝空 providerType 并产出必填文案键", () => {
-    const issues = issuesOf(modelConfigUpdateSchema, { providerType: "" });
-    expect(
-      hasIssue(issues, "providerType", "admin.error.providerTypeRequired"),
-    ).toBe(true);
-  });
-
-  it("拒绝空 model 并产出必填文案键", () => {
-    const issues = issuesOf(modelConfigUpdateSchema, { model: "" });
-    expect(hasIssue(issues, "model", "admin.error.modelRequired")).toBe(true);
-  });
-
-  it("拒绝超上限一位的 model 并产出越界文案键", () => {
-    const issues = issuesOf(modelConfigUpdateSchema, {
-      model: "a".repeat(MODEL_CONFIG_MODEL_MAX + 1),
-    });
-    expect(hasIssue(issues, "model", "admin.error.modelTooLong")).toBe(true);
-  });
-
-  it("拒绝超上限一位的 baseUrl 并产出越界文案键", () => {
-    const issues = issuesOf(modelConfigUpdateSchema, {
-      baseUrl: "h".repeat(MODEL_CONFIG_BASE_URL_MAX + 1),
-    });
-    expect(hasIssue(issues, "baseUrl", "admin.error.baseUrlTooLong")).toBe(
-      true,
-    );
   });
 });

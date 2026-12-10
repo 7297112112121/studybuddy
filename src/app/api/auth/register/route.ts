@@ -5,7 +5,7 @@
  */
 import { respondWith, withSessionlessApiContract } from "@/app/api/contract";
 import { registerWithUsername } from "@/feature/auth/application/usecases/service";
-import { registerFormSchema } from "@/validation/auth";
+import { registerFormSchema } from "@/feature/auth/validation";
 
 export async function POST(request: Request): Promise<Response> {
   let body: unknown = null;

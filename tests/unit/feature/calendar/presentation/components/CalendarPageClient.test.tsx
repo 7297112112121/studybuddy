@@ -16,7 +16,7 @@ import { API_ERROR } from "@/common/error";
 import { localToday } from "@/common/date";
 import CalendarPageClient from "@/feature/calendar/presentation/components/CalendarPageClient";
 import calendarMessages from "@/locales/zh-CN/calendar.json";
-import type { CalendarEntryView } from "@/validation/calendar";
+import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 const storeState = vi.hoisted(() => ({
   entries: [] as unknown[],
