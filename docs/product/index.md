@@ -15,3 +15,5 @@ sidebar_position: 10
 | AXY-26 | 已批准 | P1 | 无 | 2026-12-09 | [story](./AXY-26-platform-role-publish/story) | [proposal](./AXY-26-platform-role-publish/proposal) | — |
 | AXY-27 | 已批准 | P1 | AXY-26 | 2026-12-09 | [story](./AXY-27-user-level-role-create/story) | [proposal](./AXY-27-user-level-role-create/proposal) | — |
 | AXY-28 | 已批准 | P1 | AXY-27 | 2026-12-09 | [story](./AXY-28-user-level-role-manage/story) | [proposal](./AXY-28-user-level-role-manage/proposal) | — |
+| AXY-29 | 已批准 | P1 | AXY-26 | 2026-12-10 | [story](./AXY-29-platform-role-permission/story) | [proposal](./AXY-29-platform-role-permission/proposal) | — |
+| AXY-30 | 已批准 | P1 | AXY-29, AXY-27 | 2026-12-10 | [story](./AXY-30-butler-proactive-onboarding/story) | — | — |
