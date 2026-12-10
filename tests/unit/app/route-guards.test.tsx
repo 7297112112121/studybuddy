@@ -29,7 +29,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { AuthSession } from "@/auth";
 import AuthLayout from "@/app/(auth)/layout";
 import AppLayout from "@/app/(app)/layout";
-import SignOutButton from "@/features/auth/components/SignOutButton";
+import SignOutButton from "@/auth/presentation/components/SignOutButton";
 import admin from "@/locales/zh-CN/admin.json";
 import auth from "@/locales/zh-CN/auth.json";
 import calendar from "@/locales/zh-CN/calendar.json";

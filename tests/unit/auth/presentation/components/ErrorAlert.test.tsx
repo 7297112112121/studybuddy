@@ -1,11 +1,11 @@
 /**
- * 顶部错误提示测试(src/features/auth/components/ErrorAlert.tsx):
+ * 顶部错误提示测试(src/auth/presentation/components/ErrorAlert.tsx):
  * 「账户名已注册」文案呈可点击 link 臂且点击切回登录,其余 errorKey
  * 呈纯文案。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import ErrorAlert from "@/features/auth/components/ErrorAlert";
+import ErrorAlert from "@/auth/presentation/components/ErrorAlert";
 
 afterEach(cleanup);
 

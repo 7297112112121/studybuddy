@@ -8,7 +8,7 @@ import { db } from "@/common/db";
 import { USER_ROLE, ADMIN_ROLE } from "@/validation/admin";
 import { user } from "@/db/schema";
 
-import { auth } from "./better-auth.server";
+import { auth } from "../../infrastructure/better-auth.server";
 
 export type AuthSession = {
   user: { id: string; name: string; username: string; role: string };

@@ -24,7 +24,7 @@ vi.mock("@/ai/agent-client", () => agentClientMocks);
 
 import { PUT } from "@/app/api/admin/agents/[id]/publish/route";
 import { apiAdminAgentPublish } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/queries";
+import type { AuthSession } from "@/auth/application/usecases/queries";
 import type { AdminAgentSummary } from "@/ai/agent-client";
 import { AI_ERROR } from "@/ai/error";
 import { API_ERROR } from "@/common/error";

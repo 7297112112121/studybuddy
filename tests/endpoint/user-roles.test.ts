@@ -37,7 +37,7 @@ vi.mock("@/ai/agent-client", () => ({
 import { GET, POST } from "@/app/api/chat/user-roles/route";
 import { DELETE, PATCH } from "@/app/api/chat/user-roles/[agentId]/route";
 import { API_ROUTES, apiChatUserRole } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/queries";
+import type { AuthSession } from "@/auth/application/usecases/queries";
 import { API_ERROR } from "@/common/error";
 import { db } from "@/common/db";
 import { position, userRole } from "@/db/schema";

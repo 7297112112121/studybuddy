@@ -24,14 +24,14 @@ beforeEach(() => {
 
 describe("auth 实例（src/common/better-auth.server.ts）", () => {
   it("注入 env 后 betterAuth 初始化成功,auth.handler 为可调用函数", async () => {
-    const { auth } = await import("@/auth/better-auth.server");
+    const { auth } = await import("@/auth/infrastructure/better-auth.server");
     expect(typeof auth.handler).toBe("function");
   });
 });
 
 describe("服务端规则配置收敛", () => {
   it("密码与账户名长度界限引用 validators 常量，禁止复写字面值", async () => {
-    const { auth } = await import("@/auth/better-auth.server");
+    const { auth } = await import("@/auth/infrastructure/better-auth.server");
     expect(auth.options.emailAndPassword.minPasswordLength).toBe(
       PASSWORD_MIN_LENGTH,
     );
@@ -56,7 +56,7 @@ describe("rateLimit 开关（E2E 限流门控）", () => {
   it("E2E_RATE_LIMIT=off → rateLimit.enabled 为 false", async () => {
     vi.stubEnv("E2E_RATE_LIMIT", "off");
 
-    const { auth } = await import("@/auth/better-auth.server");
+    const { auth } = await import("@/auth/infrastructure/better-auth.server");
 
     expect(auth.options.rateLimit?.enabled).toBe(false);
   });
@@ -64,7 +64,7 @@ describe("rateLimit 开关（E2E 限流门控）", () => {
   it("E2E_RATE_LIMIT 非 off → enabled 保持 undefined（走 better-auth 默认）", async () => {
     vi.stubEnv("E2E_RATE_LIMIT", "");
 
-    const { auth } = await import("@/auth/better-auth.server");
+    const { auth } = await import("@/auth/infrastructure/better-auth.server");
 
     expect(auth.options.rateLimit?.enabled).toBeUndefined();
   });
@@ -75,7 +75,7 @@ describe("禁用端点守卫（hooks.before）", () => {
   async function beforeHandler(): Promise<
     (ctx: { path: string }) => Promise<void>
   > {
-    const { auth } = await import("@/auth/better-auth.server");
+    const { auth } = await import("@/auth/infrastructure/better-auth.server");
     const before = (
       auth.options.hooks as {
         before?: (ctx: { path: string }) => Promise<void>;

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { useAuthForm } from "../forms";
+import { useAuthForm } from "../actions/forms";
 import { viewHref, type AuthView } from "../routes";
 import AuthTabs from "./AuthTabs";
 import AuthTitle from "./AuthTitle";

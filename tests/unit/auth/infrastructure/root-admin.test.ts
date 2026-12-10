@@ -11,10 +11,10 @@ import { user } from "@/db/schema";
 import { ApiError } from "@/common/error";
 import { ADMIN_ROLE } from "@/validation/admin";
 import { USERNAME_ALREADY_REGISTERED } from "@/auth/error";
-import { bootstrapRootAdmin } from "@/auth/root-admin";
-import { registerWithUsername } from "@/auth/service";
+import { bootstrapRootAdmin } from "@/auth/infrastructure/root-admin";
+import { registerWithUsername } from "@/auth/application/usecases/service";
 
-vi.mock("@/auth/service", () => ({ registerWithUsername: vi.fn() }));
+vi.mock("@/auth/application/usecases/service", () => ({ registerWithUsername: vi.fn() }));
 vi.mock("@/common/db", () => ({
   db: { update: vi.fn() },
 }));

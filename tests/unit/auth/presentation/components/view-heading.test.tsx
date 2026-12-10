@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import AuthCard from "@/features/auth/components/AuthCard";
+import AuthCard from "@/auth/presentation/components/AuthCard";
 import authMessages from "@/locales/zh-CN/auth.json";
 
 const routerReplace = vi.hoisted(() => vi.fn());

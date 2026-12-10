@@ -4,7 +4,7 @@ import PasswordField from "./PasswordField";
 import SubmitButton from "./SubmitButton";
 import ViewSwitchLink from "./ViewSwitchLink";
 import type { AuthFormErrors } from "@/validation/auth";
-import type { AuthFormValues, AuthTopError } from "../forms";
+import type { AuthFormValues, AuthTopError } from "../actions/forms";
 import type { AuthView } from "../routes";
 
 type LoginFormValues = Pick<AuthFormValues, "account" | "password">;

@@ -11,6 +11,6 @@
  */
 import { toNextJsHandler } from "better-auth/next-js";
 
-import { auth } from "@/auth/better-auth.server";
+import { auth } from "@/auth/infrastructure/better-auth.server";
 
 export const { GET, POST, PATCH, PUT, DELETE } = toNextJsHandler(auth.handler);

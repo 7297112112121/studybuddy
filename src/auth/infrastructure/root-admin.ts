@@ -13,8 +13,8 @@ import { user } from "@/db/schema";
 import { ADMIN_ROLE } from "@/validation/admin";
 import { rootAdminEnvSchema } from "@/validation/auth";
 
-import { USERNAME_ALREADY_REGISTERED } from "./error";
-import { registerWithUsername } from "./service";
+import { USERNAME_ALREADY_REGISTERED } from "../error";
+import { registerWithUsername } from "../application/usecases/service";
 
 /** 根管理员引导:未配置跳过;配置不合法抛错阻断启动;已存在账户仅确保角色。 */
 export async function bootstrapRootAdmin(): Promise<void> {

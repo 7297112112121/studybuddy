@@ -29,7 +29,7 @@ import { GET as affectedAgentsGET } from "@/app/api/admin/tools/[id]/affected-ag
 import { POST as statePOST } from "@/app/api/admin/tools/[id]/state/route";
 import { GET, POST } from "@/app/api/admin/tools/route";
 import { API_ROUTES, apiAdminTool, apiAdminToolState } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/queries";
+import type { AuthSession } from "@/auth/application/usecases/queries";
 import { API_ERROR } from "@/common/error";
 import { ADMIN_ROLE, type AdminToolView } from "@/validation/admin";
 

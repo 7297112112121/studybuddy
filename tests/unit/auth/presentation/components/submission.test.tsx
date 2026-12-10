@@ -22,7 +22,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import AuthCard from "@/features/auth/components/AuthCard";
+import AuthCard from "@/auth/presentation/components/AuthCard";
 import authMessages from "@/locales/zh-CN/auth.json";
 import type { RegisterApiResult } from "@/api/auth";
 import { API_ROUTES } from "@/app/api/routes";

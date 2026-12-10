@@ -13,7 +13,7 @@ import {
   PG_UNIQUE_VIOLATION_CODE,
   USERNAME_ALREADY_REGISTERED,
 } from "@/auth/error";
-import { registerWithUsername } from "@/auth/service";
+import { registerWithUsername } from "@/auth/application/usecases/service";
 
 vi.mock("@/common/db", () => ({
   db: { transaction: vi.fn() },

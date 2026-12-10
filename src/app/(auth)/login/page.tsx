@@ -1,4 +1,4 @@
-import { AuthCard } from "@/features/auth";
+import { AuthCard } from "@/auth/presentation";
 
 // 会话表单页无即时导航价值,退出 Cache Components 即时导航校验(calendar 页先例)
 export const instant = false;

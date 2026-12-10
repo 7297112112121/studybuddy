@@ -4,7 +4,7 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
-    const { bootstrapRootAdmin } = await import("@/auth/root-admin");
+    const { bootstrapRootAdmin } = await import("@/auth/infrastructure/root-admin");
     await bootstrapRootAdmin();
   }
 }

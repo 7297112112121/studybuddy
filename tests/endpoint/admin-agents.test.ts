@@ -40,7 +40,7 @@ import { ApiError } from "@/common/error";
 import { PATCH } from "@/app/api/admin/agents/[id]/route";
 import { GET, POST } from "@/app/api/admin/agents/route";
 import { API_ROUTES, apiAdminAgent } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/queries";
+import type { AuthSession } from "@/auth/application/usecases/queries";
 import { API_ERROR } from "@/common/error";
 import {
   ADMIN_AGENT_NAME_MAX,

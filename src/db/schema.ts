@@ -5,7 +5,7 @@
  */
 export * from "../agent-guidance/infrastructure/db/agent-guidance-schema";
 export * from "../agent-publish/infrastructure/db/agent-publish-schema";
-export * from "./auth-schema";
+export * from "../auth/infrastructure/db/auth-schema";
 export * from "../calendar/infrastructure/db/calendar-schema";
 export * from "../model-config/infrastructure/db/model-config-schema";
 export * from "../position/infrastructure/db/position-schema";

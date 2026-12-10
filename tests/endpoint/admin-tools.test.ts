@@ -43,7 +43,7 @@ import {
   apiAdminTool,
   apiAdminToolState,
 } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/queries";
+import type { AuthSession } from "@/auth/application/usecases/queries";
 import {
   ADMIN_ROLE,
   TOOL_DESCRIPTION_MAX,

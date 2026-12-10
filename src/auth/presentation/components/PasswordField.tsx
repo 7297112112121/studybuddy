@@ -4,7 +4,7 @@ import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import type { FieldRuleState } from "../utils";
+import type { FieldRuleState } from "../../domain/utils";
 import FieldRulesPopover from "./FieldRulesPopover";
 
 type PasswordFieldProps = {

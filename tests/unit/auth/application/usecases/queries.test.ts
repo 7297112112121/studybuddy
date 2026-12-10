@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { toAuthSession } from "@/auth/queries";
+import { toAuthSession } from "@/auth/application/usecases/queries";
 import { USER_ROLE } from "@/validation/admin";
 
 /** 与 toAuthSession 入参同形的原始载荷构造基座(字段满足拣选所需即可)。 */

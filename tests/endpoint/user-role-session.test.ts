@@ -41,7 +41,7 @@ import {
   apiAdminPositionModelConfig,
 } from "@/app/api/routes";
 import { AI_ERROR } from "@/ai/error";
-import type { AuthSession } from "@/auth/queries";
+import type { AuthSession } from "@/auth/application/usecases/queries";
 import { API_ERROR } from "@/common/error";
 import { db } from "@/common/db";
 import {
