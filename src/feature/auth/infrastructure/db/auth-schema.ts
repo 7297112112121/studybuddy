@@ -6,7 +6,7 @@
  * DB 列名经 `snakeCase.table`（drizzle-orm 1.0 RC 将 casing 从运行时 client
  * 选项改为表定义时烘焙）转换为 snake_case。唯一索引显式命名
  * `user_username`：后续 service 层以 23505 错误码判定账户名冲突时
- * 依赖该稳定名称（R14）。
+ * 依赖该稳定名称。
  */
 import {
   boolean,
@@ -26,10 +26,10 @@ export const USER_USERNAME_INDEX_NAME = "user_username";
 export const USER_EMAIL_UNIQUE_NAME = "user_email_key";
 
 /**
- * user 表。username 为登录凭据（CR-20261116-1：手机号→账户名+密码）。
+ * user 表。username 为登录凭据（手机号→账户名+密码的产品口径）。
  * email 为 Better Auth 核心必填列，本产品无邮箱账号，
- * 存确定性占位邮箱（Task 4 service 产出），UI 永不展示。
- * agreementVersion/agreedAt 对应 R15 协议同意留痕。
+ * 存确定性占位邮箱（service 产出），UI 永不展示。
+ * agreementVersion/agreedAt 为协议同意留痕。
  */
 export const user = pgTable(
   "user",
@@ -54,7 +54,7 @@ export const user = pgTable(
 );
 
 /**
- * account 表。credential 记录持密码 scrypt 摘要（R13：永不存明文）；
+ * account 表。credential 记录持密码 scrypt 摘要（永不存明文）；
  * access_token 等列仅 OAuth 场景使用，本期恒空。
  */
 export const account = pgTable("account", {

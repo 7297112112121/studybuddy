@@ -24,7 +24,7 @@ type LoginFormProps = {
     key: K,
     value: LoginFormValues[K],
   ) => void;
-  /** R16：底部「注册一个」切换视图。 */
+  /** 底部「注册一个」切换到注册视图。 */
   onSwitchView: (view: AuthView) => void;
 };
 

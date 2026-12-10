@@ -1,11 +1,11 @@
 /**
- * Better Auth 服务端实例（design「src/auth/better-auth.server.ts」契约，服务端 only）。
+ * Better Auth 服务端实例（服务端 only）。
  *
  * 会话策略（ADR-0013）：Redis（secondaryStorage）为首要查询层，
  * `storeSessionInDatabase: true` 双写 PG 兜底；退出登录时 Better Auth
- * 同步删除 Redis 键与 PG 行（R11）。
+ * 同步删除 Redis 键与 PG 行。
  *
- * 注册不走 username 插件的邮箱注册路径（边界 #2：本期无邮箱凭据形态），
+ * 注册不走 username 插件的邮箱注册路径（本期无邮箱凭据形态），
  * 由 ./service.ts 在单事务内直接插 user + credential account
  * （密码经 better-auth/crypto hashPassword，与核心同参数 scrypt）。
  * account 表存在 providerId = "credential" 记录即可用 /sign-in/username 登录。
@@ -54,7 +54,7 @@ export const auth = betterAuth({
       // 账户名长度界限同源引用，与 USERNAME_RE 量词同常量（插件先查长度再跑 validator）
       minUsernameLength: USERNAME_MIN_LENGTH,
       maxUsernameLength: USERNAME_MAX_LENGTH,
-      // 默认 toLowerCase；关闭后存储/登录查找/查重原样大小写（F-01/R14）
+      // 默认 toLowerCase；关闭后存储/登录查找/查重原样大小写
       usernameNormalization: false,
       // 产品无展示名概念，不加第二列（client 端 auth-client.ts 须一致）
       displayUsername: false,

@@ -68,7 +68,7 @@ type AgentManagerPanelProps = {
   onRetry: () => void;
   /** 发布/取消发布请求在途:弹窗确认钮禁用防双发。 */
   publishing: boolean;
-  /** 发布操作失败标记:风险弹窗内呈现失败条(BR-05)。 */
+  /** 发布操作失败标记:风险弹窗内呈现失败条。 */
   publishError: boolean;
   /** 风险弹窗承载的待变更发布态(true=发布/false=取消;null 即弹窗关)。 */
   pendingPublish: boolean | null;
@@ -76,7 +76,7 @@ type AgentManagerPanelProps = {
   onTogglePublish: (published: boolean) => void;
   /** 确认风险弹窗(确认钮直转,store 落定)。 */
   onConfirmPublish: () => void;
-  /** 取消风险弹窗:状态不变(BR-05/AC-3)。 */
+  /** 取消风险弹窗:状态不变。 */
   onCancelPublish: () => void;
 };
 

@@ -30,7 +30,7 @@ type RegisterFormProps = {
     key: K,
     value: AuthFormValues[K],
   ) => void;
-  /** R16/R10：底部「去登录」切换视图。 */
+  /** 底部「去登录」切换到登录视图。 */
   onSwitchView: (view: AuthView) => void;
 };
 
@@ -65,7 +65,7 @@ export default function RegisterForm(props: RegisterFormProps) {
           onChange={(value) => props.onFieldChange("password", value)}
         />
 
-        {/* 确认密码的规则只有匹配一条（R8：强度由「与 password 一致」间接保证）。 */}
+        {/* 确认密码的规则只有匹配一条,强度由「与 password 一致」间接保证。 */}
         <PasswordField
           id="register-confirm"
           label="确认密码"
