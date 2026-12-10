@@ -2,7 +2,7 @@
  * /api/internal/tool-assembly 服务级内部读端点接口测试:直接调用 route
  * handler。装配取数编排(queries 读路径)桩接——本文件证服务令牌守卫、
  * 入参复验与载荷契约折算;编排与落库映射归实现期。场景编号对照
- * 《场景测试用例表》(backend_architecture_design 流程 4 产出)。
+ * 《场景测试用例表》(product_design 场景建模与测试先行步骤产出)。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 

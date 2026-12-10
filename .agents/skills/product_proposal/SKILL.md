@@ -1,6 +1,6 @@
 ---
 name: product_proposal
-description: 将已批准的用户故事转化为经评审批准的 SDD proposal——覆盖故事澄清、现状复查、范围决策、业务建模、技术可行性、质量属性评估、验收与测试策略、评审修订与批准正式化;批准后触发 /backend_architecture_design 与 /frontend_architecture_design。触发:用户要求编写/评审/批准 product proposal,或提供 story 要求进入 proposal 阶段。用户故事尚不存在或未经结构化时用 product_design,不应触发本技能。
+description: 将已批准的用户故事转化为经评审批准的 SDD proposal——覆盖故事澄清、现状复查、范围决策、业务建模、技术可行性、质量属性评估、验收与测试策略、评审修订与批准正式化;批准后触发 /product_design(SDD 设计,代码即设计)。触发:用户要求编写/评审/批准 product proposal,或提供 story 要求进入 proposal 阶段。用户故事尚不存在或未经结构化时用 product_story,不应触发本技能。
 ---
 
 # 产品提案（product_proposal）
@@ -9,7 +9,7 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 
 ## 概述
 
-产品侧第二技能，上游为 product_design（已批准的用户故事），下游为 backend_architecture_design / frontend_architecture_design。本技能把一个已批准的用户故事转化为**经评审、经批准的 proposal**——需求规范文档。proposal 装载故事装不下的规范内容：现状差距、范围与非目标、业务建模、技术可行性、质量属性、测试策略与审批记录。
+产品侧第二技能，上游为 product_story（已批准的用户故事），下游为 product_design（SDD 设计，代码即设计）。本技能把一个已批准的用户故事转化为**经评审、经批准的 proposal**——需求规范文档。proposal 装载故事装不下的规范内容：现状差距、范围与非目标、业务建模、技术可行性、质量属性、测试策略与审批记录。
 
 **硬边界：本技能不写详细前后端架构设计。** 数据模型 DDL、接口/读写服务签名、组件树、布局骨架等详细设计全部交给衔接技能；本技能止步于「方案与技术可行性」层面的实现路径与约束。
 
@@ -19,8 +19,8 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 
 **不使用**：
 
-- 用户故事尚不存在或未经结构化——用 product_design；
-- proposal 已批准、要进入开发落地——用 backend_architecture_design / frontend_architecture_design；
+- 用户故事尚不存在或未经结构化——用 product_story；
+- proposal 已批准、要进入开发落地——用 product_design；
 - 纯技术决策（选库、目录结构等）——走 ADR 流程；
 - 业务逻辑实现与测试代码——归 plan_and_implement 及开发侧流程。
 
@@ -78,7 +78,7 @@ draft ──提请评审──> pending_review ──指定审批人批准──
 
 ## 衔接技能
 
-proposal 获批准（status approved、version 1.0）后，按特性涉及面触发 `/backend_architecture_design` 和/或 `/frontend_architecture_design`，**两者可并行**。交接内容固定四项：
+proposal 获批准（status approved、version 1.0）后，触发 `/product_design`（统一 SDD 设计技能，覆盖前后端）。交接内容固定四项：
 
 1. **业务约束**：第 4 节业务建模（实体/状态机/规则/权限/事件）与第 7 节实现约束；
 2. **质量目标**：第 8 节各质量属性的基线/目标/验证方式；

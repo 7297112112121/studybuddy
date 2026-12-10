@@ -32,7 +32,7 @@ sidebar_position: 70
 
 ## 完成定义(DoD)
 
-通用 DoD(团队级,单一真源)为 product_design 技能 `references/dod.md`,此处不复制;本节只登记本故事特有的工作项,无则写「无」:
+通用 DoD(团队级,单一真源)为 product_story 技能 `references/dod.md`,此处不复制;本节只登记本故事特有的工作项,无则写「无」:
 
 | 阶段 | 完成状态 | 验证方式 | 状态 |
 | ---- | -------- | -------- | ---- |
