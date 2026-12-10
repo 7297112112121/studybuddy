@@ -88,7 +88,7 @@
   1. 提请评审——用户评审（提出者）、架构评审、安全评审按需组织；每轮意见记入模板 11.2（评审人、意见、处理结果），未决项记入 11.4；
   2. 修订——按意见修订草稿，version 保持 0.x、status 回 draft 再提下一轮；驳回则 status 改 rejected 并记录原因；
   3. 批准——**指定审批人**批准（禁止以「用户批准」名义无记录放行）：审批记录写入 11.3（审批人、日期、结论），version 升为 1.0，status 改 approved，变更记录补一行；
-  4. 触发衔接技能——按特性涉及面触发 `/backend_architecture_design` 和/或 `/frontend_architecture_design`，**可并行**；交接四项：业务约束（第 4、7 节）、质量目标（第 8 节）、风险清单（TR-x）、未决项（C-x）。
+  4. 触发衔接技能——触发 `/product_design`；交接四项：业务约束（第 4、7 节）、质量目标（第 8 节）、风险清单（TR-x）、未决项（C-x）。
 - **输出**：approved 状态的 proposal + 衔接技能交接清单。
 - **完成标准**：审批记录、未决项记录齐备；批准后 version = 1.0；未决项已明确裁决方。
 
@@ -109,8 +109,6 @@
 
 | 条件 | 动作 |
 | ---- | ---- |
-| proposal approved 且涉及后端（数据/服务/接口） | 触发 `/backend_architecture_design`，传递四项交接内容 |
-| proposal approved 且涉及前端（页面/组件/交互） | 触发 `/frontend_architecture_design`，传递四项交接内容 |
-| proposal approved 且前后端都涉及 | 两个衔接技能都触发，可并行 |
+| proposal approved | 触发 `/product_design`，传递四项交接内容 |
 | proposal rejected / superseded | 不触发任何衔接技能 |
 | proposal 存在开放未决项 | 仍可触发，但交接清单中未决项必须原样传递，衔接技能不得自行裁决 |

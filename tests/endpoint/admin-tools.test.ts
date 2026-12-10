@@ -6,8 +6,8 @@
  * 以及场景断言预留;编排与落库映射归实现期。getCurrentSession 依赖请求
  * 上下文,以 vi.mock 桩接(逐例重置)。契约切面(权限/复验)已随骨架落地,
  * 预期首跑呈混合基线:权限与复验用例绿,场景断言预留用例红,等待业务
- * 实现落地。场景编号对照《场景测试用例表》(backend_architecture_design
- * 流程 4 产出)。
+ * 实现落地。场景编号对照《场景测试用例表》(product_design 场景建模
+ * 与测试先行步骤产出)。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

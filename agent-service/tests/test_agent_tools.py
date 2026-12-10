@@ -1,5 +1,5 @@
 """extra_agent_tools 工厂场景单测(P1–P4,场景编号对照
-backend_architecture_design 流程 4《场景测试用例表》)。
+product_design 场景建模与测试先行步骤《场景测试用例表》)。
 
 桩接边界(ADR-0040):adapters 取数(fetch_tool_assembly)与框架构件
 (MCPClient)为桩面,registry 为真值表;monkeypatch 逐例隔离自动还原。
