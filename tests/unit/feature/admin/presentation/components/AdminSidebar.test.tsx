@@ -7,7 +7,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import AdminSidebar from "@/feature/admin/presentation/components/AdminSidebar";
-import adminMessages from "@/locales/zh-CN/admin.json";
+import adminMessages from "@/share/locales/zh-CN/admin.json";
 
 const navigation = vi.hoisted(() => ({
   pathname: "/admin",

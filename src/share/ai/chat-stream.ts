@@ -5,7 +5,7 @@
  */
 import { createUIMessageStream, type UIMessageChunk } from "ai";
 
-import { agentEventSchema, type AgentEvent } from "@/ai/agent-events";
+import { agentEventSchema, type AgentEvent } from "@/share/ai/agent-events";
 
 const AI_REPLY_FAILED = "AI_REPLY_FAILED";
 

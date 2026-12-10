@@ -12,10 +12,10 @@ import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { API_ERROR } from "@/common/error";
-import { localToday } from "@/common/date";
+import { API_ERROR } from "@/config/error";
+import { localToday } from "@/util/date";
 import CalendarPageClient from "@/feature/calendar/presentation/components/CalendarPageClient";
-import calendarMessages from "@/locales/zh-CN/calendar.json";
+import calendarMessages from "@/share/locales/zh-CN/calendar.json";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 const storeState = vi.hoisted(() => ({

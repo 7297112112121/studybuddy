@@ -1,6 +1,6 @@
 /**
  * 职位域写路径服务单测(src/services/position/service):桩接相邻层
- * (@/common/db、@/position/application/usecases/queries、@/common/logger),证唯一
+ * (@/config/db、@/position/application/usecases/queries、@/config/logger),证唯一
  * 预检与落库载荷、命中检查与缺省合并、硬删编排与留痕;落库真值归接口轨
  * 真依赖直调。
  */
@@ -8,9 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { eq } from "drizzle-orm";
 
-import { db } from "@/common/db";
-import { API_ERROR } from "@/common/error";
-import { logger } from "@/common/logger";
+import { db } from "@/config/db";
+import { API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
 import { position } from "@/db/schema";
 import { findPositionById, rowToView } from "@/feature/position/application/usecases/queries";
 import {
@@ -30,7 +30,7 @@ function uniqueViolationError(constraint: string): Error {
   });
 }
 
-vi.mock("@/common/db", () => ({
+vi.mock("@/config/db", () => ({
   db: {
     select: vi.fn(),
     insert: vi.fn(),
@@ -43,7 +43,7 @@ vi.mock("@/feature/position/application/usecases/queries", () => ({
   findPositionById: vi.fn(),
   rowToView: vi.fn(),
 }));
-vi.mock("@/common/logger", () => ({
+vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 

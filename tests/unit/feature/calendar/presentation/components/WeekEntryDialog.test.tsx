@@ -16,9 +16,9 @@ import {
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
-import { API_ERROR } from "@/common/error";
+import { API_ERROR } from "@/config/error";
 import WeekEntryDialog from "@/feature/calendar/presentation/components/WeekEntryDialog";
-import calendarMessages from "@/locales/zh-CN/calendar.json";
+import calendarMessages from "@/share/locales/zh-CN/calendar.json";
 import type { WeekEntryDialogProps } from "@/feature/calendar/presentation/components/WeekEntryDialog";
 
 const createEntryActionMock = vi.hoisted(() => vi.fn());

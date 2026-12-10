@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import UnscheduledPanel from "@/feature/calendar/presentation/components/UnscheduledPanel";
-import calendarMessages from "@/locales/zh-CN/calendar.json";
+import calendarMessages from "@/share/locales/zh-CN/calendar.json";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 const deleteEntryMock = vi.hoisted(() => vi.fn());

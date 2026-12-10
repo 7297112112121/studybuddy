@@ -30,8 +30,8 @@ vi.mock("@/feature/auth", () => ({
 vi.mock("@/feature/tool/application/usecases/queries", () => serviceMocks);
 vi.mock("@/feature/tool/application/usecases/service", () => serviceMocks);
 
-import { AI_ERROR } from "@/ai/error";
-import { ApiError, API_ERROR } from "@/common/error";
+import { AI_ERROR } from "@/share/ai/error";
+import { ApiError, API_ERROR } from "@/config/error";
 import { PATCH } from "@/app/api/admin/tools/[id]/route";
 import { GET as affectedAgentsGET } from "@/app/api/admin/tools/[id]/affected-agents/route";
 import { POST as statePOST } from "@/app/api/admin/tools/[id]/state/route";

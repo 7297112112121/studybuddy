@@ -7,7 +7,7 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
 import { getCurrentSession } from "@/feature/auth";
-import { ROUTES } from "@/common/routes";
+import { ROUTES } from "@/config/routes";
 import AdminLoginForm from "@/feature/admin/presentation/components/AdminLoginForm";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 

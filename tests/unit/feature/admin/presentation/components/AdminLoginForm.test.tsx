@@ -14,7 +14,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 
 import AdminLoginForm from "@/feature/admin/presentation/components/AdminLoginForm";
-import adminMessages from "@/locales/zh-CN/admin.json";
+import adminMessages from "@/share/locales/zh-CN/admin.json";
 
 const authClient = vi.hoisted(() => ({
   signIn: { username: vi.fn() },

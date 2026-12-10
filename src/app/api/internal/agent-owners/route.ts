@@ -5,8 +5,8 @@
  */
 import { listAdminUserIds } from "@/feature/auth/application/usecases/queries";
 import { respondWith } from "@/app/api/contract";
-import { API_ERROR } from "@/common/error";
-import { logger } from "@/common/logger";
+import { API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
 import { agentOwnersSchema } from "@/feature/auth/validation";
 
 export async function GET(request: Request): Promise<Response> {

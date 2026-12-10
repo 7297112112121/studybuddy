@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import auth from "@/locales/zh-CN/auth.json";
-import calendar from "@/locales/zh-CN/calendar.json";
+import auth from "@/share/locales/zh-CN/auth.json";
+import calendar from "@/share/locales/zh-CN/calendar.json";
 
 /**
  * auth 命名空间文案与 design 文案表逐字对照

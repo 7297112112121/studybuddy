@@ -14,8 +14,8 @@ import {
   type ApiErrorCode,
   type ApiFailure,
   type ApiResult,
-} from "@/common/error";
-import { ROUTES } from "@/common/routes";
+} from "@/config/error";
+import { ROUTES } from "@/config/routes";
 
 /** 请求统一接口端点并产出契约结果:判别以响应体为准,传输层异常
     (网络失败、响应解析失败)归一为方向兜底码;传入响应契约 schema 时,

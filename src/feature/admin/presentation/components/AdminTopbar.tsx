@@ -7,7 +7,7 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { ROUTES } from "@/common/routes";
+import { ROUTES } from "@/config/routes";
 import { authClient } from "@/stores/auth-client";
 
 type AdminTopbarProps = {

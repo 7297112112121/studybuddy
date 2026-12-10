@@ -23,9 +23,9 @@
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { session, user } from "@/db/schema";
-import { redis } from "@/common/redis";
+import { redis } from "@/config/redis";
 import { directGet, directPost, signInAndGetCookie } from "./helpers";
 import { uniqueUsername } from "../support/username";
 import { registerWithUsername } from "@/feature/auth/application/usecases/service";

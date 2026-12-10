@@ -5,7 +5,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import type { InferSelectModel } from "drizzle-orm";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { modelConfig, positionModelBinding, userRole } from "@/db/schema";
 import { rowToView as modelConfigRowToView } from "@/feature/model-config/application/usecases/queries";
 import type { ModelConfigView } from "@/feature/model-config/validation";

@@ -1,7 +1,7 @@
 /**
  * 用户角色域写路径服务单测(src/services/user-role/service):桩接相邻层
  * (@/user-role/application/usecases/queries、@/position/application/usecases/queries、
- * @/ai/agent-client、@/common/db、@/common/logger),证职位存在性校验、
+ * @/share/ai/agent-client、@/config/db、@/config/logger),证职位存在性校验、
  * 同职位再创建转修改、框架成功而落库失败的补偿、归属断言与删除幂等;
  * 端点直调与落库真值归接口轨真依赖直调。
  */
@@ -11,8 +11,8 @@ import {
   userCreateAgent,
   userDeleteAgent,
   userUpdateAgent,
-} from "@/ai/agent-client";
-import { API_ERROR, ApiError } from "@/common/error";
+} from "@/share/ai/agent-client";
+import { API_ERROR, ApiError } from "@/config/error";
 import { USER_ROLE_ERROR } from "@/feature/user-role/error";
 import type { UserRoleRow } from "@/feature/user-role/application/usecases/queries";
 import {
@@ -26,7 +26,7 @@ import {
   updateUserRole,
 } from "@/feature/user-role/application/usecases/service";
 
-vi.mock("@/common/db", () => ({
+vi.mock("@/config/db", () => ({
   db: {
     select: vi.fn(),
     insert: vi.fn(),
@@ -43,16 +43,16 @@ vi.mock("@/feature/user-role/application/usecases/queries", () => ({
 vi.mock("@/feature/position/application/usecases/queries", () => ({
   findPositionById: vi.fn(),
 }));
-vi.mock("@/ai/agent-client", () => ({
+vi.mock("@/share/ai/agent-client", () => ({
   userCreateAgent: vi.fn(),
   userUpdateAgent: vi.fn(),
   userDeleteAgent: vi.fn(),
 }));
-vi.mock("@/common/logger", () => ({
+vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 
 const insertMock = vi.mocked(db.insert);
 const updateMock = vi.mocked(db.update);

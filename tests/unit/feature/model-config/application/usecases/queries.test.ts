@@ -1,11 +1,11 @@
 /**
- * 模型配置读路径 queries 单测(归属单测轨):桩接 @/common/db 后,证
+ * 模型配置读路径 queries 单测(归属单测轨):桩接 @/config/db 后,证
  * 清单投影(不含密钥)、绑定 join 映射与平台凭据引用清单投影;
  * 落库真值归接口轨真依赖承接。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { agentModelBinding, modelConfig } from "@/db/schema";
 
 import {
@@ -15,7 +15,7 @@ import {
   listPlatformCredentialRefs,
 } from "@/feature/model-config/application/usecases/queries";
 
-vi.mock("@/common/db", () => ({
+vi.mock("@/config/db", () => ({
   db: { select: vi.fn() },
 }));
 

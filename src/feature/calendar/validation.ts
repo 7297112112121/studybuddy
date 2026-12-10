@@ -7,7 +7,7 @@
  */
 import { z } from "zod";
 
-import { daysInMonth } from "@/common/date";
+import { daysInMonth } from "@/util/date";
 
 /** "HH:MM" 分钟粒度格式(时刻契约单一来源:schema 校验与 timeToMinutes 共用)。 */
 export const TIME_HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;

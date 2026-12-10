@@ -16,7 +16,7 @@ import {
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import TodayPanel from "@/feature/calendar/presentation/components/TodayPanel";
-import calendarMessages from "@/locales/zh-CN/calendar.json";
+import calendarMessages from "@/share/locales/zh-CN/calendar.json";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 const deleteEntryMock = vi.hoisted(() => vi.fn());

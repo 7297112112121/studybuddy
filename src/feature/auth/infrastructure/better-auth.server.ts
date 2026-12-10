@@ -16,9 +16,9 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { admin, username } from "better-auth/plugins";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { account, session, user, verification } from "@/db/schema";
-import { redis } from "@/common/redis";
+import { redis } from "@/config/redis";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,

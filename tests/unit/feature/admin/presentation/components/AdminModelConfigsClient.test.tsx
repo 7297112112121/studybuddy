@@ -8,9 +8,9 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import AdminModelConfigsClient from "@/feature/admin/presentation/components/AdminModelConfigsClient";
-import type { CredentialTypeItem } from "@/ai/agent-client";
+import type { CredentialTypeItem } from "@/share/ai/agent-client";
 import type { ModelConfigDraft } from "@/feature/admin/domain/utils";
-import adminMessages from "@/locales/zh-CN/admin.json";
+import adminMessages from "@/share/locales/zh-CN/admin.json";
 
 const adminStore = vi.hoisted(() => ({
   modelConfigs: [] as never[],

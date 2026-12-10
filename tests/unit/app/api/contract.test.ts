@@ -13,11 +13,11 @@ import {
   withSessionApiContract,
   withSessionlessApiContract,
 } from "@/app/api/contract";
-import { API_ERROR, ApiError } from "@/common/error";
-import { logger } from "@/common/logger";
+import { API_ERROR, ApiError } from "@/config/error";
+import { logger } from "@/config/logger";
 
 vi.mock("@/feature/auth", () => ({ getCurrentSession: vi.fn() }));
-vi.mock("@/common/logger", () => ({
+vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 

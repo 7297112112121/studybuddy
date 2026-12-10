@@ -15,7 +15,7 @@ import type { ReactElement } from "react";
 import { NextIntlClientProvider } from "next-intl";
 
 import ChatThread from "@/feature/chat/presentation/components/ChatThread";
-import chatMessages from "@/locales/zh-CN/chat.json";
+import chatMessages from "@/share/locales/zh-CN/chat.json";
 
 const chatState = vi.hoisted(() => ({
   messages: [] as Array<{

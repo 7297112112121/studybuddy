@@ -12,7 +12,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ROUTES } from "@/common/routes";
+import { ROUTES } from "@/config/routes";
 import { authClient } from "@/stores/auth-client";
 
 type AdminLoginFormProps = {

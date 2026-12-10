@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 
 import { fetchAdminCredentialTypes } from "@/api/admin";
 import { useApiFailureHandler } from "@/api/contract";
-import type { CredentialTypeItem } from "@/ai/agent-client";
+import type { CredentialTypeItem } from "@/share/ai/agent-client";
 import { useAdminStore } from "@/stores/admin";
 import ModelConfigPanel from "@/feature/admin/presentation/components/ModelConfigPanel";
 

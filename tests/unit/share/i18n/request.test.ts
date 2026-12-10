@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import getRequestConfigFn from "@/i18n/request";
+import getRequestConfigFn from "@/share/i18n/request";
 
 /**
  * request.ts 请求级 i18n 配置（ADR-0010 无前缀策略）：

@@ -15,7 +15,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 
 import ChatRail from "@/feature/chat/presentation/components/ChatRail";
-import chatMessages from "@/locales/zh-CN/chat.json";
+import chatMessages from "@/share/locales/zh-CN/chat.json";
 
 const railState = vi.hoisted(() => ({
   agents: [] as Array<{ id: string; name: string; createdAt: string }>,

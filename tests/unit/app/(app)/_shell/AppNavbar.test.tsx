@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import AppNavbar from "@/app/(app)/_shell/AppNavbar";
-import shellMessages from "@/locales/zh-CN/shell.json";
-import authMessages from "@/locales/zh-CN/auth.json";
+import shellMessages from "@/share/locales/zh-CN/shell.json";
+import authMessages from "@/share/locales/zh-CN/auth.json";
 
 const pathState = vi.hoisted(() => ({ pathname: "/calendar" }));
 

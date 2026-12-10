@@ -1,19 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CalendarEntryView } from "@/feature/calendar/validation";
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { calendarEntry } from "@/db/schema";
 
 import { listMonthEntries, listWeekEntries } from "@/feature/calendar/application/usecases/queries";
 
 /**
- * calendar 读路径查询单测（归属单测轨）：桩接相邻层 @/common/db 后，
+ * calendar 读路径查询单测（归属单测轨）：桩接相邻层 @/config/db 后，
  * 只证行的时间归一（"HH:MM"）、同日排序与 select 投影形状；区间过滤
  * 语义归 SQL，由接口轨真依赖直调承接。
  * 幸存变异体口径：排序比较器在 V8（n<64 仅按 <0 分支）下的 0↔1 返回值
  * 差异不可观测，已论证等价，不为杀变异体造数。
  */
-vi.mock("@/common/db", () => ({
+vi.mock("@/config/db", () => ({
   db: { select: vi.fn() },
 }));
 

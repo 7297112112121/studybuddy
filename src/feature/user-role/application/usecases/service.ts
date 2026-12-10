@@ -10,10 +10,10 @@ import {
   userCreateAgent,
   userDeleteAgent,
   userUpdateAgent,
-} from "@/ai/agent-client";
-import { db } from "@/common/db";
-import { API_ERROR, ApiError } from "@/common/error";
-import { logger } from "@/common/logger";
+} from "@/share/ai/agent-client";
+import { db } from "@/config/db";
+import { API_ERROR, ApiError } from "@/config/error";
+import { logger } from "@/config/logger";
 import { userRole } from "@/db/schema";
 import { findPositionById } from "@/feature/position/application/usecases/queries";
 import { USER_ROLE_ERROR } from "@/feature/user-role/error";

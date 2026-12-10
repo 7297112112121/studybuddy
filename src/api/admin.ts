@@ -15,9 +15,9 @@ import {
   apiAdminToolAffectedAgents,
   apiAdminToolState,
 } from "@/app/api/routes";
-import type { CredentialTypeItem } from "@/ai/agent-client";
-import type { AiErrorCode } from "@/ai/error";
-import type { ApiResult, ApiErrorCode } from "@/common/error";
+import type { CredentialTypeItem } from "@/share/ai/agent-client";
+import type { AiErrorCode } from "@/share/ai/error";
+import type { ApiResult, ApiErrorCode } from "@/config/error";
 import {
   adminAgentCreatedViewSchema,
   adminAgentViewSchema,

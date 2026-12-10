@@ -6,9 +6,9 @@
  */
 import { eq } from "drizzle-orm";
 
-import { ApiError } from "@/common/error";
-import { db } from "@/common/db";
-import { logger } from "@/common/logger";
+import { ApiError } from "@/config/error";
+import { db } from "@/config/db";
+import { logger } from "@/config/logger";
 import { user } from "@/db/schema";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 import { rootAdminEnvSchema } from "@/feature/auth/validation";

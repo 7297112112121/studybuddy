@@ -5,7 +5,7 @@
  */
 import { requestContractResult } from "@/api/contract";
 import { USERNAME_ALREADY_REGISTERED } from "@/feature/auth/error";
-import type { ApiErrorCode, ApiResult } from "@/common/error";
+import type { ApiErrorCode, ApiResult } from "@/config/error";
 import { API_ROUTES } from "@/app/api/routes";
 import type { RegisterFormInput } from "@/feature/auth/validation";
 

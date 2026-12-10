@@ -12,7 +12,7 @@
 import { inArray, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { user, USER_USERNAME_INDEX_NAME } from "@/db/schema";
 
 afterAll(async () => {

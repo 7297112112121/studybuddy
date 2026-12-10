@@ -1,5 +1,5 @@
 /**
- * src/common/better-auth.server.ts 单元测试（Task 4，design「src/auth/better-auth.server.ts」契约）。
+ * src/config/better-auth.server.ts 单元测试（Task 4，design「src/auth/better-auth.server.ts」契约）。
  *
  * 守护 betterAuth 实例可用性——无 .env 上下文（build/docker）模块作用域
  * 不抛错，注入测试 env 后动态 import，断言 handler 为可调用函数。
@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.stubEnv("BETTER_AUTH_URL", "http://localhost:3000");
 });
 
-describe("auth 实例（src/common/better-auth.server.ts）", () => {
+describe("auth 实例（src/config/better-auth.server.ts）", () => {
   it("注入 env 后 betterAuth 初始化成功,auth.handler 为可调用函数", async () => {
     const { auth } = await import("@/feature/auth/infrastructure/better-auth.server");
     expect(typeof auth.handler).toBe("function");

@@ -6,7 +6,7 @@
 import type { Metadata } from "next";
 
 import { AnonymousGate } from "@/app/_guards/SessionGate";
-import { ROUTES } from "@/common/routes";
+import { ROUTES } from "@/config/routes";
 import { AuroraBackground, PromoColumn } from "@/feature/auth/presentation";
 
 /**

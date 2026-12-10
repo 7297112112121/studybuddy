@@ -2,12 +2,12 @@
  * 认证技术层写路径 service 单测(src/auth/service.ts):唯一约束冲突的
  * 异因归因——user_username / user_email_key 约束(含 cause 链迭代)归一为
  * USERNAME_ALREADY_REGISTERED,其余 DB 异常原样上抛。事务经
- * vi.mock("@/common/db") 桩接(相邻下一层,先例同 services 单测);
+ * vi.mock("@/config/db") 桩接(相邻下一层,先例同 services 单测);
  * 真依赖注册链路归接口轨直调承接。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { USER_EMAIL_UNIQUE_NAME, USER_USERNAME_INDEX_NAME } from "@/db/schema";
 import {
   PG_UNIQUE_VIOLATION_CODE,
@@ -15,7 +15,7 @@ import {
 } from "@/feature/auth/error";
 import { registerWithUsername } from "@/feature/auth/application/usecases/service";
 
-vi.mock("@/common/db", () => ({
+vi.mock("@/config/db", () => ({
   db: { transaction: vi.fn() },
 }));
 

@@ -30,12 +30,12 @@ import type { AuthSession } from "@/feature/auth";
 import AuthLayout from "@/app/(auth)/layout";
 import AppLayout from "@/app/(app)/layout";
 import SignOutButton from "@/feature/auth/presentation/components/SignOutButton";
-import admin from "@/locales/zh-CN/admin.json";
-import auth from "@/locales/zh-CN/auth.json";
-import calendar from "@/locales/zh-CN/calendar.json";
-import chat from "@/locales/zh-CN/chat.json";
-import shell from "@/locales/zh-CN/shell.json";
-import workbench from "@/locales/zh-CN/workbench.json";
+import admin from "@/share/locales/zh-CN/admin.json";
+import auth from "@/share/locales/zh-CN/auth.json";
+import calendar from "@/share/locales/zh-CN/calendar.json";
+import chat from "@/share/locales/zh-CN/chat.json";
+import shell from "@/share/locales/zh-CN/shell.json";
+import workbench from "@/share/locales/zh-CN/workbench.json";
 
 // 会话 store 桩态：用例按需改写 data/isPending
 const sessionState = vi.hoisted(() => ({

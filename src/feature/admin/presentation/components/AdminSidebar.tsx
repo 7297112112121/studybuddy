@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { ROUTES } from "@/common/routes";
+import { ROUTES } from "@/config/routes";
 
 const MENU_ITEMS = [
   { href: ROUTES.admin, labelKey: "nav.agents" },

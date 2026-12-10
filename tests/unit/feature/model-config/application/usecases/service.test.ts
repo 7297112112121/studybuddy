@@ -1,13 +1,13 @@
 /**
- * 模型配置写路径 service 单测(归属单测轨):桩接相邻层 @/common/db 与
- * @/ai/agent-client 后,证编排顺序、凭据 payload 组装(apiKey 留空补旧值)、
+ * 模型配置写路径 service 单测(归属单测轨):桩接相邻层 @/config/db 与
+ * @/share/ai/agent-client 后,证编排顺序、凭据 payload 组装(apiKey 留空补旧值)、
  * 绑定引用检查(删除阻止)与视图投影;落库真值归接口轨真依赖承接。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AI_ERROR } from "@/ai/error";
-import { db } from "@/common/db";
-import { API_ERROR } from "@/common/error";
+import { AI_ERROR } from "@/share/ai/error";
+import { db } from "@/config/db";
+import { API_ERROR } from "@/config/error";
 import { agentModelBinding, modelConfig } from "@/db/schema";
 
 import {
@@ -18,7 +18,7 @@ import {
   upsertAgentModelBinding,
 } from "@/feature/model-config/application/usecases/service";
 
-vi.mock("@/common/db", () => ({
+vi.mock("@/config/db", () => ({
   db: { insert: vi.fn(), update: vi.fn(), delete: vi.fn(), select: vi.fn() },
 }));
 
@@ -31,7 +31,7 @@ const { agentClientMocks } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/ai/agent-client", () => agentClientMocks);
+vi.mock("@/share/ai/agent-client", () => agentClientMocks);
 
 const COOKIE = "session=stub";
 const OWNER_ID = "admin-1";

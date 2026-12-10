@@ -14,7 +14,7 @@ const { queriesMocks } = vi.hoisted(() => ({
 
 vi.mock("@/feature/tool/application/usecases/queries", () => queriesMocks);
 
-import { API_ERROR } from "@/common/error";
+import { API_ERROR } from "@/config/error";
 import { GET } from "@/app/api/internal/tool-assembly/route";
 import { API_ROUTES } from "@/app/api/routes";
 

@@ -22,8 +22,8 @@ vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/ai/agent-client", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/ai/agent-client")>();
+vi.mock("@/share/ai/agent-client", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/share/ai/agent-client")>();
   return {
     ...original,
     chatCreateSession: agentClientMocks.chatCreateSession,
@@ -40,10 +40,10 @@ import {
   apiAdminAgentGuidance,
   apiAdminPositionModelConfig,
 } from "@/app/api/routes";
-import { AI_ERROR } from "@/ai/error";
+import { AI_ERROR } from "@/share/ai/error";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
-import { API_ERROR } from "@/common/error";
-import { db } from "@/common/db";
+import { API_ERROR } from "@/config/error";
+import { db } from "@/config/db";
 import {
   agentGuidanceConfig,
   agentModelBinding,

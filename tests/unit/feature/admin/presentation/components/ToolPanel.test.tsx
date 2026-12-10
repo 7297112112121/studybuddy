@@ -17,7 +17,7 @@ import ToolPanel from "@/feature/admin/presentation/components/ToolPanel";
 import type { ToolDraft } from "@/feature/admin/domain/utils";
 import { toolDraftFromView } from "@/feature/admin/domain/utils";
 import type { AdminToolView } from "@/feature/tool/validation";
-import adminMessages from "@/locales/zh-CN/admin.json";
+import adminMessages from "@/share/locales/zh-CN/admin.json";
 
 afterEach(cleanup);
 

@@ -7,8 +7,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/internal/tool-assembly/route";
-import { API_ERROR } from "@/common/error";
-import { logger } from "@/common/logger";
+import { API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
 
 const { listToolAssemblyMock } = vi.hoisted(() => ({
   listToolAssemblyMock: vi.fn(),
@@ -17,7 +17,7 @@ const { listToolAssemblyMock } = vi.hoisted(() => ({
 vi.mock("@/feature/tool/application/usecases/queries", () => ({
   listToolAssembly: listToolAssemblyMock,
 }));
-vi.mock("@/common/logger", () => ({
+vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 

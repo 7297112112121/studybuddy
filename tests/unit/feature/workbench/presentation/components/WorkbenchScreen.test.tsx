@@ -10,7 +10,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { AuthSession } from "@/feature/auth";
 import WorkbenchScreen from "@/feature/workbench/presentation/components/WorkbenchScreen";
-import calendarMessages from "@/locales/zh-CN/calendar.json";
+import calendarMessages from "@/share/locales/zh-CN/calendar.json";
 
 const sessionState = vi.hoisted(() => ({
   data: null as AuthSession | null,

@@ -27,13 +27,13 @@ export default defineConfig({
        * "getRequestConfig is not supported in Client Components"。
        * 此处按 Next 生产接线等价别名：server 入口指向 react-server 构建
        * （getRequestConfig 为恒等函数），`next-intl/config` 与
-       * createNextIntlPlugin 一样指向 src/i18n/request.ts。
+       * createNextIntlPlugin 一样指向 src/share/i18n/request.ts。
        * 仅影响单测解析，不改变产品构建行为。
        */
       "next-intl/server": path.resolve(
         "node_modules/next-intl/dist/esm/development/server.react-server.js",
       ),
-      "next-intl/config": path.resolve("src/i18n/request.ts"),
+      "next-intl/config": path.resolve("src/share/i18n/request.ts"),
       // next 包无 exports map，react-server 构建内 `import 'next/headers'`
       // （无扩展名）在 ESM 解析下失败，需显式指向 CJS 入口文件。
       "next/headers": path.resolve("node_modules/next/headers.js"),

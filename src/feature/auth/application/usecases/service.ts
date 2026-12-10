@@ -4,8 +4,8 @@
  */
 import { hashPassword } from "better-auth/crypto";
 
-import { ApiError } from "@/common/error";
-import { db } from "@/common/db";
+import { ApiError } from "@/config/error";
+import { db } from "@/config/db";
 import {
   account,
   user,

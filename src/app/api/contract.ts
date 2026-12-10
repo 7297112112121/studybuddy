@@ -1,17 +1,17 @@
 /**
  * 统一接口契约切面:会话守卫、入参复验与错误翻译均为切面能力,
  * 有会话变体内化会话获取,无会话公开变体不设会话守卫;
- * 响应体契约单一来源在 @/common/error。
+ * 响应体契约单一来源在 @/config/error。
  */
 import { NextResponse } from "next/server";
 
 import { z } from "zod";
 
-import { AI_ERROR_STATUS, type AiErrorCode } from "@/ai/error";
+import { AI_ERROR_STATUS, type AiErrorCode } from "@/share/ai/error";
 import { getCurrentSession, type AuthSession } from "@/feature/auth";
 import { AUTH_ERROR_STATUS, USERNAME_ALREADY_REGISTERED } from "@/feature/auth/error";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
-import { logger } from "@/common/logger";
+import { logger } from "@/config/logger";
 import {
   API_ERROR,
   API_ERROR_STATUS,
@@ -19,7 +19,7 @@ import {
   toFieldErrors,
   type ApiErrorCode,
   type ApiResult,
-} from "@/common/error";
+} from "@/config/error";
 import {
   USER_ROLE_ERROR_STATUS,
   type UserRoleErrorCode,

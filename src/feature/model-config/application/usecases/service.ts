@@ -9,10 +9,10 @@ import {
   adminDeleteCredential,
   adminListCredentials,
   adminUpdateCredential,
-} from "@/ai/agent-client";
-import { AI_ERROR } from "@/ai/error";
-import { db } from "@/common/db";
-import { API_ERROR, ApiError } from "@/common/error";
+} from "@/share/ai/agent-client";
+import { AI_ERROR } from "@/share/ai/error";
+import { db } from "@/config/db";
+import { API_ERROR, ApiError } from "@/config/error";
 import { agentModelBinding, modelConfig } from "@/db/schema";
 import type { ModelConfigCreateInput, ModelConfigUpdateInput } from "@/feature/model-config/validation";
 import type { ModelConfigView } from "@/feature/model-config/validation";

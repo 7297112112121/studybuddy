@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import AgentChatList from "@/feature/chat/presentation/components/AgentChatList";
-import chatMessages from "@/locales/zh-CN/chat.json";
+import chatMessages from "@/share/locales/zh-CN/chat.json";
 
 afterEach(cleanup);
 

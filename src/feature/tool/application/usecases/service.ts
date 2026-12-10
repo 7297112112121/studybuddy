@@ -5,11 +5,11 @@
  */
 import { eq } from "drizzle-orm";
 
-import { adminListAgents } from "@/ai/agent-client";
-import { AI_ERROR } from "@/ai/error";
-import { db } from "@/common/db";
-import { logger } from "@/common/logger";
-import { API_ERROR, ApiError } from "@/common/error";
+import { adminListAgents } from "@/share/ai/agent-client";
+import { AI_ERROR } from "@/share/ai/error";
+import { db } from "@/config/db";
+import { logger } from "@/config/logger";
+import { API_ERROR, ApiError } from "@/config/error";
 import { agentToolBinding, tool } from "@/db/schema";
 import {
   findToolById,

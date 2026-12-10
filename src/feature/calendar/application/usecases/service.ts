@@ -4,8 +4,8 @@
  */
 import { and, eq } from "drizzle-orm";
 
-import { API_ERROR, ApiError } from "@/common/error";
-import { db } from "@/common/db";
+import { API_ERROR, ApiError } from "@/config/error";
+import { db } from "@/config/db";
 import { calendarEntry } from "@/db/schema";
 
 import type { CalendarEntryInput } from "@/feature/calendar/validation";

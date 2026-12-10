@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import calendar from "@/locales/zh-CN/calendar.json";
-import workbench from "@/locales/zh-CN/workbench.json";
+import calendar from "@/share/locales/zh-CN/calendar.json";
+import workbench from "@/share/locales/zh-CN/workbench.json";
 
 describe("兜底码文案键对齐", () => {
   it("保存失败(SAVE_FAILED)的表单文案键存在", () => {

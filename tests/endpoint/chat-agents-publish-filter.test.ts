@@ -1,7 +1,7 @@
 /**
  * /api/chat/agents 发布过滤端点直调 + 落库真值接口测试:用户侧角色列表
  * 的读取侧过滤(BR-04)——发布状态行落 Next 库(真依赖直连),python
- * agent 清单不在真依赖范围,桩接 @/ai/agent-client;会话读取以 vi.mock
+ * agent 清单不在真依赖范围,桩接 @/share/ai/agent-client;会话读取以 vi.mock
  * 桩接(逐例重置)。隔离靠唯一 agent id 造号,afterAll 清理。
  * 预期运行结果全红(发布服务为骨架占位),等待实现落地。
  */
@@ -19,12 +19,12 @@ vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/ai/agent-client", () => agentClientMocks);
+vi.mock("@/share/ai/agent-client", () => agentClientMocks);
 
 import { GET } from "@/app/api/chat/agents/route";
 import { API_ROUTES } from "@/app/api/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { agentPublishState } from "@/db/schema";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 

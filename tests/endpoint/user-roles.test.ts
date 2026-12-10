@@ -28,7 +28,7 @@ vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/ai/agent-client", () => ({
+vi.mock("@/share/ai/agent-client", () => ({
   userCreateAgent: agentClientMocks.userCreateAgent,
   userUpdateAgent: agentClientMocks.userUpdateAgent,
   userDeleteAgent: agentClientMocks.userDeleteAgent,
@@ -38,8 +38,8 @@ import { GET, POST } from "@/app/api/chat/user-roles/route";
 import { DELETE, PATCH } from "@/app/api/chat/user-roles/[agentId]/route";
 import { API_ROUTES, apiChatUserRole } from "@/app/api/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
-import { API_ERROR } from "@/common/error";
-import { db } from "@/common/db";
+import { API_ERROR } from "@/config/error";
+import { db } from "@/config/db";
 import { position, userRole } from "@/db/schema";
 import { USER_ROLE_ERROR } from "@/feature/user-role/error";
 import { USER_ROLE_NAME_MAX, USER_ROLE_PROMPT_MAX } from "@/feature/user-role/validation";

@@ -10,7 +10,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import WeekHeader from "@/feature/calendar/presentation/components/WeekHeader";
 import { buildWeekDays } from "@/feature/calendar/domain/utils";
-import calendarMessages from "@/locales/zh-CN/calendar.json";
+import calendarMessages from "@/share/locales/zh-CN/calendar.json";
 
 afterEach(cleanup);
 

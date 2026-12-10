@@ -2,7 +2,7 @@
  * 日历域日期数学与条目展示派生工具（纯函数，无框架依赖）：
  * 月网格/周序列构建、时刻换算、重叠色块布局、条目按日分组。
  */
-import { formatUtcDate, MS_PER_DAY } from "@/common/date";
+import { formatUtcDate, MS_PER_DAY } from "@/util/date";
 
 import { TIME_HHMM_RE, isValidDateString, parseYearMonth } from "@/feature/calendar/validation";
 import type { CalendarEntryView } from "@/feature/calendar/validation";

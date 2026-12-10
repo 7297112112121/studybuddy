@@ -10,7 +10,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import WeekView from "@/feature/calendar/presentation/components/WeekView";
 import { buildWeekDays } from "@/feature/calendar/domain/utils";
-import calendarMessages from "@/locales/zh-CN/calendar.json";
+import calendarMessages from "@/share/locales/zh-CN/calendar.json";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 afterEach(cleanup);

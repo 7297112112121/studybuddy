@@ -13,7 +13,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 
 import AdminTopbar from "@/feature/admin/presentation/components/AdminTopbar";
-import adminMessages from "@/locales/zh-CN/admin.json";
+import adminMessages from "@/share/locales/zh-CN/admin.json";
 
 const authClient = vi.hoisted(() => ({
   signIn: { username: vi.fn() },

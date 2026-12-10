@@ -3,11 +3,11 @@
  * 执行挂会话创建链路——新建会话时装配开头提示词并触发既有对话链路,
  * 由管家产出主动引导开场;操作经 pino 留痕。
  */
-import { adminListAgents, triggerChat } from "@/ai/agent-client";
-import { AI_ERROR } from "@/ai/error";
-import { db } from "@/common/db";
-import { ApiError } from "@/common/error";
-import { logger } from "@/common/logger";
+import { adminListAgents, triggerChat } from "@/share/ai/agent-client";
+import { AI_ERROR } from "@/share/ai/error";
+import { db } from "@/config/db";
+import { ApiError } from "@/config/error";
+import { logger } from "@/config/logger";
 import { agentGuidanceConfig } from "@/db/schema";
 import { getAgentGuidance } from "@/feature/agent-guidance/application/usecases/queries";
 import type { AdminAgentGuidanceInput } from "@/feature/agent-guidance/validation";

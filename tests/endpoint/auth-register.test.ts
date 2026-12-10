@@ -19,7 +19,7 @@ import { eq, inArray } from "drizzle-orm";
 import { verifyPassword } from "better-auth/crypto";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { account, user } from "@/db/schema";
 import { uniqueUsername } from "../support/username";
 import { POST } from "@/app/api/auth/register/route";

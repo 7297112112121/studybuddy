@@ -14,7 +14,7 @@ import {
   fetchChatUserRoleUpdate,
   fetchChatUserRoleUpsert,
 } from "@/api/chat";
-import type { ApiErrorCode, ApiResult } from "@/common/error";
+import type { ApiErrorCode, ApiResult } from "@/config/error";
 import type { ChatAgentView } from "@/feature/chat/validation";
 import type { UserRoleUpdateInput, UserRoleUpsertInput, UserRoleView } from "@/feature/user-role/validation";
 

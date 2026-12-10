@@ -3,10 +3,10 @@
  * 装配(用户级角色取所属职位绑定,平台级角色取 agent 绑定),绑定缺失
  * 归一模型未配置,回新会话 id。
  */
-import { chatCreateSession, listSessions } from "@/ai/agent-client";
-import { AI_ERROR } from "@/ai/error";
+import { chatCreateSession, listSessions } from "@/share/ai/agent-client";
+import { AI_ERROR } from "@/share/ai/error";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
-import { ApiError } from "@/common/error";
+import { ApiError } from "@/config/error";
 import { runOpeningPrompt } from "@/feature/agent-guidance/application/usecases/service";
 import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
 import { chatSessionCreateSchema, chatSessionsQuerySchema } from "@/feature/chat/validation";

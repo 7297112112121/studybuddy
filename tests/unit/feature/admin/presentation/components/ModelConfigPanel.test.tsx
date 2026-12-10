@@ -16,7 +16,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import ModelConfigPanel from "@/feature/admin/presentation/components/ModelConfigPanel";
 import type { ModelConfigDraft } from "@/feature/admin/domain/utils";
-import adminMessages from "@/locales/zh-CN/admin.json";
+import adminMessages from "@/share/locales/zh-CN/admin.json";
 
 afterEach(cleanup);
 

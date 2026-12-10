@@ -16,7 +16,7 @@ import { NextIntlClientProvider } from "next-intl";
 import PositionPanel from "@/feature/admin/presentation/components/PositionPanel";
 import type { PositionDraft } from "@/feature/admin/domain/utils";
 import type { PositionView } from "@/feature/position/validation";
-import adminMessages from "@/locales/zh-CN/admin.json";
+import adminMessages from "@/share/locales/zh-CN/admin.json";
 
 afterEach(cleanup);
 

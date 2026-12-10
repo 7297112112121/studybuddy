@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  // next-intl（ADR-0010）：请求级配置来自 src/i18n/request.ts（固定 zh-CN、
+  // next-intl（ADR-0010）：请求级配置来自 src/share/i18n/request.ts（固定 zh-CN、
   // 零动态 API），经 Provider 供客户端组件 useTranslations("auth") 消费；
   // getMessages() 因此可纳入静态预渲染（根布局无 instant 豁免）。
   const messages = await getMessages();

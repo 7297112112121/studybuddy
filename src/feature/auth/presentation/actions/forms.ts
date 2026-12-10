@@ -25,8 +25,8 @@ import {
 } from "@/feature/auth/validation";
 import { registerAccount } from "@/api/auth";
 import { useApiFailureHandler } from "@/api/contract";
-import { toFieldErrors } from "@/common/error";
-import { ROUTES } from "@/common/routes";
+import { toFieldErrors } from "@/config/error";
+import { ROUTES } from "@/config/routes";
 import { authClient } from "@/stores/auth-client";
 
 /** 表单值（login/register 共用一份，切换视图保留）。注册账户名复用 account。 */

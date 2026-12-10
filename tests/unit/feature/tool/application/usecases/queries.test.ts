@@ -1,12 +1,12 @@
 /**
  * 工具域读路径服务单测(src/services/tool/queries):桩接相邻层
- * @/common/db,证行 → 视图折算(hasCredential、连接配置透传)、select
+ * @/config/db,证行 → 视图折算(hasCredential、连接配置透传)、select
  * 投影形状与 internal/mcp 装配分支;区间过滤与排序语义归 SQL,由接口轨
  * 真依赖直调承接。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { agentToolBinding, tool } from "@/db/schema";
 import {
   findToolById,
@@ -17,7 +17,7 @@ import {
   rowToView,
 } from "@/feature/tool/application/usecases/queries";
 
-vi.mock("@/common/db", () => ({
+vi.mock("@/config/db", () => ({
   db: { select: vi.fn() },
 }));
 

@@ -5,8 +5,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AI_ERROR } from "@/ai/error";
-import { API_ERROR, type ApiResult } from "@/common/error";
+import { AI_ERROR } from "@/share/ai/error";
+import { API_ERROR, type ApiResult } from "@/config/error";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/utils";
 import { useAdminStore } from "@/stores/admin";
 

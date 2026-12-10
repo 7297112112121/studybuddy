@@ -20,7 +20,7 @@ const { getCurrentSessionMock, serviceMocks } = vi.hoisted(() => ({
 vi.mock("@/feature/auth", () => ({ getCurrentSession: getCurrentSessionMock }));
 vi.mock("@/feature/tool/application/usecases/queries", () => serviceMocks);
 vi.mock("@/feature/tool/application/usecases/service", () => serviceMocks);
-vi.mock("@/common/logger", () => ({
+vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 
@@ -30,7 +30,7 @@ import { POST as statePOST } from "@/app/api/admin/tools/[id]/state/route";
 import { GET, POST } from "@/app/api/admin/tools/route";
 import { API_ROUTES, apiAdminTool, apiAdminToolState } from "@/app/api/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
-import { API_ERROR } from "@/common/error";
+import { API_ERROR } from "@/config/error";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 import { type AdminToolView } from "@/feature/tool/validation";
 

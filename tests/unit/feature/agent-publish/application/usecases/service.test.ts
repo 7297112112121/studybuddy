@@ -1,21 +1,21 @@
 /**
  * 发布域写路径服务单测(src/services/agent-publish/service):桩接相邻层
- * (@/common/db、@/agent-publish/application/usecases/queries、@/ai/agent-client、
- * @/common/logger),证存在性校验与 upsert 幂等、创建链初始化、删除链
+ * (@/config/db、@/agent-publish/application/usecases/queries、@/share/ai/agent-client、
+ * @/config/logger),证存在性校验与 upsert 幂等、创建链初始化、删除链
  * 清理、用户侧清单读取侧过滤;事务与落库真值归接口轨真依赖直调。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { eq } from "drizzle-orm";
 
-import { adminListAgents, listAgents } from "@/ai/agent-client";
-import { AI_ERROR } from "@/ai/error";
-import { db } from "@/common/db";
-import { API_ERROR, ApiError } from "@/common/error";
-import { logger } from "@/common/logger";
+import { adminListAgents, listAgents } from "@/share/ai/agent-client";
+import { AI_ERROR } from "@/share/ai/error";
+import { db } from "@/config/db";
+import { API_ERROR, ApiError } from "@/config/error";
+import { logger } from "@/config/logger";
 import { agentPublishState } from "@/db/schema";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
-import type { AdminAgentSummary } from "@/ai/agent-client";
+import type { AdminAgentSummary } from "@/share/ai/agent-client";
 import {
   deleteAgentPublishState,
   initAgentPublishState,
@@ -23,7 +23,7 @@ import {
   setAgentPublishState,
 } from "@/feature/agent-publish/application/usecases/service";
 
-vi.mock("@/common/db", () => ({
+vi.mock("@/config/db", () => ({
   db: {
     select: vi.fn(),
     insert: vi.fn(),
@@ -35,11 +35,11 @@ vi.mock("@/common/db", () => ({
 vi.mock("@/feature/agent-publish/application/usecases/queries", () => ({
   listAgentPublishStates: vi.fn(),
 }));
-vi.mock("@/ai/agent-client", () => ({
+vi.mock("@/share/ai/agent-client", () => ({
   adminListAgents: vi.fn(),
   listAgents: vi.fn(),
 }));
-vi.mock("@/common/logger", () => ({
+vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 

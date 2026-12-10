@@ -5,11 +5,11 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AI_ERROR } from "@/ai/error";
+import { AI_ERROR } from "@/share/ai/error";
 import type { ChatMessageView } from "@/feature/chat/validation";
 import { getCurrentSession, type AuthSession } from "@/feature/auth";
-import { API_ERROR, ApiError } from "@/common/error";
-import { logger } from "@/common/logger";
+import { API_ERROR, ApiError } from "@/config/error";
+import { logger } from "@/config/logger";
 import {
   chatCreateSession,
   getSessionEventCursor,
@@ -18,11 +18,11 @@ import {
   listSessions,
   subscribeSessionStream,
   triggerChat,
-} from "@/ai/agent-client";
+} from "@/share/ai/agent-client";
 import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
 import { runOpeningPrompt } from "@/feature/agent-guidance/application/usecases/service";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
-import { createChatUiMessageStream } from "@/ai/chat-stream";
+import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 import { GET as getAgents } from "@/app/api/chat/agents/route";
 import { GET as getMessages } from "@/app/api/chat/messages/route";
 import { GET as getSessions } from "@/app/api/chat/sessions/route";
@@ -30,10 +30,10 @@ import { POST as postSessions } from "@/app/api/chat/sessions/route";
 import { POST as postChat } from "@/app/api/chat/route";
 
 vi.mock("@/feature/auth", () => ({ getCurrentSession: vi.fn() }));
-vi.mock("@/common/logger", () => ({
+vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
-vi.mock("@/ai/agent-client", () => ({
+vi.mock("@/share/ai/agent-client", () => ({
   chatCreateSession: vi.fn(),
   getSessionEventCursor: vi.fn(),
   listAgents: vi.fn(),
@@ -51,7 +51,7 @@ vi.mock("@/feature/agent-guidance/application/usecases/service", () => ({
 vi.mock("@/feature/agent-publish/application/usecases/queries", () => ({
   listAgentPublishStates: vi.fn(),
 }));
-vi.mock("@/ai/chat-stream", () => ({
+vi.mock("@/share/ai/chat-stream", () => ({
   createChatUiMessageStream: vi.fn(),
 }));
 vi.mock("ai", () => ({

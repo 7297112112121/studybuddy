@@ -4,7 +4,7 @@
 import { headers } from "next/headers";
 import { and, eq } from "drizzle-orm";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { USER_ROLE, ADMIN_ROLE } from "@/feature/auth/validation";
 import { user } from "@/db/schema";
 

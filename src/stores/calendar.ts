@@ -13,7 +13,7 @@ import {
   fetchCalendarEntries,
   updateCalendarEntry,
 } from "@/api/calendar";
-import { API_ERROR, type ApiResult } from "@/common/error";
+import { API_ERROR, type ApiResult } from "@/config/error";
 import type { CalendarEntryInput } from "@/feature/calendar/validation";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 

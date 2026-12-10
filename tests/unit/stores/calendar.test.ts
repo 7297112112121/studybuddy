@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { API_ERROR } from "@/common/error";
+import { API_ERROR } from "@/config/error";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 import { useCalendarStore } from "@/stores/calendar";
 

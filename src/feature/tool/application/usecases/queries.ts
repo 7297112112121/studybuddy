@@ -4,7 +4,7 @@
  */
 import { and, eq } from "drizzle-orm";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { agentToolBinding, tool } from "@/db/schema";
 import type { AdminToolView, McpConnectionConfig, ToolCategory } from "@/feature/tool/validation";
 import type { ToolAssembly } from "@/feature/tool/validation";

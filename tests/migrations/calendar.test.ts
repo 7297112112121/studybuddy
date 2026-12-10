@@ -10,7 +10,7 @@
 import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 
 afterAll(async () => {
   await db.$client.end();

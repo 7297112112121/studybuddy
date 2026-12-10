@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { API_ERROR, type ApiResult } from "@/common/error";
+import { API_ERROR, type ApiResult } from "@/config/error";
 import { useChatStore } from "@/stores/chat";
 
 function contractBody(payload: ApiResult<unknown>): Response {

@@ -1,17 +1,17 @@
 /**
  * 工具域写路径服务单测(src/services/tool/service):桩接相邻层
- * (@/common/db、@/tool/application/usecases/queries、@/ai/agent-client),证创建
+ * (@/config/db、@/tool/application/usecases/queries、@/share/ai/agent-client),证创建
  * 预检与落库载荷、更新缺省合并、启停行锁门控与踢出编排、工具集整组
  * 替换校验与写入、受影响名单补全与兜底;事务语义归接口轨真依赖直调。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { adminListAgents } from "@/ai/agent-client";
-import { AI_ERROR } from "@/ai/error";
-import { db } from "@/common/db";
+import { adminListAgents } from "@/share/ai/agent-client";
+import { AI_ERROR } from "@/share/ai/error";
+import { db } from "@/config/db";
 import { agentToolBinding, tool } from "@/db/schema";
-import { API_ERROR } from "@/common/error";
-import { logger } from "@/common/logger";
+import { API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
 import {
   createMcpTool,
   listAffectedAgents,
@@ -20,7 +20,7 @@ import {
   updateTool,
 } from "@/feature/tool/application/usecases/service";
 
-vi.mock("@/common/db", () => ({
+vi.mock("@/config/db", () => ({
   db: {
     select: vi.fn(),
     insert: vi.fn(),
@@ -34,8 +34,8 @@ vi.mock("@/feature/tool/application/usecases/queries", () => ({
   listAffectedAgentIds: vi.fn(),
   rowToView: vi.fn(),
 }));
-vi.mock("@/ai/agent-client", () => ({ adminListAgents: vi.fn() }));
-vi.mock("@/common/logger", () => ({
+vi.mock("@/share/ai/agent-client", () => ({ adminListAgents: vi.fn() }));
+vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 

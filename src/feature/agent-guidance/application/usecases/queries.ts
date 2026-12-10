@@ -3,7 +3,7 @@
  */
 import { eq } from "drizzle-orm";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { agentGuidanceConfig } from "@/db/schema";
 
 /** 引导配置视图:开头提示词仅开关启用时有值。 */

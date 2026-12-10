@@ -1,10 +1,10 @@
 /**
- * AgentEvent→UI message 流转换器测试(src/ai/chat-stream.ts):零桩直测,
+ * AgentEvent→UI message 流转换器测试(src/share/ai/chat-stream.ts):零桩直测,
  * 事件帧以字节流喂入,断言 UI 块序列(未知事件/心跳/坏帧跳过,失败收尾)。
  */
 import { describe, expect, it } from "vitest";
 
-import { createChatUiMessageStream } from "@/ai/chat-stream";
+import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 
 function agentStream(frames: string[]): ReadableStream<Uint8Array> {
   const encoded = new TextEncoder().encode(frames.join(""));

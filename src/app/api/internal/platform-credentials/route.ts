@@ -5,8 +5,8 @@
  */
 import { listPlatformCredentialRefs } from "@/feature/model-config/application/usecases/queries";
 import { respondWith } from "@/app/api/contract";
-import { API_ERROR } from "@/common/error";
-import { logger } from "@/common/logger";
+import { API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
 import { platformCredentialRefsSchema } from "@/feature/model-config/validation";
 
 export async function GET(request: Request): Promise<Response> {

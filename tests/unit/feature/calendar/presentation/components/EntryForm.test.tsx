@@ -18,7 +18,7 @@ import {
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import EntryForm from "@/feature/calendar/presentation/components/EntryForm";
-import calendarMessages from "@/locales/zh-CN/calendar.json";
+import calendarMessages from "@/share/locales/zh-CN/calendar.json";
 
 const routerMock = vi.hoisted(() => ({
   replace: vi.fn(),

@@ -5,20 +5,20 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { db } from "@/common/db";
-import { logger } from "@/common/logger";
+import { db } from "@/config/db";
+import { logger } from "@/config/logger";
 import { user } from "@/db/schema";
-import { ApiError } from "@/common/error";
+import { ApiError } from "@/config/error";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 import { USERNAME_ALREADY_REGISTERED } from "@/feature/auth/error";
 import { bootstrapRootAdmin } from "@/feature/auth/infrastructure/root-admin";
 import { registerWithUsername } from "@/feature/auth/application/usecases/service";
 
 vi.mock("@/feature/auth/application/usecases/service", () => ({ registerWithUsername: vi.fn() }));
-vi.mock("@/common/db", () => ({
+vi.mock("@/config/db", () => ({
   db: { update: vi.fn() },
 }));
-vi.mock("@/common/logger", () => ({
+vi.mock("@/config/logger", () => ({
   logger: { warn: vi.fn(), info: vi.fn() },
 }));
 

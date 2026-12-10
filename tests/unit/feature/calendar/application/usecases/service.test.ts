@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CalendarEntryInput } from "@/feature/calendar/validation";
-import { db } from "@/common/db";
-import { API_ERROR } from "@/common/error";
+import { db } from "@/config/db";
+import { API_ERROR } from "@/config/error";
 import { calendarEntry } from "@/db/schema";
 
 import {
@@ -12,11 +12,11 @@ import {
 } from "@/feature/calendar/application/usecases/service";
 
 /**
- * calendar 写路径 service 单测（归属单测轨）：桩接相邻层 @/common/db 后，
+ * calendar 写路径 service 单测（归属单测轨）：桩接相邻层 @/config/db 后，
  * 证 values 字段映射、set/returning 投影形状与未命中守卫（NOT_FOUND）；
  * 落库真值归接口轨真依赖直调承接。
  */
-vi.mock("@/common/db", () => ({
+vi.mock("@/config/db", () => ({
   db: { insert: vi.fn(), update: vi.fn(), delete: vi.fn() },
 }));
 

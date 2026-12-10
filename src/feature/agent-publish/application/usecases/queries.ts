@@ -1,5 +1,5 @@
 /** 发布域读路径查询;产出供管理端清单合并、用户侧过滤与创建初始化消费。 */
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { agentPublishState } from "@/db/schema";
 
 export type AgentPublishStateRow = {

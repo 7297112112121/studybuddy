@@ -2,7 +2,7 @@
  * admin 域 agent 集合端点:列表(GET)与创建(POST)走管理员契约变体,
  * 写链转发 python agent-service 框架端点。
  */
-import { adminCreateAgent, adminListAgents } from "@/ai/agent-client";
+import { adminCreateAgent, adminListAgents } from "@/share/ai/agent-client";
 import { respondWith, withAdminApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
 import { initAgentPublishState } from "@/feature/agent-publish/application/usecases/service";

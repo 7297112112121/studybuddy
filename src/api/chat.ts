@@ -5,7 +5,7 @@
  */
 import { requestContractResult } from "@/api/contract";
 import { API_ROUTES, apiChatUserRole } from "@/app/api/routes";
-import type { ApiErrorCode, ApiResult } from "@/common/error";
+import type { ApiErrorCode, ApiResult } from "@/config/error";
 import {
   chatAgentViewsSchema,
   chatMessageViewsSchema,

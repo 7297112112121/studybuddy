@@ -2,7 +2,7 @@
 import { desc, eq } from "drizzle-orm";
 import type { InferSelectModel } from "drizzle-orm";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { position } from "@/db/schema";
 import type { PositionView } from "@/feature/position/validation";
 

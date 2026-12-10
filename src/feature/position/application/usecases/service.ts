@@ -6,9 +6,9 @@
 import { and, eq, ne } from "drizzle-orm";
 import type { InferSelectModel } from "drizzle-orm";
 
-import { db } from "@/common/db";
-import { API_ERROR, ApiError } from "@/common/error";
-import { logger } from "@/common/logger";
+import { db } from "@/config/db";
+import { API_ERROR, ApiError } from "@/config/error";
+import { logger } from "@/config/logger";
 import { modelConfig, position, positionModelBinding } from "@/db/schema";
 import {
   PG_UNIQUE_VIOLATION_CODE,

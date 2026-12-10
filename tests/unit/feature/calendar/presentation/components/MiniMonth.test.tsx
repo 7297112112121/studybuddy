@@ -10,7 +10,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import MiniMonth from "@/feature/calendar/presentation/components/MiniMonth";
 import { buildWeekDays } from "@/feature/calendar/domain/utils";
-import calendarMessages from "@/locales/zh-CN/calendar.json";
+import calendarMessages from "@/share/locales/zh-CN/calendar.json";
 
 afterEach(cleanup);
 

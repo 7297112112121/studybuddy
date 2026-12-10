@@ -5,12 +5,12 @@
  */
 import { eq } from "drizzle-orm";
 
-import { adminListAgents, listAgents } from "@/ai/agent-client";
-import type { AgentSummary } from "@/ai/agent-client";
-import { AI_ERROR } from "@/ai/error";
-import { db } from "@/common/db";
-import { ApiError } from "@/common/error";
-import { logger } from "@/common/logger";
+import { adminListAgents, listAgents } from "@/share/ai/agent-client";
+import type { AgentSummary } from "@/share/ai/agent-client";
+import { AI_ERROR } from "@/share/ai/error";
+import { db } from "@/config/db";
+import { ApiError } from "@/config/error";
+import { logger } from "@/config/logger";
 import { agentPublishState } from "@/db/schema";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
 

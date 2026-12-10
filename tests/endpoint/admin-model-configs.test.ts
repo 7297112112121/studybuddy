@@ -26,10 +26,10 @@ vi.mock("@/feature/auth", () => ({
 
 vi.mock("@/feature/model-config/application/usecases/queries", () => serviceMocks);
 vi.mock("@/feature/model-config/application/usecases/service", () => serviceMocks);
-vi.mock("@/ai/agent-client", () => serviceMocks);
+vi.mock("@/share/ai/agent-client", () => serviceMocks);
 
-import { AI_ERROR } from "@/ai/error";
-import { ApiError, API_ERROR } from "@/common/error";
+import { AI_ERROR } from "@/share/ai/error";
+import { ApiError, API_ERROR } from "@/config/error";
 import { DELETE, PATCH } from "@/app/api/admin/model-configs/[id]/route";
 import { GET, POST } from "@/app/api/admin/model-configs/route";
 import { GET as credentialTypesGET } from "@/app/api/admin/credential-types/route";

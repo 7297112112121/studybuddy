@@ -1,10 +1,10 @@
 /**
- * python 内网访问端测试(src/ai/agent-client.ts):fetch 全桩,断言端点
+ * python 内网访问端测试(src/share/ai/agent-client.ts):fetch 全桩,断言端点
  * URL、方法与载荷组装,响应按消费面裁剪与 AI 域码折算;真实链路归接口轨。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AI_ERROR } from "@/ai/error";
+import { AI_ERROR } from "@/share/ai/error";
 import {
   adminCreateAgent,
   adminCreateCredential,
@@ -25,8 +25,8 @@ import {
   userCreateAgent,
   userDeleteAgent,
   userUpdateAgent,
-} from "@/ai/agent-client";
-import { ApiError } from "@/common/error";
+} from "@/share/ai/agent-client";
+import { ApiError } from "@/config/error";
 
 afterEach(() => {
   vi.unstubAllGlobals();
