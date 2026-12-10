@@ -18,12 +18,13 @@ const { getCurrentSessionMock, agentClientMocks } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/auth", () => ({
+vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/ai/agent-client", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/ai/agent-client")>();
+vi.mock("@/share/ai/agent-client", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("@/share/ai/agent-client")>();
   return {
     ...original,
     chatCreateSession: agentClientMocks.chatCreateSession,
@@ -39,11 +40,11 @@ import {
   API_ROUTES,
   apiAdminAgentGuidance,
   apiAdminPositionModelConfig,
-} from "@/app/api/routes";
-import { AI_ERROR } from "@/ai/error";
-import type { AuthSession } from "@/auth/queries";
-import { API_ERROR } from "@/common/error";
-import { db } from "@/common/db";
+} from "@/config/routes";
+import { AI_ERROR } from "@/share/ai/error";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
+import { API_ERROR } from "@/config/error";
+import { db } from "@/config/db";
 import {
   agentGuidanceConfig,
   agentModelBinding,
@@ -52,7 +53,7 @@ import {
   positionModelBinding,
   userRole,
 } from "@/db/schema";
-import { ADMIN_ROLE } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 const ORIGIN = "http://localhost";
 const PREFIX = "t27s";

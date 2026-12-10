@@ -23,12 +23,12 @@
 import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { session, user } from "@/db/schema";
-import { redis } from "@/common/redis";
+import { redis } from "@/config/redis";
 import { directGet, directPost, signInAndGetCookie } from "./helpers";
 import { uniqueUsername } from "../support/username";
-import { registerWithUsername } from "@/auth/service";
+import { registerWithUsername } from "@/feature/auth/application/usecases/service";
 
 /** 注册测试账号并回读 user id(注册成功无载荷,userId 由库内取)。 */
 async function registerTestUser(input: {

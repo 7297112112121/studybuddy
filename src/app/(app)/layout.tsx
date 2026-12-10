@@ -4,7 +4,7 @@
  * 校验（守卫客户端化的配套硬约束），本布局门只做路由级分流。
  */
 import { AuthenticatedGate } from "@/app/_guards/SessionGate";
-import { ROUTES } from "@/common/routes";
+import { ROUTES } from "@/config/routes";
 
 import AiRail from "./_shell/AiRail";
 import AppNavbar from "./_shell/AppNavbar";

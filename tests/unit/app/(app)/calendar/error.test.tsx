@@ -9,7 +9,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import CalendarError from "@/app/(app)/calendar/error";
-import calendarMessages from "@/locales/zh-CN/calendar.json";
+import calendarMessages from "@/share/locales/zh-CN/calendar.json";
 
 afterEach(cleanup);
 

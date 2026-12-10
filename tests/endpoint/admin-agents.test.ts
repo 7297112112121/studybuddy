@@ -1,7 +1,7 @@
 /**
  * /api/admin/agents 门控与入参复验接口测试:直接调用 route handler
  * (Request → Response)。python 下游不在真依赖范围(agent 记录落
- * studybuddy_agent 独立库),整文件桩接 @/ai/agent-client——本文件只证
+ * studybuddy_agent 独立库),整文件桩接 @/share/ai/agent-client——本文件只证
  * 权限面与入参复验不触达下游;python 链路映射与异常归一归单元轨实现期。
  * getCurrentSession 依赖请求上下文,以 vi.mock 桩接(逐例重置)。
  * 预期运行结果全红(管理员契约变体为骨架占位),等待实现落地。
@@ -25,31 +25,37 @@ const { getCurrentSessionMock, adminClientMocks, bindingMocks, publishMocks } =
     },
   }));
 
-vi.mock("@/auth", () => ({
+vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/ai/agent-client", () => adminClientMocks);
+vi.mock("@/share/ai/agent-client", () => adminClientMocks);
 
-vi.mock("@/services/model-config/service", () => bindingMocks);
+vi.mock(
+  "@/feature/model-config/application/usecases/service",
+  () => bindingMocks,
+);
 
-vi.mock("@/services/agent-publish/service", () => publishMocks);
+vi.mock(
+  "@/feature/agent-publish/application/usecases/service",
+  () => publishMocks,
+);
 
-import { AI_ERROR } from "@/ai/error";
-import { ApiError } from "@/common/error";
+import { AI_ERROR } from "@/share/ai/error";
+import { ApiError } from "@/config/error";
 import { PATCH } from "@/app/api/admin/agents/[id]/route";
 import { GET, POST } from "@/app/api/admin/agents/route";
-import { API_ROUTES, apiAdminAgent } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/queries";
-import { API_ERROR } from "@/common/error";
+import { API_ROUTES, apiAdminAgent } from "@/config/routes";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
+import { API_ERROR } from "@/config/error";
 import {
   ADMIN_AGENT_NAME_MAX,
   ADMIN_AGENT_SYSTEM_PROMPT_MAX,
-  ADMIN_ROLE,
   CONTEXT_TRIGGER_RATIO_MAX,
   REACT_MAX_ITERS_MIN,
-} from "@/validation/admin";
-import type { AgentChatConfigView } from "@/validation/admin";
+} from "@/feature/admin/validation";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
+import type { AgentChatConfigView } from "@/feature/admin/validation";
 
 const ORIGIN = "http://localhost";
 

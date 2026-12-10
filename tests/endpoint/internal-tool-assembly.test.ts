@@ -12,11 +12,11 @@ const { queriesMocks } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/services/tool/queries", () => queriesMocks);
+vi.mock("@/feature/tool/application/usecases/queries", () => queriesMocks);
 
-import { API_ERROR } from "@/common/error";
+import { API_ERROR } from "@/config/error";
 import { GET } from "@/app/api/internal/tool-assembly/route";
-import { API_ROUTES } from "@/app/api/routes";
+import { API_ROUTES } from "@/config/routes";
 
 const ORIGIN = "http://localhost";
 const TOKEN_ENV = process.env.AGENT_SERVICE_TOKEN;

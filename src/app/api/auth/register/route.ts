@@ -4,8 +4,8 @@
  * (HTTP 409)。响应体即接口契约结果(ApiResult)形态,判别以 body 为准。
  */
 import { respondWith, withSessionlessApiContract } from "@/app/api/contract";
-import { registerWithUsername } from "@/auth/service";
-import { registerFormSchema } from "@/validation/auth";
+import { registerWithUsername } from "@/feature/auth/application/usecases/service";
+import { registerFormSchema } from "@/feature/auth/validation";
 
 export async function POST(request: Request): Promise<Response> {
   let body: unknown = null;

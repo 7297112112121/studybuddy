@@ -19,11 +19,11 @@ import { eq, inArray } from "drizzle-orm";
 import { verifyPassword } from "better-auth/crypto";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { db } from "@/common/db";
+import { db } from "@/config/db";
 import { account, user } from "@/db/schema";
 import { uniqueUsername } from "../support/username";
 import { POST } from "@/app/api/auth/register/route";
-import { API_ROUTES } from "@/app/api/routes";
+import { API_ROUTES } from "@/config/routes";
 
 const PASSWORD = "abcdefg1"; // 合法测试密码（PASSWORD_RE：字母+数字，8..20）
 

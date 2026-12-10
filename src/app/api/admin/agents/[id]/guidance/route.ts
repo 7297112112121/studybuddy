@@ -3,11 +3,14 @@
  * 管理员变体契约切面;读未配置行归一 {false, null},写经服务层存在性
  * 校验与开关置空语义。
  */
-import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { getAgentGuidance } from "@/services/agent-guidance/queries";
-import { setAgentGuidance } from "@/services/agent-guidance/service";
-import { adminAgentGuidanceSchema } from "@/validation/admin";
-import { NO_INPUT_SCHEMA } from "@/validation/contract";
+import {
+  respondWith,
+  withAdminApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
+import { getAgentGuidance } from "@/feature/agent-guidance/application/usecases/queries";
+import { setAgentGuidance } from "@/feature/agent-guidance/application/usecases/service";
+import { adminAgentGuidanceSchema } from "@/feature/agent-guidance/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

@@ -2,10 +2,11 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 /**
- * next-intl 插件（ADR-0010）：默认探测 ./src/i18n/request.ts 作为请求级
- * i18n 配置（语言协商与文案装配），无需显式传路径。
+ * next-intl 插件（ADR-0010）：请求级 i18n 配置（语言协商与文案装配）落
+ * src/share/i18n/request.ts（share 横切能力目录），插件默认探测路径不再命中，
+ * 须显式传路径。
  */
-const withNextIntl = createNextIntlPlugin();
+const withNextIntl = createNextIntlPlugin("./src/share/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   // 静态类型化路由：从 app/ 目录结构生成路由联合（.next/types/routes.d.ts，

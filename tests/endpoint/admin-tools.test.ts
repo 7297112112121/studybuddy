@@ -23,15 +23,15 @@ const { getCurrentSessionMock, serviceMocks } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/auth", () => ({
+vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/services/tool/queries", () => serviceMocks);
-vi.mock("@/services/tool/service", () => serviceMocks);
+vi.mock("@/feature/tool/application/usecases/queries", () => serviceMocks);
+vi.mock("@/feature/tool/application/usecases/service", () => serviceMocks);
 
-import { AI_ERROR } from "@/ai/error";
-import { ApiError, API_ERROR } from "@/common/error";
+import { AI_ERROR } from "@/share/ai/error";
+import { ApiError, API_ERROR } from "@/config/error";
 import { PATCH } from "@/app/api/admin/tools/[id]/route";
 import { GET as affectedAgentsGET } from "@/app/api/admin/tools/[id]/affected-agents/route";
 import { POST as statePOST } from "@/app/api/admin/tools/[id]/state/route";
@@ -42,15 +42,15 @@ import {
   apiAdminAgentTools,
   apiAdminTool,
   apiAdminToolState,
-} from "@/app/api/routes";
-import type { AuthSession } from "@/auth/queries";
+} from "@/config/routes";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 import {
-  ADMIN_ROLE,
   TOOL_DESCRIPTION_MAX,
   TOOL_NAME_MAX,
   adminToolCreateSchema,
   adminToolStateSchema,
-} from "@/validation/admin";
+} from "@/feature/tool/validation";
 
 const ORIGIN = "http://localhost";
 

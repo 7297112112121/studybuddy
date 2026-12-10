@@ -2,11 +2,14 @@
  * admin 域模型配置集合端点:清单(GET)与创建(POST)走管理员契约变体;
  * 密钥写链转发 python 框架凭据端点(属主=当前管理员),配置行落 Next 库。
  */
-import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { createModelConfig } from "@/services/model-config/service";
-import { listModelConfigs } from "@/services/model-config/queries";
-import { modelConfigCreateSchema } from "@/validation/admin";
-import { NO_INPUT_SCHEMA } from "@/validation/contract";
+import {
+  respondWith,
+  withAdminApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
+import { createModelConfig } from "@/feature/model-config/application/usecases/service";
+import { listModelConfigs } from "@/feature/model-config/application/usecases/queries";
+import { modelConfigCreateSchema } from "@/feature/model-config/validation";
 
 /** 模型配置清单读端点:平台配置行(不含密钥),管理页取数用。 */
 export async function GET(request: Request): Promise<Response> {

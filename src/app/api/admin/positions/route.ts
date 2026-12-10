@@ -2,11 +2,14 @@
  * admin 域职位集合端点:清单(GET)与新增(POST)走管理员契约变体;
  * 职位为创建底稿,无发布语义、不进用户角色列表。
  */
-import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { listPositions } from "@/services/position/queries";
-import { createPosition } from "@/services/position/service";
-import { positionCreateSchema } from "@/validation/admin";
-import { NO_INPUT_SCHEMA } from "@/validation/contract";
+import {
+  respondWith,
+  withAdminApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
+import { listPositions } from "@/feature/position/application/usecases/queries";
+import { createPosition } from "@/feature/position/application/usecases/service";
+import { positionCreateSchema } from "@/feature/position/validation";
 
 /** 职位清单读端点:全量职位,管理页取数用。 */
 export async function GET(request: Request): Promise<Response> {

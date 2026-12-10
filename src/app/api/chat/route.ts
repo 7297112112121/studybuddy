@@ -9,10 +9,10 @@ import {
   getSessionEventCursor,
   subscribeSessionStream,
   triggerChat,
-} from "@/ai/agent-client";
-import { createChatUiMessageStream } from "@/ai/chat-stream";
+} from "@/share/ai/agent-client";
+import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
-import { chatTriggerSchema } from "@/validation/chat";
+import { chatTriggerSchema } from "@/feature/chat/validation";
 
 export async function POST(request: Request): Promise<Response> {
   const cookie = request.headers.get("cookie") ?? "";

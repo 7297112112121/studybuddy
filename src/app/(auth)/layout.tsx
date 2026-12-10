@@ -6,8 +6,8 @@
 import type { Metadata } from "next";
 
 import { AnonymousGate } from "@/app/_guards/SessionGate";
-import { ROUTES } from "@/common/routes";
-import { AuroraBackground, PromoColumn } from "@/features/auth";
+import { ROUTES } from "@/config/routes";
+import { AuroraBackground, PromoColumn } from "@/feature/auth/presentation";
 
 /**
  * 认证页对爬虫关闭索引与跟进：登录注册非公开内容，组内页面（login/register）

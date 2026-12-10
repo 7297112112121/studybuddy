@@ -8,13 +8,13 @@ import { describe, expect, it } from "vitest";
 import {
   adminAgentCreateSchema,
   adminAgentUpdateSchema,
-} from "@/validation/admin";
-import { adminAgentViewSchema } from "@/validation/admin";
+} from "@/feature/admin/validation";
+import { adminAgentViewSchema } from "@/feature/admin/validation";
 import {
   ADMIN_AGENT_NAME_MAX,
   ADMIN_AGENT_SYSTEM_PROMPT_MAX,
-} from "@/validation/admin";
-import type { AgentChatConfigView } from "@/validation/admin";
+} from "@/feature/admin/validation";
+import type { AgentChatConfigView } from "@/feature/admin/validation";
 
 /** 框架配置合法夹具(界限内全量;schema 演进后 agent 入参必带 chatConfig)。 */
 const VALID_CHAT_CONFIG: AgentChatConfigView = {

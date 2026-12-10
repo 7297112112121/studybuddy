@@ -4,7 +4,7 @@
  * 只留认证直调基座。
  */
 
-import { auth } from "@/auth/better-auth.server";
+import { auth } from "@/feature/auth/infrastructure/better-auth.server";
 
 /**
  * auth.handler 直调请求基座（不经 HTTP 层），URL 锚定 basePath

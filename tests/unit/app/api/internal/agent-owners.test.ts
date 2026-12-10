@@ -6,12 +6,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/internal/agent-owners/route";
-import { listAdminUserIds } from "@/auth/queries";
-import { API_ERROR } from "@/common/error";
-import { logger } from "@/common/logger";
+import { listAdminUserIds } from "@/feature/auth/application/usecases/queries";
+import { API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
 
-vi.mock("@/auth/queries", () => ({ listAdminUserIds: vi.fn() }));
-vi.mock("@/common/logger", () => ({
+vi.mock("@/feature/auth/application/usecases/queries", () => ({
+  listAdminUserIds: vi.fn(),
+}));
+vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 

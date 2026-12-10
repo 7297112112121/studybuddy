@@ -7,11 +7,11 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-import { getCurrentSession } from "@/auth";
-import { ROUTES } from "@/common/routes";
-import AdminSidebar from "@/features/admin/components/AdminSidebar";
-import AdminTopbar from "@/features/admin/components/AdminTopbar";
-import { ADMIN_ROLE } from "@/validation/admin";
+import { getCurrentSession } from "@/feature/auth";
+import { ROUTES } from "@/config/routes";
+import AdminSidebar from "@/feature/admin/presentation/components/AdminSidebar";
+import AdminTopbar from "@/feature/admin/presentation/components/AdminTopbar";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 // 守卫会话判定语义为阻塞:管理员身份未判前不流式出内容(cacheComponents
 // 预渲染豁免,与日历页先例同形)。

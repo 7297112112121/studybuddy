@@ -8,8 +8,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { SignOutButton } from "@/features/auth";
-import { ROUTES } from "@/common/routes";
+import { SignOutButton } from "@/feature/auth/presentation";
+import { ROUTES } from "@/config/routes";
 
 /** 段位词汇：段名 → 落点路由，当前段由 pathname 判定。 */
 const NAV_ITEMS = [

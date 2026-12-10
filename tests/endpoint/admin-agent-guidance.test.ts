@@ -2,7 +2,7 @@
  * /api/admin/agents/[id]/guidance 端点直调 + 落库真值接口测试:引导配置
  * 读(未配置归一 {false, null})与写(启用必带提示词、关闭置空、超长拒绝)
  * 真依赖直连 agent_guidance_config;python 下游不在真依赖范围,整文件桩接
- * @/ai/agent-client;会话读取以 vi.mock 桩接(逐例重置)。隔离靠唯一
+ * @/share/ai/agent-client;会话读取以 vi.mock 桩接(逐例重置)。隔离靠唯一
  * agent id 造号,afterAll 清理。
  */
 import { eq, like } from "drizzle-orm";
@@ -15,20 +15,21 @@ const { getCurrentSessionMock, agentClientMocks } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/auth", () => ({
+vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/ai/agent-client", () => agentClientMocks);
+vi.mock("@/share/ai/agent-client", () => agentClientMocks);
 
 import { GET, PUT } from "@/app/api/admin/agents/[id]/guidance/route";
-import { apiAdminAgentGuidance } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/queries";
-import type { AdminAgentSummary } from "@/ai/agent-client";
-import { AI_ERROR } from "@/ai/error";
-import { db } from "@/common/db";
+import { apiAdminAgentGuidance } from "@/config/routes";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
+import type { AdminAgentSummary } from "@/share/ai/agent-client";
+import { AI_ERROR } from "@/share/ai/error";
+import { db } from "@/config/db";
 import { agentGuidanceConfig } from "@/db/schema";
-import { ADMIN_ROLE, OPENING_PROMPT_MAX } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
+import { OPENING_PROMPT_MAX } from "@/feature/agent-guidance/validation";
 
 const ORIGIN = "http://localhost";
 const AGENT_PREFIX = "agt-t27g-";

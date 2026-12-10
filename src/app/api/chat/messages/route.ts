@@ -3,9 +3,9 @@
  * 裁剪为 UI message 视图,供聊天线程页面载入时重放;空列表由前端呈现
  * 迎接空态,不设域码。
  */
-import { listSessionMessages } from "@/ai/agent-client";
+import { listSessionMessages } from "@/share/ai/agent-client";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
-import { chatMessagesQuerySchema } from "@/validation/chat";
+import { chatMessagesQuerySchema } from "@/feature/chat/validation";
 
 export async function GET(request: Request): Promise<Response> {
   const cookie = request.headers.get("cookie") ?? "";

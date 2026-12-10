@@ -9,7 +9,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import WorkbenchError from "@/app/(app)/workbench/error";
-import workbenchMessages from "@/locales/zh-CN/workbench.json";
+import workbenchMessages from "@/share/locales/zh-CN/workbench.json";
 
 afterEach(cleanup);
 

@@ -1,7 +1,7 @@
 /**
  * /api/admin/agents/[id]/publish 端点直调 + 落库真值接口测试:发布状态
  * 落 Next 库(真依赖直连),python 下游不在真依赖范围(agent 记录落
- * studybuddy_agent 独立库),整文件桩接 @/ai/agent-client;会话读取以
+ * studybuddy_agent 独立库),整文件桩接 @/share/ai/agent-client;会话读取以
  * vi.mock 桩接(逐例重置)。隔离靠唯一 agent id 造号,afterAll 清理。
  * 预期运行结果全红(发布服务为骨架占位),等待实现落地。
  */
@@ -16,21 +16,21 @@ const { getCurrentSessionMock, agentClientMocks } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/auth", () => ({
+vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/ai/agent-client", () => agentClientMocks);
+vi.mock("@/share/ai/agent-client", () => agentClientMocks);
 
 import { PUT } from "@/app/api/admin/agents/[id]/publish/route";
-import { apiAdminAgentPublish } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/queries";
-import type { AdminAgentSummary } from "@/ai/agent-client";
-import { AI_ERROR } from "@/ai/error";
-import { API_ERROR } from "@/common/error";
-import { db } from "@/common/db";
+import { apiAdminAgentPublish } from "@/config/routes";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
+import type { AdminAgentSummary } from "@/share/ai/agent-client";
+import { AI_ERROR } from "@/share/ai/error";
+import { API_ERROR } from "@/config/error";
+import { db } from "@/config/db";
 import { agentPublishState } from "@/db/schema";
-import { ADMIN_ROLE } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 const ORIGIN = "http://localhost";
 const AGENT_PREFIX = "agt-t26-";

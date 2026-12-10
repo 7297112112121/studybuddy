@@ -3,8 +3,8 @@
  * 契约切面。
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { setPositionModelConfig } from "@/services/position/service";
-import { positionModelConfigSetSchema } from "@/validation/admin";
+import { setPositionModelConfig } from "@/feature/position/application/usecases/service";
+import { positionModelConfigSetSchema } from "@/feature/position/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

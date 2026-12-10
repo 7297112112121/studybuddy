@@ -12,22 +12,22 @@ const { getCurrentSessionMock } = vi.hoisted(() => ({
   getCurrentSessionMock: vi.fn(),
 }));
 
-vi.mock("@/auth", () => ({
+vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
 import { GET, POST } from "@/app/api/admin/positions/route";
 import { DELETE, PUT } from "@/app/api/admin/positions/[id]/route";
-import { API_ROUTES, apiAdminPosition } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/queries";
-import { API_ERROR } from "@/common/error";
-import { db } from "@/common/db";
+import { API_ROUTES, apiAdminPosition } from "@/config/routes";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
+import { API_ERROR } from "@/config/error";
+import { db } from "@/config/db";
 import { position } from "@/db/schema";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 import {
-  ADMIN_ROLE,
   POSITION_NAME_MAX,
   POSITION_PROMPT_MAX,
-} from "@/validation/admin";
+} from "@/feature/position/validation";
 
 const ORIGIN = "http://localhost";
 const NAME_PREFIX = "t26p";

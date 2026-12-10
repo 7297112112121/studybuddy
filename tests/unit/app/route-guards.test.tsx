@@ -6,7 +6,7 @@
  * - `better-auth/react` 的 useStore 桩接：注入会话态（data/isPending），
  *   authClient（nanostores 会话 store）即会话真源；
  * - `next/navigation`：useRouter.replace 桩接（客户端守卫的承接动作）；
- * - `@/stores/auth-client`：signOut 注入（Task 10 裁决：失败 resolve
+ * - `@/feature/auth/infrastructure/better-auth.client`：signOut 注入（Task 10 裁决：失败 resolve
  *   `{ data: null, error }` 而非 reject——两种形态都覆盖）；
  * - `next/navigation.usePathname`：返回 '/'（全局壳 AppNavbar 段位判定）；
  * - next-intl：NextIntlClientProvider 注入真实 zh-CN 文案（全局壳渲染链
@@ -26,16 +26,16 @@ import {
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
-import type { AuthSession } from "@/auth";
+import type { AuthSession } from "@/feature/auth";
 import AuthLayout from "@/app/(auth)/layout";
 import AppLayout from "@/app/(app)/layout";
-import SignOutButton from "@/features/auth/components/SignOutButton";
-import admin from "@/locales/zh-CN/admin.json";
-import auth from "@/locales/zh-CN/auth.json";
-import calendar from "@/locales/zh-CN/calendar.json";
-import chat from "@/locales/zh-CN/chat.json";
-import shell from "@/locales/zh-CN/shell.json";
-import workbench from "@/locales/zh-CN/workbench.json";
+import SignOutButton from "@/feature/auth/presentation/components/SignOutButton";
+import admin from "@/share/locales/zh-CN/admin.json";
+import auth from "@/share/locales/zh-CN/auth.json";
+import calendar from "@/share/locales/zh-CN/calendar.json";
+import chat from "@/share/locales/zh-CN/chat.json";
+import shell from "@/share/locales/zh-CN/shell.json";
+import workbench from "@/share/locales/zh-CN/workbench.json";
 
 // 会话 store 桩态：用例按需改写 data/isPending
 const sessionState = vi.hoisted(() => ({
@@ -53,7 +53,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ back: routerBack, replace: routerReplace }),
   usePathname: () => "/",
 }));
-vi.mock("@/stores/auth-client", () => ({
+vi.mock("@/feature/auth/infrastructure/better-auth.client", () => ({
   authClient: { signOut },
 }));
 

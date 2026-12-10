@@ -14,13 +14,13 @@ const { getCurrentSessionMock, agentClientMocks } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/auth", () => ({
+vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
 // 框架 agent 端点为下游依赖,桩接(测试环境无 python 服务);
 // 默认空清单 → 未命中 agentId 走兜底占位臂
-vi.mock("@/ai/agent-client", () => agentClientMocks);
+vi.mock("@/share/ai/agent-client", () => agentClientMocks);
 
 import { PATCH } from "@/app/api/admin/tools/[id]/route";
 import { GET as affectedAgentsGET } from "@/app/api/admin/tools/[id]/affected-agents/route";
@@ -33,13 +33,13 @@ import {
   apiAdminTool,
   apiAdminToolAffectedAgents,
   apiAdminToolState,
-} from "@/app/api/routes";
-import type { AuthSession } from "@/auth/queries";
-import { AI_ERROR } from "@/ai/error";
-import { API_ERROR } from "@/common/error";
-import { db } from "@/common/db";
+} from "@/config/routes";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
+import { AI_ERROR } from "@/share/ai/error";
+import { API_ERROR } from "@/config/error";
+import { db } from "@/config/db";
 import { agentToolBinding, tool } from "@/db/schema";
-import { ADMIN_ROLE } from "@/validation/admin";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 const ORIGIN = "http://localhost";
 const NAME_PREFIX = "t3real";

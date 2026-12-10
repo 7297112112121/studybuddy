@@ -3,8 +3,8 @@
  * 物理踢出(同事务删关联),confirmKick 为确认弹窗服务端防线。
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { setToolState } from "@/services/tool/service";
-import { adminToolStateSchema } from "@/validation/admin";
+import { setToolState } from "@/feature/tool/application/usecases/service";
+import { adminToolStateSchema } from "@/feature/tool/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

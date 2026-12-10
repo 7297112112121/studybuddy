@@ -2,22 +2,22 @@
  * 工具装配内部端点单元测试(src/app/api/internal/tool-assembly):直调
  * route handler(Request → Response),服务令牌守卫、agentId 入参守卫与
  * 载荷契约折算逐臂断言;装配取数真依赖归接口轨,此处全桩相邻下一层
- * (@/services/tool/queries)。与 tests/endpoint 分轨:本文件不触库。
+ * (@/tool/application/usecases/queries)。与 tests/endpoint 分轨:本文件不触库。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/internal/tool-assembly/route";
-import { API_ERROR } from "@/common/error";
-import { logger } from "@/common/logger";
+import { API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
 
 const { listToolAssemblyMock } = vi.hoisted(() => ({
   listToolAssemblyMock: vi.fn(),
 }));
 
-vi.mock("@/services/tool/queries", () => ({
+vi.mock("@/feature/tool/application/usecases/queries", () => ({
   listToolAssembly: listToolAssemblyMock,
 }));
-vi.mock("@/common/logger", () => ({
+vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
 

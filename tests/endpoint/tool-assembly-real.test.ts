@@ -8,8 +8,8 @@ import { eq, like } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { GET } from "@/app/api/internal/tool-assembly/route";
-import { API_ROUTES } from "@/app/api/routes";
-import { db } from "@/common/db";
+import { API_ROUTES } from "@/config/routes";
+import { db } from "@/config/db";
 import { agentToolBinding, tool } from "@/db/schema";
 
 const ORIGIN = "http://localhost";

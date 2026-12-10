@@ -3,11 +3,11 @@
  * (不含用户级角色)。服务级令牌守卫同 agent-owners,无会话语义不入
  * 统一契约切面变体;查询异常留痕后归一加载失败(LOAD_FAILED)。
  */
-import { listPositions } from "@/services/position/queries";
+import { listPositions } from "@/feature/position/application/usecases/queries";
 import { respondWith } from "@/app/api/contract";
-import { API_ERROR } from "@/common/error";
-import { logger } from "@/common/logger";
-import { internalPositionsSchema } from "@/validation/internal";
+import { API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
+import { internalPositionsSchema } from "@/feature/position/validation";
 
 export async function GET(request: Request): Promise<Response> {
   const token = request.headers.get("x-service-token") ?? "";

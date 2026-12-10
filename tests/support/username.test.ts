@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { USERNAME_MAX_LENGTH, USERNAME_RE } from "@/validation/auth";
+import { USERNAME_MAX_LENGTH, USERNAME_RE } from "@/feature/auth/validation";
 
 import { uniqueUsername } from "./username";
 

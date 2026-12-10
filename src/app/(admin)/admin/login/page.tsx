@@ -6,10 +6,10 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-import { getCurrentSession } from "@/auth";
-import { ROUTES } from "@/common/routes";
-import AdminLoginForm from "@/features/admin/components/AdminLoginForm";
-import { ADMIN_ROLE } from "@/validation/admin";
+import { getCurrentSession } from "@/feature/auth";
+import { ROUTES } from "@/config/routes";
+import AdminLoginForm from "@/feature/admin/presentation/components/AdminLoginForm";
+import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 // 登录页按会话态分流(管理员直进/非管理员拒绝提示),会话判定阻塞语义。
 export const instant = false;

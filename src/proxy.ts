@@ -6,7 +6,7 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { ROUTES } from "@/common/routes";
+import { ROUTES } from "@/config/routes";
 
 export function proxy(request: NextRequest) {
   if (

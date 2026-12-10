@@ -3,11 +3,11 @@
  * 服务级令牌守卫(AGENT_SERVICE_TOKEN)在 handler 内自守卫,无会话语义
  * 不入统一契约切面变体;查询异常留痕后归一加载失败(LOAD_FAILED)。
  */
-import { listAdminUserIds } from "@/auth/queries";
+import { listAdminUserIds } from "@/feature/auth/application/usecases/queries";
 import { respondWith } from "@/app/api/contract";
-import { API_ERROR } from "@/common/error";
-import { logger } from "@/common/logger";
-import { agentOwnersSchema } from "@/validation/internal";
+import { API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
+import { agentOwnersSchema } from "@/feature/auth/validation";
 
 export async function GET(request: Request): Promise<Response> {
   const token = request.headers.get("x-service-token") ?? "";

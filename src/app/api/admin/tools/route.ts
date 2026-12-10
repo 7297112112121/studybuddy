@@ -3,11 +3,14 @@
  * 契约变体;密钥写链转发 python 框架凭据端点(属主=当前管理员),
  * 工具行落 Next 库(平台管控真源)。
  */
-import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { createMcpTool } from "@/services/tool/service";
-import { listTools } from "@/services/tool/queries";
-import { adminToolCreateSchema } from "@/validation/admin";
-import { NO_INPUT_SCHEMA } from "@/validation/contract";
+import {
+  respondWith,
+  withAdminApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
+import { createMcpTool } from "@/feature/tool/application/usecases/service";
+import { listTools } from "@/feature/tool/application/usecases/queries";
+import { adminToolCreateSchema } from "@/feature/tool/validation";
 
 /** 工具清单读端点:全量工具(分类、启用状态、连接配置),管理页取数用。 */
 export async function GET(request: Request): Promise<Response> {
