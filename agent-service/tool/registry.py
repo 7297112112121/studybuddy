@@ -12,9 +12,11 @@ from collections.abc import Callable
 from agentscope.tool import ToolBase
 
 from tool.server_calendar import create_calendar_query_tool
+from tool.server_positions import create_position_list_tool
 
 # key 与平台库 tool 行的 key 列对齐;工厂签名 (credential) → ToolBase,
 # credential 为该租户会话凭据 holder（活引用）
 INTERNAL_TOOL_REGISTRY: dict[str, Callable[[dict[str, str]], ToolBase]] = {
     "calendar_query": create_calendar_query_tool,
+    "position_list": create_position_list_tool,
 }

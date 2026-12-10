@@ -1,12 +1,14 @@
 /**
- * 会话集合端点:列表(GET)与创建(POST);创建以 agent 绑定的模型配置
- * (管理端配置)装配,绑定缺失归一模型未配置,回新会话 id。
+ * 会话集合端点:列表(GET)与创建(POST);创建以目标角色的模型配置
+ * 装配(用户级角色取所属职位绑定,平台级角色取 agent 绑定),绑定缺失
+ * 归一模型未配置,回新会话 id。
  */
 import { chatCreateSession, listSessions } from "@/ai/agent-client";
 import { AI_ERROR } from "@/ai/error";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
 import { ApiError } from "@/common/error";
-import { getAgentModelConfig } from "@/services/model-config/queries";
+import { runOpeningPrompt } from "@/services/agent-guidance/service";
+import { getChatSessionModelConfig } from "@/services/model-config/queries";
 import {
   chatSessionCreateSchema,
   chatSessionsQuerySchema,
@@ -38,11 +40,18 @@ export async function POST(request: Request): Promise<Response> {
     body,
     chatSessionCreateSchema,
     async (_userId, input) => {
-      const modelConfig = await getAgentModelConfig(input.agentId);
+      const modelConfig = await getChatSessionModelConfig(input.agentId);
       if (modelConfig === null) {
         throw new ApiError(AI_ERROR.MODEL_MISSING);
       }
-      return chatCreateSession(input.agentId, modelConfig, cookie);
+      const created = await chatCreateSession(
+        input.agentId,
+        modelConfig,
+        cookie,
+      );
+      // 新建会话即装配点:开关启用时执行开头提示词,未配置静默跳过
+      await runOpeningPrompt(input.agentId, created.id, cookie);
+      return created;
     },
   );
   return respondWith(result);

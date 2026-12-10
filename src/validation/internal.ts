@@ -4,7 +4,10 @@
  */
 import { z } from "zod";
 
-import { mcpConnectionConfigSchema } from "@/validation/admin";
+import {
+  mcpConnectionConfigSchema,
+  positionViewSchema,
+} from "@/validation/admin";
 
 /** 平台 agent 属主清单:内部读端点成功载荷(role=admin 且未封禁)。 */
 export const agentOwnersSchema = z.object({
@@ -46,3 +49,11 @@ export const toolAssemblySchema = z.object({
 });
 
 export type ToolAssembly = z.infer<typeof toolAssemblySchema>;
+
+/** 职位清单:内部读端点成功载荷——python 职位读取工具消费,仅管理员
+ *  配置的职位(不含用户级角色)。 */
+export const internalPositionsSchema = z.object({
+  positions: z.array(positionViewSchema),
+});
+
+export type InternalPositions = z.infer<typeof internalPositionsSchema>;

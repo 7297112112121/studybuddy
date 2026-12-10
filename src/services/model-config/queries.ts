@@ -50,6 +50,17 @@ export async function getAgentModelConfig(
   return row ? rowToView(row.config) : null;
 }
 
+/** 作用:会话创建的模型配置装配分派——用户级角色取所属职位的绑定,
+    其余(平台级角色)取 agent 自身绑定;两类均未绑定回 null(方法壳,
+    业务实现待落地)。 */
+export async function getChatSessionModelConfig(
+  agentId: string,
+): Promise<ModelConfigView | null> {
+  // TODO: userRole 行命中 → getPositionModelConfig(row.positionId);
+  // 否则 getAgentModelConfig(agentId)
+  throw new Error("TODO: 待实现");
+}
+
 /** 作用:读平台凭据引用清单(ownerId+credentialId,跨属主策略反查用),
  *  供 python 内部端点 /api/internal/platform-credentials 消费。 */
 export async function listPlatformCredentialRefs(): Promise<

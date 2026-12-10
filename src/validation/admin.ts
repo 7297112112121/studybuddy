@@ -160,6 +160,28 @@ export const adminAgentPublishSchema = z.object({
 
 export type AdminAgentPublishInput = z.infer<typeof adminAgentPublishSchema>;
 
+/** 开头提示词字数上限(建议值,待确认;与职位提示词同量级)。 */
+export const OPENING_PROMPT_MAX = 2000;
+
+/** 引导配置设置入参:主动发问开关与开头提示词;开关启用时开头提示词
+    必填(启用而未配置即拒绝,防止启用后无话可装配)。 */
+export const adminAgentGuidanceSchema = z
+  .object({
+    proactiveOnboarding: z.boolean(),
+    openingPrompt: z
+      .string()
+      .trim()
+      .min(1, "admin.error.openingPromptRequired")
+      .max(OPENING_PROMPT_MAX, "admin.error.openingPromptTooLong")
+      .optional(),
+  })
+  .refine(
+    (value) => !value.proactiveOnboarding || value.openingPrompt !== undefined,
+    { message: "admin.error.openingPromptRequired" },
+  );
+
+export type AdminAgentGuidanceInput = z.infer<typeof adminAgentGuidanceSchema>;
+
 /** 模型配置创建:apiKey 必填;providerType 值域为框架凭据类型官方注册
  *  表,服务层动态校验,wire 层仅非空约束。 */
 export const modelConfigCreateSchema = z.object({
@@ -396,6 +418,18 @@ export const positionUpdateSchema = z.object({
 });
 
 export type AdminPositionUpdateInput = z.infer<typeof positionUpdateSchema>;
+
+/** 职位模型绑定设置入参:绑定模型配置,null 即解除绑定。 */
+export const positionModelConfigSetSchema = z.object({
+  modelConfigId: z
+    .string()
+    .uuid("admin.error.positionModelConfigRequired")
+    .nullable(),
+});
+
+export type AdminPositionModelConfigSetInput = z.infer<
+  typeof positionModelConfigSetSchema
+>;
 
 /** 职位管理视图(wire 出参):日期折 ISO 字符串。 */
 export const positionViewSchema = z.object({

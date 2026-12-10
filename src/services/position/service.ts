@@ -124,3 +124,17 @@ export async function deletePosition(
     "职位删除",
   );
 }
+
+/**
+ * 设置职位绑定的模型配置:职位与模型配置行存在性校验(均归一未找到),
+ * 绑定 upsert 写入幂等,null 即解除绑定;操作经 pino 留痕(方法壳,业务
+ * 实现待落地)。
+ */
+export async function setPositionModelConfig(
+  positionId: string,
+  modelConfigId: string | null,
+  operatorId: string,
+): Promise<void> {
+  // TODO: findPositionById 与模型配置行存在性校验 → upsert/解绑 → 留痕
+  throw new Error("TODO: 待实现");
+}

@@ -5,6 +5,8 @@
  */
 import { index, snakeCase, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
+import { position } from "./position-schema";
+
 const pgTable = snakeCase.table;
 
 /**
@@ -42,4 +44,22 @@ export const agentModelBinding = pgTable(
       .references(() => modelConfig.id, { onDelete: "restrict" }),
   },
   (t) => [index("agent_model_binding_model_config").on(t.modelConfigId)],
+);
+
+/**
+ * 作用:职位→模型配置绑定(1:1):按职位创建的用户级角色,其会话创建
+ * 以所属职位的绑定装配模型配置;职位删除连带删绑定行,模型配置删除时
+ * 存在绑定的行被外键 restrict 阻止(与 agent→模型绑定同裁决)。
+ */
+export const positionModelBinding = pgTable(
+  "position_model_binding",
+  {
+    positionId: uuid()
+      .primaryKey()
+      .references(() => position.id, { onDelete: "cascade" }),
+    modelConfigId: uuid()
+      .notNull()
+      .references(() => modelConfig.id, { onDelete: "restrict" }),
+  },
+  (t) => [index("position_model_binding_model_config").on(t.modelConfigId)],
 );

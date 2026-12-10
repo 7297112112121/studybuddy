@@ -19,6 +19,10 @@ import {
   type ApiErrorCode,
   type ApiResult,
 } from "@/common/error";
+import {
+  USER_ROLE_ERROR_STATUS,
+  type UserRoleErrorCode,
+} from "@/services/user-role/error";
 import { ADMIN_ROLE } from "@/validation/admin";
 
 /** 端点方向:决定技术报错兜底码——读归加载失败(LOAD_FAILED),写归保存失败(SAVE_FAILED);由请求方法推导,不在调用侧手写。 */
@@ -31,7 +35,10 @@ function directionFromRequest(request: Request): ContractDirection {
 
 /** 统一接口错误码全集:公共技术码(ApiErrorCode)+ 各端点族域码(定义于各层 error.ts,含 AI 域码)。 */
 type ContractErrorCode =
-  ApiErrorCode | typeof USERNAME_ALREADY_REGISTERED | AiErrorCode;
+  | ApiErrorCode
+  | typeof USERNAME_ALREADY_REGISTERED
+  | AiErrorCode
+  | UserRoleErrorCode;
 
 /** 按方向取技术报错兜底码;兜底码不含输入无效(INVALID_INPUT),后者带字段级错误单独成臂。 */
 function fallbackCode(
@@ -170,4 +177,5 @@ const ERROR_STATUS: Record<ContractErrorCode, number> = {
   ...API_ERROR_STATUS,
   ...AUTH_ERROR_STATUS,
   ...AI_ERROR_STATUS,
+  ...USER_ROLE_ERROR_STATUS,
 };

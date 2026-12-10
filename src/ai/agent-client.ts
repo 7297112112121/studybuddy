@@ -453,6 +453,38 @@ export async function adminDeleteAgent(
   );
 }
 
+/** 用户角色域创建 agent:以用户会话创建属主 agent(名称=角色名,系统
+    提示词=角色提示词),回框架 agent id 即角色标识(方法壳,业务实现
+    待落地)。 */
+export async function userCreateAgent(
+  input: { name: string; systemPrompt: string },
+  cookie: string,
+): Promise<{ id: string }> {
+  // TODO: POST /agent/ 以用户 cookie,载荷形对齐 adminCreateAgent
+  throw new Error("TODO: 待实现");
+}
+
+/** 用户角色域修改 agent:部分更新(全量确认后的最终内容)(方法壳,
+    业务实现待落地)。 */
+export async function userUpdateAgent(
+  agentId: string,
+  input: { name?: string; systemPrompt?: string },
+  cookie: string,
+): Promise<void> {
+  // TODO: PATCH /agent/{id} 以用户 cookie
+  throw new Error("TODO: 待实现");
+}
+
+/** 用户角色域删除 agent:框架级联删其全部会话(对话记录一并移除),
+    204 空回执(方法壳,业务实现待落地)。 */
+export async function userDeleteAgent(
+  agentId: string,
+  cookie: string,
+): Promise<void> {
+  // TODO: DELETE /agent/{id} 以用户 cookie
+  throw new Error("TODO: 待实现");
+}
+
 /** 凭据类型注册表项:官方类型判别值与展示名(管理端类型下拉源)。 */
 export type CredentialTypeItem = { type: string; title: string };
 
