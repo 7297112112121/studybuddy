@@ -74,6 +74,17 @@ const markdownComponents: Components = {
   ),
 };
 
+/** 确认卡会话内暂存(意向 · 待确认):draft=初稿确认(可编辑)、
+    restate=修改复述确认、delete=删除复述确认;positionId/name/prompt
+    为意向内容。数据源待对齐:python 管家初稿结构化 data part 未实装,
+    未产出前支持手动填写兜底。 */
+type ConfirmCardState = {
+  kind: "draft" | "restate" | "delete";
+  positionId: string;
+  name: string;
+  prompt: string;
+};
+
 export default function ChatThread({ target }: { target: ChatTarget }) {
   const t = useTranslations("chat");
   const { messages, sendMessage, setMessages, status, error, regenerate } =
@@ -83,6 +94,19 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
   const [value, setValue] = useState("");
   const [historyState, setHistoryState] = useState<HistoryState>("loading");
   const [pinned, setPinned] = useState(true);
+  // 确认卡挂接点:意向 · 待确认状态(同一时刻至多一张卡)
+  const [confirmCard, setConfirmCard] = useState<ConfirmCardState | null>(
+    null,
+  );
+  // TODO(实现轨): 消息流消费管家初稿/复述/删除意向写入 setConfirmCard,
+  //   管家消息旁渲染 RoleConfirmCard(卡片进入/消散动画编排在此层);
+  //   确认经 useChatStore 的 submitUserRoleDraft/updateUserRole/
+  //   deleteUserRole,失败经 actionError 呈现 BR-07 文案(chat.error.
+  //   userRoleActionFailed),校验失败经 nameError/contentError 呈现
+  //   BR-01/BR-02 文案(chat.error.userRoleNameLength/userRolePromptLength);
+  //   成功后消散卡片并刷新角色列表
+  void confirmCard;
+  void setConfirmCard;
   const handleApiFailure = useApiFailureHandler();
   const historyLoadSeq = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);

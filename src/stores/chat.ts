@@ -12,6 +12,11 @@ import {
 } from "@/api/chat";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
 import type { ChatAgentView } from "@/validation/chat";
+import type {
+  UserRoleUpdateInput,
+  UserRoleUpsertInput,
+  UserRoleView,
+} from "@/validation/user-role";
 
 /** agent 与会话读域竞态守卫:单调序号,过期响应整体丢弃。 */
 let loadSeq = 0;
@@ -26,12 +31,31 @@ type ChatState = {
   target: ChatTarget | null;
   /** 首轮装载落定标记;agent 清单为空的空态与装载中共用 loaded 判定。 */
   loaded: boolean;
+  /** 用户级角色清单(归属用户,后端过滤 BR-03);角色列表用户段数据源。 */
+  userRoles: UserRoleView[];
   /** 装载 agent 清单并默认选定最新创建 agent;返回末次契约结果(过期响应
       返回 null),失败分支由调用侧经失败分支策略分派。 */
   loadAgents: () => Promise<ApiResult<ChatAgentView[], ApiErrorCode> | null>;
+  /** 装载用户级角色清单(读端点词汇 chatUserRoles);创建/修改/删除成功
+      后重取刷新列表亦走本 action。 */
+  loadUserRoles: () => Promise<ApiResult<UserRoleView[], ApiErrorCode> | null>;
   /** 选定 agent 并解析聊天目标(最近会话,无会话自动创建);返回末次契约
       结果(过期响应返回 null),失败分支由调用侧经失败分支策略分派。 */
   selectAgent: (
+    agentId: string,
+  ) => Promise<ApiResult<undefined, ApiErrorCode> | null>;
+  /** 确认初稿:调创建端点(同职位再创建由后端转修改 BR-04),成功后重取
+      清单;返回末次契约结果,失败分支由调用侧分派(BR-07 文案位)。 */
+  submitUserRoleDraft: (
+    input: UserRoleUpsertInput,
+  ) => Promise<ApiResult<UserRoleView, ApiErrorCode> | null>;
+  /** 确认修改:调修改端点,成功后重取清单(BR-06 下一轮即按新设定)。 */
+  updateUserRole: (
+    agentId: string,
+    input: UserRoleUpdateInput,
+  ) => Promise<ApiResult<UserRoleView, ApiErrorCode> | null>;
+  /** 确认删除:调删除端点(框架级联删全部会话 BR-05),成功后重取清单。 */
+  deleteUserRole: (
     agentId: string,
   ) => Promise<ApiResult<undefined, ApiErrorCode> | null>;
 };
@@ -63,6 +87,33 @@ export const useChatStore = create<ChatState>()((set) => {
     selectedAgentId: null,
     target: null,
     loaded: false,
+    userRoles: [],
+
+    loadUserRoles: async () => {
+      // TODO(实现轨): fetchChatUserRoles() → 成功写 userRoles;竞态守卫
+      //   复用 loadSeq 单调序号,过期响应整体丢弃
+      throw new Error("TODO: loadUserRoles");
+    },
+
+    submitUserRoleDraft: async (input) => {
+      // TODO(实现轨): fetchChatUserRoleUpsert(input) → 成功后调
+      //   loadUserRoles 刷新清单;失败原样上抛由调用侧呈现 BR-07 文案
+      throw new Error(`TODO: submitUserRoleDraft(${input.positionId})`);
+    },
+
+    updateUserRole: async (agentId, input) => {
+      // TODO(实现轨): fetchChatUserRoleUpdate(agentId, input) → 成功后调
+      //   loadUserRoles 刷新清单
+      throw new Error(
+        `TODO: updateUserRole(${agentId}, ${Object.keys(input).join(",")})`,
+      );
+    },
+
+    deleteUserRole: async (agentId) => {
+      // TODO(实现轨): fetchChatUserRoleDelete(agentId) → 成功后调
+      //   loadUserRoles 刷新清单;选中目标若属被删角色回角色面板
+      throw new Error(`TODO: deleteUserRole(${agentId})`);
+    },
 
     loadAgents: async () => {
       const seq = ++loadSeq;

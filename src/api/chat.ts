@@ -15,6 +15,11 @@ import {
   type ChatMessageView,
   type ChatSessionView,
 } from "@/validation/chat";
+import {
+  type UserRoleUpdateInput,
+  type UserRoleUpsertInput,
+  type UserRoleView,
+} from "@/validation/user-role";
 
 /** 读端点:列当前用户可见 agent,载荷经响应契约 schema 复验。 */
 export function fetchChatAgents(): Promise<
@@ -64,4 +69,43 @@ export function fetchChatMessages(
     undefined,
     chatMessageViewsSchema,
   );
+}
+
+/** 读端点:列当前用户的用户级角色(归属过滤在后端),载荷经响应契约
+    schema 复验。 */
+export function fetchChatUserRoles(): Promise<
+  ApiResult<UserRoleView[], ApiErrorCode>
+> {
+  // TODO(实现轨): requestContractResult(API_ROUTES.chatUserRoles, undefined,
+  //   userRoleViewsSchema)(src/validation/user-role.ts)
+  throw new Error("TODO: fetchChatUserRoles");
+}
+
+/** 写端点:创建用户级角色(同职位已有即转修改),回执为角色视图。 */
+export function fetchChatUserRoleUpsert(
+  input: UserRoleUpsertInput,
+): Promise<ApiResult<UserRoleView, ApiErrorCode>> {
+  // TODO(实现轨): POST API_ROUTES.chatUserRoles,body 经 userRoleUpsertSchema
+  //   形状(positionId/name/prompt),回执经 userRoleViewSchema 复验
+  throw new Error(`TODO: fetchChatUserRoleUpsert(${input.positionId})`);
+}
+
+/** 写端点:修改用户级角色(部分字段),回执为角色视图。 */
+export function fetchChatUserRoleUpdate(
+  agentId: string,
+  input: UserRoleUpdateInput,
+): Promise<ApiResult<UserRoleView, ApiErrorCode>> {
+  // TODO(实现轨): PATCH apiChatUserRole(agentId),body 经
+  //   userRoleUpdateSchema 形状,回执经 userRoleViewSchema 复验
+  throw new Error(
+    `TODO: fetchChatUserRoleUpdate(${agentId}, ${Object.keys(input).join(",")})`,
+  );
+}
+
+/** 写端点:删除用户级角色(框架 agent 级联删其全部会话),无回执载荷。 */
+export function fetchChatUserRoleDelete(
+  agentId: string,
+): Promise<ApiResult<undefined, ApiErrorCode>> {
+  // TODO(实现轨): DELETE apiChatUserRole(agentId)
+  throw new Error(`TODO: fetchChatUserRoleDelete(${agentId})`);
 }

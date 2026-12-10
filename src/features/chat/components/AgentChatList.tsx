@@ -12,15 +12,20 @@ import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 
 import type { ChatAgentView } from "@/validation/chat";
+import type { UserRoleView } from "@/validation/user-role";
 
 type AgentChatListProps = {
   agents: ChatAgentView[];
+  /** 用户级角色清单(归属用户);行形与平台角色一致,agentId 即框架
+      agent id,点选语义同 onSelect。 */
+  userRoles?: UserRoleView[];
   selectedAgentId: string | null;
   onSelect: (agentId: string) => void;
 };
 
 export default function AgentChatList({
   agents,
+  userRoles = [],
   selectedAgentId,
   onSelect,
 }: AgentChatListProps) {
@@ -43,7 +48,13 @@ export default function AgentChatList({
     {
       id: "user",
       label: t("agent.userGroup"),
-      items: [],
+      // 用户级角色行:agentId 同为框架 agent id,行形复用既有渲染分支;
+      // 清单装载与刷新由 store loadUserRoles(实现轨)供给
+      items: userRoles.map((role) => ({
+        id: role.agentId,
+        name: role.name,
+        createdAt: role.createdAt,
+      })),
       emptyText: t("agent.emptyUserGroup"),
     },
   ];

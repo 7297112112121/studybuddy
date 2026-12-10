@@ -18,6 +18,7 @@ import ChatThread from "./ChatThread";
 export default function ChatRail() {
   const t = useTranslations("chat");
   const agents = useChatStore((state) => state.agents);
+  const userRoles = useChatStore((state) => state.userRoles);
   const selectedAgentId = useChatStore((state) => state.selectedAgentId);
   const target = useChatStore((state) => state.target);
   const loaded = useChatStore((state) => state.loaded);
@@ -97,9 +98,12 @@ export default function ChatRail() {
       <div className="flex min-h-0 flex-1 flex-col p-3">
         <AgentChatList
           agents={agents}
+          userRoles={userRoles}
           selectedAgentId={selectedAgentId}
           onSelect={handleSelect}
         />
+        {/* TODO(实现轨): 装载入口挂 loadUserRoles(与 loadAgents 并行),
+            失败经既有失败分支策略呈现重试行 */}
       </div>
     );
   }
