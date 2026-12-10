@@ -49,9 +49,7 @@ describe("RoleConfirmCard 角色确认交互卡", () => {
   it("名称校验错误:错误文案呈现且输入框 aria-invalid 置真", () => {
     renderCard({ nameError: "名称需为 1–50 个字,换一个试试" });
 
-    expect(
-      screen.getByText("名称需为 1–50 个字,换一个试试"),
-    ).toBeDefined();
+    expect(screen.getByText("名称需为 1–50 个字,换一个试试")).toBeDefined();
     expect(
       (screen.getByLabelText("名称") as HTMLInputElement).getAttribute(
         "aria-invalid",
@@ -62,9 +60,7 @@ describe("RoleConfirmCard 角色确认交互卡", () => {
   it("内容校验错误:错误文案呈现", () => {
     renderCard({ contentError: "提示词需为 1–2000 个字,精简一点" });
 
-    expect(
-      screen.getByText("提示词需为 1–2000 个字,精简一点"),
-    ).toBeDefined();
+    expect(screen.getByText("提示词需为 1–2000 个字,精简一点")).toBeDefined();
   });
 
   it("操作失败文案位:失败行呈现于动作行上方", () => {
@@ -86,9 +82,9 @@ describe("RoleConfirmCard 角色确认交互卡", () => {
   it("只读变体:字段禁编辑,确认按钮同步禁点", () => {
     renderCard({ readOnly: true });
 
-    expect(
-      (screen.getByLabelText("名称") as HTMLInputElement).disabled,
-    ).toBe(true);
+    expect((screen.getByLabelText("名称") as HTMLInputElement).disabled).toBe(
+      true,
+    );
     expect(
       (screen.getByLabelText("说明") as HTMLTextAreaElement).disabled,
     ).toBe(true);
@@ -99,7 +95,11 @@ describe("RoleConfirmCard 角色确认交互卡", () => {
   });
 
   it("危险变体:标题与确认按钮转功能红", () => {
-    renderCard({ variant: "destructive", title: "确认删除", confirmText: "确认删除" });
+    renderCard({
+      variant: "destructive",
+      title: "确认删除",
+      confirmText: "确认删除",
+    });
 
     expect(
       screen.getByRole("heading", { name: "确认删除" }).className,

@@ -17,10 +17,15 @@ export async function GET(
   context: RouteContext,
 ): Promise<Response> {
   const { id } = await context.params;
-  const result = await withAdminApiContract(request, null, NO_INPUT_SCHEMA, async () => {
-    const guidance = await getAgentGuidance(id);
-    return guidance ?? { proactiveOnboarding: false, openingPrompt: null };
-  });
+  const result = await withAdminApiContract(
+    request,
+    null,
+    NO_INPUT_SCHEMA,
+    async () => {
+      const guidance = await getAgentGuidance(id);
+      return guidance ?? { proactiveOnboarding: false, openingPrompt: null };
+    },
+  );
   return respondWith(result);
 }
 

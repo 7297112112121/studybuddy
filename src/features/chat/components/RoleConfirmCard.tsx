@@ -174,7 +174,9 @@ export default function RoleConfirmCard({
               : "bg-primary hover:bg-primary/90"
           }`}
         >
-          {submitting && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+          {submitting && (
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          )}
           {confirmText}
         </button>
       </div>

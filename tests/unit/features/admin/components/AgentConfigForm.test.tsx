@@ -558,14 +558,16 @@ describe("AgentConfigForm 引导配置区段", () => {
   }
 
   it("guidance 在场时呈现引导配置区段(开关 + 开头提示词)", () => {
-    renderGuidanceForm({ guidance: { proactiveOnboarding: true, openingPrompt: "欢迎语" } });
+    renderGuidanceForm({
+      guidance: { proactiveOnboarding: true, openingPrompt: "欢迎语" },
+    });
 
     expect(screen.getByText("引导配置")).toBeDefined();
     expect(screen.getByLabelText("主动发问")).toBeDefined();
     // radix Switch:状态经 aria-checked 呈现
-    expect(
-      screen.getByLabelText("主动发问").getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(screen.getByLabelText("主动发问").getAttribute("aria-checked")).toBe(
+      "true",
+    );
     expect(screen.getByLabelText("开头提示词")).toBeDefined();
     expect(
       (screen.getByLabelText("开头提示词") as HTMLTextAreaElement).value,
@@ -629,9 +631,7 @@ describe("AgentConfigForm 引导配置区段", () => {
       guidanceFieldErrors: new Set<string>(["openingPrompt"]),
     });
 
-    expect(
-      screen.getByText("启用主动发问须填写开头提示词"),
-    ).toBeDefined();
+    expect(screen.getByText("启用主动发问须填写开头提示词")).toBeDefined();
   });
 
   it("调优配置区段呈现边界框(与工具区段同款容器)", () => {

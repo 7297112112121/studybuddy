@@ -96,7 +96,8 @@ export default function AdminAgentsClient() {
   const guidanceChanged =
     guidanceBaseline !== null &&
     guidanceDraft !== null &&
-    (guidanceBaseline.proactiveOnboarding !== guidanceDraft.proactiveOnboarding ||
+    (guidanceBaseline.proactiveOnboarding !==
+      guidanceDraft.proactiveOnboarding ||
       guidanceBaseline.openingPrompt !== guidanceDraft.openingPrompt);
 
   return (

@@ -101,7 +101,9 @@ describe("chat store 用户角色编排", () => {
       error: { code: "USER_ROLE_POSITION_MISSING", message: "" },
     });
 
-    const result = await useChatStore.getState().submitUserRoleDraft(UPSERT_INPUT);
+    const result = await useChatStore
+      .getState()
+      .submitUserRoleDraft(UPSERT_INPUT);
 
     expect(result?.ok).toBe(false);
     expect(chatApi.fetchChatUserRoles).not.toHaveBeenCalled();
@@ -110,7 +112,9 @@ describe("chat store 用户角色编排", () => {
   it("updateUserRole:调修改端点携目标 agent id,成功后重取清单", async () => {
     chatApi.fetchChatUserRoleUpdate.mockResolvedValue({ ok: true, data: VIEW });
 
-    await useChatStore.getState().updateUserRole("agt-role-1", { name: "新名称" });
+    await useChatStore
+      .getState()
+      .updateUserRole("agt-role-1", { name: "新名称" });
 
     expect(chatApi.fetchChatUserRoleUpdate).toHaveBeenCalledWith("agt-role-1", {
       name: "新名称",
@@ -119,7 +123,10 @@ describe("chat store 用户角色编排", () => {
   });
 
   it("deleteUserRole:调删除端点,成功后重取清单", async () => {
-    chatApi.fetchChatUserRoleDelete.mockResolvedValue({ ok: true, data: undefined });
+    chatApi.fetchChatUserRoleDelete.mockResolvedValue({
+      ok: true,
+      data: undefined,
+    });
 
     await useChatStore.getState().deleteUserRole("agt-role-1");
 

@@ -28,8 +28,7 @@ function stubContractFetch(
     ): Promise<Response> => {
       const href = typeof url === "string" ? url : url.toString();
       const method = init?.method ?? "GET";
-      const payload = byKey[`${method} ${href}`] ??
-        byKey[href] ?? { ok: true };
+      const payload = byKey[`${method} ${href}`] ?? byKey[href] ?? { ok: true };
       return contractBody(payload);
     },
   );
@@ -117,12 +116,12 @@ describe("admin store 引导配置编排", () => {
       openingPrompt: null,
     });
 
-    expect(
-      useAdminStore.getState().guidanceDraft?.proactiveOnboarding,
-    ).toBe(false);
-    expect(
-      useAdminStore.getState().guidanceBaseline?.proactiveOnboarding,
-    ).toBe(true);
+    expect(useAdminStore.getState().guidanceDraft?.proactiveOnboarding).toBe(
+      false,
+    );
+    expect(useAdminStore.getState().guidanceBaseline?.proactiveOnboarding).toBe(
+      true,
+    );
   });
 
   it("persistAgentGuidance:启用态提交携提示词;关闭态仅提交开关", async () => {
@@ -135,8 +134,9 @@ describe("admin store 引导配置编排", () => {
     });
     await useAdminStore.getState().persistAgentGuidance("agt-g1");
 
-    const guidanceCalls = fetchMock.mock.calls.filter(([url, init]) =>
-      String(url).endsWith("/guidance") && init?.method === "PUT",
+    const guidanceCalls = fetchMock.mock.calls.filter(
+      ([url, init]) =>
+        String(url).endsWith("/guidance") && init?.method === "PUT",
     );
     expect(JSON.parse(String(guidanceCalls[0]?.[1]?.body))).toEqual({
       proactiveOnboarding: true,
@@ -151,8 +151,9 @@ describe("admin store 引导配置编排", () => {
 
     const disabledBody = JSON.parse(
       String(
-        fetchMock.mock.calls.filter(([url, init]) =>
-          String(url).endsWith("/guidance") && init?.method === "PUT",
+        fetchMock.mock.calls.filter(
+          ([url, init]) =>
+            String(url).endsWith("/guidance") && init?.method === "PUT",
         )[1]?.[1]?.body,
       ),
     );

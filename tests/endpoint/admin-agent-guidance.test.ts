@@ -70,10 +70,7 @@ function getRequest(agentId: string): Request {
   });
 }
 
-function putRequest(
-  agentId: string,
-  body: Record<string, unknown>,
-): Request {
+function putRequest(agentId: string, body: Record<string, unknown>): Request {
   return new Request(`${ORIGIN}${apiAdminAgentGuidance(agentId)}`, {
     method: "PUT",
     headers: { "content-type": "application/json" },
@@ -111,7 +108,10 @@ describe("引导配置读端点(GET)", () => {
     const body = await response.json();
 
     expect(body.ok).toBe(true);
-    expect(body.data).toEqual({ proactiveOnboarding: false, openingPrompt: null });
+    expect(body.data).toEqual({
+      proactiveOnboarding: false,
+      openingPrompt: null,
+    });
   });
 
   it("已配置 agent 回显库内配置真值", async () => {

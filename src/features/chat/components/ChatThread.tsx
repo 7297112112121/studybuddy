@@ -95,9 +95,7 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
   const [historyState, setHistoryState] = useState<HistoryState>("loading");
   const [pinned, setPinned] = useState(true);
   // 确认卡挂接点:意向 · 待确认状态(同一时刻至多一张卡)
-  const [confirmCard, setConfirmCard] = useState<ConfirmCardState | null>(
-    null,
-  );
+  const [confirmCard, setConfirmCard] = useState<ConfirmCardState | null>(null);
   // TODO(实现轨): 消息流消费管家初稿/复述/删除意向写入 setConfirmCard,
   //   管家消息旁渲染 RoleConfirmCard(卡片进入/消散动画编排在此层);
   //   确认经 useChatStore 的 submitUserRoleDraft/updateUserRole/

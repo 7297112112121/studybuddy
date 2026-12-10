@@ -38,7 +38,10 @@ const adminStore = vi.hoisted(() => ({
   guidanceBaseline: null,
   guidanceFieldErrors: [] as string[],
   guidanceLoadError: false,
-  loadAgentGuidance: vi.fn(async () => ({ ok: true, data: { proactiveOnboarding: false, openingPrompt: null } })),
+  loadAgentGuidance: vi.fn(async () => ({
+    ok: true,
+    data: { proactiveOnboarding: false, openingPrompt: null },
+  })),
   setGuidanceDraft: vi.fn(),
   selectAgent: vi.fn(),
   createAgent: vi.fn(),

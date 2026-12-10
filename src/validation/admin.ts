@@ -188,7 +188,9 @@ export const adminAgentGuidanceViewSchema = z.object({
   proactiveOnboarding: z.boolean(),
   openingPrompt: z.string().nullable(),
 });
-export type AdminAgentGuidanceView = z.infer<typeof adminAgentGuidanceViewSchema>;
+export type AdminAgentGuidanceView = z.infer<
+  typeof adminAgentGuidanceViewSchema
+>;
 
 /** 模型配置创建:apiKey 必填;providerType 值域为框架凭据类型官方注册
  *  表,服务层动态校验,wire 层仅非空约束。 */
