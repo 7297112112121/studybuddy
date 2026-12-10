@@ -8,11 +8,13 @@
 import { useTranslations } from "next-intl";
 
 import type {
+  AdminAgentGuidanceView,
   AdminAgentView,
   AdminToolView,
   AgentContextConfigView,
   ModelConfigView,
 } from "@/validation/admin";
+import { OPENING_PROMPT_MAX } from "@/validation/admin";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/features/admin/utils";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -36,6 +38,16 @@ type AgentConfigFormProps = {
   onDraftChange: (draft: AdminAgentView) => void;
   /** 工具复选勾选/取消(草稿写回)。 */
   onToggleTool: (toolId: string, checked: boolean) => void;
+  /** 引导配置草稿(未装载为 null,区段不呈现)。 */
+  guidance?: AdminAgentGuidanceView | null;
+  /** 引导配置草稿偏离装载基线(字段高亮)。 */
+  guidanceChanged?: boolean;
+  /** 引导配置装载失败标记(区段空态提示)。 */
+  guidanceLoadError?: boolean;
+  /** 引导配置提交门拦截字段键集合(就地呈现)。 */
+  guidanceFieldErrors?: ReadonlySet<string>;
+  /** 引导配置草稿整对象写回。 */
+  onGuidanceChange?: (view: AdminAgentGuidanceView) => void;
 };
 
 /** 调优区数值字段元数据:maxIters/宽限迭代归 reactConfig,其余归
@@ -152,154 +164,238 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
         onToggleTool={props.onToggleTool}
       />
 
+      {(props.guidance === undefined || props.guidance === null) &&
+        props.guidanceLoadError === true && (
+          <section className="flex flex-col gap-1">
+            <h3 className="text-xs font-medium text-muted-foreground">
+              {t("config.sectionGuidance")}
+            </h3>
+            <p className="text-xs text-destructive">
+              {t("config.error.guidanceLoadFailed")}
+            </p>
+          </section>
+        )}
+
+      {props.guidance !== undefined && props.guidance !== null && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-xs font-medium text-muted-foreground">
+            {t("config.sectionGuidance")}
+          </h3>
+          <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor="proactive-onboarding"
+              >
+                {t("config.field.proactiveOnboarding")}
+              </Label>
+              <Switch
+                id="proactive-onboarding"
+                checked={props.guidance.proactiveOnboarding}
+                disabled={props.disabled}
+                onCheckedChange={(checked) =>
+                  props.onGuidanceChange?.({
+                    ...props.guidance!,
+                    proactiveOnboarding: checked,
+                  })
+                }
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor="opening-prompt"
+              >
+                {t("config.field.openingPrompt")}
+              </Label>
+              <textarea
+                id="opening-prompt"
+                rows={3}
+                maxLength={OPENING_PROMPT_MAX}
+                value={props.guidance.openingPrompt ?? ""}
+                disabled={props.disabled || !props.guidance.proactiveOnboarding}
+                placeholder={t("config.openingPromptPlaceholder")}
+                aria-invalid={
+                  props.guidanceFieldErrors?.has("openingPrompt")
+                    ? true
+                    : undefined
+                }
+                onChange={(event) =>
+                  props.onGuidanceChange?.({
+                    ...props.guidance!,
+                    openingPrompt: event.target.value,
+                  })
+                }
+                className={`resize-y rounded-lg border bg-background/60 p-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 ${props.guidanceChanged ? "border-primary" : "border-input"}`}
+              />
+              {props.guidanceFieldErrors?.has("openingPrompt") && (
+                <p className="text-xs text-destructive">
+                  {t("config.error.openingPromptRequired")}
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="flex flex-col gap-3">
         <h3 className="text-xs font-medium text-muted-foreground">
           {t("config.sectionNormal")}
         </h3>
-        {NORMAL_NUMBER_FIELDS.map((field) => (
-          <div key={field.key} className="flex flex-col gap-1">
-            <Label className="text-xs text-muted-foreground" htmlFor={field.id}>
-              {t(`config.field.${field.key}`)}
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3">
+          {NORMAL_NUMBER_FIELDS.map((field) => (
+            <div key={field.key} className="flex flex-col gap-1">
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor={field.id}
+              >
+                {t(`config.field.${field.key}`)}
+              </Label>
+              <input
+                id={field.id}
+                type="number"
+                value={
+                  field.group === "react"
+                    ? chat.reactConfig[field.key]
+                    : chat.contextConfig[field.key]
+                }
+                disabled={props.disabled}
+                aria-invalid={
+                  props.fieldErrors.has(field.key) ? true : undefined
+                }
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  if (!Number.isFinite(value)) return;
+                  if (field.group === "react") {
+                    props.onDraftChange({
+                      ...draft,
+                      chatConfig: {
+                        ...chat,
+                        reactConfig: {
+                          ...chat.reactConfig,
+                          [field.key]: value,
+                        },
+                      },
+                    });
+                  } else {
+                    patchContext({
+                      [field.key]: value,
+                    } as Partial<AgentContextConfigView>);
+                  }
+                }}
+                className={`h-9 rounded-lg border bg-muted/60 px-3 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 ${contextChanged(field.key) ? "border-primary" : "border-input"}`}
+              />
+              {props.fieldErrors.has(field.key) && (
+                <p className="text-xs text-destructive">
+                  {t(`config.error.${field.key}`)}
+                </p>
+              )}
+            </div>
+          ))}
+          {NORMAL_BOOLEAN_FIELDS.map((field) => (
+            <div
+              key={field.key}
+              className="flex items-center justify-between gap-2"
+            >
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor={field.id}
+              >
+                {t(`config.field.${field.key}`)}
+              </Label>
+              <Switch
+                id={field.id}
+                checked={chat.contextConfig[field.key]}
+                disabled={props.disabled}
+                onCheckedChange={(checked) =>
+                  patchContext({
+                    [field.key]: checked,
+                  } as Partial<AgentContextConfigView>)
+                }
+              />
+            </div>
+          ))}
+          <div className="flex flex-col gap-1">
+            <Label
+              className="text-xs text-muted-foreground"
+              htmlFor="interruption-message"
+            >
+              {t("config.field.interruptionMessage")}
             </Label>
             <input
-              id={field.id}
-              type="number"
-              value={
-                field.group === "react"
-                  ? chat.reactConfig[field.key]
-                  : chat.contextConfig[field.key]
-              }
+              id="interruption-message"
+              value={chat.reactConfig.interruptionMessage}
               disabled={props.disabled}
-              aria-invalid={props.fieldErrors.has(field.key) ? true : undefined}
-              onChange={(event) => {
-                const value = Number(event.target.value);
-                if (!Number.isFinite(value)) return;
-                if (field.group === "react") {
+              onChange={(event) =>
+                props.onDraftChange({
+                  ...draft,
+                  chatConfig: {
+                    ...chat,
+                    reactConfig: {
+                      ...chat.reactConfig,
+                      interruptionMessage: event.target.value,
+                    },
+                  },
+                })
+              }
+              className="h-9 rounded-lg border border-input bg-muted/60 px-3 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-2">
+              <Label
+                className="text-xs text-muted-foreground"
+                htmlFor="invitable"
+              >
+                {t("config.field.invitable")}
+              </Label>
+              <Switch
+                id="invitable"
+                checked={chat.inviteConfig.invitable}
+                disabled={props.disabled}
+                onCheckedChange={(checked) =>
                   props.onDraftChange({
                     ...draft,
                     chatConfig: {
                       ...chat,
-                      reactConfig: {
-                        ...chat.reactConfig,
-                        [field.key]: value,
+                      inviteConfig: {
+                        ...chat.inviteConfig,
+                        invitable: checked,
                       },
                     },
-                  });
-                } else {
-                  patchContext({
-                    [field.key]: value,
-                  } as Partial<AgentContextConfigView>);
+                  })
                 }
-              }}
-              className={`h-9 rounded-lg border bg-muted/60 px-3 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40 ${contextChanged(field.key) ? "border-primary" : "border-input"}`}
-            />
-            {props.fieldErrors.has(field.key) && (
-              <p className="text-xs text-destructive">
-                {t(`config.error.${field.key}`)}
-              </p>
-            )}
-          </div>
-        ))}
-        {NORMAL_BOOLEAN_FIELDS.map((field) => (
-          <div
-            key={field.key}
-            className="flex items-center justify-between gap-2"
-          >
-            <Label className="text-xs text-muted-foreground" htmlFor={field.id}>
-              {t(`config.field.${field.key}`)}
-            </Label>
-            <Switch
-              id={field.id}
-              checked={chat.contextConfig[field.key]}
+              />
+            </div>
+            <textarea
+              id="invite-description"
+              rows={3}
+              value={chat.inviteConfig.inviteDescription ?? ""}
               disabled={props.disabled}
-              onCheckedChange={(checked) =>
-                patchContext({
-                  [field.key]: checked,
-                } as Partial<AgentContextConfigView>)
+              placeholder={t("config.inviteDescriptionPlaceholder")}
+              aria-invalid={
+                props.fieldErrors.has("inviteDescription") ? true : undefined
               }
-            />
-          </div>
-        ))}
-        <div className="flex flex-col gap-1">
-          <Label
-            className="text-xs text-muted-foreground"
-            htmlFor="interruption-message"
-          >
-            {t("config.field.interruptionMessage")}
-          </Label>
-          <input
-            id="interruption-message"
-            value={chat.reactConfig.interruptionMessage}
-            disabled={props.disabled}
-            onChange={(event) =>
-              props.onDraftChange({
-                ...draft,
-                chatConfig: {
-                  ...chat,
-                  reactConfig: {
-                    ...chat.reactConfig,
-                    interruptionMessage: event.target.value,
-                  },
-                },
-              })
-            }
-            className="h-9 rounded-lg border border-input bg-muted/60 px-3 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between gap-2">
-            <Label
-              className="text-xs text-muted-foreground"
-              htmlFor="invitable"
-            >
-              {t("config.field.invitable")}
-            </Label>
-            <Switch
-              id="invitable"
-              checked={chat.inviteConfig.invitable}
-              disabled={props.disabled}
-              onCheckedChange={(checked) =>
+              onChange={(event) =>
                 props.onDraftChange({
                   ...draft,
                   chatConfig: {
                     ...chat,
                     inviteConfig: {
                       ...chat.inviteConfig,
-                      invitable: checked,
+                      inviteDescription: event.target.value,
                     },
                   },
                 })
               }
+              className="resize-y rounded-lg border border-input bg-muted/60 p-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
             />
+            {props.fieldErrors.has("inviteDescription") && (
+              <p className="text-xs text-destructive">
+                {t("config.error.inviteDescription")}
+              </p>
+            )}
           </div>
-          <textarea
-            id="invite-description"
-            rows={3}
-            value={chat.inviteConfig.inviteDescription ?? ""}
-            disabled={props.disabled}
-            placeholder={t("config.inviteDescriptionPlaceholder")}
-            aria-invalid={
-              props.fieldErrors.has("inviteDescription") ? true : undefined
-            }
-            onChange={(event) =>
-              props.onDraftChange({
-                ...draft,
-                chatConfig: {
-                  ...chat,
-                  inviteConfig: {
-                    ...chat.inviteConfig,
-                    inviteDescription: event.target.value,
-                  },
-                },
-              })
-            }
-            className="resize-y rounded-lg border border-input bg-muted/60 p-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
-          />
-          {props.fieldErrors.has("inviteDescription") && (
-            <p className="text-xs text-destructive">
-              {t("config.error.inviteDescription")}
-            </p>
-          )}
         </div>
       </section>
 

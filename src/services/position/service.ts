@@ -9,7 +9,7 @@ import type { InferSelectModel } from "drizzle-orm";
 import { db } from "@/common/db";
 import { API_ERROR, ApiError } from "@/common/error";
 import { logger } from "@/common/logger";
-import { position } from "@/db/schema";
+import { modelConfig, position, positionModelBinding } from "@/db/schema";
 import {
   PG_UNIQUE_VIOLATION_CODE,
   POSITION_NAME_UNIQUE_CONSTRAINT,
@@ -123,4 +123,41 @@ export async function deletePosition(
     { operatorId, positionId: id, positionName: row.name },
     "职位删除",
   );
+}
+
+/**
+ * 设置职位绑定的模型配置:职位与模型配置行存在性校验(均归一未找到),
+ * 绑定 upsert 写入幂等,null 即解除绑定;操作经 pino 留痕。
+ */
+export async function setPositionModelConfig(
+  positionId: string,
+  modelConfigId: string | null,
+  operatorId: string,
+): Promise<void> {
+  const row = await findPositionById(positionId);
+  if (row === undefined) {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  if (modelConfigId !== null) {
+    const [config] = await db
+      .select({ id: modelConfig.id })
+      .from(modelConfig)
+      .where(eq(modelConfig.id, modelConfigId))
+      .limit(1);
+    if (config === undefined) {
+      throw new ApiError(API_ERROR.NOT_FOUND);
+    }
+    await db
+      .insert(positionModelBinding)
+      .values({ positionId, modelConfigId })
+      .onConflictDoUpdate({
+        target: positionModelBinding.positionId,
+        set: { modelConfigId },
+      });
+  } else {
+    await db
+      .delete(positionModelBinding)
+      .where(eq(positionModelBinding.positionId, positionId));
+  }
+  logger.info({ operatorId, positionId, modelConfigId }, "职位模型绑定变更");
 }

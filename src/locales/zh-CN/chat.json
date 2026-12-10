@@ -1,7 +1,10 @@
 {
   "error": {
     "textRequired": "消息不能为空",
-    "textTooLong": "最多 2000 字,精简一点再发吧"
+    "textTooLong": "最多 2000 字,精简一点再发吧",
+    "userRoleNameLength": "名称需为 1–50 个字,换一个试试",
+    "userRolePromptLength": "提示词需为 1–2000 个字,精简一点",
+    "userRoleActionFailed": "操作没有成功,请重试"
   },
   "agent": {
     "label": "学习伙伴",

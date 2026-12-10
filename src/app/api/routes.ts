@@ -17,8 +17,10 @@ export const API_ROUTES = {
   chatAgents: "/api/chat/agents",
   chatMessages: "/api/chat/messages",
   chatSessions: "/api/chat/sessions",
+  chatUserRoles: "/api/chat/user-roles",
   internalAgentOwners: "/api/internal/agent-owners",
   internalPlatformCredentials: "/api/internal/platform-credentials",
+  internalPositions: "/api/internal/positions",
   internalToolAssembly: "/api/internal/tool-assembly",
 } satisfies Record<string, Route>;
 
@@ -65,4 +67,19 @@ export function apiAdminAgentPublish(agentId: string): Route {
 /** admin 职位端点（动态段 [id]）:职位修改/删除单点构造。 */
 export function apiAdminPosition(positionId: string): Route {
   return `/api/admin/positions/${encodeURIComponent(positionId)}` as Route;
+}
+
+/** admin 职位模型绑定端点（动态段 [id]）:绑定设置/解绑单点构造。 */
+export function apiAdminPositionModelConfig(positionId: string): Route {
+  return `/api/admin/positions/${encodeURIComponent(positionId)}/model-config` as Route;
+}
+
+/** admin agent 引导配置端点（动态段 [agentId]）:主动发问开关单点构造。 */
+export function apiAdminAgentGuidance(agentId: string): Route {
+  return `/api/admin/agents/${encodeURIComponent(agentId)}/guidance` as Route;
+}
+
+/** 用户角色端点（动态段 [agentId]）:修改/删除单点构造。 */
+export function apiChatUserRole(agentId: string): Route {
+  return `/api/chat/user-roles/${encodeURIComponent(agentId)}` as Route;
 }

@@ -6,6 +6,7 @@ import { requestContractResult } from "@/api/contract";
 import {
   API_ROUTES,
   apiAdminAgent,
+  apiAdminAgentGuidance,
   apiAdminAgentPublish,
   apiAdminAgentTools,
   apiAdminModelConfig,
@@ -21,6 +22,7 @@ import {
   adminAgentCreatedViewSchema,
   adminAgentViewSchema,
   adminAgentViewsSchema,
+  adminAgentGuidanceViewSchema,
   adminAgentToolsViewSchema,
   adminToolAffectedAgentsSchema,
   adminToolViewSchema,
@@ -31,6 +33,8 @@ import {
   positionViewSchema,
   positionViewsSchema,
   type AdminAgentView,
+  type AdminAgentGuidanceInput,
+  type AdminAgentGuidanceView,
   type AdminAgentToolsUpdateInput,
   type AdminAgentToolsView,
   type AdminToolAffectedAgents,
@@ -272,6 +276,32 @@ export function fetchAdminAgentTools(
     undefined,
     adminAgentToolsViewSchema,
   );
+}
+
+// ── 引导配置端点词汇(平台角色主动发问配置;agent 设置区段回显与保存) ──
+
+/** 读端点:读指定 agent 当前引导配置(未配置归一 {false, null})。 */
+export function fetchAdminAgentGuidance(
+  agentId: string,
+): Promise<ApiResult<AdminAgentGuidanceView, ApiErrorCode>> {
+  return requestContractResult<AdminAgentGuidanceView>(
+    apiAdminAgentGuidance(agentId),
+    undefined,
+    adminAgentGuidanceViewSchema,
+  );
+}
+
+/** 写端点:设置指定 agent 引导配置(开关启用即须带开头提示词;关闭态
+    提示词由服务端置空)。 */
+export function fetchAdminSetAgentGuidance(
+  agentId: string,
+  input: AdminAgentGuidanceInput,
+): Promise<ApiResult<undefined, ApiErrorCode | AiErrorCode>> {
+  return requestContractResult(apiAdminAgentGuidance(agentId), {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(input),
+  });
 }
 
 // ── 发布域端点词汇(平台角色发布管理;BR-05 弹窗确认后唯一通道) ──

@@ -17,6 +17,7 @@ import SearchInputWithButton from "../components/search-input-with-button/search
 import ChatPanel from "../components/chat-panel/chat-panel";
 import AdminAgentManager from "../components/admin-agent-manager/admin-agent-manager";
 import AgentChatListShowcase from "../components/agent-chat-list/agent-chat-list";
+import RoleConfirmCardShowcase from "../components/role-confirm-card/role-confirm-card";
 
 type DraftKey =
   | "week-view-calendar"
@@ -36,7 +37,8 @@ type DraftKey =
   | "search-input-with-button"
   | "chat-panel"
   | "admin-agent-manager"
-  | "agent-chat-list";
+  | "agent-chat-list"
+  | "role-confirm-card";
 
 const DRAFTS: { key: DraftKey; label: string; node: React.ReactNode }[] = [
   { key: "week-view-calendar", label: "周视图日程日历", node: <WeekViewCalendar /> },
@@ -57,6 +59,7 @@ const DRAFTS: { key: DraftKey; label: string; node: React.ReactNode }[] = [
   { key: "chat-panel", label: "聊天伙伴面板", node: <ChatPanel /> },
   { key: "admin-agent-manager", label: "管理端 Agent 管理面板", node: <AdminAgentManager /> },
   { key: "agent-chat-list", label: "角色聊天列表", node: <AgentChatListShowcase /> },
+  { key: "role-confirm-card", label: "角色确认交互卡", node: <RoleConfirmCardShowcase /> },
 ];
 
 export default function App() {

@@ -19,10 +19,19 @@ import chatMessages from "@/locales/zh-CN/chat.json";
 
 const railState = vi.hoisted(() => ({
   agents: [] as Array<{ id: string; name: string; createdAt: string }>,
+  userRoles: [] as Array<{
+    agentId: string;
+    positionId: string;
+    name: string;
+    prompt: string;
+    createdAt: string;
+    updatedAt: string;
+  }>,
   selectedAgentId: null as string | null,
   target: null as { agentId: string; sessionId: string } | null,
   loaded: false,
   loadAgents: vi.fn(),
+  loadUserRoles: vi.fn(async () => ({ ok: true as const, data: [] })),
   selectAgent: vi.fn(),
 }));
 
@@ -61,10 +70,13 @@ vi.mock("@ai-sdk/react", () => ({
 afterEach(() => {
   cleanup();
   railState.agents = [];
+  railState.userRoles = [];
   railState.selectedAgentId = null;
   railState.target = null;
   railState.loaded = false;
   railState.loadAgents.mockReset();
+  railState.loadUserRoles.mockReset();
+  railState.loadUserRoles.mockResolvedValue({ ok: true, data: [] });
   railState.selectAgent.mockReset();
   failureDispatch.mockClear();
 });

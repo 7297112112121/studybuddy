@@ -453,6 +453,64 @@ export async function adminDeleteAgent(
   );
 }
 
+/** 用户角色域创建 agent:以用户会话创建属主 agent(名称=角色名,系统
+    提示词=角色提示词),回框架 agent id 即角色标识。 */
+export async function userCreateAgent(
+  input: { name: string; systemPrompt: string },
+  cookie: string,
+): Promise<{ id: string }> {
+  const payload = adminAgentCreatedSchema.parse(
+    await agentFetchJson("/agent/", cookie, AI_ERROR.AGENT_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: input.name,
+        system_prompt: input.systemPrompt,
+      }),
+    }),
+  );
+  return { id: payload.agent_id };
+}
+
+/** 用户角色域修改 agent:部分更新(仅提交字段参与合并)。 */
+export async function userUpdateAgent(
+  agentId: string,
+  input: { name?: string; systemPrompt?: string },
+  cookie: string,
+): Promise<void> {
+  const body: Record<string, unknown> = {};
+  if (input.name !== undefined) {
+    body.name = input.name;
+  }
+  if (input.systemPrompt !== undefined) {
+    body.system_prompt = input.systemPrompt;
+  }
+  await agentFetchJson(
+    `/agent/${encodeURIComponent(agentId)}`,
+    cookie,
+    AI_ERROR.AGENT_MISSING,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+}
+
+/** 用户角色域删除 agent:框架级联删其全部会话(对话记录一并移除),
+    204 空回执。 */
+export async function userDeleteAgent(
+  agentId: string,
+  cookie: string,
+): Promise<void> {
+  await agentFetchJson(
+    `/agent/${encodeURIComponent(agentId)}`,
+    cookie,
+    AI_ERROR.AGENT_MISSING,
+    { method: "DELETE" },
+  );
+}
+
 /** 凭据类型注册表项:官方类型判别值与展示名(管理端类型下拉源)。 */
 export type CredentialTypeItem = { type: string; title: string };
 

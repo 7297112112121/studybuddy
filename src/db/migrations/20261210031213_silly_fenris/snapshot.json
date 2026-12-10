@@ -1,0 +1,586 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "83e1c474-b5a9-4341-8d24-e513e3741f41",
+  "prevIds": [
+    "cfa4948c-0195-4c09-8009-60c7807b58e3"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "agent_guidance_config"
+      ],
+      "writes": [
+        "s|tbl|public.agent_guidance_config",
+        "n|tbl|public.agent_guidance_config",
+        "e|tbl|public.agent_guidance_config",
+        "n|rel|public.agent_guidance_config",
+        "n|type|public.agent_guidance_config",
+        "n|rel|public.agent_guidance_config_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_model_binding"
+      ],
+      "writes": [
+        "s|tbl|public.position_model_binding",
+        "n|tbl|public.position_model_binding",
+        "e|tbl|public.position_model_binding",
+        "n|rel|public.position_model_binding",
+        "n|type|public.position_model_binding",
+        "n|rel|public.position_model_binding_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_role"
+      ],
+      "writes": [
+        "s|tbl|public.user_role",
+        "n|tbl|public.user_role",
+        "e|tbl|public.user_role",
+        "n|rel|public.user_role",
+        "n|type|public.user_role",
+        "n|rel|public.user_role_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "position_model_binding",
+        "position_model_binding_model_config"
+      ],
+      "writes": [
+        "s|idx|public.position_model_binding_model_config",
+        "n|idx|public.position_model_binding_model_config",
+        "e|idx|public.position_model_binding_model_config",
+        "n|rel|public.position_model_binding_model_config"
+      ],
+      "reads": [
+        "n|tbl|public.position_model_binding",
+        "n|sch|public",
+        "n|col|public.position_model_binding.model_config_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_role",
+        "user_role_user"
+      ],
+      "writes": [
+        "s|idx|public.user_role_user",
+        "n|idx|public.user_role_user",
+        "e|idx|public.user_role_user",
+        "n|rel|public.user_role_user"
+      ],
+      "reads": [
+        "n|tbl|public.user_role",
+        "n|sch|public",
+        "n|col|public.user_role.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_role",
+        "user_role_user_position"
+      ],
+      "writes": [
+        "s|idx|public.user_role_user_position",
+        "n|idx|public.user_role_user_position",
+        "e|idx|public.user_role_user_position",
+        "n|rel|public.user_role_user_position"
+      ],
+      "reads": [
+        "n|tbl|public.user_role",
+        "n|sch|public",
+        "n|col|public.user_role.user_id",
+        "n|col|public.user_role.position_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_model_binding"
+      ],
+      "writes": [
+        "s|fk|public.position_model_binding.position_model_binding_position_id_position_id_fkey",
+        "n|fk|public.position_model_binding.position_model_binding_position_id_position_id_fkey",
+        "e|fk|public.position_model_binding.position_model_binding_position_id_position_id_fkey",
+        "n|con|public.position_model_binding.position_model_binding_position_id_position_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.position_model_binding",
+        "n|sch|public",
+        "n|tbl|public.position",
+        "n|sch|public",
+        "n|col|public.position_model_binding.position_id",
+        "n|col|public.position.id",
+        "e|uniqueness|public.position.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_model_binding"
+      ],
+      "writes": [
+        "s|fk|public.position_model_binding.position_model_binding_model_config_id_model_config_id_fkey",
+        "n|fk|public.position_model_binding.position_model_binding_model_config_id_model_config_id_fkey",
+        "e|fk|public.position_model_binding.position_model_binding_model_config_id_model_config_id_fkey",
+        "n|con|public.position_model_binding.position_model_binding_model_config_id_model_config_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.position_model_binding",
+        "n|sch|public",
+        "n|tbl|public.model_config",
+        "n|sch|public",
+        "n|col|public.position_model_binding.model_config_id",
+        "n|col|public.model_config.id",
+        "e|uniqueness|public.model_config.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "agent_guidance_config",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "position_model_binding",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_role",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "agent_guidance_config",
+        "name": "agent_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "agent_guidance_config",
+        "name": "proactive_onboarding",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "agent_guidance_config",
+        "name": "opening_prompt",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "agent_guidance_config",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "agent_guidance_config",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_model_binding",
+        "name": "position_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_model_binding",
+        "name": "model_config_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_role",
+        "name": "agent_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_role",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_role",
+        "name": "position_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_role",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_role",
+        "name": "prompt",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_role",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_role",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_model_binding",
+        "name": "position_model_binding_model_config",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "model_config_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_role",
+        "name": "user_role_user",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_role",
+        "name": "user_role_user_position",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "position_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_model_binding",
+        "name": "position_model_binding_position_id_position_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "position_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "position",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_model_binding",
+        "name": "position_model_binding_model_config_id_model_config_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "model_config_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "model_config",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "agent_guidance_config",
+        "name": "agent_guidance_config_pkey",
+        "columns": [
+          "agent_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_model_binding",
+        "name": "position_model_binding_pkey",
+        "columns": [
+          "position_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_role",
+        "name": "user_role_pkey",
+        "columns": [
+          "agent_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

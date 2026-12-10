@@ -6,6 +6,7 @@ import { create } from "zustand";
 
 import {
   fetchAdminAgents,
+  fetchAdminAgentGuidance,
   fetchAdminAgentTools,
   fetchAdminCreateAgent,
   fetchAdminCreateModelConfig,
@@ -16,6 +17,7 @@ import {
   fetchAdminDeletePosition,
   fetchAdminModelConfigs,
   fetchAdminPositions,
+  fetchAdminSetAgentGuidance,
   fetchAdminSetAgentPublish,
   fetchAdminSetToolState,
   fetchAdminToolAffectedAgents,
@@ -28,6 +30,7 @@ import {
 } from "@/api/admin";
 import { AI_ERROR, type AiErrorCode } from "@/ai/error";
 import type {
+  AdminAgentGuidanceView,
   AdminAgentToolsView,
   AdminAgentView,
   AdminToolView,
@@ -222,6 +225,26 @@ type AdminState = {
   persistAgentTools: (
     agentId: string,
   ) => Promise<ApiResult<undefined, ApiErrorCode | AiErrorCode> | null>;
+  // ── 引导配置域(agent 设置区段;主动发问开关与开头提示词) ──
+  /** 当前选中 agent 的引导配置草稿(未装载为 null)。 */
+  guidanceDraft: AdminAgentGuidanceView | null;
+  /** 引导配置装载基线(修改高亮与放弃还原的还原点)。 */
+  guidanceBaseline: AdminAgentGuidanceView | null;
+  /** 引导配置提交门拦截字段键集合。 */
+  guidanceFieldErrors: string[];
+  /** 引导配置装载失败标记。 */
+  guidanceLoadError: boolean;
+  /** 装载指定 agent 当前引导配置(回显数据源,baseline 与草稿同步写)。 */
+  loadAgentGuidance: (
+    agentId: string,
+  ) => Promise<ApiResult<AdminAgentGuidanceView, ApiErrorCode> | null>;
+  /** 引导配置草稿整对象写回。 */
+  setGuidanceDraft: (view: AdminAgentGuidanceView) => void;
+  /** 引导配置提交(agent 保存链集成点):启用未填提示词走提交门拦截
+      (不发请求);关闭态仅提交开关,服务端置空提示词。 */
+  persistAgentGuidance: (
+    agentId: string,
+  ) => Promise<ApiResult<undefined, ApiErrorCode | AiErrorCode> | null>;
   // ── 发布域(agent 面板;BR-05 风险弹窗为唯一触发通道) ──
   /** 发布/取消发布请求在途:弹窗确认钮禁用防双发。 */
   publishing: boolean;
@@ -304,6 +327,10 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
   kickLoading: false,
   pendingKickToolId: null,
   agentToolIds: [],
+  guidanceDraft: null,
+  guidanceBaseline: null,
+  guidanceFieldErrors: [],
+  guidanceLoadError: false,
   publishing: false,
   publishError: false,
   pendingPublish: null,
@@ -361,11 +388,14 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
   selectAgent: (agentId) => {
     const agent = get().agents.find((item) => item.id === agentId);
     if (!agent) return;
+    // 引导配置草稿随选中清空,装载回显由 loadAgentGuidance 落定(防串号闪现)
     set({
       selectedId: agentId,
       draft: agent,
       saveError: false,
       fieldErrors: [],
+      guidanceDraft: null,
+      guidanceFieldErrors: [],
     });
   },
 
@@ -396,6 +426,10 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
         modelConfigId: "",
         published: false,
       },
+      // 新建占位引导配置为未配置基线,保存落定后随保存链提交
+      guidanceBaseline: { proactiveOnboarding: false, openingPrompt: null },
+      guidanceDraft: { proactiveOnboarding: false, openingPrompt: null },
+      guidanceFieldErrors: [],
       saveError: false,
       fieldErrors: [],
     });
@@ -427,15 +461,20 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
         return result;
       }
       const persistedId = result.data.id;
-      // 工具集随保存整组提交,提交失败不掩盖保存结果,仅置 saveError
+      // 工具集与引导配置随保存链式提交,提交失败不掩盖保存结果,仅置
+      // saveError;引导草稿未装载(null)视为跳过不判失败
       const toolsResult = await get().persistAgentTools(persistedId);
+      const guidanceResult = await get().persistAgentGuidance(persistedId);
       set((state) => ({
         agents: state.agents.map((agent) =>
           agent.id === selectedId ? { ...agent, id: persistedId } : agent,
         ),
         selectedId: persistedId,
         draft: { ...draft, id: persistedId },
-        saveError: toolsResult === null || !toolsResult.ok,
+        saveError:
+          toolsResult === null ||
+          !toolsResult.ok ||
+          (guidanceResult !== null && !guidanceResult.ok),
       }));
       void get().loadAgents();
       return result;
@@ -451,12 +490,16 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
       return result;
     }
     const toolsResult = await get().persistAgentTools(selected.id);
+    const guidanceResult = await get().persistAgentGuidance(selected.id);
     set((state) => ({
       agents: state.agents.map((agent) =>
         agent.id === selectedId ? result.data : agent,
       ),
       draft: result.data,
-      saveError: toolsResult === null || !toolsResult.ok,
+      saveError:
+        toolsResult === null ||
+        !toolsResult.ok ||
+        (guidanceResult !== null && !guidanceResult.ok),
     }));
     return result;
   },
@@ -469,6 +512,8 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
       draft: agent,
       saveError: false,
       fieldErrors: [],
+      guidanceDraft: get().guidanceBaseline,
+      guidanceFieldErrors: [],
     });
   },
 
@@ -851,6 +896,50 @@ export const useAdminStore = create<AdminState>()((set, get) => ({
     return await fetchAdminUpdateAgentTools(agentId, {
       toolIds: get().agentToolIds,
     });
+  },
+
+  loadAgentGuidance: async (agentId) => {
+    const result = await fetchAdminAgentGuidance(agentId);
+    if (!result.ok) {
+      set({ guidanceLoadError: true });
+      return result;
+    }
+    set({
+      guidanceBaseline: result.data,
+      guidanceDraft: result.data,
+      guidanceLoadError: false,
+      guidanceFieldErrors: [],
+    });
+    return result;
+  },
+
+  setGuidanceDraft: (view) => set({ guidanceDraft: view }),
+
+  persistAgentGuidance: async (agentId) => {
+    const draft = get().guidanceDraft;
+    if (draft === null) return null;
+    // 提交门:启用而未填提示词拦截就地呈现,不发请求(启用即须有话可装配)
+    if (
+      draft.proactiveOnboarding &&
+      (draft.openingPrompt === null || draft.openingPrompt.trim() === "")
+    ) {
+      set({ guidanceFieldErrors: ["openingPrompt"] });
+      return null;
+    }
+    const body = draft.proactiveOnboarding
+      ? {
+          proactiveOnboarding: true,
+          openingPrompt: draft.openingPrompt?.trim(),
+        }
+      : { proactiveOnboarding: false };
+    const result = await fetchAdminSetAgentGuidance(agentId, body);
+    if (!result.ok) return result;
+    // 成功即基线前移(真源在服务端,重开页面经读端点对齐)
+    set((state) => ({
+      guidanceBaseline: state.guidanceDraft,
+      guidanceFieldErrors: [],
+    }));
+    return result;
   },
 
   // ── 发布域(BR-05:风险弹窗为唯一触发通道) ──

@@ -18,10 +18,12 @@ import ChatThread from "./ChatThread";
 export default function ChatRail() {
   const t = useTranslations("chat");
   const agents = useChatStore((state) => state.agents);
+  const userRoles = useChatStore((state) => state.userRoles);
   const selectedAgentId = useChatStore((state) => state.selectedAgentId);
   const target = useChatStore((state) => state.target);
   const loaded = useChatStore((state) => state.loaded);
   const loadAgents = useChatStore((state) => state.loadAgents);
+  const loadUserRoles = useChatStore((state) => state.loadUserRoles);
   const selectAgent = useChatStore((state) => state.selectAgent);
   const handleApiFailure = useApiFailureHandler();
   // 单栏视图态:list=角色面板(默认),chat=当前角色聊天面板(返回钮回流)
@@ -29,6 +31,8 @@ export default function ChatRail() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [createFailed, setCreateFailed] = useState(false);
 
+  // 首轮装载:agent 清单与用户级角色清单并行;任一失败经失败分支策略
+  // 呈现重试行,重试重发两路
   useEffect(() => {
     void loadAgents().then((result) => {
       if (result && !result.ok) {
@@ -37,11 +41,25 @@ export default function ChatRail() {
         });
       }
     });
-  }, [loadAgents, handleApiFailure]);
+    void loadUserRoles().then((result) => {
+      if (result && !result.ok) {
+        void handleApiFailure(result, {
+          onFailure: () => setLoadFailed(true),
+        });
+      }
+    });
+  }, [loadAgents, loadUserRoles, handleApiFailure]);
 
   const reload = () => {
     setLoadFailed(false);
     void loadAgents().then((result) => {
+      if (result && !result.ok) {
+        void handleApiFailure(result, {
+          onFailure: () => setLoadFailed(true),
+        });
+      }
+    });
+    void loadUserRoles().then((result) => {
       if (result && !result.ok) {
         void handleApiFailure(result, {
           onFailure: () => setLoadFailed(true),
@@ -97,6 +115,7 @@ export default function ChatRail() {
       <div className="flex min-h-0 flex-1 flex-col p-3">
         <AgentChatList
           agents={agents}
+          userRoles={userRoles}
           selectedAgentId={selectedAgentId}
           onSelect={handleSelect}
         />

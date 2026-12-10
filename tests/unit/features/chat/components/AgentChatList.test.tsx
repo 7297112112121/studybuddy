@@ -130,4 +130,44 @@ describe("AgentChatList 角色聊天列表", () => {
       screen.getByRole("option", { name: "答疑伙伴" }),
     );
   });
+
+  it("用户角色组接入 userRoles 清单:行呈现于用户角色组且计数更新", () => {
+    renderList({
+      userRoles: [
+        {
+          agentId: "role-1",
+          positionId: "00000000-0000-4000-8000-000000000001",
+          name: "我的角色",
+          prompt: "示例提示词",
+          createdAt: "2026-12-10T00:00:00.000Z",
+          updatedAt: "2026-12-10T00:00:00.000Z",
+        },
+      ],
+    });
+
+    expect(screen.getByRole("option", { name: "我的角色" })).toBeDefined();
+    expect(screen.getByText("(1)")).toBeDefined();
+  });
+
+  it("点选用户角色行:onSelect 携框架 agent id 上抛", () => {
+    const onSelect = vi.fn();
+    renderList({
+      userRoles: [
+        {
+          agentId: "role-1",
+          positionId: "00000000-0000-4000-8000-000000000001",
+          name: "我的角色",
+          prompt: "示例提示词",
+          createdAt: "2026-12-10T00:00:00.000Z",
+          updatedAt: "2026-12-10T00:00:00.000Z",
+        },
+      ],
+      onSelect,
+    });
+
+    fireEvent.click(screen.getByRole("option", { name: "我的角色" }));
+
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith("role-1");
+  });
 });
