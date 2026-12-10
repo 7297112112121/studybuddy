@@ -7,6 +7,7 @@
  * 切换。全部文案与数据经属性传入,业务文案与执行编排由调用侧装配;
  * 动画只用 transform 与 opacity,motion-reduce 直接切换。
  */
+import { useId } from "react";
 import { AlertCircle, Loader2, PenLine, Trash2 } from "lucide-react";
 
 export type RoleConfirmCardVariant = "default" | "destructive";
@@ -75,6 +76,9 @@ export default function RoleConfirmCard({
 }: RoleConfirmCardProps) {
   const destructive = variant === "destructive";
   const controlsDisabled = readOnly || submitting;
+  // 标签与控件显式关联(可访问性);useId 保证多卡在场时 id 唯一
+  const nameId = useId();
+  const contentId = useId();
 
   return (
     <section
@@ -97,10 +101,14 @@ export default function RoleConfirmCard({
 
       {/* 名称输入组:标签 + 输入框 + 校验错误位 */}
       <div className="flex flex-col gap-1">
-        <label className="text-xs font-medium text-muted-foreground">
+        <label
+          htmlFor={nameId}
+          className="text-xs font-medium text-muted-foreground"
+        >
           {nameLabel}
         </label>
         <input
+          id={nameId}
           type="text"
           value={nameValue}
           maxLength={nameMaxLength}
@@ -114,10 +122,14 @@ export default function RoleConfirmCard({
 
       {/* 内容编辑组:标签 + 多行编辑区 + 校验错误位 + 字数计数 */}
       <div className="flex flex-col gap-1">
-        <label className="text-xs font-medium text-muted-foreground">
+        <label
+          htmlFor={contentId}
+          className="text-xs font-medium text-muted-foreground"
+        >
           {contentLabel}
         </label>
         <textarea
+          id={contentId}
           rows={3}
           value={contentValue}
           maxLength={contentMaxLength}

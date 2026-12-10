@@ -4,7 +4,7 @@
  * 不经本文件。
  */
 import { requestContractResult } from "@/api/contract";
-import { API_ROUTES } from "@/app/api/routes";
+import { API_ROUTES, apiChatUserRole } from "@/app/api/routes";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
 import {
   chatAgentViewsSchema,
@@ -16,6 +16,8 @@ import {
   type ChatSessionView,
 } from "@/validation/chat";
 import {
+  userRoleViewSchema,
+  userRoleViewsSchema,
   type UserRoleUpdateInput,
   type UserRoleUpsertInput,
   type UserRoleView,
@@ -76,18 +78,30 @@ export function fetchChatMessages(
 export function fetchChatUserRoles(): Promise<
   ApiResult<UserRoleView[], ApiErrorCode>
 > {
-  // TODO(实现轨): requestContractResult(API_ROUTES.chatUserRoles, undefined,
-  //   userRoleViewsSchema)(src/validation/user-role.ts)
-  throw new Error("TODO: fetchChatUserRoles");
+  return requestContractResult(
+    API_ROUTES.chatUserRoles,
+    undefined,
+    userRoleViewsSchema,
+  );
 }
 
 /** 写端点:创建用户级角色(同职位已有即转修改),回执为角色视图。 */
 export function fetchChatUserRoleUpsert(
   input: UserRoleUpsertInput,
 ): Promise<ApiResult<UserRoleView, ApiErrorCode>> {
-  // TODO(实现轨): POST API_ROUTES.chatUserRoles,body 经 userRoleUpsertSchema
-  //   形状(positionId/name/prompt),回执经 userRoleViewSchema 复验
-  throw new Error(`TODO: fetchChatUserRoleUpsert(${input.positionId})`);
+  return requestContractResult(
+    API_ROUTES.chatUserRoles,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        positionId: input.positionId,
+        name: input.name,
+        prompt: input.prompt,
+      }),
+    },
+    userRoleViewSchema,
+  );
 }
 
 /** 写端点:修改用户级角色(部分字段),回执为角色视图。 */
@@ -95,10 +109,17 @@ export function fetchChatUserRoleUpdate(
   agentId: string,
   input: UserRoleUpdateInput,
 ): Promise<ApiResult<UserRoleView, ApiErrorCode>> {
-  // TODO(实现轨): PATCH apiChatUserRole(agentId),body 经
-  //   userRoleUpdateSchema 形状,回执经 userRoleViewSchema 复验
-  throw new Error(
-    `TODO: fetchChatUserRoleUpdate(${agentId}, ${Object.keys(input).join(",")})`,
+  const body: Record<string, string> = {};
+  if (input.name !== undefined) body.name = input.name;
+  if (input.prompt !== undefined) body.prompt = input.prompt;
+  return requestContractResult(
+    apiChatUserRole(agentId),
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    userRoleViewSchema,
   );
 }
 
@@ -106,6 +127,9 @@ export function fetchChatUserRoleUpdate(
 export function fetchChatUserRoleDelete(
   agentId: string,
 ): Promise<ApiResult<undefined, ApiErrorCode>> {
-  // TODO(实现轨): DELETE apiChatUserRole(agentId)
-  throw new Error(`TODO: fetchChatUserRoleDelete(${agentId})`);
+  return requestContractResult<undefined>(
+    apiChatUserRole(agentId),
+    { method: "DELETE" },
+    undefined,
+  );
 }

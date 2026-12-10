@@ -41,7 +41,9 @@ describe("RoleConfirmCard 角色确认交互卡", () => {
     expect(screen.getByDisplayValue("这是一段示例说明文本。")).toBeDefined();
     expect(screen.getByRole("button", { name: "确认创建" })).toBeDefined();
     expect(screen.getByRole("button", { name: "取消" })).toBeDefined();
-    expect(screen.getByText("17 / 2000")).toBeDefined();
+    expect(
+      screen.getByText((_, element) => element?.textContent === "11 / 2000"),
+    ).toBeDefined();
   });
 
   it("名称校验错误:错误文案呈现且输入框 aria-invalid 置真", () => {
@@ -99,7 +101,9 @@ describe("RoleConfirmCard 角色确认交互卡", () => {
   it("危险变体:标题与确认按钮转功能红", () => {
     renderCard({ variant: "destructive", title: "确认删除", confirmText: "确认删除" });
 
-    expect(screen.getByText("确认删除").className).toContain("text-destructive");
+    expect(
+      screen.getByRole("heading", { name: "确认删除" }).className,
+    ).toContain("text-destructive");
     expect(
       screen.getByRole("button", { name: "确认删除" }).className,
     ).toContain("bg-destructive");

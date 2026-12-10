@@ -9,6 +9,10 @@ import {
   fetchChatAgents,
   fetchChatCreateSession,
   fetchChatSessions,
+  fetchChatUserRoles,
+  fetchChatUserRoleDelete,
+  fetchChatUserRoleUpdate,
+  fetchChatUserRoleUpsert,
 } from "@/api/chat";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
 import type { ChatAgentView } from "@/validation/chat";
@@ -18,8 +22,13 @@ import type {
   UserRoleView,
 } from "@/validation/user-role";
 
-/** agent 与会话读域竞态守卫:单调序号,过期响应整体丢弃。 */
+/** agent 与会话读域竞态守卫:单调序号,过期响应整体丢弃;selectAgent/
+    loadAgents 共域(selectAgent 发起即视为新一轮装载)。 */
 let loadSeq = 0;
+
+/** 用户级角色清单独立竞态守卫:与 agent/会话装载并行发起互不冲销,
+    刷新(创建/修改/删除后)亦走本序号。 */
+let userRolesLoadSeq = 0;
 
 type ChatTarget = { agentId: string; sessionId: string };
 
@@ -90,29 +99,39 @@ export const useChatStore = create<ChatState>()((set) => {
     userRoles: [],
 
     loadUserRoles: async () => {
-      // TODO(实现轨): fetchChatUserRoles() → 成功写 userRoles;竞态守卫
-      //   复用 loadSeq 单调序号,过期响应整体丢弃
-      throw new Error("TODO: loadUserRoles");
+      const seq = ++userRolesLoadSeq;
+      const result = await fetchChatUserRoles();
+      if (seq !== userRolesLoadSeq) return null;
+      if (result.ok) {
+        set({ userRoles: result.data });
+      }
+      return result;
     },
 
     submitUserRoleDraft: async (input) => {
-      // TODO(实现轨): fetchChatUserRoleUpsert(input) → 成功后调
-      //   loadUserRoles 刷新清单;失败原样上抛由调用侧呈现 BR-07 文案
-      throw new Error(`TODO: submitUserRoleDraft(${input.positionId})`);
+      const result = await fetchChatUserRoleUpsert(input);
+      // 成功即重取清单刷新(BR-04 同职位转修改后的列表以新名称呈现);
+      // 失败原样返回不刷新,由调用侧呈现 BR-07 文案
+      if (result.ok) {
+        await useChatStore.getState().loadUserRoles();
+      }
+      return result;
     },
 
     updateUserRole: async (agentId, input) => {
-      // TODO(实现轨): fetchChatUserRoleUpdate(agentId, input) → 成功后调
-      //   loadUserRoles 刷新清单
-      throw new Error(
-        `TODO: updateUserRole(${agentId}, ${Object.keys(input).join(",")})`,
-      );
+      const result = await fetchChatUserRoleUpdate(agentId, input);
+      if (result.ok) {
+        await useChatStore.getState().loadUserRoles();
+      }
+      return result;
     },
 
     deleteUserRole: async (agentId) => {
-      // TODO(实现轨): fetchChatUserRoleDelete(agentId) → 成功后调
-      //   loadUserRoles 刷新清单;选中目标若属被删角色回角色面板
-      throw new Error(`TODO: deleteUserRole(${agentId})`);
+      const result = await fetchChatUserRoleDelete(agentId);
+      if (result.ok) {
+        await useChatStore.getState().loadUserRoles();
+      }
+      return result;
     },
 
     loadAgents: async () => {

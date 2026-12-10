@@ -72,6 +72,20 @@ describe("chat store 用户角色编排", () => {
     expect(useChatStore.getState().userRoles).toEqual([]);
   });
 
+  it("loadAgents 与 loadUserRoles 并行装载互不冲销(独立竞态域)", async () => {
+    chatApi.fetchChatAgents.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatUserRoles.mockResolvedValue({ ok: true, data: [VIEW] });
+
+    await Promise.all([
+      useChatStore.getState().loadAgents(),
+      useChatStore.getState().loadUserRoles(),
+    ]);
+
+    // 共用竞态序号时后发响应会把先发判过期丢弃,loaded 永不落定(挂载卡死)
+    expect(useChatStore.getState().loaded).toBe(true);
+    expect(useChatStore.getState().userRoles).toEqual([VIEW]);
+  });
+
   it("submitUserRoleDraft:调创建端点后重取清单刷新", async () => {
     chatApi.fetchChatUserRoleUpsert.mockResolvedValue({ ok: true, data: VIEW });
 
