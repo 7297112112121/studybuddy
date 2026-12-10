@@ -1,5 +1,5 @@
 /**
- * 工具域统一接口客户端端点词汇测试(src/feature/tool/api.ts):fetch 全桩
+ * 工具域统一接口客户端端点词汇测试(src/feature/tool/requests.ts):fetch 全桩
  * 断言写端点请求组装(方法、URL、content-type 头);契约结果解析语义归
  * 契约切面测试,此处只证端点词汇与请求头单一来源。
  */
@@ -10,7 +10,7 @@ import {
   fetchAdminSetToolState,
   fetchAdminUpdateAgentTools,
   fetchAdminUpdateTool,
-} from "@/feature/tool/api";
+} from "@/feature/tool/requests";
 import {
   API_ROUTES,
   apiAdminAgentTools,

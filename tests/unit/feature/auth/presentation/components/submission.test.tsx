@@ -24,7 +24,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import AuthCard from "@/feature/auth/presentation/components/AuthCard";
 import authMessages from "@/share/locales/zh-CN/auth.json";
-import type { RegisterApiResult } from "@/feature/auth/api";
+import type { RegisterApiResult } from "@/feature/auth/requests";
 import { API_ROUTES } from "@/config/routes";
 
 const routerReplace = vi.hoisted(() => vi.fn());

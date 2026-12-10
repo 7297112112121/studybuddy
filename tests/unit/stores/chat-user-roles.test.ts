@@ -24,7 +24,7 @@ vi.mock("@/feature/chat/requests", () => ({
   fetchChatSessions: chatApi.fetchChatSessions,
 }));
 
-vi.mock("@/feature/user-role/api", () => ({
+vi.mock("@/feature/user-role/requests", () => ({
   fetchChatUserRoles: chatApi.fetchChatUserRoles,
   fetchChatUserRoleUpsert: chatApi.fetchChatUserRoleUpsert,
   fetchChatUserRoleUpdate: chatApi.fetchChatUserRoleUpdate,

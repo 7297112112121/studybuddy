@@ -1,5 +1,5 @@
 /**
- * admin 域统一接口客户端端点词汇测试(src/feature/admin/api.ts):fetch 全桩
+ * admin 域统一接口客户端端点词汇测试(src/feature/admin/requests.ts):fetch 全桩
  * 断言写端点请求组装(方法、URL、content-type 头)与读端点接线;契约结果
  * 解析语义归契约切面测试,此处只证端点词汇与请求头单一来源。
  */
@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fetchAdminCreateAgent,
   fetchAdminUpdateAgent,
-} from "@/feature/admin/api";
+} from "@/feature/admin/requests";
 import { API_ROUTES, apiAdminAgent } from "@/config/routes";
 
 function stubContractFetch(): ReturnType<typeof vi.fn> {

@@ -57,7 +57,7 @@ vi.mock("@/share/api/contract", () => ({
   useApiFailureHandler: contractAspect.useApiFailureHandler,
 }));
 
-vi.mock("@/feature/model-config/api", () => apiAspect);
+vi.mock("@/feature/model-config/requests", () => apiAspect);
 
 vi.mock("@/feature/admin/presentation/components/ModelConfigPanel", () => ({
   default: (props: Record<string, unknown>) => {

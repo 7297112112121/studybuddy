@@ -9,13 +9,13 @@ import {
   fetchAdminCreateAgent,
   fetchAdminDeleteAgent,
   fetchAdminUpdateAgent,
-} from "@/feature/admin/api";
+} from "@/feature/admin/requests";
 import {
   fetchAdminCreateModelConfig,
   fetchAdminDeleteModelConfig,
   fetchAdminModelConfigs,
   fetchAdminUpdateModelConfig,
-} from "@/feature/model-config/api";
+} from "@/feature/model-config/requests";
 import {
   fetchAdminAgentTools,
   fetchAdminCreateTool,
@@ -24,18 +24,18 @@ import {
   fetchAdminTools,
   fetchAdminUpdateAgentTools,
   fetchAdminUpdateTool,
-} from "@/feature/tool/api";
+} from "@/feature/tool/requests";
 import {
   fetchAdminAgentGuidance,
   fetchAdminSetAgentGuidance,
-} from "@/feature/agent-guidance/api";
-import { fetchAdminSetAgentPublish } from "@/feature/agent-publish/api";
+} from "@/feature/agent-guidance/requests";
+import { fetchAdminSetAgentPublish } from "@/feature/agent-publish/requests";
 import {
   fetchAdminCreatePosition,
   fetchAdminDeletePosition,
   fetchAdminPositions,
   fetchAdminUpdatePosition,
-} from "@/feature/position/api";
+} from "@/feature/position/requests";
 import { AI_ERROR, type AiErrorCode } from "@/share/ai/error";
 import type { AdminAgentGuidanceView } from "@/feature/agent-guidance/validation";
 import type { AdminAgentToolsView, AdminAgentView } from "@/feature/admin/validation";

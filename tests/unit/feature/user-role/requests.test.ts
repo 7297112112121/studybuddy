@@ -21,7 +21,7 @@ import {
   fetchChatUserRoleDelete,
   fetchChatUserRoleUpdate,
   fetchChatUserRoleUpsert,
-} from "@/feature/user-role/api";
+} from "@/feature/user-role/requests";
 
 const VIEW = {
   agentId: "agt-role-1",

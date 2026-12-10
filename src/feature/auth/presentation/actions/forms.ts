@@ -23,7 +23,7 @@ import {
   type AuthFormErrors,
   type AuthMessageKey,
 } from "@/feature/auth/validation";
-import { registerAccount } from "@/feature/auth/api";
+import { registerAccount } from "@/feature/auth/requests";
 import { useApiFailureHandler } from "@/share/api/contract";
 import { toFieldErrors } from "@/config/error";
 import { ROUTES } from "@/config/routes";
