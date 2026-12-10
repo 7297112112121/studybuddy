@@ -31,7 +31,7 @@ describe("userRoleUpsertSchema", () => {
     [
       "名称空白",
       {
-        positionId: "00000000-0000-0000-0000-000000000001",
+        positionId: "00000000-0000-4000-8000-000000000001",
         name: "  ",
         prompt: "提示词",
       },
@@ -40,7 +40,7 @@ describe("userRoleUpsertSchema", () => {
     [
       `名称超 ${USER_ROLE_NAME_MAX} 字`,
       {
-        positionId: "00000000-0000-0000-0000-000000000001",
+        positionId: "00000000-0000-4000-8000-000000000001",
         name: "名".repeat(USER_ROLE_NAME_MAX + 1),
         prompt: "提示词",
       },
@@ -49,7 +49,7 @@ describe("userRoleUpsertSchema", () => {
     [
       "提示词空白",
       {
-        positionId: "00000000-0000-0000-0000-000000000001",
+        positionId: "00000000-0000-4000-8000-000000000001",
         name: "角色",
         prompt: " ",
       },
@@ -58,7 +58,7 @@ describe("userRoleUpsertSchema", () => {
     [
       `提示词超 ${USER_ROLE_PROMPT_MAX} 字`,
       {
-        positionId: "00000000-0000-0000-0000-000000000001",
+        positionId: "00000000-0000-4000-8000-000000000001",
         name: "角色",
         prompt: "词".repeat(USER_ROLE_PROMPT_MAX + 1),
       },
@@ -76,13 +76,13 @@ describe("userRoleUpsertSchema", () => {
 
   it("名称与提示词前后空白在界限内被 trim 收口", () => {
     const result = userRoleUpsertSchema.safeParse({
-      positionId: "00000000-0000-0000-0000-000000000001",
+      positionId: "00000000-0000-4000-8000-000000000001",
       name: "  角色甲  ",
       prompt: "  提示词  ",
     });
     expect(result.success).toBe(true);
     expect(result.data).toEqual({
-      positionId: "00000000-0000-0000-0000-000000000001",
+      positionId: "00000000-0000-4000-8000-000000000001",
       name: "角色甲",
       prompt: "提示词",
     });
