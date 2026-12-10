@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 
 import { getCurrentSession } from "@/auth";
 import { ROUTES } from "@/common/routes";
-import AdminLoginForm from "@/features/admin/components/AdminLoginForm";
+import AdminLoginForm from "@/admin/presentation/components/AdminLoginForm";
 import { ADMIN_ROLE } from "@/validation/admin";
 
 // 登录页按会话态分流(管理员直进/非管理员拒绝提示),会话判定阻塞语义。

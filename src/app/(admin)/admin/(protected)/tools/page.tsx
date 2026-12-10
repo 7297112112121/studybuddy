@@ -2,7 +2,7 @@
  * 工具管理页(/admin/tools):平台工具容器;取数与状态接线归客户端
  * 边界组件(管理面板状态机归 store)。
  */
-import AdminToolsClient from "@/features/admin/components/AdminToolsClient";
+import AdminToolsClient from "@/admin/presentation/components/AdminToolsClient";
 
 export default function AdminToolsPage() {
   return (

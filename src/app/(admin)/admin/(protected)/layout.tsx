@@ -9,8 +9,8 @@ import { redirect } from "next/navigation";
 
 import { getCurrentSession } from "@/auth";
 import { ROUTES } from "@/common/routes";
-import AdminSidebar from "@/features/admin/components/AdminSidebar";
-import AdminTopbar from "@/features/admin/components/AdminTopbar";
+import AdminSidebar from "@/admin/presentation/components/AdminSidebar";
+import AdminTopbar from "@/admin/presentation/components/AdminTopbar";
 import { ADMIN_ROLE } from "@/validation/admin";
 
 // 守卫会话判定语义为阻塞:管理员身份未判前不流式出内容(cacheComponents

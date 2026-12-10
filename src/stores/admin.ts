@@ -50,7 +50,7 @@ import {
   type ModelConfigDraft,
   type PositionDraft,
   type ToolDraft,
-} from "@/features/admin/utils";
+} from "@/admin/domain/utils";
 
 /** 清单读域竞态守卫:单调序号,过期响应整体丢弃。 */
 let agentsLoadSeq = 0;
