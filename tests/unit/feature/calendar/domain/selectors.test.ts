@@ -8,7 +8,7 @@ import type { CalendarEntryView } from "@/feature/calendar/validation";
 import {
   selectTodaysSchedule,
   selectWeekUnscheduled,
-} from "@/feature/calendar/domain/utils";
+} from "@/feature/calendar/domain/selectors";
 
 const TODAY = "2026-11-18";
 

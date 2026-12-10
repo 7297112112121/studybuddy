@@ -10,7 +10,8 @@ import { cn } from "cn";
 
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
-import { PX_PER_MINUTE, minutesToHhmm, type WeekDay } from "../../domain/utils";
+import { PX_PER_MINUTE, minutesToHhmm } from "../../domain/grid";
+import type { WeekDay } from "../../domain/week";
 import WeekDayColumn from "./WeekDayColumn";
 
 type WeekTimeGridProps = {

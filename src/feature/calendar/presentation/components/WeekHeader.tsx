@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "cn";
 
-import type { WeekDay } from "../../domain/utils";
+import type { WeekDay } from "../../domain/week";
 
 type WeekHeaderProps = {
   days: WeekDay[];

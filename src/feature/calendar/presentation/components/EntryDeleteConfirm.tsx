@@ -2,7 +2,7 @@
 
 /**
  * 条目删除确认层（纯展示）：条目行与周视图编辑卡共用的二次确认排版，
- * 开合与删除提交由调用方持有的共享删除确认状态机（useEntryDelete）承接；
+ * 开合与删除提交由调用方持有的删除确认链（useEntryDeleteConfirm）承接；
  * 确认层无额外输入。
  */
 import { useTranslations } from "next-intl";

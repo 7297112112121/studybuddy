@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   addWeeks,
   buildWeekDays,
+  weekRange,
   weekStartFor,
-} from "@/feature/calendar/domain/utils";
+} from "@/feature/calendar/domain/week";
 import { isValidWeekStart } from "@/feature/calendar/validation";
-import { weekRange } from "@/feature/calendar/application/usecases/queries";
 
 /**
  * calendar 周视图纯函数单测(AXY-23 design「契约」节)。
@@ -128,7 +128,7 @@ import {
   slotPrefillStart,
   timeToMinutes,
   type WeekBlock,
-} from "@/feature/calendar/domain/utils";
+} from "@/feature/calendar/domain/grid";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 /** 构造带时间条目视图(startTime 恒非 null,全天条目不进 layoutDayBlocks)。 */

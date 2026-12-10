@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import WeekView from "@/feature/calendar/presentation/components/WeekView";
-import { buildWeekDays } from "@/feature/calendar/domain/utils";
+import { buildWeekDays } from "@/feature/calendar/domain/week";
 import calendarMessages from "@/share/locales/zh-CN/calendar.json";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 

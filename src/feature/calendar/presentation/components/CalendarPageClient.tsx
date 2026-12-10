@@ -24,12 +24,13 @@ import {
 } from "../routes";
 import {
   buildWeekDays,
+  weekStartFor,
+} from "../../domain/week";
+import {
   selectTodaysSchedule,
   selectWeekUnscheduled,
-  slotPrefillEnd,
-  slotPrefillStart,
-  weekStartFor,
-} from "../../domain/utils";
+} from "../../domain/selectors";
+import { slotPrefillEnd, slotPrefillStart } from "../../domain/grid";
 import type { WeekEntryDialogState } from "./WeekEntryDialog";
 import MiniMonthCard from "./MiniMonthCard";
 import TodayPanel from "./TodayPanel";

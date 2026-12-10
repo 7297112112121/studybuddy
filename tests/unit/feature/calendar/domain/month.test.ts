@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildMonthGrid } from "@/feature/calendar/domain/utils";
-import { addMonths } from "@/feature/calendar/domain/utils";
+import {
+  addMonths,
+  buildMonthGrid,
+  monthRange,
+} from "@/feature/calendar/domain/month";
 import { isValidDateString } from "@/feature/calendar/validation";
-import { formatHhmm, monthRange } from "@/feature/calendar/application/usecases/queries";
+import { formatHhmm } from "@/feature/calendar/application/usecases/queries";
 
 /**
  * calendar 月视图纯函数单测（AXY-22 design「契约」节）。

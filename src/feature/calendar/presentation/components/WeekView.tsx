@@ -15,7 +15,8 @@ import { Button } from "@/components/ui/button";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 import type { CalendarNavLinks } from "../routes";
-import { groupEntriesByDate, PX_PER_MINUTE, type WeekDay } from "../../domain/utils";
+import { groupEntriesByDate, PX_PER_MINUTE } from "../../domain/grid";
+import type { WeekDay } from "../../domain/week";
 import WeekHeader from "./WeekHeader";
 import WeekTimeGrid from "./WeekTimeGrid";
 

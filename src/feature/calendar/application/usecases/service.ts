@@ -1,6 +1,6 @@
 /**
  * 文件作用:日历条目写路径 service(统一接口端点调用,Drizzle ORM 封装)。
- * 视图导航日期数学已并入 src/feature/calendar/domain/utils.ts。
+ * 视图导航日期数学在 src/feature/calendar/domain/(month/week/grid/selectors)。
  */
 import { and, eq } from "drizzle-orm";
 

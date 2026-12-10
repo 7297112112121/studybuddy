@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 
 import { cn } from "cn";
 
-import { buildMonthGrid } from "../../domain/utils";
+import { buildMonthGrid } from "../../domain/month";
 
 type MiniMonthProps = {
   year: number;

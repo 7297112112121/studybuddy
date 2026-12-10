@@ -109,7 +109,7 @@ import {
   addWeeks,
   buildWeekDays,
   weekStartFor,
-} from "@/feature/calendar/domain/utils";
+} from "@/feature/calendar/domain/week";
 import { weekNavLinks } from "@/feature/calendar/presentation/routes";
 
 beforeEach(() => {

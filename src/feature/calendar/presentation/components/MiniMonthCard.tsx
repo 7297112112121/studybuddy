@@ -7,7 +7,8 @@
  */
 import { useState } from "react";
 
-import { monthOf, addMonths, type WeekDay } from "../../domain/utils";
+import { addMonths, monthOf } from "../../domain/month";
+import type { WeekDay } from "../../domain/week";
 import MiniMonth from "./MiniMonth";
 
 type MiniMonthCardProps = {

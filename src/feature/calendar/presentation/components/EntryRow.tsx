@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
-import { timePrefix } from "../../domain/utils";
+import { timePrefix } from "../../domain/grid";
 import { useEntryDeleteConfirm } from "../actions/forms";
 import EntryDeleteConfirm from "./EntryDeleteConfirm";
 

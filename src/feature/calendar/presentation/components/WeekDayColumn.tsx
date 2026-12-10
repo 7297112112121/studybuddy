@@ -12,8 +12,8 @@ import {
   layoutDayBlocks,
   minutesToHhmm,
   timePrefix,
-  type WeekDay,
-} from "../../domain/utils";
+} from "../../domain/grid";
+import type { WeekDay } from "../../domain/week";
 
 type WeekDayColumnProps = {
   day: WeekDay;

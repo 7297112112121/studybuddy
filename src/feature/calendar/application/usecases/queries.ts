@@ -1,34 +1,16 @@
 /**
  * 日历读路径的数据库查询(统一接口端点调用);
  * 入参校验统一在契约切面完成,查询信任切面产出的合法入参,
- * 产出形状对齐响应契约(calendarEntryViewSchema)。
+ * 产出形状对齐响应契约(calendarEntryViewSchema);
+ * 周/月查询区间换算是纯日期数学,单一来源在域内(domain/week.ts、domain/month.ts)。
  */
 import { and, eq, gte, lte } from "drizzle-orm";
 
 import { db } from "@/config/db";
 import { calendarEntry } from "@/db/schema";
-import { daysInMonth, formatUtcDate, MS_PER_DAY } from "@/util/date";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
-
-/** 作用:给出该月的日期闭区间("YYYY-MM-DD"),作为月度条目查询的入参来源。 */
-export function monthRange(
-  year: number,
-  month: number,
-): { start: string; end: string } {
-  return {
-    start: `${year}-${String(month).padStart(2, "0")}-01`,
-    end: `${year}-${String(month).padStart(2, "0")}-${String(daysInMonth(year, month)).padStart(2, "0")}`,
-  };
-}
-
-/** 作用:由周一锚点给出该周闭区间(周一至周日),作为周度条目查询的入参来源。 */
-export function weekRange(weekStart: string): { start: string; end: string } {
-  const startMs = Date.parse(`${weekStart}T00:00:00Z`);
-  return {
-    start: weekStart,
-    end: formatUtcDate(startMs + 6 * MS_PER_DAY),
-  };
-}
+import { monthRange } from "@/feature/calendar/domain/month";
+import { weekRange } from "@/feature/calendar/domain/week";
 
 /** 作用:按账号与月份区间读条目,排序为日期升序、同日按开始时间先后。 */
 export async function listMonthEntries(

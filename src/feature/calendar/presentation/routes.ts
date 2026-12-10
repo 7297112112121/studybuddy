@@ -5,7 +5,7 @@
 import type { Route } from "next";
 
 import { isValidWeekStart } from "@/feature/calendar/validation";
-import { addWeeks, weekStartFor } from "../domain/utils";
+import { addWeeks, weekStartFor } from "../domain/week";
 
 /** searchParams → 周定位：缺省/非法一律静默回退今天所在周，不报错。 */
 export function parseWeekParam(
