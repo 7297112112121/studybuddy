@@ -1,4 +1,4 @@
-"""服务装配一等文件：agentscope.app 服务运行时组装（ADR-0039）。
+"""服务装配一等文件：agentscope.app 服务运行时组装。
 
 存储=AsyncSQLAlchemyStorage 独立库 studybuddy_agent（平台表归框架
 Alembic）；总线=InMemoryMessageBus（单进程试点，分布式轮换 Redis）；
