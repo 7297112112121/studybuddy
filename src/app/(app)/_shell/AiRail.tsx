@@ -2,7 +2,7 @@
  * AI 功能全局侧栏(壳右栏):轨道定位与玻璃底归壳,聊天轨内容归
  * features/chat 组合层(会话选择 + useChat 消息流)。
  */
-import { ChatRail } from "@/chat";
+import { ChatRail } from "@/feature/chat";
 
 export default function AiRail() {
   return (

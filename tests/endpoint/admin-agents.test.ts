@@ -25,22 +25,22 @@ const { getCurrentSessionMock, adminClientMocks, bindingMocks, publishMocks } =
     },
   }));
 
-vi.mock("@/auth", () => ({
+vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
 vi.mock("@/ai/agent-client", () => adminClientMocks);
 
-vi.mock("@/model-config/application/usecases/service", () => bindingMocks);
+vi.mock("@/feature/model-config/application/usecases/service", () => bindingMocks);
 
-vi.mock("@/agent-publish/application/usecases/service", () => publishMocks);
+vi.mock("@/feature/agent-publish/application/usecases/service", () => publishMocks);
 
 import { AI_ERROR } from "@/ai/error";
 import { ApiError } from "@/common/error";
 import { PATCH } from "@/app/api/admin/agents/[id]/route";
 import { GET, POST } from "@/app/api/admin/agents/route";
 import { API_ROUTES, apiAdminAgent } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/application/usecases/queries";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { API_ERROR } from "@/common/error";
 import {
   ADMIN_AGENT_NAME_MAX,

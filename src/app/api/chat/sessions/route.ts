@@ -7,8 +7,8 @@ import { chatCreateSession, listSessions } from "@/ai/agent-client";
 import { AI_ERROR } from "@/ai/error";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
 import { ApiError } from "@/common/error";
-import { runOpeningPrompt } from "@/agent-guidance/application/usecases/service";
-import { getChatSessionModelConfig } from "@/model-config/application/usecases/queries";
+import { runOpeningPrompt } from "@/feature/agent-guidance/application/usecases/service";
+import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
 import {
   chatSessionCreateSchema,
   chatSessionsQuerySchema,

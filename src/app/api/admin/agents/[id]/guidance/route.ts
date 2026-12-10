@@ -4,8 +4,8 @@
  * 校验与开关置空语义。
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { getAgentGuidance } from "@/agent-guidance/application/usecases/queries";
-import { setAgentGuidance } from "@/agent-guidance/application/usecases/service";
+import { getAgentGuidance } from "@/feature/agent-guidance/application/usecases/queries";
+import { setAgentGuidance } from "@/feature/agent-guidance/application/usecases/service";
 import { adminAgentGuidanceSchema } from "@/validation/admin";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 

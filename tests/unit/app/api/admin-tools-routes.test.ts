@@ -17,9 +17,9 @@ const { getCurrentSessionMock, serviceMocks } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/auth", () => ({ getCurrentSession: getCurrentSessionMock }));
-vi.mock("@/tool/application/usecases/queries", () => serviceMocks);
-vi.mock("@/tool/application/usecases/service", () => serviceMocks);
+vi.mock("@/feature/auth", () => ({ getCurrentSession: getCurrentSessionMock }));
+vi.mock("@/feature/tool/application/usecases/queries", () => serviceMocks);
+vi.mock("@/feature/tool/application/usecases/service", () => serviceMocks);
 vi.mock("@/common/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
@@ -29,7 +29,7 @@ import { GET as affectedAgentsGET } from "@/app/api/admin/tools/[id]/affected-ag
 import { POST as statePOST } from "@/app/api/admin/tools/[id]/state/route";
 import { GET, POST } from "@/app/api/admin/tools/route";
 import { API_ROUTES, apiAdminTool, apiAdminToolState } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/application/usecases/queries";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { API_ERROR } from "@/common/error";
 import { ADMIN_ROLE, type AdminToolView } from "@/validation/admin";
 

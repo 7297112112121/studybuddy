@@ -3,8 +3,8 @@
  * 会话守卫、入参复验与错误翻译均在切面内完成。
  */
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
-import { listMonthEntries, listWeekEntries } from "@/calendar/application/usecases/queries";
-import { createEntry } from "@/calendar/application/usecases/service";
+import { listMonthEntries, listWeekEntries } from "@/feature/calendar/application/usecases/queries";
+import { createEntry } from "@/feature/calendar/application/usecases/service";
 import {
   calendarEntriesQuerySchema,
   calendarEntryInputSchema,

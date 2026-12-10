@@ -3,8 +3,8 @@
  * 密钥写链转发 python 框架凭据端点(属主=当前管理员),配置行落 Next 库。
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { createModelConfig } from "@/model-config/application/usecases/service";
-import { listModelConfigs } from "@/model-config/application/usecases/queries";
+import { createModelConfig } from "@/feature/model-config/application/usecases/service";
+import { listModelConfigs } from "@/feature/model-config/application/usecases/queries";
 import { modelConfigCreateSchema } from "@/validation/admin";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 

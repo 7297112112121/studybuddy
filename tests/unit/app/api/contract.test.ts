@@ -6,8 +6,8 @@ import { z } from "zod";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getCurrentSession, type AuthSession } from "@/auth";
-import { USERNAME_ALREADY_REGISTERED } from "@/auth/error";
+import { getCurrentSession, type AuthSession } from "@/feature/auth";
+import { USERNAME_ALREADY_REGISTERED } from "@/feature/auth/error";
 import {
   respondWith,
   withSessionApiContract,
@@ -16,7 +16,7 @@ import {
 import { API_ERROR, ApiError } from "@/common/error";
 import { logger } from "@/common/logger";
 
-vi.mock("@/auth", () => ({ getCurrentSession: vi.fn() }));
+vi.mock("@/feature/auth", () => ({ getCurrentSession: vi.fn() }));
 vi.mock("@/common/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));

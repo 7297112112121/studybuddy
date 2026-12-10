@@ -8,8 +8,8 @@ import { NextResponse } from "next/server";
 import type { z } from "zod";
 
 import { AI_ERROR_STATUS, type AiErrorCode } from "@/ai/error";
-import { getCurrentSession, type AuthSession } from "@/auth";
-import { AUTH_ERROR_STATUS, USERNAME_ALREADY_REGISTERED } from "@/auth/error";
+import { getCurrentSession, type AuthSession } from "@/feature/auth";
+import { AUTH_ERROR_STATUS, USERNAME_ALREADY_REGISTERED } from "@/feature/auth/error";
 import { logger } from "@/common/logger";
 import {
   API_ERROR,
@@ -22,7 +22,7 @@ import {
 import {
   USER_ROLE_ERROR_STATUS,
   type UserRoleErrorCode,
-} from "@/user-role/error";
+} from "@/feature/user-role/error";
 import { ADMIN_ROLE } from "@/validation/admin";
 
 /** 端点方向:决定技术报错兜底码——读归加载失败(LOAD_FAILED),写归保存失败(SAVE_FAILED);由请求方法推导,不在调用侧手写。 */

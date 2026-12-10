@@ -3,7 +3,7 @@
  * 契约变体;禁用踢出与启用归 state 子端点。
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { updateTool } from "@/tool/application/usecases/service";
+import { updateTool } from "@/feature/tool/application/usecases/service";
 import { adminToolUpdateSchema } from "@/validation/admin";
 
 type RouteContext = { params: Promise<{ id: string }> };

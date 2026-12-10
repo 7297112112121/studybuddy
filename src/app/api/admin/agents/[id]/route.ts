@@ -3,11 +3,11 @@
  *  状态残留。 */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
 import { adminDeleteAgent, adminUpdateAgent } from "@/ai/agent-client";
-import { deleteAgentPublishState } from "@/agent-publish/application/usecases/service";
+import { deleteAgentPublishState } from "@/feature/agent-publish/application/usecases/service";
 import {
   deleteAgentModelBinding,
   upsertAgentModelBinding,
-} from "@/model-config/application/usecases/service";
+} from "@/feature/model-config/application/usecases/service";
 import { adminAgentUpdateSchema } from "@/validation/admin";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 

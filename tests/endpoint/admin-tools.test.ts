@@ -23,12 +23,12 @@ const { getCurrentSessionMock, serviceMocks } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/auth", () => ({
+vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/tool/application/usecases/queries", () => serviceMocks);
-vi.mock("@/tool/application/usecases/service", () => serviceMocks);
+vi.mock("@/feature/tool/application/usecases/queries", () => serviceMocks);
+vi.mock("@/feature/tool/application/usecases/service", () => serviceMocks);
 
 import { AI_ERROR } from "@/ai/error";
 import { ApiError, API_ERROR } from "@/common/error";
@@ -43,7 +43,7 @@ import {
   apiAdminTool,
   apiAdminToolState,
 } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/application/usecases/queries";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import {
   ADMIN_ROLE,
   TOOL_DESCRIPTION_MAX,

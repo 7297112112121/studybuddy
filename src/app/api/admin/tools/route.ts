@@ -4,8 +4,8 @@
  * 工具行落 Next 库(平台管控真源)。
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { createMcpTool } from "@/tool/application/usecases/service";
-import { listTools } from "@/tool/application/usecases/queries";
+import { createMcpTool } from "@/feature/tool/application/usecases/service";
+import { listTools } from "@/feature/tool/application/usecases/queries";
 import { adminToolCreateSchema } from "@/validation/admin";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 

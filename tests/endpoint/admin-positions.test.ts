@@ -12,14 +12,14 @@ const { getCurrentSessionMock } = vi.hoisted(() => ({
   getCurrentSessionMock: vi.fn(),
 }));
 
-vi.mock("@/auth", () => ({
+vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
 import { GET, POST } from "@/app/api/admin/positions/route";
 import { DELETE, PUT } from "@/app/api/admin/positions/[id]/route";
 import { API_ROUTES, apiAdminPosition } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/application/usecases/queries";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { API_ERROR } from "@/common/error";
 import { db } from "@/common/db";
 import { position } from "@/db/schema";

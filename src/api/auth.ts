@@ -4,7 +4,7 @@
  * 接口,不在收编范围。
  */
 import { requestContractResult } from "@/api/contract";
-import { USERNAME_ALREADY_REGISTERED } from "@/auth/error";
+import { USERNAME_ALREADY_REGISTERED } from "@/feature/auth/error";
 import type { ApiErrorCode, ApiResult } from "@/common/error";
 import { API_ROUTES } from "@/app/api/routes";
 import type { RegisterFormInput } from "@/validation/auth";

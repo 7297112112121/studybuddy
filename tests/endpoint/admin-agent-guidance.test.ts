@@ -15,7 +15,7 @@ const { getCurrentSessionMock, agentClientMocks } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/auth", () => ({
+vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
@@ -23,7 +23,7 @@ vi.mock("@/ai/agent-client", () => agentClientMocks);
 
 import { GET, PUT } from "@/app/api/admin/agents/[id]/guidance/route";
 import { apiAdminAgentGuidance } from "@/app/api/routes";
-import type { AuthSession } from "@/auth/application/usecases/queries";
+import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import type { AdminAgentSummary } from "@/ai/agent-client";
 import { AI_ERROR } from "@/ai/error";
 import { db } from "@/common/db";

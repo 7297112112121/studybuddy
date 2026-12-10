@@ -7,7 +7,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 
 import AiRail from "@/app/(app)/_shell/AiRail";
 
-vi.mock("@/chat", () => ({
+vi.mock("@/feature/chat", () => ({
   ChatRail: () => <div data-testid="chat-rail">CHAT_RAIL</div>,
 }));
 

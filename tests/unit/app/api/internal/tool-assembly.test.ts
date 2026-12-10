@@ -14,7 +14,7 @@ const { listToolAssemblyMock } = vi.hoisted(() => ({
   listToolAssemblyMock: vi.fn(),
 }));
 
-vi.mock("@/tool/application/usecases/queries", () => ({
+vi.mock("@/feature/tool/application/usecases/queries", () => ({
   listToolAssembly: listToolAssemblyMock,
 }));
 vi.mock("@/common/logger", () => ({

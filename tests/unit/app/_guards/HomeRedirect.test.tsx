@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
-import type { AuthSession } from "@/auth";
+import type { AuthSession } from "@/feature/auth";
 import HomeRedirect from "@/app/_guards/HomeRedirect";
 
 // 会话 store 桩态:用例按需改写 data/isPending

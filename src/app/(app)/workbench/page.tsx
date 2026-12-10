@@ -4,7 +4,7 @@
  * 展示数据；守卫继承 (app)/layout 客户端会话守卫。客户端门卫的 pending
  * 态无法过即时导航校验,instant=false 豁免(与 /calendar 同惯例)。
  */
-import { WorkbenchScreen } from "@/workbench";
+import { WorkbenchScreen } from "@/feature/workbench";
 
 export const instant = false;
 

@@ -26,10 +26,10 @@ import {
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement, ReactNode } from "react";
-import type { AuthSession } from "@/auth";
+import type { AuthSession } from "@/feature/auth";
 import AuthLayout from "@/app/(auth)/layout";
 import AppLayout from "@/app/(app)/layout";
-import SignOutButton from "@/auth/presentation/components/SignOutButton";
+import SignOutButton from "@/feature/auth/presentation/components/SignOutButton";
 import admin from "@/locales/zh-CN/admin.json";
 import auth from "@/locales/zh-CN/auth.json";
 import calendar from "@/locales/zh-CN/calendar.json";

@@ -4,8 +4,8 @@
  * 原子校验),未启用/缺失工具被拒绝(TOOL_DISABLED / TOOL_MISSING)。
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { listAgentToolIds } from "@/tool/application/usecases/queries";
-import { updateAgentTools } from "@/tool/application/usecases/service";
+import { listAgentToolIds } from "@/feature/tool/application/usecases/queries";
+import { updateAgentTools } from "@/feature/tool/application/usecases/service";
 import { adminAgentToolsUpdateSchema } from "@/validation/admin";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 

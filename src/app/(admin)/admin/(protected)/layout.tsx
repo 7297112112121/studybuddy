@@ -7,10 +7,10 @@
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 
-import { getCurrentSession } from "@/auth";
+import { getCurrentSession } from "@/feature/auth";
 import { ROUTES } from "@/common/routes";
-import AdminSidebar from "@/admin/presentation/components/AdminSidebar";
-import AdminTopbar from "@/admin/presentation/components/AdminTopbar";
+import AdminSidebar from "@/feature/admin/presentation/components/AdminSidebar";
+import AdminTopbar from "@/feature/admin/presentation/components/AdminTopbar";
 import { ADMIN_ROLE } from "@/validation/admin";
 
 // 守卫会话判定语义为阻塞:管理员身份未判前不流式出内容(cacheComponents

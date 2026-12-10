@@ -10,7 +10,7 @@
 import {
   CalendarPageClient,
   type CalendarPageParams,
-} from "@/calendar";
+} from "@/feature/calendar";
 
 export const instant = false;
 

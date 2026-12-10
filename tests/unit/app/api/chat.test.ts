@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AI_ERROR } from "@/ai/error";
 import type { ChatMessageView } from "@/validation/chat";
-import { getCurrentSession, type AuthSession } from "@/auth";
+import { getCurrentSession, type AuthSession } from "@/feature/auth";
 import { API_ERROR, ApiError } from "@/common/error";
 import { logger } from "@/common/logger";
 import {
@@ -19,9 +19,9 @@ import {
   subscribeSessionStream,
   triggerChat,
 } from "@/ai/agent-client";
-import { getChatSessionModelConfig } from "@/model-config/application/usecases/queries";
-import { runOpeningPrompt } from "@/agent-guidance/application/usecases/service";
-import { listAgentPublishStates } from "@/agent-publish/application/usecases/queries";
+import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
+import { runOpeningPrompt } from "@/feature/agent-guidance/application/usecases/service";
+import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
 import { createChatUiMessageStream } from "@/ai/chat-stream";
 import { GET as getAgents } from "@/app/api/chat/agents/route";
 import { GET as getMessages } from "@/app/api/chat/messages/route";
@@ -29,7 +29,7 @@ import { GET as getSessions } from "@/app/api/chat/sessions/route";
 import { POST as postSessions } from "@/app/api/chat/sessions/route";
 import { POST as postChat } from "@/app/api/chat/route";
 
-vi.mock("@/auth", () => ({ getCurrentSession: vi.fn() }));
+vi.mock("@/feature/auth", () => ({ getCurrentSession: vi.fn() }));
 vi.mock("@/common/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
@@ -42,13 +42,13 @@ vi.mock("@/ai/agent-client", () => ({
   subscribeSessionStream: vi.fn(),
   triggerChat: vi.fn(),
 }));
-vi.mock("@/model-config/application/usecases/queries", () => ({
+vi.mock("@/feature/model-config/application/usecases/queries", () => ({
   getChatSessionModelConfig: vi.fn(),
 }));
-vi.mock("@/agent-guidance/application/usecases/service", () => ({
+vi.mock("@/feature/agent-guidance/application/usecases/service", () => ({
   runOpeningPrompt: vi.fn(),
 }));
-vi.mock("@/agent-publish/application/usecases/queries", () => ({
+vi.mock("@/feature/agent-publish/application/usecases/queries", () => ({
   listAgentPublishStates: vi.fn(),
 }));
 vi.mock("@/ai/chat-stream", () => ({

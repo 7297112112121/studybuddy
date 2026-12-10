@@ -7,7 +7,7 @@ import { cleanup, render } from "@testing-library/react";
 
 import AdminToolsPage from "@/app/(admin)/admin/(protected)/tools/page";
 
-vi.mock("@/admin/presentation/components/AdminToolsClient", () => ({
+vi.mock("@/feature/admin/presentation/components/AdminToolsClient", () => ({
   default: () => <div data-testid="tools-client-stub" />,
 }));
 
