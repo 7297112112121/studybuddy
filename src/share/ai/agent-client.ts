@@ -382,29 +382,6 @@ export async function adminListAgents(
   }));
 }
 
-/** admin 域创建 agent:名称、系统提示词与框架配置入框架存储,回资源 id。 */
-export async function adminCreateAgent(
-  input: {
-    name: string;
-    systemPrompt: string;
-    chatConfig: AgentChatConfigView;
-  },
-  cookie: string,
-): Promise<{ id: string }> {
-  const payload = adminAgentCreatedSchema.parse(
-    await agentFetchJson("/agent/", cookie, AI_ERROR.AGENT_MISSING, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        name: input.name,
-        system_prompt: input.systemPrompt,
-        chat_config: chatConfigToWire(input.chatConfig),
-      }),
-    }),
-  );
-  return { id: payload.agent_id };
-}
-
 /** admin 域更新 agent:部分更新(PATCH 语义,仅提交字段参与合并)。 */
 export async function adminUpdateAgent(
   agentId: string,
@@ -441,19 +418,6 @@ export async function adminUpdateAgent(
     editable: payload.editable,
     chatConfig: chatConfigFromWire(payload.data.chat_config),
   };
-}
-
-/** admin 域删除 agent:框架级联删其全部会话并取消运行中任务,204 空回执。 */
-export async function adminDeleteAgent(
-  agentId: string,
-  cookie: string,
-): Promise<void> {
-  await agentFetchJson(
-    `/agent/${encodeURIComponent(agentId)}`,
-    cookie,
-    AI_ERROR.AGENT_MISSING,
-    { method: "DELETE" },
-  );
 }
 
 /** 用户角色域创建 agent:以用户会话创建属主 agent(名称=角色名,系统

@@ -6,9 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AI_ERROR } from "@/share/ai/error";
 import {
-  adminCreateAgent,
   adminCreateCredential,
-  adminDeleteAgent,
   adminDeleteCredential,
   adminListAgents,
   adminListCredentialTypes,
@@ -483,30 +481,6 @@ describe("admin 域 agent 方法", () => {
     ]);
   });
 
-  it("adminCreateAgent POST /agent/ 载荷折算全量字段并回资源 id", async () => {
-    const fetchMock = stubFetch(jsonResponse({ agent_id: "agt-new-1" }, 201));
-
-    const created = await adminCreateAgent(
-      {
-        name: "new-buddy",
-        systemPrompt: "新提示词",
-        chatConfig: CHAT_CONFIG_VIEW,
-      },
-      "cookie-a=1",
-    );
-
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/agent/");
-    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
-      method: "POST",
-      body: JSON.stringify({
-        name: "new-buddy",
-        system_prompt: "新提示词",
-        chat_config: CHAT_CONFIG_WIRE,
-      }),
-    });
-    expect(created).toEqual({ id: "agt-new-1" });
-  });
-
   it("adminUpdateAgent 仅提交字段参与折算(PATCH 部分更新)", async () => {
     const fetchMock = stubFetch(
       jsonResponse({
@@ -596,30 +570,6 @@ describe("admin 域 agent 方法", () => {
       { name: "n" },
       "cookie-a=1",
     ).catch((error: unknown) => error);
-    expect(error).toBeInstanceOf(ApiError);
-    expect((error as ApiError).code).toBe(AI_ERROR.AGENT_MISSING);
-  });
-
-  it("adminDeleteAgent DELETE /agent/{id} 无请求体,204 空回执不进 JSON 解析", async () => {
-    const fetchMock = stubFetch(new Response(null, { status: 204 }));
-
-    await adminDeleteAgent("agt-1", "cookie-a=1");
-
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "http://127.0.0.1:8000/agent/agt-1",
-    );
-    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
-      method: "DELETE",
-      headers: { cookie: "cookie-a=1" },
-    });
-  });
-
-  it("adminDeleteAgent 404 折算为 AI 域缺失码(AGENT_MISSING)", async () => {
-    stubFetch(new Response("not found", { status: 404 }));
-
-    const error = await adminDeleteAgent("agt-1", "cookie-a=1").catch(
-      (error: unknown) => error,
-    );
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).code).toBe(AI_ERROR.AGENT_MISSING);
   });

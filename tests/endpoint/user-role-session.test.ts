@@ -33,12 +33,10 @@ vi.mock("@/share/ai/agent-client", async (importOriginal) => {
   };
 });
 
-import { PUT as PUT_GUIDANCE } from "@/app/api/admin/agents/[id]/guidance/route";
 import { PUT as PUT_POSITION_MODEL_CONFIG } from "@/app/api/admin/positions/[id]/model-config/route";
 import { POST } from "@/app/api/chat/sessions/route";
 import {
   API_ROUTES,
-  apiAdminAgentGuidance,
   apiAdminPositionModelConfig,
 } from "@/config/routes";
 import { AI_ERROR } from "@/share/ai/error";
@@ -46,7 +44,6 @@ import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { API_ERROR } from "@/config/error";
 import { db } from "@/config/db";
 import {
-  agentGuidanceConfig,
   agentModelBinding,
   modelConfig,
   position,
@@ -126,39 +123,6 @@ async function createUserRoleFixture(positionId: string): Promise<string> {
   return agentId;
 }
 
-/** 造启用/关闭的引导配置行(库内造行承载引导行为真值)。 */
-async function createGuidanceFixture(
-  agentId: string,
-  proactiveOnboarding: boolean,
-): Promise<void> {
-  await db.insert(agentGuidanceConfig).values({
-    agentId,
-    proactiveOnboarding,
-    openingPrompt: proactiveOnboarding ? "开场引导提示词" : null,
-  });
-}
-
-/** adminListAgents 桩的 agent 记录形(服务层只取 id 做存在性判定)。 */
-function adminAgentRecord(agentId: string) {
-  return {
-    id: agentId,
-    name: "管家",
-    systemPrompt: "",
-    createdAt: "",
-    editable: true,
-    chatConfig: {} as never,
-  };
-}
-
-/** 裸读引导配置行(期望值来源)。 */
-async function readGuidanceRow(agentId: string) {
-  const [row] = await db
-    .select()
-    .from(agentGuidanceConfig)
-    .where(eq(agentGuidanceConfig.agentId, agentId));
-  return row;
-}
-
 /** 裸读职位绑定行(期望值来源)。 */
 async function readPositionBindingRow(positionId: string) {
   const [row] = await db
@@ -172,9 +136,6 @@ afterAll(async () => {
   // 清理本文件造数(按唯一前缀/造号容器;绑定行先于配置行删,外键 restrict)
   await db.delete(userRole).where(like(userRole.agentId, `${PREFIX}-%`));
   await db
-    .delete(agentGuidanceConfig)
-    .where(like(agentGuidanceConfig.agentId, `${PREFIX}-%`));
-  await db
     .delete(agentModelBinding)
     .where(like(agentModelBinding.agentId, `${PREFIX}-%`));
   if (positionIds.length > 0) {
@@ -186,10 +147,6 @@ afterAll(async () => {
   if (modelConfigIds.length > 0) {
     await db.delete(modelConfig).where(inArray(modelConfig.id, modelConfigIds));
   }
-  // 清理骨架期红跑残留(本文件旧用例以固定 agentId 落下的引导配置行)
-  await db
-    .delete(agentGuidanceConfig)
-    .where(eq(agentGuidanceConfig.agentId, "agent-session-1"));
   await db.$client.end();
 });
 
@@ -245,7 +202,7 @@ describe("会话创建装配(POST /api/chat/sessions)", () => {
     );
   });
 
-  it("用户级角色命中职位绑定时按所属职位绑定装配且未配置引导静默跳过", async () => {
+  it("用户级角色命中职位绑定时按所属职位绑定装配", async () => {
     const positionId = await createPositionFixture();
     const modelConfigId = await createModelConfigFixture();
     const agentId = await createUserRoleFixture(positionId);
@@ -274,212 +231,6 @@ describe("会话创建装配(POST /api/chat/sessions)", () => {
       "",
     );
     expect(agentClientMocks.triggerChat).not.toHaveBeenCalled();
-  });
-
-  it("引导配置启用时以开头提示词触发首轮对话且会话创建成功", async () => {
-    const positionId = await createPositionFixture();
-    const modelConfigId = await createModelConfigFixture();
-    const agentId = await createUserRoleFixture(positionId);
-    await db.insert(positionModelBinding).values({ positionId, modelConfigId });
-    await createGuidanceFixture(agentId, true);
-    getCurrentSessionMock.mockResolvedValue(
-      sessionFor(uniqueId("user"), "user"),
-    );
-    agentClientMocks.chatCreateSession.mockResolvedValue({
-      id: "sess-opening",
-    });
-    agentClientMocks.triggerChat.mockResolvedValue({
-      status: "started",
-      sessionId: "sess-opening",
-      queueItemId: null,
-    });
-    const response = await POST(
-      jsonRequest(API_ROUTES.chatSessions, "POST", { agentId }),
-    );
-    const payload = (await response.json()) as {
-      ok: boolean;
-      data: { id: string };
-    };
-    expect(payload).toEqual({ ok: true, data: { id: "sess-opening" } });
-    expect(agentClientMocks.triggerChat).toHaveBeenCalledTimes(1);
-    expect(agentClientMocks.triggerChat).toHaveBeenCalledWith(
-      {
-        agentId,
-        sessionId: "sess-opening",
-        text: "开场引导提示词",
-        senderName: "user",
-      },
-      "",
-    );
-  });
-
-  it("开头提示词执行失败时留痕不阻断会话创建", async () => {
-    const positionId = await createPositionFixture();
-    const modelConfigId = await createModelConfigFixture();
-    const agentId = await createUserRoleFixture(positionId);
-    await db.insert(positionModelBinding).values({ positionId, modelConfigId });
-    await createGuidanceFixture(agentId, true);
-    getCurrentSessionMock.mockResolvedValue(
-      sessionFor(uniqueId("user"), "user"),
-    );
-    agentClientMocks.chatCreateSession.mockResolvedValue({
-      id: "sess-fail",
-    });
-    agentClientMocks.triggerChat.mockRejectedValue(
-      new Error("agent-service 不可达"),
-    );
-    const response = await POST(
-      jsonRequest(API_ROUTES.chatSessions, "POST", { agentId }),
-    );
-    const payload = (await response.json()) as {
-      ok: boolean;
-      data: { id: string };
-    };
-    expect(payload).toEqual({ ok: true, data: { id: "sess-fail" } });
-    expect(agentClientMocks.chatCreateSession).toHaveBeenCalledTimes(1);
-    expect(agentClientMocks.triggerChat).toHaveBeenCalledTimes(1);
-  });
-
-  it("引导开关关闭时静默跳过首轮对话", async () => {
-    const positionId = await createPositionFixture();
-    const modelConfigId = await createModelConfigFixture();
-    const agentId = await createUserRoleFixture(positionId);
-    await db.insert(positionModelBinding).values({ positionId, modelConfigId });
-    await createGuidanceFixture(agentId, false);
-    getCurrentSessionMock.mockResolvedValue(
-      sessionFor(uniqueId("user"), "user"),
-    );
-    agentClientMocks.chatCreateSession.mockResolvedValue({
-      id: "sess-off",
-    });
-    const response = await POST(
-      jsonRequest(API_ROUTES.chatSessions, "POST", { agentId }),
-    );
-    const payload = (await response.json()) as {
-      ok: boolean;
-      data: { id: string };
-    };
-    expect(payload).toEqual({ ok: true, data: { id: "sess-off" } });
-    expect(agentClientMocks.triggerChat).not.toHaveBeenCalled();
-  });
-});
-
-describe("引导配置端点(PUT /api/admin/agents/[id]/guidance)", () => {
-  it("非管理员设置时归一禁止访问且不落库", async () => {
-    const agentId = uniqueId("agent");
-    getCurrentSessionMock.mockResolvedValue(
-      sessionFor(uniqueId("user"), "user"),
-    );
-    const response = await PUT_GUIDANCE(
-      jsonRequest(apiAdminAgentGuidance(agentId), "PUT", {
-        proactiveOnboarding: true,
-        openingPrompt: "开场引导",
-      }),
-      { params: Promise.resolve({ id: agentId }) },
-    );
-    const payload = (await response.json()) as { ok: boolean; error: string };
-    expect(payload).toEqual({ ok: false, error: API_ERROR.FORBIDDEN });
-    expect(await readGuidanceRow(agentId)).toBeUndefined();
-  });
-
-  it("开关启用而开头提示词缺失时归一输入无效且不落库", async () => {
-    const agentId = uniqueId("agent");
-    getCurrentSessionMock.mockResolvedValue(
-      sessionFor(uniqueId("admin"), ADMIN_ROLE),
-    );
-    const response = await PUT_GUIDANCE(
-      jsonRequest(apiAdminAgentGuidance(agentId), "PUT", {
-        proactiveOnboarding: true,
-      }),
-      { params: Promise.resolve({ id: agentId }) },
-    );
-    const payload = (await response.json()) as {
-      ok: boolean;
-      error: string;
-      fieldErrors: Record<string, unknown>;
-    };
-    expect(payload.ok).toBe(false);
-    expect(payload.error).toBe(API_ERROR.INVALID_INPUT);
-    expect(await readGuidanceRow(agentId)).toBeUndefined();
-  });
-
-  it("agent 存在且配置合法时设置落库,重复设置无二次效果", async () => {
-    const agentId = uniqueId("agent");
-    getCurrentSessionMock.mockResolvedValue(
-      sessionFor(uniqueId("admin"), ADMIN_ROLE),
-    );
-    agentClientMocks.adminListAgents.mockResolvedValue([
-      adminAgentRecord(agentId),
-    ]);
-    const body = { proactiveOnboarding: true, openingPrompt: "开场引导" };
-    const response = await PUT_GUIDANCE(
-      jsonRequest(apiAdminAgentGuidance(agentId), "PUT", body),
-      { params: Promise.resolve({ id: agentId }) },
-    );
-    const payload = (await response.json()) as { ok: boolean };
-    expect(payload.ok).toBe(true);
-    expect(await readGuidanceRow(agentId)).toMatchObject({
-      proactiveOnboarding: true,
-      openingPrompt: "开场引导",
-    });
-    await PUT_GUIDANCE(
-      jsonRequest(apiAdminAgentGuidance(agentId), "PUT", body),
-      { params: Promise.resolve({ id: agentId }) },
-    );
-    const rows = await db
-      .select()
-      .from(agentGuidanceConfig)
-      .where(eq(agentGuidanceConfig.agentId, agentId));
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      proactiveOnboarding: true,
-      openingPrompt: "开场引导",
-    });
-  });
-
-  it("开关关闭时开头提示词一并置空", async () => {
-    const agentId = uniqueId("agent");
-    getCurrentSessionMock.mockResolvedValue(
-      sessionFor(uniqueId("admin"), ADMIN_ROLE),
-    );
-    agentClientMocks.adminListAgents.mockResolvedValue([
-      adminAgentRecord(agentId),
-    ]);
-    await PUT_GUIDANCE(
-      jsonRequest(apiAdminAgentGuidance(agentId), "PUT", {
-        proactiveOnboarding: true,
-        openingPrompt: "开场引导",
-      }),
-      { params: Promise.resolve({ id: agentId }) },
-    );
-    await PUT_GUIDANCE(
-      jsonRequest(apiAdminAgentGuidance(agentId), "PUT", {
-        proactiveOnboarding: false,
-      }),
-      { params: Promise.resolve({ id: agentId }) },
-    );
-    expect(await readGuidanceRow(agentId)).toMatchObject({
-      proactiveOnboarding: false,
-      openingPrompt: null,
-    });
-  });
-
-  it("agent 不存在时归一角色缺失且不落库", async () => {
-    const agentId = uniqueId("agent");
-    getCurrentSessionMock.mockResolvedValue(
-      sessionFor(uniqueId("admin"), ADMIN_ROLE),
-    );
-    agentClientMocks.adminListAgents.mockResolvedValue([]);
-    const response = await PUT_GUIDANCE(
-      jsonRequest(apiAdminAgentGuidance(agentId), "PUT", {
-        proactiveOnboarding: true,
-        openingPrompt: "开场引导",
-      }),
-      { params: Promise.resolve({ id: agentId }) },
-    );
-    const payload = (await response.json()) as { ok: boolean; error: string };
-    expect(payload).toEqual({ ok: false, error: AI_ERROR.AGENT_MISSING });
-    expect(await readGuidanceRow(agentId)).toBeUndefined();
   });
 });
 

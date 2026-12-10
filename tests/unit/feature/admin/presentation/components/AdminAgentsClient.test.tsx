@@ -1,7 +1,7 @@
 /**
  * Agent 管理页客户端边界测试(store 桩 + 失败策略桩):装载编排调 store
  * action、失败契约经失败分支策略分派、面板事件直转 action;面板呈现归
- * 展示面测试,不在此测。
+ * 展示面测试,不在此测。创建/删除/引导接线已随 AXY-29 收敛移除。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -10,7 +10,6 @@ import {
   render,
   screen,
   waitFor,
-  within,
 } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
@@ -39,23 +38,11 @@ const adminStore = vi.hoisted(() => ({
   saveError: false,
   loadAgents: vi.fn(),
   loadAgentTools: vi.fn(),
-  // 引导配置域桩(draft/baseline null = 未装载,区段不呈现)
-  guidanceDraft: null,
-  guidanceBaseline: null,
-  guidanceFieldErrors: [] as string[],
-  guidanceLoadError: false,
-  loadAgentGuidance: vi.fn(async () => ({
-    ok: true,
-    data: { proactiveOnboarding: false, openingPrompt: null },
-  })),
-  setGuidanceDraft: vi.fn(),
   selectAgent: vi.fn(),
-  createAgent: vi.fn(),
   setDraft: vi.fn(),
   toggleAgentTool: vi.fn(),
   saveDraft: vi.fn(),
   discardDraft: vi.fn(),
-  deleteAgent: vi.fn(),
   // 发布域桩(pendingPublish 必须为 null,undefined 会误开风险弹窗)
   publishing: false,
   publishError: false,
@@ -76,7 +63,6 @@ const handleApiFailure = vi.fn(
 );
 
 vi.mock("@/feature/admin/presentation/store", () => ({
-  LOCAL_ID_PREFIX: "local-",
   useAdminAgentsStore: () => adminStore,
 }));
 
@@ -103,14 +89,9 @@ afterEach(() => {
   modelConfigStore.loadModelConfigs.mockReset();
   toolStore.loadTools.mockReset();
   adminStore.loadAgentTools.mockReset();
-  // 引导桩用 clear 保留既有实现(reset 会清掉 resolved 返回值)
-  adminStore.loadAgentGuidance.mockClear();
-  adminStore.setGuidanceDraft.mockClear();
   adminStore.selectAgent.mockReset();
-  adminStore.createAgent.mockReset();
   adminStore.saveDraft.mockReset();
   adminStore.discardDraft.mockReset();
-  adminStore.deleteAgent.mockReset();
   contractAspect.useApiFailureHandler.mockReset();
   contractAspect.useApiFailureHandler.mockReturnValue(handleApiFailure);
 });
@@ -165,15 +146,6 @@ describe("AdminAgentsClient 装载与接线", () => {
     expect(handleApiFailure).not.toHaveBeenCalled();
   });
 
-  it("点新建回调 store createAgent 并注入占位名", async () => {
-    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
-
-    renderClient();
-    fireEvent.click(await screen.findByRole("button", { name: "新建 Agent" }));
-
-    expect(adminStore.createAgent).toHaveBeenCalledWith("新建 Agent");
-  });
-
   it("装载失败点重试回调 store loadAgents", async () => {
     adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
     adminStore.loadError = true;
@@ -209,46 +181,6 @@ describe("AdminAgentsClient 装载与接线", () => {
 
     expect(adminStore.saveDraft).toHaveBeenCalledTimes(1);
     expect(adminStore.discardDraft).toHaveBeenCalledTimes(1);
-  });
-
-  it("删除经确认层后直转 store deleteAgent", async () => {
-    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
-    adminStore.agents = [AGENT];
-    adminStore.selectedId = "agt-1";
-    adminStore.draft = AGENT;
-
-    renderClient();
-    fireEvent.click(await screen.findByRole("button", { name: "删除" }));
-    fireEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "删除",
-      }),
-    );
-
-    expect(adminStore.deleteAgent).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("AdminAgentsClient 工具集装载", () => {
-  it("选中持久 agent 装载其工具集", async () => {
-    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
-    adminStore.selectedId = "agt-1";
-
-    renderClient();
-
-    await waitFor(() =>
-      expect(adminStore.loadAgentTools).toHaveBeenCalledWith("agt-1"),
-    );
-  });
-
-  it("未持久占位 id 跳过工具集装载", async () => {
-    adminStore.loadAgents.mockResolvedValue({ ok: true, data: [] });
-    adminStore.selectedId = "local-1";
-
-    renderClient();
-
-    await waitFor(() => expect(adminStore.loadAgents).toHaveBeenCalledTimes(1));
-    expect(adminStore.loadAgentTools).not.toHaveBeenCalled();
   });
 
   it("挂载即并行拉取模型配置与工具清单", async () => {

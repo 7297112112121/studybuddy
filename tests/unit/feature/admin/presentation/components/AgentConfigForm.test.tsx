@@ -542,104 +542,13 @@ describe("AgentConfigForm 配置表单", () => {
   });
 });
 
-describe("AgentConfigForm 引导配置区段", () => {
-  const GUIDANCE = { proactiveOnboarding: false, openingPrompt: null };
 
-  function renderGuidanceForm(
-    overrides: Partial<Parameters<typeof AgentConfigForm>[0]> = {},
-  ) {
-    const onGuidanceChange = vi.fn();
-    renderForm({
-      guidance: GUIDANCE,
-      onGuidanceChange,
-      ...overrides,
-    });
-    return { onGuidanceChange };
-  }
-
-  it("guidance 在场时呈现引导配置区段(开关 + 开头提示词)", () => {
-    renderGuidanceForm({
-      guidance: { proactiveOnboarding: true, openingPrompt: "欢迎语" },
-    });
-
-    expect(screen.getByText("引导配置")).toBeDefined();
-    expect(screen.getByLabelText("主动发问")).toBeDefined();
-    // radix Switch:状态经 aria-checked 呈现
-    expect(screen.getByLabelText("主动发问").getAttribute("aria-checked")).toBe(
-      "true",
-    );
-    expect(screen.getByLabelText("开头提示词")).toBeDefined();
-    expect(
-      (screen.getByLabelText("开头提示词") as HTMLTextAreaElement).value,
-    ).toBe("欢迎语");
-  });
-
-  it("guidance 未装载(null)时区段不呈现", () => {
+describe("AXY-29 引导配置退役", () => {
+  it("AC-3 引导配置区段与主动发问开关不再呈现(预期绿)", () => {
     renderForm();
 
     expect(screen.queryByText("引导配置")).toBeNull();
     expect(screen.queryByLabelText("主动发问")).toBeNull();
-  });
-
-  it("开关切换经 onGuidanceChange 整对象上抛", () => {
-    const { onGuidanceChange } = renderGuidanceForm();
-
-    fireEvent.click(screen.getByLabelText("主动发问"));
-
-    expect(onGuidanceChange).toHaveBeenCalledTimes(1);
-    expect(onGuidanceChange).toHaveBeenCalledWith({
-      proactiveOnboarding: true,
-      openingPrompt: null,
-    });
-  });
-
-  it("提示词编辑携新文本上抛,上限与 OPENING_PROMPT_MAX 同源(2000)", () => {
-    const { onGuidanceChange } = renderGuidanceForm();
-
-    fireEvent.change(screen.getByLabelText("开头提示词"), {
-      target: { value: "新开场文本" },
-    });
-
-    expect(onGuidanceChange).toHaveBeenCalledWith({
-      proactiveOnboarding: false,
-      openingPrompt: "新开场文本",
-    });
-    expect(
-      (screen.getByLabelText("开头提示词") as HTMLTextAreaElement).maxLength,
-    ).toBe(2000);
-  });
-
-  it("开关关闭时提示词禁用,开启后可编辑", () => {
-    renderGuidanceForm();
-
-    expect(
-      (screen.getByLabelText("开头提示词") as HTMLTextAreaElement).disabled,
-    ).toBe(true);
-
-    cleanup();
-    renderGuidanceForm({
-      guidance: { proactiveOnboarding: true, openingPrompt: "欢迎语" },
-    });
-
-    expect(
-      (screen.getByLabelText("开头提示词") as HTMLTextAreaElement).disabled,
-    ).toBe(false);
-  });
-
-  it("提交门拦截字段就地呈现错误文案(openingPrompt)", () => {
-    renderGuidanceForm({
-      guidanceFieldErrors: new Set<string>(["openingPrompt"]),
-    });
-
-    expect(screen.getByText("启用主动发问须填写开头提示词")).toBeDefined();
-  });
-
-  it("调优配置区段呈现边界框(与工具区段同款容器)", () => {
-    renderGuidanceForm();
-
-    const bordered = screen
-      .getByLabelText("最大推理迭代")
-      .closest(".rounded-lg.border");
-    expect(bordered).not.toBeNull();
+    expect(screen.queryByLabelText("开头提示词")).toBeNull();
   });
 });

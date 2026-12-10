@@ -6,6 +6,7 @@ Alembic）；总线=InMemoryMessageBus（单进程试点，分布式轮换 Redis
 进凭据 holder（会话令牌透传裁决）。启动：uvicorn app:app。
 """
 
+import asyncio
 import os
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from adapters.auth import fetch_session_user_id
 from adapters.credential_holder import holder_for
 from adapters.next_client import InternalApiError
 from adapters.platform_credentials import fetch_platform_credential_refs
+from agent_assembly import run_startup_assembly
 from framework_storage import framework_storage
 from tool.agent_tools import assemble_tools
 
@@ -35,6 +37,9 @@ WORKSPACE_DIR = os.environ.get(
     str(Path(__file__).resolve().parent / ".workspaces"),
 )
 
+# 平台级 agent 属主 id(根管理员注册后配入;未配置则启动装配降级跳过)。
+PLATFORM_AGENT_OWNER_ID = os.environ.get("PLATFORM_AGENT_OWNER_ID", "")
+
 app = create_app(
     storage=framework_storage(),
     message_bus=InMemoryMessageBus(),
@@ -45,6 +50,21 @@ app = create_app(
         fetch_platform_credential_refs,
     ),
 )
+
+
+async def _startup_assembly() -> None:
+    """启动装配接线(AXY-29):属主 id 读 PLATFORM_AGENT_OWNER_ID——
+    未配置即降级跳过装配并留痕,服务照常启动;已配置则装配,装配失败
+    阻塞启动(D-06)。降级/成功留痕内化 run_startup_assembly 与
+    assemble_platform_agents。"""
+    await run_startup_assembly(
+        framework_storage(),
+        PLATFORM_AGENT_OWNER_ID or None,
+    )
+
+
+# uvicorn app:app 导入期阻塞执行:装配完成(或降级放行)才进入服务监听。
+asyncio.run(_startup_assembly())
 
 
 async def _authenticated_user_id(

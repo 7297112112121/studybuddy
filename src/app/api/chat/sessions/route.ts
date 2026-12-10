@@ -1,13 +1,13 @@
 /**
  * 会话集合端点:列表(GET)与创建(POST);创建以目标角色的模型配置
  * 装配(用户级角色取所属职位绑定,平台级角色取 agent 绑定),绑定缺失
- * 归一模型未配置,回新会话 id。
+ * 归一模型未配置,回新会话 id。开场提示词装配已随 AXY-29 引导退役移除
+ * (过渡期新会话无开场白,主动引导归 AXY-30)。
  */
 import { chatCreateSession, listSessions } from "@/share/ai/agent-client";
 import { AI_ERROR } from "@/share/ai/error";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
 import { ApiError } from "@/config/error";
-import { runOpeningPrompt } from "@/feature/agent-guidance/application/usecases/service";
 import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
 import {
   chatSessionCreateSchema,
@@ -49,8 +49,6 @@ export async function POST(request: Request): Promise<Response> {
         modelConfig,
         cookie,
       );
-      // 新建会话即装配点:开关启用时执行开头提示词,未配置静默跳过
-      await runOpeningPrompt(input.agentId, created.id, cookie);
       return created;
     },
   );

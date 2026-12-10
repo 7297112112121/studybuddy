@@ -6,12 +6,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  adminAgentCreateSchema,
   adminAgentUpdateSchema,
 } from "@/feature/admin/validation";
 import { adminAgentViewSchema } from "@/feature/admin/validation";
 import {
-  ADMIN_AGENT_NAME_MAX,
   ADMIN_AGENT_SYSTEM_PROMPT_MAX,
 } from "@/feature/admin/validation";
 import type { AgentChatConfigView } from "@/feature/admin/validation";
@@ -39,80 +37,6 @@ const VALID_CHAT_CONFIG: AgentChatConfigView = {
   },
   inviteConfig: { invitable: false, inviteDescription: null },
 };
-
-describe("adminAgentCreateSchema", () => {
-  it("接受合法入参并原样产出四字段", () => {
-    const input = {
-      name: "student-buddy",
-      systemPrompt: "角色:大学生生活学习伙伴",
-      chatConfig: VALID_CHAT_CONFIG,
-      modelConfigId: "cfg-1",
-    };
-    const result = adminAgentCreateSchema.safeParse(input);
-    expect(result.success).toBe(true);
-    if (result.success) {
-      expect(result.data).toEqual(input);
-    }
-  });
-
-  it("接受 name 与 systemPrompt 恰为上限", () => {
-    const result = adminAgentCreateSchema.safeParse({
-      name: "n".repeat(ADMIN_AGENT_NAME_MAX),
-      systemPrompt: "p".repeat(ADMIN_AGENT_SYSTEM_PROMPT_MAX),
-      chatConfig: VALID_CHAT_CONFIG,
-      modelConfigId: "cfg-1",
-    });
-    expect(result.success).toBe(true);
-  });
-
-  it("拒绝 name 为空并产出必填文案键", () => {
-    const result = adminAgentCreateSchema.safeParse({
-      name: "",
-      systemPrompt: "p",
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues[0]?.path).toEqual(["name"]);
-      expect(result.error.issues[0]?.message).toBe("admin.error.nameRequired");
-    }
-  });
-
-  it("拒绝 name 超上限一位并产出越界文案键", () => {
-    const result = adminAgentCreateSchema.safeParse({
-      name: "n".repeat(ADMIN_AGENT_NAME_MAX + 1),
-      systemPrompt: "p",
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe("admin.error.nameTooLong");
-    }
-  });
-
-  it("拒绝 systemPrompt 为空并产出必填文案键", () => {
-    const result = adminAgentCreateSchema.safeParse({
-      name: "n",
-      systemPrompt: "",
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues[0]?.path).toEqual(["systemPrompt"]);
-      expect(result.error.issues[0]?.message).toBe(
-        "admin.error.promptRequired",
-      );
-    }
-  });
-
-  it("拒绝 systemPrompt 超上限一位并产出越界文案键", () => {
-    const result = adminAgentCreateSchema.safeParse({
-      name: "n",
-      systemPrompt: "p".repeat(ADMIN_AGENT_SYSTEM_PROMPT_MAX + 1),
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues[0]?.message).toBe("admin.error.promptTooLong");
-    }
-  });
-});
 
 describe("adminAgentUpdateSchema", () => {
   it("接受仅 name 的部分更新(模型绑定保存必填)", () => {

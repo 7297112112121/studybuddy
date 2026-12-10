@@ -3,7 +3,6 @@
  * 「人人可读、写入仅属主」——外部只从这里引用各业务域表契约，不得直连域文件。
  * 各域表定义在 src/<域>/infrastructure/db/<域>-schema.ts（auth 同构）。
  */
-export * from "../feature/agent-guidance/infrastructure/db/agent-guidance-schema";
 export * from "../feature/agent-publish/infrastructure/db/agent-publish-schema";
 export * from "../feature/auth/infrastructure/db/auth-schema";
 export * from "../feature/calendar/infrastructure/db/calendar-schema";
