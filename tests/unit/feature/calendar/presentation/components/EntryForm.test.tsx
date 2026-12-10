@@ -33,7 +33,7 @@ const resyncMock = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   useRouter: () => routerMock,
 }));
-vi.mock("@/stores/calendar", () => ({
+vi.mock("@/feature/calendar/presentation/store", () => ({
   useCalendarStore: {
     getState: () => ({
       createEntry: createEntryActionMock,

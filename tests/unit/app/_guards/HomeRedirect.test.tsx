@@ -22,7 +22,7 @@ vi.mock("better-auth/react", () => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: routerReplace }),
 }));
-vi.mock("@/stores/auth-client", () => ({
+vi.mock("@/feature/auth/infrastructure/better-auth.client", () => ({
   authClient: { useSession: vi.fn() },
 }));
 

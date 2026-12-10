@@ -14,7 +14,7 @@ import { useApiFailureHandler } from "@/share/api/contract";
 import { localToday } from "@/util/date";
 import type { ApiFailure } from "@/config/error";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
-import { useCalendarStore } from "@/stores/calendar";
+import { useCalendarStore } from "@/feature/calendar/presentation/store";
 
 import {
   parseWeekParam,
@@ -22,10 +22,7 @@ import {
   weekNavLinks,
   type CalendarPageParams,
 } from "../routes";
-import {
-  buildWeekDays,
-  weekStartFor,
-} from "../../domain/week";
+import { buildWeekDays, weekStartFor } from "../../domain/week";
 import {
   selectTodaysSchedule,
   selectWeekUnscheduled,

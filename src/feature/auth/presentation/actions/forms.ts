@@ -27,7 +27,7 @@ import { registerAccount } from "@/feature/auth/requests";
 import { useApiFailureHandler } from "@/share/api/contract";
 import { toFieldErrors } from "@/config/error";
 import { ROUTES } from "@/config/routes";
-import { authClient } from "@/stores/auth-client";
+import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
 
 /** 表单值（login/register 共用一份，切换视图保留）。注册账户名复用 account。 */
 export type AuthFormValues = {

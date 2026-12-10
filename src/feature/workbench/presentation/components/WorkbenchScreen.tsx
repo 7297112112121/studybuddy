@@ -10,7 +10,7 @@
  */
 import { useStore } from "better-auth/react";
 
-import { authClient } from "@/stores/auth-client";
+import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
 
 export default function WorkbenchScreen() {
   const { data: session } = useStore(authClient.useSession);

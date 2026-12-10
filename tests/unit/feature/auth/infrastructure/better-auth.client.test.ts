@@ -1,5 +1,5 @@
 /**
- * src/config/better-auth.client.ts 单元测试（Task 4，design「src/stores/auth-client.ts」契约）。
+ * better-auth.client 单元测试（Better Auth 客户端 SDK 装配契约，client-safe）。
  *
  * 此处闭合 design 开放问题 #2：`authClient.signIn.username` 方法名
  * 是否为 usernameClient 实际生成的 SDK 方法（契约锚点是端点
@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { authClient } from "@/stores/auth-client";
+import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
 
 describe("authClient（src/config/better-auth.client.ts）", () => {
   it("暴露 signIn.username 方法（开放问题 #2 运行时闭合）", () => {

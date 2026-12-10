@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 
 import { useStore } from "better-auth/react";
 
-import { authClient } from "@/stores/auth-client";
+import { authClient } from "@/feature/auth";
 import { ROUTES } from "@/config/routes";
 
 export default function HomeRedirect() {

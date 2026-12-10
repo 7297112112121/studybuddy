@@ -4,7 +4,7 @@
  * 网络边界全部桩化（vi.mock 按被测组件导入说明符的 resolved id 命中）：
  * - `@/auth`（组件跨树别名导入）→ 测试侧以同文件的
  *   相对路径 mock（resolved id 相同，命中同一模块）；
- * - `@/stores/auth-client` → signIn.username 返回 better-auth 客户端真实形态
+ * - `@/feature/auth/infrastructure/better-auth.client` → signIn.username 返回 better-auth 客户端真实形态
  *   `{ data, error }`（@better-fetch 默认不 throw，错误在 error 字段）；
  *   桩沿用 T8 validation.test 的 vi.hoisted 注入形态；
  * - `next/navigation` 的 useRouter.replace。
@@ -37,7 +37,7 @@ const fetchMock = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: routerReplace }),
 }));
-vi.mock("@/stores/auth-client", () => ({
+vi.mock("@/feature/auth/infrastructure/better-auth.client", () => ({
   authClient: {
     signIn: { username: signInMock },
     signOut: vi.fn(),

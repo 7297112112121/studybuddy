@@ -9,7 +9,7 @@ import { useState, type ChangeEvent, type SubmitEvent } from "react";
 
 import { useApiFailureHandler } from "@/share/api/contract";
 import { toFieldErrors } from "@/config/error";
-import { useCalendarStore } from "@/stores/calendar";
+import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import {
   calendarEntryInputSchema,
   type CalendarEntryInput,

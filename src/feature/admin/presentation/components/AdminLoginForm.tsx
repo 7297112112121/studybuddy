@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ROUTES } from "@/config/routes";
-import { authClient } from "@/stores/auth-client";
+import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
 
 type AdminLoginFormProps = {
   /** 已登录但非管理员:渲染拒绝提示,不呈现可提交表单。 */

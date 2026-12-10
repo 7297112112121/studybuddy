@@ -30,7 +30,7 @@ const fetchMock = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: routerReplace }),
 }));
-vi.mock("@/stores/auth-client", () => ({
+vi.mock("@/feature/auth/infrastructure/better-auth.client", () => ({
   authClient: {
     signIn: { username: signInMock },
     signOut: vi.fn(),

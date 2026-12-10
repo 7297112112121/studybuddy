@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { ROUTES } from "@/config/routes";
-import { authClient } from "@/stores/auth-client";
+import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
 
 type AdminTopbarProps = {
   username: string;

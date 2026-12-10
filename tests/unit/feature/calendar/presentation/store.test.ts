@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API_ERROR } from "@/config/error";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
-import { useCalendarStore } from "@/stores/calendar";
+import { useCalendarStore } from "@/feature/calendar/presentation/store";
 
 /** 编排 action 为稳定引用,模块级解构一次(get 取态在调用时实时)。 */
 const { load, loadToday, resync } = useCalendarStore.getState();

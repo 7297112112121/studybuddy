@@ -9,3 +9,4 @@
  */
 export { getCurrentSession } from "./application/usecases/queries";
 export type { AuthSession } from "./application/usecases/queries";
+export { authClient } from "./infrastructure/better-auth.client";

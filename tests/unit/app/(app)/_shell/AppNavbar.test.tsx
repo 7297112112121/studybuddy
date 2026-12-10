@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => pathState.pathname,
   useRouter: () => ({ replace: vi.fn() }),
 }));
-vi.mock("@/stores/auth-client", () => ({
+vi.mock("@/feature/auth/infrastructure/better-auth.client", () => ({
   authClient: { signOut: vi.fn() },
 }));
 

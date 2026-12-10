@@ -48,7 +48,7 @@ const childProps = vi.hoisted(() => ({
 // 迷你月历桩挂载日志:useRef 判首渲染,key 变化重挂载会再次记录
 const miniMonthMounts = vi.hoisted(() => [] as unknown[]);
 
-vi.mock("@/stores/calendar", () => ({
+vi.mock("@/feature/calendar/presentation/store", () => ({
   useCalendarStore: Object.assign(
     vi.fn((sel: (s: typeof storeState) => unknown) => sel(storeState)),
     {

@@ -25,7 +25,9 @@ const router = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 
-vi.mock("@/stores/auth-client", () => ({ authClient }));
+vi.mock("@/feature/auth/infrastructure/better-auth.client", () => ({
+  authClient,
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => router,
 }));
