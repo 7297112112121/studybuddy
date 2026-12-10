@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 
 import type { ModelConfigView } from "@/feature/model-config/validation";
 import type { CredentialTypeItem } from "@/share/ai/agent-client";
-import type { ModelConfigDraft } from "@/feature/admin/domain/model-config-draft";
+import type { ModelConfigDraft } from "@/feature/model-config/domain/model-config-draft";
 import { Label } from "@/components/ui/label";
 import {
   AlertDialog,

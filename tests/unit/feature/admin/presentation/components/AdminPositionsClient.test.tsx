@@ -8,7 +8,7 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import AdminPositionsClient from "@/feature/admin/presentation/components/AdminPositionsClient";
-import type { PositionDraft } from "@/feature/admin/domain/position-draft";
+import type { PositionDraft } from "@/feature/position/domain/position-draft";
 import adminMessages from "@/share/locales/zh-CN/admin.json";
 
 const adminStore = vi.hoisted(() => ({

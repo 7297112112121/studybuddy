@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 
 import type { PositionView } from "@/feature/position/validation";
 import { POSITION_PROMPT_MAX } from "@/feature/position/validation";
-import type { PositionDraft } from "@/feature/admin/domain/position-draft";
+import type { PositionDraft } from "@/feature/position/domain/position-draft";
 import {
   AlertDialog,
   AlertDialogAction,

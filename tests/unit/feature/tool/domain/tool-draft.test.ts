@@ -10,7 +10,7 @@ import {
   toolDraftFromView,
   toolDraftToConnectionConfig,
   type ToolDraft,
-} from "@/feature/admin/domain/tool-draft";
+} from "@/feature/tool/domain/tool-draft";
 
 // ── 工具表单草稿家族:还原 / 提交门 / 连接配置折算(变异门禁补口) ──
 

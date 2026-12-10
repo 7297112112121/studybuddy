@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   invalidModelConfigDraftKeys,
   type ModelConfigDraft,
-} from "@/feature/admin/domain/model-config-draft";
+} from "@/feature/model-config/domain/model-config-draft";
 
 const VALID_DRAFT: ModelConfigDraft = {
   id: "cfg-1",

@@ -53,18 +53,18 @@ import {
 import {
   invalidModelConfigDraftKeys,
   type ModelConfigDraft,
-} from "@/feature/admin/domain/model-config-draft";
+} from "@/feature/model-config/domain/model-config-draft";
 import {
   invalidPositionDraftKeys,
   type PositionDraft,
-} from "@/feature/admin/domain/position-draft";
+} from "@/feature/position/domain/position-draft";
 import {
   EMPTY_TOOL_DRAFT,
   invalidToolDraftKeys,
   toolDraftFromView,
   toolDraftToConnectionConfig,
   type ToolDraft,
-} from "@/feature/admin/domain/tool-draft";
+} from "@/feature/tool/domain/tool-draft";
 
 /** 清单读域竞态守卫:单调序号,过期响应整体丢弃。 */
 let agentsLoadSeq = 0;

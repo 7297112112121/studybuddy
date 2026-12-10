@@ -9,7 +9,7 @@ import { NextIntlClientProvider } from "next-intl";
 
 import AdminModelConfigsClient from "@/feature/admin/presentation/components/AdminModelConfigsClient";
 import type { CredentialTypeItem } from "@/share/ai/agent-client";
-import type { ModelConfigDraft } from "@/feature/admin/domain/model-config-draft";
+import type { ModelConfigDraft } from "@/feature/model-config/domain/model-config-draft";
 import adminMessages from "@/share/locales/zh-CN/admin.json";
 
 const adminStore = vi.hoisted(() => ({
