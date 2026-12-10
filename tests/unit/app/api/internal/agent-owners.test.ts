@@ -10,7 +10,9 @@ import { listAdminUserIds } from "@/feature/auth/application/usecases/queries";
 import { API_ERROR } from "@/config/error";
 import { logger } from "@/config/logger";
 
-vi.mock("@/feature/auth/application/usecases/queries", () => ({ listAdminUserIds: vi.fn() }));
+vi.mock("@/feature/auth/application/usecases/queries", () => ({
+  listAdminUserIds: vi.fn(),
+}));
 vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));

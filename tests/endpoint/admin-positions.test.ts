@@ -24,7 +24,10 @@ import { API_ERROR } from "@/config/error";
 import { db } from "@/config/db";
 import { position } from "@/db/schema";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
-import { POSITION_NAME_MAX, POSITION_PROMPT_MAX } from "@/feature/position/validation";
+import {
+  POSITION_NAME_MAX,
+  POSITION_PROMPT_MAX,
+} from "@/feature/position/validation";
 
 const ORIGIN = "http://localhost";
 const NAME_PREFIX = "t26p";

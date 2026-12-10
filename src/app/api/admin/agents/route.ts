@@ -3,7 +3,11 @@
  * 写链转发 python agent-service 框架端点。
  */
 import { adminCreateAgent, adminListAgents } from "@/share/ai/agent-client";
-import { respondWith, withAdminApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
+import {
+  respondWith,
+  withAdminApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
 import { initAgentPublishState } from "@/feature/agent-publish/application/usecases/service";
 import { listAgentModelBindings } from "@/feature/model-config/application/usecases/queries";

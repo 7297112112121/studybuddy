@@ -12,7 +12,10 @@ import { db } from "@/config/db";
 import { API_ERROR } from "@/config/error";
 import { logger } from "@/config/logger";
 import { position } from "@/db/schema";
-import { findPositionById, rowToView } from "@/feature/position/application/usecases/queries";
+import {
+  findPositionById,
+  rowToView,
+} from "@/feature/position/application/usecases/queries";
 import {
   createPosition,
   deletePosition,

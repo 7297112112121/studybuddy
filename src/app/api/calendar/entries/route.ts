@@ -3,9 +3,15 @@
  * 会话守卫、入参复验与错误翻译均在切面内完成。
  */
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
-import { listMonthEntries, listWeekEntries } from "@/feature/calendar/application/usecases/queries";
+import {
+  listMonthEntries,
+  listWeekEntries,
+} from "@/feature/calendar/application/usecases/queries";
 import { createEntry } from "@/feature/calendar/application/usecases/service";
-import { calendarEntriesQuerySchema, calendarEntryInputSchema } from "@/feature/calendar/validation";
+import {
+  calendarEntriesQuerySchema,
+  calendarEntryInputSchema,
+} from "@/feature/calendar/validation";
 
 /** 条目集合读端点:?week=周一锚点读一周区间,?view=month&month=YYYY-MM 读月度区间。 */
 export async function GET(request: Request): Promise<Response> {

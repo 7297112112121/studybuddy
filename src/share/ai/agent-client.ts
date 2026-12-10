@@ -8,7 +8,10 @@ import { z } from "zod";
 
 import { AI_ERROR, type AiErrorCode } from "@/share/ai/error";
 import { ApiError } from "@/config/error";
-import type { AdminAgentView, AgentChatConfigView } from "@/feature/admin/validation";
+import type {
+  AdminAgentView,
+  AgentChatConfigView,
+} from "@/feature/admin/validation";
 import type { ChatMessageView } from "@/feature/chat/validation";
 import { CHAT_HISTORY_DEFAULT } from "@/feature/chat/validation";
 

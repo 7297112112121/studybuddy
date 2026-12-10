@@ -2,7 +2,11 @@
  * admin 域工具受影响 agent 端点:禁用前反查绑定该工具的 agent 清单
  * (GET)走管理员契约变体,载荷供禁用确认弹窗。
  */
-import { respondWith, withAdminApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
+import {
+  respondWith,
+  withAdminApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
 import { listAffectedAgents } from "@/feature/tool/application/usecases/service";
 
 type RouteContext = { params: Promise<{ id: string }> };

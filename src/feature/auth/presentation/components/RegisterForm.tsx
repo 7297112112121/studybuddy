@@ -5,7 +5,10 @@ import AgreementCheckbox from "./AgreementCheckbox";
 import SubmitButton from "./SubmitButton";
 import ViewSwitchLink from "./ViewSwitchLink";
 import ErrorAlert from "./ErrorAlert";
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/feature/auth/validation";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from "@/feature/auth/validation";
 import type { AuthFormErrors } from "@/feature/auth/validation";
 import type { AuthFormValues, AuthTopError } from "../actions/forms";
 import type { AuthView } from "../routes";

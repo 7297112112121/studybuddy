@@ -3,7 +3,11 @@
  * (DELETE,存在 agent 绑定时阻止)走管理员契约变体;框架凭据与 Next
  * 配置行双侧同删。
  */
-import { respondWith, withAdminApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
+import {
+  respondWith,
+  withAdminApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
 import {
   deleteModelConfig,
   updateModelConfig,

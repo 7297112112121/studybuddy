@@ -1,7 +1,11 @@
 /** admin 域单条 agent 端点:更新(PATCH)与删除(DELETE)走管理员契约变体;
  *  模型绑定(业务裁决:保存必填)随写链 upsert,删除时清模型绑定与发布
  *  状态残留。 */
-import { respondWith, withAdminApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
+import {
+  respondWith,
+  withAdminApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
 import { adminDeleteAgent, adminUpdateAgent } from "@/share/ai/agent-client";
 import { deleteAgentPublishState } from "@/feature/agent-publish/application/usecases/service";
 import {

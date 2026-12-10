@@ -14,7 +14,9 @@ import { USERNAME_ALREADY_REGISTERED } from "@/feature/auth/error";
 import { bootstrapRootAdmin } from "@/feature/auth/infrastructure/root-admin";
 import { registerWithUsername } from "@/feature/auth/application/usecases/service";
 
-vi.mock("@/feature/auth/application/usecases/service", () => ({ registerWithUsername: vi.fn() }));
+vi.mock("@/feature/auth/application/usecases/service", () => ({
+  registerWithUsername: vi.fn(),
+}));
 vi.mock("@/config/db", () => ({
   db: { update: vi.fn() },
 }));

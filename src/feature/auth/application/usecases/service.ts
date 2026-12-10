@@ -13,7 +13,10 @@ import {
   USER_USERNAME_INDEX_NAME,
 } from "@/db/schema";
 
-import { PG_UNIQUE_VIOLATION_CODE, USERNAME_ALREADY_REGISTERED } from "../../error";
+import {
+  PG_UNIQUE_VIOLATION_CODE,
+  USERNAME_ALREADY_REGISTERED,
+} from "../../error";
 
 export function usernameToPlaceholderEmail(username: string): string {
   return `${username}@user.styb.invalid`;

@@ -2,7 +2,11 @@
  * 用户角色集合端点:列表(GET)与创建(POST);创建对同一职位已有角色
  * 等同修改(不产生第二个),回执为角色视图。
  */
-import { respondWith, withSessionApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
+import {
+  respondWith,
+  withSessionApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
 import { listUserRoles } from "@/feature/user-role/application/usecases/queries";
 import { upsertUserRole } from "@/feature/user-role/application/usecases/service";
 

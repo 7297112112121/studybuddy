@@ -4,7 +4,10 @@ import type { CalendarEntryView } from "@/feature/calendar/validation";
 import { db } from "@/config/db";
 import { calendarEntry } from "@/db/schema";
 
-import { listMonthEntries, listWeekEntries } from "@/feature/calendar/application/usecases/queries";
+import {
+  listMonthEntries,
+  listWeekEntries,
+} from "@/feature/calendar/application/usecases/queries";
 
 /**
  * calendar 读路径查询单测（归属单测轨）：桩接相邻层 @/config/db 后，

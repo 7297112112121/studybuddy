@@ -5,7 +5,10 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 
-import { OPENING_PROMPT_MAX, adminAgentGuidanceSchema } from "@/feature/agent-guidance/validation";
+import {
+  OPENING_PROMPT_MAX,
+  adminAgentGuidanceSchema,
+} from "@/feature/agent-guidance/validation";
 
 type ChatIssue = { path: PropertyKey[]; message: string };
 

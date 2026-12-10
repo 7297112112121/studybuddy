@@ -2,8 +2,15 @@
  * 单条用户角色端点:改(PATCH)与删(DELETE)共用统一契约切面;角色
  * 不存在或不属于该用户按未找到(NOT_FOUND)归一。
  */
-import { respondWith, withSessionApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
-import { deleteUserRole, updateUserRole } from "@/feature/user-role/application/usecases/service";
+import {
+  respondWith,
+  withSessionApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
+import {
+  deleteUserRole,
+  updateUserRole,
+} from "@/feature/user-role/application/usecases/service";
 
 import { userRoleUpdateSchema } from "@/feature/user-role/validation";
 

@@ -31,9 +31,15 @@ vi.mock("@/feature/auth", () => ({
 
 vi.mock("@/share/ai/agent-client", () => adminClientMocks);
 
-vi.mock("@/feature/model-config/application/usecases/service", () => bindingMocks);
+vi.mock(
+  "@/feature/model-config/application/usecases/service",
+  () => bindingMocks,
+);
 
-vi.mock("@/feature/agent-publish/application/usecases/service", () => publishMocks);
+vi.mock(
+  "@/feature/agent-publish/application/usecases/service",
+  () => publishMocks,
+);
 
 import { AI_ERROR } from "@/share/ai/error";
 import { ApiError } from "@/config/error";

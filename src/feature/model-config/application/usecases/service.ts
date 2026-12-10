@@ -14,7 +14,10 @@ import { AI_ERROR } from "@/share/ai/error";
 import { db } from "@/config/db";
 import { API_ERROR, ApiError } from "@/config/error";
 import { agentModelBinding, modelConfig } from "@/db/schema";
-import type { ModelConfigCreateInput, ModelConfigUpdateInput } from "@/feature/model-config/validation";
+import type {
+  ModelConfigCreateInput,
+  ModelConfigUpdateInput,
+} from "@/feature/model-config/validation";
 import type { ModelConfigView } from "@/feature/model-config/validation";
 import { rowToView } from "@/feature/model-config/application/usecases/queries";
 

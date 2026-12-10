@@ -3,7 +3,11 @@
  * 读(GET)走管理员契约变体;写入时事务内行锁校验启用门控(规则 1
  * 原子校验),未启用/缺失工具被拒绝(TOOL_DISABLED / TOOL_MISSING)。
  */
-import { respondWith, withAdminApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
+import {
+  respondWith,
+  withAdminApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
 import { listAgentToolIds } from "@/feature/tool/application/usecases/queries";
 import { updateAgentTools } from "@/feature/tool/application/usecases/service";
 import { adminAgentToolsUpdateSchema } from "@/feature/admin/validation";

@@ -238,8 +238,9 @@ export const useToolStore = create<ToolState>()((set, get) => ({
     // 确认弹窗只承载单个待禁用工具:弹窗承载 id 优先,选中态缺失时
     // 以清单中启用态工具兜底(契约兜底链保留)
     const targetId =
-      pendingKickToolId ?? selectedToolId ?? tools.find((item) => item.enabled)
-        ?.id;
+      pendingKickToolId ??
+      selectedToolId ??
+      tools.find((item) => item.enabled)?.id;
     if (targetId === null || targetId === undefined) return null;
     const result = await fetchAdminSetToolState(targetId, {
       enabled: false,

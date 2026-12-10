@@ -9,7 +9,10 @@ import { z } from "zod";
 
 import { AI_ERROR_STATUS, type AiErrorCode } from "@/share/ai/error";
 import { getCurrentSession, type AuthSession } from "@/feature/auth";
-import { AUTH_ERROR_STATUS, USERNAME_ALREADY_REGISTERED } from "@/feature/auth/error";
+import {
+  AUTH_ERROR_STATUS,
+  USERNAME_ALREADY_REGISTERED,
+} from "@/feature/auth/error";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 import { logger } from "@/config/logger";
 import {

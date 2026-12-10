@@ -23,7 +23,8 @@ vi.mock("@/feature/auth", () => ({
 }));
 
 vi.mock("@/share/ai/agent-client", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@/share/ai/agent-client")>();
+  const original =
+    await importOriginal<typeof import("@/share/ai/agent-client")>();
   return {
     ...original,
     chatCreateSession: agentClientMocks.chatCreateSession,

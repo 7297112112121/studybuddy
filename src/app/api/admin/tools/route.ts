@@ -3,7 +3,11 @@
  * 契约变体;密钥写链转发 python 框架凭据端点(属主=当前管理员),
  * 工具行落 Next 库(平台管控真源)。
  */
-import { respondWith, withAdminApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
+import {
+  respondWith,
+  withAdminApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
 import { createMcpTool } from "@/feature/tool/application/usecases/service";
 import { listTools } from "@/feature/tool/application/usecases/queries";
 import { adminToolCreateSchema } from "@/feature/tool/validation";

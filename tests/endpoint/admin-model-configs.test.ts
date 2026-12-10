@@ -24,8 +24,14 @@ vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/feature/model-config/application/usecases/queries", () => serviceMocks);
-vi.mock("@/feature/model-config/application/usecases/service", () => serviceMocks);
+vi.mock(
+  "@/feature/model-config/application/usecases/queries",
+  () => serviceMocks,
+);
+vi.mock(
+  "@/feature/model-config/application/usecases/service",
+  () => serviceMocks,
+);
 vi.mock("@/share/ai/agent-client", () => serviceMocks);
 
 import { AI_ERROR } from "@/share/ai/error";
@@ -35,7 +41,11 @@ import { GET, POST } from "@/app/api/admin/model-configs/route";
 import { GET as credentialTypesGET } from "@/app/api/admin/credential-types/route";
 import { API_ROUTES, apiAdminModelConfig } from "@/config/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
-import { MODEL_CONFIG_BASE_URL_MAX, MODEL_CONFIG_MODEL_MAX, MODEL_CONFIG_NAME_MAX } from "@/feature/model-config/validation";
+import {
+  MODEL_CONFIG_BASE_URL_MAX,
+  MODEL_CONFIG_MODEL_MAX,
+  MODEL_CONFIG_NAME_MAX,
+} from "@/feature/model-config/validation";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 import type { ModelConfigView } from "@/feature/model-config/validation";
 
