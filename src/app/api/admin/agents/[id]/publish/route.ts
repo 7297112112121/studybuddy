@@ -3,7 +3,7 @@
  * 为前端交互,服务端 upsert 写入幂等可重入)。
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { setAgentPublishState } from "@/services/agent-publish/service";
+import { setAgentPublishState } from "@/agent-publish/application/usecases/service";
 import { adminAgentPublishSchema } from "@/validation/admin";
 
 type RouteContext = { params: Promise<{ id: string }> };

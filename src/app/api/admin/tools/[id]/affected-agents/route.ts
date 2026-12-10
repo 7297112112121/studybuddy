@@ -3,7 +3,7 @@
  * (GET)走管理员契约变体,载荷供禁用确认弹窗。
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { listAffectedAgents } from "@/services/tool/service";
+import { listAffectedAgents } from "@/tool/application/usecases/service";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 
 type RouteContext = { params: Promise<{ id: string }> };

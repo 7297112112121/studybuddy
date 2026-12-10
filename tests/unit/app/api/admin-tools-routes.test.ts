@@ -18,8 +18,8 @@ const { getCurrentSessionMock, serviceMocks } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/auth", () => ({ getCurrentSession: getCurrentSessionMock }));
-vi.mock("@/services/tool/queries", () => serviceMocks);
-vi.mock("@/services/tool/service", () => serviceMocks);
+vi.mock("@/tool/application/usecases/queries", () => serviceMocks);
+vi.mock("@/tool/application/usecases/service", () => serviceMocks);
 vi.mock("@/common/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));

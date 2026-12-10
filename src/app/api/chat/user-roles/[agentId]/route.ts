@@ -3,7 +3,7 @@
  * 不存在或不属于该用户按未找到(NOT_FOUND)归一。
  */
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
-import { deleteUserRole, updateUserRole } from "@/services/user-role/service";
+import { deleteUserRole, updateUserRole } from "@/user-role/application/usecases/service";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 import { userRoleUpdateSchema } from "@/validation/user-role";
 

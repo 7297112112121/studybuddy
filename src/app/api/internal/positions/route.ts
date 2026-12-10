@@ -3,7 +3,7 @@
  * (不含用户级角色)。服务级令牌守卫同 agent-owners,无会话语义不入
  * 统一契约切面变体;查询异常留痕后归一加载失败(LOAD_FAILED)。
  */
-import { listPositions } from "@/services/position/queries";
+import { listPositions } from "@/position/application/usecases/queries";
 import { respondWith } from "@/app/api/contract";
 import { API_ERROR } from "@/common/error";
 import { logger } from "@/common/logger";

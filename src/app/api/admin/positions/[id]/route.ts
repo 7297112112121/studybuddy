@@ -1,7 +1,7 @@
 /** admin 域单条职位端点:修改(PUT)与删除(DELETE)走管理员契约变体;
  *  删除即硬删(移出清单,不追溯已创建的用户级角色)。 */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { deletePosition, updatePosition } from "@/services/position/service";
+import { deletePosition, updatePosition } from "@/position/application/usecases/service";
 import { positionUpdateSchema } from "@/validation/admin";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 

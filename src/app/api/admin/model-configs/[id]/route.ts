@@ -7,7 +7,7 @@ import { respondWith, withAdminApiContract } from "@/app/api/contract";
 import {
   deleteModelConfig,
   updateModelConfig,
-} from "@/services/model-config/service";
+} from "@/model-config/application/usecases/service";
 import { modelConfigUpdateSchema } from "@/validation/admin";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 

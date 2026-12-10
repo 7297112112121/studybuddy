@@ -19,9 +19,9 @@ import {
   subscribeSessionStream,
   triggerChat,
 } from "@/ai/agent-client";
-import { getChatSessionModelConfig } from "@/services/model-config/queries";
-import { runOpeningPrompt } from "@/services/agent-guidance/service";
-import { listAgentPublishStates } from "@/services/agent-publish/queries";
+import { getChatSessionModelConfig } from "@/model-config/application/usecases/queries";
+import { runOpeningPrompt } from "@/agent-guidance/application/usecases/service";
+import { listAgentPublishStates } from "@/agent-publish/application/usecases/queries";
 import { createChatUiMessageStream } from "@/ai/chat-stream";
 import { GET as getAgents } from "@/app/api/chat/agents/route";
 import { GET as getMessages } from "@/app/api/chat/messages/route";
@@ -42,13 +42,13 @@ vi.mock("@/ai/agent-client", () => ({
   subscribeSessionStream: vi.fn(),
   triggerChat: vi.fn(),
 }));
-vi.mock("@/services/model-config/queries", () => ({
+vi.mock("@/model-config/application/usecases/queries", () => ({
   getChatSessionModelConfig: vi.fn(),
 }));
-vi.mock("@/services/agent-guidance/service", () => ({
+vi.mock("@/agent-guidance/application/usecases/service", () => ({
   runOpeningPrompt: vi.fn(),
 }));
-vi.mock("@/services/agent-publish/queries", () => ({
+vi.mock("@/agent-publish/application/usecases/queries", () => ({
   listAgentPublishStates: vi.fn(),
 }));
 vi.mock("@/ai/chat-stream", () => ({

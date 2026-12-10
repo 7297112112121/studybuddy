@@ -3,8 +3,8 @@
  * 职位为创建底稿,无发布语义、不进用户角色列表。
  */
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { listPositions } from "@/services/position/queries";
-import { createPosition } from "@/services/position/service";
+import { listPositions } from "@/position/application/usecases/queries";
+import { createPosition } from "@/position/application/usecases/service";
 import { positionCreateSchema } from "@/validation/admin";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 

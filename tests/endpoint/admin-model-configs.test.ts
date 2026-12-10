@@ -24,8 +24,8 @@ vi.mock("@/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/services/model-config/queries", () => serviceMocks);
-vi.mock("@/services/model-config/service", () => serviceMocks);
+vi.mock("@/model-config/application/usecases/queries", () => serviceMocks);
+vi.mock("@/model-config/application/usecases/service", () => serviceMocks);
 vi.mock("@/ai/agent-client", () => serviceMocks);
 
 import { AI_ERROR } from "@/ai/error";

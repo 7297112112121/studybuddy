@@ -4,10 +4,10 @@
  */
 import { adminCreateAgent, adminListAgents } from "@/ai/agent-client";
 import { respondWith, withAdminApiContract } from "@/app/api/contract";
-import { listAgentPublishStates } from "@/services/agent-publish/queries";
-import { initAgentPublishState } from "@/services/agent-publish/service";
-import { listAgentModelBindings } from "@/services/model-config/queries";
-import { upsertAgentModelBinding } from "@/services/model-config/service";
+import { listAgentPublishStates } from "@/agent-publish/application/usecases/queries";
+import { initAgentPublishState } from "@/agent-publish/application/usecases/service";
+import { listAgentModelBindings } from "@/model-config/application/usecases/queries";
+import { upsertAgentModelBinding } from "@/model-config/application/usecases/service";
 import { adminAgentCreateSchema } from "@/validation/admin";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 

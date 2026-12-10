@@ -3,8 +3,8 @@
  * 等同修改(不产生第二个),回执为角色视图。
  */
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
-import { listUserRoles } from "@/services/user-role/queries";
-import { upsertUserRole } from "@/services/user-role/service";
+import { listUserRoles } from "@/user-role/application/usecases/queries";
+import { upsertUserRole } from "@/user-role/application/usecases/service";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 import { userRoleUpsertSchema } from "@/validation/user-role";
 

@@ -41,7 +41,7 @@ import type { AuthSession } from "@/auth/queries";
 import { API_ERROR } from "@/common/error";
 import { db } from "@/common/db";
 import { position, userRole } from "@/db/schema";
-import { USER_ROLE_ERROR } from "@/services/user-role/error";
+import { USER_ROLE_ERROR } from "@/user-role/error";
 import {
   USER_ROLE_NAME_MAX,
   USER_ROLE_PROMPT_MAX,

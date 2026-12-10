@@ -3,7 +3,7 @@
  * 选择器定位作用域;python 端无数据返回空列表,不设域码。
  */
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
-import { listVisibleAgents } from "@/services/agent-publish/service";
+import { listVisibleAgents } from "@/agent-publish/application/usecases/service";
 import { NO_INPUT_SCHEMA } from "@/validation/contract";
 
 export async function GET(request: Request): Promise<Response> {

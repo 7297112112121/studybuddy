@@ -22,7 +22,7 @@ import {
 import {
   USER_ROLE_ERROR_STATUS,
   type UserRoleErrorCode,
-} from "@/services/user-role/error";
+} from "@/user-role/error";
 import { ADMIN_ROLE } from "@/validation/admin";
 
 /** 端点方向:决定技术报错兜底码——读归加载失败(LOAD_FAILED),写归保存失败(SAVE_FAILED);由请求方法推导,不在调用侧手写。 */
