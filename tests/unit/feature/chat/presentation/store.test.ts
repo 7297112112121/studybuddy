@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { API_ERROR, type ApiResult } from "@/config/error";
-import { useChatStore } from "@/stores/chat";
+import { useChatStore } from "@/feature/chat/presentation/store";
 
 function contractBody(payload: ApiResult<unknown>): Response {
   return new Response(JSON.stringify(payload), {

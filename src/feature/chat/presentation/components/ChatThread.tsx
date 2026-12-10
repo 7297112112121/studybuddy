@@ -49,7 +49,7 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
   const [confirmCard, setConfirmCard] = useState<ConfirmCardState | null>(null);
   // TODO(实现轨): 消息流消费管家初稿/复述/删除意向写入 setConfirmCard,
   //   管家消息旁渲染 RoleConfirmCard(卡片进入/消散动画编排在此层);
-  //   确认经 useChatStore 的 submitUserRoleDraft/updateUserRole/
+  //   确认经 useUserRoleStore 的 submitUserRoleDraft/updateUserRole/
   //   deleteUserRole,失败经 actionError 呈现角色操作失败文案(chat.error.
   //   userRoleActionFailed),校验失败经 nameError/contentError 呈现
   //   角色名称/内容界限文案(chat.error.userRoleNameLength/userRolePromptLength);
@@ -176,11 +176,7 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
                         : "rounded-bl-sm bg-muted text-foreground"
                     }`}
                   >
-                    {isUser ? (
-                      text
-                    ) : (
-                      <ChatMarkdown text={text} />
-                    )}
+                    {isUser ? text : <ChatMarkdown text={text} />}
                     {isStreamingLast && (
                       <span
                         aria-hidden

@@ -10,7 +10,8 @@ import { useTranslations } from "next-intl";
 import { ArrowLeft } from "lucide-react";
 
 import { useApiFailureHandler } from "@/share/api/contract";
-import { useChatStore } from "@/stores/chat";
+import { useChatStore } from "@/feature/chat/presentation/store";
+import { useUserRoleStore } from "@/feature/user-role/presentation/store";
 
 import AgentChatList from "./AgentChatList";
 import ChatThread from "./ChatThread";
@@ -18,13 +19,13 @@ import ChatThread from "./ChatThread";
 export default function ChatRail() {
   const t = useTranslations("chat");
   const agents = useChatStore((state) => state.agents);
-  const userRoles = useChatStore((state) => state.userRoles);
   const selectedAgentId = useChatStore((state) => state.selectedAgentId);
   const target = useChatStore((state) => state.target);
   const loaded = useChatStore((state) => state.loaded);
   const loadAgents = useChatStore((state) => state.loadAgents);
-  const loadUserRoles = useChatStore((state) => state.loadUserRoles);
   const selectAgent = useChatStore((state) => state.selectAgent);
+  const userRoles = useUserRoleStore((state) => state.userRoles);
+  const loadUserRoles = useUserRoleStore((state) => state.loadUserRoles);
   const handleApiFailure = useApiFailureHandler();
   // 单栏视图态:list=角色面板(默认),chat=当前角色聊天面板(返回钮回流)
   const [view, setView] = useState<"list" | "chat">("list");

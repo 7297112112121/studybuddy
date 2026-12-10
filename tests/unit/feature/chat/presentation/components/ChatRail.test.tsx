@@ -35,8 +35,17 @@ const railState = vi.hoisted(() => ({
   selectAgent: vi.fn(),
 }));
 
-vi.mock("@/stores/chat", () => ({
+vi.mock("@/feature/chat/presentation/store", () => ({
   useChatStore: Object.assign(
+    vi.fn((selector: (state: typeof railState) => unknown) =>
+      selector(railState),
+    ),
+    { getState: () => railState },
+  ),
+}));
+
+vi.mock("@/feature/user-role/presentation/store", () => ({
+  useUserRoleStore: Object.assign(
     vi.fn((selector: (state: typeof railState) => unknown) =>
       selector(railState),
     ),

@@ -49,7 +49,7 @@ export default function AgentChatList({
       id: "user",
       label: t("agent.userGroup"),
       // 用户级角色行:agentId 同为框架 agent id,行形复用既有渲染分支;
-      // 清单装载与刷新由 store loadUserRoles(实现轨)供给
+      // 清单装载与刷新由 user-role 持有层 loadUserRoles 供给
       items: userRoles.map((role) => ({
         id: role.agentId,
         name: role.name,
