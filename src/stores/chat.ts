@@ -9,7 +9,7 @@ import {
   fetchChatAgents,
   fetchChatCreateSession,
   fetchChatSessions,
-} from "@/feature/chat/api";
+} from "@/feature/chat/requests";
 import {
   fetchChatUserRoles,
   fetchChatUserRoleDelete,

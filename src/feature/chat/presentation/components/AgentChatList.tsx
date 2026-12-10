@@ -4,7 +4,7 @@
  * 角色聊天列表(纯展示):QQ 桌面端用户列表形态——「平台角色/用户角色」
  * 两组恒呈现,首字头像 + 名称,点选即聊;选择经回调上抛,本件不持业务
  * 状态。数据源为后端过滤后的已发布 agent 清单,分组为纯展示派生;用户级
- * 角色归 AXY-27,本期用户角色组恒为空组占位。
+ * 角色由用户角色域(feature/user-role)供给,本期用户角色组恒为空组占位。
  */
 import { useState } from "react";
 import type { KeyboardEvent } from "react";

@@ -18,7 +18,7 @@ const chatApi = vi.hoisted(() => ({
   fetchChatUserRoleDelete: vi.fn(),
 }));
 
-vi.mock("@/feature/chat/api", () => ({
+vi.mock("@/feature/chat/requests", () => ({
   fetchChatAgents: chatApi.fetchChatAgents,
   fetchChatCreateSession: chatApi.fetchChatCreateSession,
   fetchChatSessions: chatApi.fetchChatSessions,

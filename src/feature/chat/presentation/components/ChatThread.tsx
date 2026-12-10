@@ -11,11 +11,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useTranslations } from "next-intl";
-import Markdown, { type Components } from "react-markdown";
 
-import { fetchChatMessages } from "@/feature/chat/api";
+import { fetchChatMessages } from "@/feature/chat/requests";
 import { useApiFailureHandler } from "@/share/api/contract";
 import { CHAT_TEXT_MAX } from "@/feature/chat/validation";
+
+import ChatMarkdown from "./ChatMarkdown";
 
 type ChatTarget = { agentId: string; sessionId: string };
 
@@ -23,56 +24,6 @@ type HistoryState = "loading" | "ready" | "failed";
 
 /** 吸底判定:滚动距底小于该像素视为在底部。 */
 const PINNED_GAP = 40;
-
-/** assistant 气泡 markdown 元素映射:气泡内小字号文本的轻量排版。 */
-const markdownComponents: Components = {
-  p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
-  ul: ({ children }) => (
-    <ul className="my-2 list-disc pl-5 last:mb-0">{children}</ul>
-  ),
-  ol: ({ children }) => (
-    <ol className="my-2 list-decimal pl-5 last:mb-0">{children}</ol>
-  ),
-  li: ({ children }) => <li className="my-1 leading-6">{children}</li>,
-  strong: ({ children }) => (
-    <strong className="font-semibold">{children}</strong>
-  ),
-  em: ({ children }) => <em className="italic">{children}</em>,
-  h1: ({ children }) => (
-    <h1 className="my-2 text-base font-semibold first:mt-0">{children}</h1>
-  ),
-  h2: ({ children }) => (
-    <h2 className="my-2 text-base font-semibold first:mt-0">{children}</h2>
-  ),
-  h3: ({ children }) => (
-    <h3 className="my-2 text-sm font-semibold first:mt-0">{children}</h3>
-  ),
-  code: ({ children }) => (
-    <code className="rounded bg-foreground/10 px-1 py-0.5 font-mono text-[0.85em]">
-      {children}
-    </code>
-  ),
-  pre: ({ children }) => (
-    <pre className="my-2 overflow-x-auto rounded-lg bg-foreground/10 p-3 font-mono text-xs leading-5 [&_code]:rounded-none [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[1em]">
-      {children}
-    </pre>
-  ),
-  a: ({ children, href }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      className="text-primary underline underline-offset-2"
-    >
-      {children}
-    </a>
-  ),
-  blockquote: ({ children }) => (
-    <blockquote className="my-2 border-l-2 border-border pl-3 text-muted-foreground">
-      {children}
-    </blockquote>
-  ),
-};
 
 /** 确认卡会话内暂存(意向 · 待确认):draft=初稿确认(可编辑)、
     restate=修改复述确认、delete=删除复述确认;positionId/name/prompt
@@ -99,9 +50,9 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
   // TODO(实现轨): 消息流消费管家初稿/复述/删除意向写入 setConfirmCard,
   //   管家消息旁渲染 RoleConfirmCard(卡片进入/消散动画编排在此层);
   //   确认经 useChatStore 的 submitUserRoleDraft/updateUserRole/
-  //   deleteUserRole,失败经 actionError 呈现 BR-07 文案(chat.error.
+  //   deleteUserRole,失败经 actionError 呈现角色操作失败文案(chat.error.
   //   userRoleActionFailed),校验失败经 nameError/contentError 呈现
-  //   BR-01/BR-02 文案(chat.error.userRoleNameLength/userRolePromptLength);
+  //   角色名称/内容界限文案(chat.error.userRoleNameLength/userRolePromptLength);
   //   成功后消散卡片并刷新角色列表
   void confirmCard;
   void setConfirmCard;
@@ -228,9 +179,7 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
                     {isUser ? (
                       text
                     ) : (
-                      <Markdown components={markdownComponents}>
-                        {text}
-                      </Markdown>
+                      <ChatMarkdown text={text} />
                     )}
                     {isStreamingLast && (
                       <span

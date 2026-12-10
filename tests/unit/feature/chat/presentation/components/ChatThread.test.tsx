@@ -50,7 +50,7 @@ vi.mock("ai", () => ({
   DefaultChatTransport: chatTransport.DefaultChatTransport,
 }));
 
-vi.mock("@/feature/chat/api", () => ({
+vi.mock("@/feature/chat/requests", () => ({
   fetchChatMessages: chatApi.fetchChatMessages,
 }));
 

@@ -5,7 +5,7 @@
  * 点选角色即解析目标并切换为该角色聊天面板,返回钮回到角色面板;装载与
  * 自动建会话失败经失败分支策略呈现重试行。
  */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "lucide-react";
 
@@ -31,9 +31,9 @@ export default function ChatRail() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [createFailed, setCreateFailed] = useState(false);
 
-  // 首轮装载:agent 清单与用户级角色清单并行;任一失败经失败分支策略
-  // 呈现重试行,重试重发两路
-  useEffect(() => {
+  // 首轮装载与重试共用同一链:agent 清单与用户级角色清单并行;任一失败
+  // 经失败分支策略呈现重试行,重试重发两路
+  const loadEntry = useCallback(() => {
     void loadAgents().then((result) => {
       if (result && !result.ok) {
         void handleApiFailure(result, {
@@ -50,22 +50,13 @@ export default function ChatRail() {
     });
   }, [loadAgents, loadUserRoles, handleApiFailure]);
 
+  useEffect(() => {
+    void loadEntry();
+  }, [loadEntry]);
+
   const reload = () => {
     setLoadFailed(false);
-    void loadAgents().then((result) => {
-      if (result && !result.ok) {
-        void handleApiFailure(result, {
-          onFailure: () => setLoadFailed(true),
-        });
-      }
-    });
-    void loadUserRoles().then((result) => {
-      if (result && !result.ok) {
-        void handleApiFailure(result, {
-          onFailure: () => setLoadFailed(true),
-        });
-      }
-    });
+    loadEntry();
   };
 
   const handleSelect = (agentId: string) => {
