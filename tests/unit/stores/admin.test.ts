@@ -223,8 +223,9 @@ describe("saveDraft 双分支", () => {
     );
     expect(useAdminStore.getState().selectedId).toBe("agt-new");
     expect(useAdminStore.getState().saveError).toBe(false);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
-    const reloadCall = fetchMock.mock.calls[2];
+    // 保存链:create POST + 工具 PUT + 引导 PUT + 清单重载 GET
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+    const reloadCall = fetchMock.mock.calls[3];
     expect(String(reloadCall?.[0])).toBe("/api/admin/agents");
     const toolsCall = fetchMock.mock.calls[1];
     expect(String(toolsCall?.[0])).toBe("/api/admin/agents/agt-new/tools");

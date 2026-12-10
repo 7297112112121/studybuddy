@@ -9,6 +9,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type {
+  AdminAgentGuidanceView,
   AdminAgentView,
   AdminToolView,
   ModelConfigView,
@@ -46,6 +47,16 @@ type AgentManagerPanelProps = {
   deleteError: boolean;
   /** 校验失败字段键集合:保存拦截就地呈现。 */
   fieldErrors: ReadonlySet<string>;
+  /** 引导配置草稿(未装载为 null,区段不呈现)。 */
+  guidance?: AdminAgentGuidanceView | null;
+  /** 引导配置提交门拦截字段键集合。 */
+  guidanceFieldErrors?: ReadonlySet<string>;
+  /** 引导配置草稿偏离装载基线(并入未保存条判定)。 */
+  guidanceChanged?: boolean;
+  /** 引导配置装载失败标记(区段空态提示)。 */
+  guidanceLoadError?: boolean;
+  /** 引导配置草稿整对象写回。 */
+  onGuidanceChange?: (view: AdminAgentGuidanceView) => void;
   loadError: boolean;
   onSelect: (id: string) => void;
   onCreate: () => void;
@@ -79,7 +90,8 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
   const modified =
     selected != null &&
     draft != null &&
-    diffFieldKeys(selected, draft).length > 0;
+    (diffFieldKeys(selected, draft).length > 0 ||
+      props.guidanceChanged === true);
   // 删除确认层开合:模态挡住清单无换选路径,确认/取消即收;选中项移除时
   // 确认层随编辑区一并消失,无残留。
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -196,6 +208,9 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                     : new Set<string>()
                 }
                 fieldErrors={props.fieldErrors}
+                guidance={props.guidance}
+                guidanceFieldErrors={props.guidanceFieldErrors}
+                onGuidanceChange={props.onGuidanceChange}
                 disabled={!selected.editable}
                 onDraftChange={props.onDraftChange}
                 onToggleTool={props.onToggleTool}

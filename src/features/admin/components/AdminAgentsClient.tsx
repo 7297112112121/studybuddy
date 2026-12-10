@@ -43,6 +43,12 @@ export default function AdminAgentsClient() {
     requestPublish,
     confirmPublish,
     cancelPublish,
+    guidanceDraft,
+    guidanceBaseline,
+    guidanceFieldErrors,
+    guidanceLoadError,
+    loadAgentGuidance,
+    setGuidanceDraft,
   } = useAdminStore();
   const handleApiFailure = useApiFailureHandler();
 
@@ -70,12 +76,28 @@ export default function AdminAgentsClient() {
     void loadTools();
   }, [loadTools]);
 
-  // 选中 agent 变化时装载其当前工具集(复选初始态);未持久占位无服务端
-  // 资源,跳过装载(判定与保存创建分支一致)
+  // 选中 agent 变化时装载其当前工具集与引导配置(复选/回显初始态);
+  // 未持久占位无服务端资源,跳过装载(判定与保存创建分支一致)
   useEffect(() => {
     if (selectedId === null || selectedId.startsWith(LOCAL_ID_PREFIX)) return;
     void loadAgentTools(selectedId);
-  }, [selectedId, loadAgentTools]);
+    void loadAgentGuidance(selectedId).then((result) => {
+      if (result && !result.ok) {
+        // 失败不阻断表单,区段空态由 guidanceLoadError 承载;错误码细节
+        // 归日志留痕(契约切面)
+        void handleApiFailure(result, {
+          onFailure: () => {},
+        });
+      }
+    });
+  }, [selectedId, loadAgentTools, loadAgentGuidance, handleApiFailure]);
+
+  // 引导配置草稿是否偏离装载基线(并入未保存条与高亮)
+  const guidanceChanged =
+    guidanceBaseline !== null &&
+    guidanceDraft !== null &&
+    (guidanceBaseline.proactiveOnboarding !== guidanceDraft.proactiveOnboarding ||
+      guidanceBaseline.openingPrompt !== guidanceDraft.openingPrompt);
 
   return (
     <AgentManagerPanel
@@ -89,6 +111,11 @@ export default function AdminAgentsClient() {
       deleting={deleting}
       deleteError={deleteError}
       fieldErrors={new Set(fieldErrors)}
+      guidance={guidanceDraft}
+      guidanceFieldErrors={new Set(guidanceFieldErrors)}
+      guidanceChanged={guidanceChanged}
+      guidanceLoadError={guidanceLoadError}
+      onGuidanceChange={setGuidanceDraft}
       loadError={loadError}
       onSelect={selectAgent}
       onCreate={() => createAgent(t("panel.create"))}

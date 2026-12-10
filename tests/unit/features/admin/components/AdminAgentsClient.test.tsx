@@ -33,6 +33,13 @@ const adminStore = vi.hoisted(() => ({
   loadModelConfigs: vi.fn(),
   loadTools: vi.fn(),
   loadAgentTools: vi.fn(),
+  // 引导配置域桩(draft/baseline null = 未装载,区段不呈现)
+  guidanceDraft: null,
+  guidanceBaseline: null,
+  guidanceFieldErrors: [] as string[],
+  guidanceLoadError: false,
+  loadAgentGuidance: vi.fn(async () => ({ ok: true, data: { proactiveOnboarding: false, openingPrompt: null } })),
+  setGuidanceDraft: vi.fn(),
   selectAgent: vi.fn(),
   createAgent: vi.fn(),
   setDraft: vi.fn(),
@@ -76,6 +83,9 @@ afterEach(() => {
   adminStore.loadModelConfigs.mockReset();
   adminStore.loadTools.mockReset();
   adminStore.loadAgentTools.mockReset();
+  // 引导桩用 clear 保留既有实现(reset 会清掉 resolved 返回值)
+  adminStore.loadAgentGuidance.mockClear();
+  adminStore.setGuidanceDraft.mockClear();
   adminStore.selectAgent.mockReset();
   adminStore.createAgent.mockReset();
   adminStore.saveDraft.mockReset();
