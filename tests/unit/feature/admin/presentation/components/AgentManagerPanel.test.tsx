@@ -1,7 +1,8 @@
 /**
  * Agent 管理主从面板测试(纯 props 驱动):清单/空态/装载失败呈现、编辑
- * 区装配配置表单、未保存改动条、保存/删除回调与确认层;store 编排归
- * stores/admin.test.ts,真实链路归接口轨与 e2e 轨。
+ * 区装配配置表单、未保存改动条、保存回调与发布确认层;store 编排归
+ * stores/admin.test.ts,真实链路归接口轨与 e2e 轨。创建/删除入口已随
+ * AXY-29 收敛移除(实例存在性归 python 服务启动装配),不再有对应用例。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -40,17 +41,13 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
     selectedId: "agt-1",
     draft: AGENT,
     saveError: false,
-    deleting: false,
-    deleteError: false,
     fieldErrors: new Set<string>(),
     loadError: false,
     onSelect: vi.fn(),
-    onCreate: vi.fn(),
     onDraftChange: vi.fn(),
     onToggleTool: vi.fn(),
     onSave: vi.fn(),
     onDiscard: vi.fn(),
-    onDelete: vi.fn(),
     onRetry: vi.fn(),
     publishing: false,
     publishError: false,
@@ -74,19 +71,19 @@ describe("AgentManagerPanel 主从面板", () => {
   it("无选中项呈现空态引导", () => {
     renderPanel(baseProps({ selectedId: null, draft: null }));
 
-    expect(screen.getByText("从左侧选择一个 Agent,或新建一个")).toBeDefined();
+    expect(screen.getByText("从左侧选择一个 Agent")).toBeDefined();
   });
 
   it("过渡态:选中项缺失但有草稿:呈现空态引导", () => {
     renderPanel(baseProps({ selectedId: null, draft: AGENT }));
 
-    expect(screen.getByText("从左侧选择一个 Agent,或新建一个")).toBeDefined();
+    expect(screen.getByText("从左侧选择一个 Agent")).toBeDefined();
   });
 
   it("草稿缺失:呈现空态引导", () => {
     renderPanel(baseProps({ draft: null }));
 
-    expect(screen.getByText("从左侧选择一个 Agent,或新建一个")).toBeDefined();
+    expect(screen.getByText("从左侧选择一个 Agent")).toBeDefined();
   });
 
   it("选中项呈现编辑区:名称输入值与配置表单在场", () => {
@@ -137,31 +134,6 @@ describe("AgentManagerPanel 主从面板", () => {
     expect(props.onDiscard).toHaveBeenCalledTimes(1);
   });
 
-  it("删除经确认层:确认后回调 onDelete", () => {
-    const props = baseProps();
-    renderPanel(props);
-
-    fireEvent.click(screen.getByRole("button", { name: "删除" }));
-    const dialog = screen.getByRole("alertdialog");
-    fireEvent.click(within(dialog).getByRole("button", { name: "删除" }));
-
-    expect(props.onDelete).toHaveBeenCalledTimes(1);
-  });
-
-  it("删除确认后确认层关闭", () => {
-    const props = baseProps();
-    renderPanel(props);
-
-    fireEvent.click(screen.getByRole("button", { name: "删除" }));
-    fireEvent.click(
-      within(screen.getByRole("alertdialog")).getByRole("button", {
-        name: "删除",
-      }),
-    );
-
-    expect(screen.queryByRole("alertdialog")).toBeNull();
-  });
-
   it("只读项禁用编辑:name 输入不可用且无保存钮", () => {
     renderPanel(
       baseProps({
@@ -173,15 +145,6 @@ describe("AgentManagerPanel 主从面板", () => {
       true,
     );
     expect(screen.queryByRole("button", { name: "保存" })).toBeNull();
-  });
-
-  it("新建入口:点击触发 onCreate", () => {
-    const props = baseProps();
-    renderPanel(props);
-
-    fireEvent.click(screen.getByRole("button", { name: "新建 Agent" }));
-
-    expect(props.onCreate).toHaveBeenCalledTimes(1);
   });
 
   it("清单项点击触发 onSelect", () => {
@@ -241,11 +204,10 @@ describe("AgentManagerPanel 主从面板", () => {
     expect(screen.getByText("清单加载失败")).toBeDefined();
   });
 
-  it("保存失败与删除失败条就地呈现", () => {
-    renderPanel(baseProps({ saveError: true, deleteError: true }));
+  it("保存失败条就地呈现", () => {
+    renderPanel(baseProps({ saveError: true }));
 
     expect(screen.getByText("保存失败,请稍后重试")).toBeDefined();
-    expect(screen.getByText("删除失败,请重试")).toBeDefined();
   });
 
   it("草稿与选中项一致:不呈现未保存改动条", () => {
@@ -266,47 +228,6 @@ describe("AgentManagerPanel 主从面板", () => {
     expect(screen.queryAllByRole("button", { name: "放弃改动" })).toHaveLength(
       0,
     );
-  });
-
-  it("删除确认层取消:仅关闭不触发删除,描述含名称", () => {
-    const props = baseProps();
-    renderPanel(props);
-
-    fireEvent.click(screen.getByRole("button", { name: "删除" }));
-    const dialog = screen.getByRole("alertdialog");
-    expect(within(dialog).getByText("确认删除该 Agent?")).toBeDefined();
-    expect(
-      within(dialog).getByText(
-        "将删除「示例 agent 甲」,其全部会话记录一并移除,不可恢复。",
-      ),
-    ).toBeDefined();
-    fireEvent.click(within(dialog).getByRole("button", { name: "取消" }));
-
-    expect(props.onDelete).not.toHaveBeenCalled();
-    expect(screen.queryByRole("alertdialog")).toBeNull();
-  });
-
-  it("删除进行中:确认按钮禁用防双发", () => {
-    renderPanel(baseProps({ deleting: true }));
-
-    fireEvent.click(screen.getByRole("button", { name: "删除" }));
-    const dialog = screen.getByRole("alertdialog");
-    expect(
-      (
-        within(dialog).getByRole("button", {
-          name: "删除",
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
-  });
-
-  it("删除确认层经 Escape 关闭", () => {
-    renderPanel(baseProps());
-
-    fireEvent.click(screen.getByRole("button", { name: "删除" }));
-    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
-
-    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("只读项呈现底部占位,可编辑项无占位", () => {
@@ -429,5 +350,22 @@ describe("发布域(AXY-26 平台角色发布管理)", () => {
 
     expect(screen.queryByText("确认对外发布该 Agent?")).toBeNull();
     expect(screen.queryByText("确认取消对外发布?")).toBeNull();
+  });
+});
+
+describe("AXY-29 平台角色管理收敛", () => {
+  it("AC-1 界面不存在新建入口与删除按钮(含删除确认层,预期绿)", () => {
+    renderPanel(baseProps());
+
+    expect(screen.queryByRole("button", { name: "新建 Agent" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "删除" })).toBeNull();
+  });
+
+  it("AC-1 选中角色的修改与查阅能力保留:保存/放弃改动/取消发布照常在场(预期绿)", () => {
+    renderPanel(baseProps());
+
+    expect(screen.getByRole("button", { name: "保存" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "放弃改动" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "取消对外发布" })).toBeDefined();
   });
 });

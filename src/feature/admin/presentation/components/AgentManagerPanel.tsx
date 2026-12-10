@@ -3,12 +3,11 @@
 /**
  * Agent 管理主从面板(组合层):左清单列 + 右编辑区;编辑区装配
  * AgentConfigForm(基础/调优平铺 + 高危折叠区),未保存改动以条提示与
- * 字段高亮自证,不再设对比视图。
+ * 字段高亮自证,不再设对比视图。创建与删除入口已随 AXY-29 收敛移除——
+ * 实例存在性归 python 服务启动装配,面板仅保留选中/修改/发布与查阅。
  */
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import type { AdminAgentGuidanceView } from "@/feature/agent-guidance/validation";
 import type { AdminAgentView } from "@/feature/admin/validation";
 import type { AdminToolView } from "@/feature/tool/validation";
 import type { ModelConfigView } from "@/feature/model-config/validation";
@@ -36,35 +35,18 @@ type AgentManagerPanelProps = {
   /** 选中工具 id 集合(整组替换草稿)。 */
   agentToolIds: ReadonlySet<string>;
   selectedId: string | null;
-  /** 编辑草稿:选中项还原或新建占位,整表单受控。 */
+  /** 编辑草稿:选中项还原,整表单受控。 */
   draft: AdminAgentView | null;
   saveError: boolean;
-  /** 删除进行中:确认层确认钮禁用防双发。 */
-  deleting: boolean;
-  /** 删除失败:呈现失败条。 */
-  deleteError: boolean;
   /** 校验失败字段键集合:保存拦截就地呈现。 */
   fieldErrors: ReadonlySet<string>;
-  /** 引导配置草稿(未装载为 null,区段不呈现)。 */
-  guidance?: AdminAgentGuidanceView | null;
-  /** 引导配置提交门拦截字段键集合。 */
-  guidanceFieldErrors?: ReadonlySet<string>;
-  /** 引导配置草稿偏离装载基线(并入未保存条判定)。 */
-  guidanceChanged?: boolean;
-  /** 引导配置装载失败标记(区段空态提示)。 */
-  guidanceLoadError?: boolean;
-  /** 引导配置草稿整对象写回。 */
-  onGuidanceChange?: (view: AdminAgentGuidanceView) => void;
   loadError: boolean;
   onSelect: (id: string) => void;
-  onCreate: () => void;
   onDraftChange: (draft: AdminAgentView) => void;
   /** 工具复选勾选/取消(草稿写回)。 */
   onToggleTool: (toolId: string, checked: boolean) => void;
   onSave: () => void;
   onDiscard: () => void;
-  /** 删除当前选中项(确认层确认后触发,store 落定)。 */
-  onDelete: () => void;
   onRetry: () => void;
   /** 发布/取消发布请求在途:弹窗确认钮禁用防双发。 */
   publishing: boolean;
@@ -88,24 +70,11 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
   const modified =
     selected != null &&
     draft != null &&
-    (diffFieldKeys(selected, draft).length > 0 ||
-      props.guidanceChanged === true);
-  // 删除确认层开合:模态挡住清单无换选路径,确认/取消即收;选中项移除时
-  // 确认层随编辑区一并消失,无残留。
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+    diffFieldKeys(selected, draft).length > 0;
 
   return (
     <div className="flex h-full min-h-0 w-full overflow-hidden rounded-xl border border-border bg-card">
       <aside className="flex w-[280px] shrink-0 flex-col border-r border-border">
-        <div className="p-4">
-          <button
-            type="button"
-            onClick={props.onCreate}
-            className="h-10 w-full rounded-lg bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:scale-95"
-          >
-            {t("panel.create")}
-          </button>
-        </div>
         <div className="flex-1 overflow-y-auto pb-2">
           {props.loadError ? (
             <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
@@ -206,9 +175,6 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                     : new Set<string>()
                 }
                 fieldErrors={props.fieldErrors}
-                guidance={props.guidance}
-                guidanceFieldErrors={props.guidanceFieldErrors}
-                onGuidanceChange={props.onGuidanceChange}
                 disabled={!selected.editable}
                 onDraftChange={props.onDraftChange}
                 onToggleTool={props.onToggleTool}
@@ -220,12 +186,6 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                   <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                     <span aria-hidden>⚠</span>
                     <span>{t("panel.saveFailed")}</span>
-                  </div>
-                )}
-                {props.deleteError && (
-                  <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                    <span aria-hidden>⚠</span>
-                    <span>{t("panel.deleteFailed")}</span>
                   </div>
                 )}
                 <div className="flex items-center gap-2">
@@ -257,13 +217,6 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                         : t("panel.unpublish")}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => setConfirmingDelete(true)}
-                    className="h-9 rounded-lg border border-destructive/50 px-4 text-sm text-destructive transition-colors hover:bg-destructive/10 active:bg-destructive/15"
-                  >
-                    {t("panel.delete")}
-                  </button>
                 </div>
                 <AlertDialog
                   open={props.pendingPublish !== null}
@@ -300,37 +253,6 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                         {props.pendingPublish
                           ? t("panel.publish")
                           : t("panel.unpublish")}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-                <AlertDialog
-                  open={confirmingDelete}
-                  onOpenChange={(nextOpen) =>
-                    !nextOpen && setConfirmingDelete(false)
-                  }
-                >
-                  <AlertDialogContent>
-                    <AlertDialogTitle>
-                      {t("panel.deleteConfirmTitle")}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                      {t("panel.deleteConfirmDesc", { name: selected.name })}
-                    </AlertDialogDescription>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel
-                        onClick={() => setConfirmingDelete(false)}
-                      >
-                        {t("panel.cancel")}
-                      </AlertDialogCancel>
-                      <AlertDialogAction
-                        disabled={props.deleting}
-                        onClick={() => {
-                          setConfirmingDelete(false);
-                          props.onDelete();
-                        }}
-                      >
-                        {t("panel.delete")}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>

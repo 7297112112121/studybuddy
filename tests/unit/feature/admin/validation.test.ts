@@ -17,7 +17,6 @@ import {
   REACT_GRACE_ITERS_MIN,
   REACT_MAX_ITERS_MIN,
   adminAgentChatConfigSchema,
-  adminAgentCreateSchema,
   adminAgentUpdateSchema,
   type AdminAgentChatConfigInput,
 } from "@/feature/admin/validation";
@@ -387,29 +386,6 @@ describe("adminAgentChatConfigSchema superRefine 交叉约束", () => {
   it("不可邀请且描述为 null 时通过交叉约束", () => {
     expect(
       adminAgentChatConfigSchema.safeParse(VALID_CHAT_CONFIG).success,
-    ).toBe(true);
-  });
-});
-
-describe("adminAgentCreateSchema 模型绑定必填", () => {
-  const VALID_AGENT = {
-    name: "学习伙伴",
-    systemPrompt: "系统提示",
-    chatConfig: VALID_CHAT_CONFIG,
-    modelConfigId: "mc-1",
-  };
-
-  it("接受绑定模型 id 的合法入参", () => {
-    expect(adminAgentCreateSchema.safeParse(VALID_AGENT).success).toBe(true);
-  });
-
-  it("拒绝空 modelConfigId 并产出必填文案键", () => {
-    const issues = issuesOf(adminAgentCreateSchema, {
-      ...VALID_AGENT,
-      modelConfigId: "",
-    });
-    expect(
-      hasIssue(issues, "modelConfigId", "admin.error.modelConfigRequired"),
     ).toBe(true);
   });
 });

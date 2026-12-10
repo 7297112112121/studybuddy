@@ -5,11 +5,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  fetchAdminCreateAgent,
-  fetchAdminUpdateAgent,
-} from "@/feature/admin/requests";
-import { API_ROUTES, apiAdminAgent } from "@/config/routes";
+import { fetchAdminUpdateAgent } from "@/feature/admin/requests";
+import { apiAdminAgent } from "@/config/routes";
 
 function stubContractFetch(): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn(async (): Promise<Response> => {
@@ -28,18 +25,6 @@ afterEach(() => {
 
 describe("admin 写端点请求组装", () => {
   it.each([
-    [
-      "创建 agent",
-      () =>
-        fetchAdminCreateAgent({
-          name: "n",
-          systemPrompt: "p",
-          chatConfig: {} as never,
-          modelConfigId: "cfg-1",
-        }),
-      "POST",
-      API_ROUTES.adminAgents,
-    ] as const,
     [
       "更新 agent",
       () => fetchAdminUpdateAgent("agt-1", { modelConfigId: "cfg-1" }),
@@ -66,16 +51,6 @@ describe("admin 写端点请求组装", () => {
   );
 
   it.each([
-    [
-      "创建 agent",
-      () =>
-        fetchAdminCreateAgent({
-          name: "n",
-          systemPrompt: "p",
-          chatConfig: {} as never,
-          modelConfigId: "cfg-1",
-        }),
-    ] as const,
     [
       "更新 agent",
       () => fetchAdminUpdateAgent("agt-1", { modelConfigId: "cfg-1" }),

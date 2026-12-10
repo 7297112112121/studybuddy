@@ -107,22 +107,6 @@ export type AdminAgentChatConfigInput = z.infer<
   typeof adminAgentChatConfigSchema
 >;
 
-export const adminAgentCreateSchema = z.object({
-  name: z
-    .string()
-    .min(1, "admin.error.nameRequired")
-    .max(ADMIN_AGENT_NAME_MAX, "admin.error.nameTooLong"),
-  systemPrompt: z
-    .string()
-    .min(1, "admin.error.promptRequired")
-    .max(ADMIN_AGENT_SYSTEM_PROMPT_MAX, "admin.error.promptTooLong"),
-  chatConfig: adminAgentChatConfigSchema,
-  // 业务裁决:agent 配置必须绑定模型,不配置无法保存
-  modelConfigId: z.string().min(1, "admin.error.modelConfigRequired"),
-});
-
-export type AdminAgentCreateInput = z.infer<typeof adminAgentCreateSchema>;
-
 export const adminAgentUpdateSchema = z.object({
   name: z
     .string()

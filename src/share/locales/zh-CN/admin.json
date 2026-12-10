@@ -30,20 +30,15 @@
     "forbidden": "该账户没有管理权限"
   },
   "panel": {
-    "create": "新建 Agent",
     "name": "名称",
     "prompt": "系统提示词",
     "editable": "可编辑",
     "readonly": "只读",
     "save": "保存",
     "discard": "放弃改动",
-    "delete": "删除",
     "cancel": "取消",
-    "deleteConfirmTitle": "确认删除该 Agent?",
-    "deleteConfirmDesc": "将删除「{name}」,其全部会话记录一并移除,不可恢复。",
-    "deleteFailed": "删除失败,请重试",
     "emptyList": "暂无 Agent",
-    "emptyDetail": "从左侧选择一个 Agent,或新建一个",
+    "emptyDetail": "从左侧选择一个 Agent",
     "createdAt": "创建于 {time}",
     "unsaved": "有未保存改动",
     "saveFailed": "保存失败,请稍后重试",
@@ -79,9 +74,7 @@
       "summaryTemplate": "摘要模板",
       "summarySchema": "摘要结构(JSON)",
       "stopOnReject": "工具被拒即停",
-      "interruptionRaiseCancelledError": "中断后上抛取消",
-      "proactiveOnboarding": "主动发问",
-      "openingPrompt": "开头提示词"
+      "interruptionRaiseCancelledError": "中断后上抛取消"
     },
     "dangerous": {
       "title": "高级配置(高危)",
@@ -103,15 +96,10 @@
       "structuredOutputGraceIters": "宽限迭代须为正整数",
       "toolResultLimit": "工具结果截断上限须为非负整数",
       "maxImageNum": "图片保留数须为非负整数",
-      "modelConfig": "请选择绑定模型",
-      "openingPromptRequired": "启用主动发问须填写开头提示词",
-      "openingPromptTooLong": "开头提示词最多 2000 字",
-      "guidanceLoadFailed": "引导配置装载失败,重新选择角色后重试"
+      "modelConfig": "请选择绑定模型"
     },
     "fieldModelConfig": "绑定模型",
-    "modelDefault": "请选择",
-    "sectionGuidance": "引导配置",
-    "openingPromptPlaceholder": "新用户首次会话时装配执行的开场引导文本"
+    "modelDefault": "请选择"
   },
   "mc": {
     "create": "新建模型配置",

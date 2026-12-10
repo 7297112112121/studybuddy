@@ -20,7 +20,6 @@ import {
   triggerChat,
 } from "@/share/ai/agent-client";
 import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
-import { runOpeningPrompt } from "@/feature/agent-guidance/application/usecases/service";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
 import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 import { GET as getAgents } from "@/app/api/chat/agents/route";
@@ -44,9 +43,6 @@ vi.mock("@/share/ai/agent-client", () => ({
 }));
 vi.mock("@/feature/model-config/application/usecases/queries", () => ({
   getChatSessionModelConfig: vi.fn(),
-}));
-vi.mock("@/feature/agent-guidance/application/usecases/service", () => ({
-  runOpeningPrompt: vi.fn(),
 }));
 vi.mock("@/feature/agent-publish/application/usecases/queries", () => ({
   listAgentPublishStates: vi.fn(),
@@ -72,7 +68,6 @@ beforeEach(() => {
   vi.mocked(logger.error).mockClear();
   vi.mocked(chatCreateSession).mockReset();
   vi.mocked(getChatSessionModelConfig).mockReset();
-  vi.mocked(runOpeningPrompt).mockReset();
   // 发布状态空清单:过滤直通,保持本文件 agents 断言为 python 清单透传
   vi.mocked(listAgentPublishStates).mockReset().mockResolvedValue([]);
   vi.mocked(listAgents).mockReset();
@@ -211,12 +206,6 @@ describe("POST /api/chat/sessions 会话创建", () => {
       }),
       expect.anything(),
     );
-    // 新建会话即装配点:创建成功后执行开头提示词(未配置由服务静默跳过)
-    expect(runOpeningPrompt).toHaveBeenCalledWith(
-      "agt-1",
-      "s-new-1",
-      expect.anything(),
-    );
   });
 
   it("绑定缺失 → 模型未配置契约码(AI_MODEL_MISSING)且不触达下游", async () => {
@@ -227,7 +216,6 @@ describe("POST /api/chat/sessions 会话创建", () => {
 
     expect(body).toEqual({ ok: false, error: AI_ERROR.MODEL_MISSING });
     expect(chatCreateSession).not.toHaveBeenCalled();
-    expect(runOpeningPrompt).not.toHaveBeenCalled();
   });
 
   it("无会话 → 未授权(UNAUTHORIZED)", async () => {
