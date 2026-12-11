@@ -60,9 +60,7 @@ function localDatetimeAfterMinutes(minutes: number): string {
 async function cookieHeader(page: Page): Promise<string> {
   const origin = new URL(page.url()).origin;
   const cookies = await page.context().cookies(origin);
-  return cookies
-    .map((cookie) => `${cookie.name}=${cookie.value}`)
-    .join("; ");
+  return cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join("; ");
 }
 
 /** 引导已发布 agent(AXY-31 全链复用):建模型配置(缺省臂)→建 agent→
@@ -126,9 +124,7 @@ test.describe("AXY-32 管理员投送旅程", () => {
     // —— 新建投送(闹钟式一次性,创建即启用)——
     await page.getByRole("button", { name: "新建投送" }).click();
     await page.getByLabel("重复方式").selectOption({ label: "仅一次" });
-    await page
-      .getByLabel("具体时间")
-      .fill(localDatetimeAfterMinutes(60));
+    await page.getByLabel("具体时间").fill(localDatetimeAfterMinutes(60));
     await page.getByLabel("动作").selectOption({ label: "主动开口" });
     await page.getByLabel("内容").fill(contentText);
     await page
@@ -206,16 +202,16 @@ test.describe("AXY-32 管理员投送旅程", () => {
 
     await page.getByRole("button", { name: "新建投送" }).click();
     await page.getByLabel("重复方式").selectOption({ label: "仅一次" });
-    await page
-      .getByLabel("具体时间")
-      .fill(localDatetimeAfterMinutes(24 * 60));
+    await page.getByLabel("具体时间").fill(localDatetimeAfterMinutes(24 * 60));
     await page.getByLabel("内容").fill(contentText);
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "创建并启用" })
       .click();
     await expect(
-      page.getByTestId("dispatch-section").locator("li", { hasText: contentText }),
+      page
+        .getByTestId("dispatch-section")
+        .locator("li", { hasText: contentText }),
     ).toBeVisible();
 
     // —— 用户侧:建立会话(开通注册钩子随会话创建触发)——
@@ -239,12 +235,16 @@ test.describe("AXY-32 管理员投送旅程", () => {
           );
           if (!schedulesResponse.ok()) return 0;
           const schedulesPayload = (await schedulesResponse.json()) as {
-            schedules?: Array<{ agent_id: string; data?: { enabled?: boolean } }>;
+            schedules?: Array<{
+              agent_id: string;
+              data?: { enabled?: boolean };
+            }>;
           };
           return (
             schedulesPayload.schedules?.filter(
               (schedule) =>
-                schedule.agent_id === agentId && schedule.data?.enabled === true,
+                schedule.agent_id === agentId &&
+                schedule.data?.enabled === true,
             ).length ?? 0
           );
         },
@@ -291,7 +291,9 @@ test.describe("AXY-32 管理员投送旅程", () => {
     await page.goto("/admin/model-configs");
     await page.getByRole("button", { name: "新建模型配置" }).click();
     await page.getByLabel("配置名称").fill(`e2e-real-${agentName}`);
-    await page.getByLabel("供应商类型").selectOption({ label: provider as string });
+    await page
+      .getByLabel("供应商类型")
+      .selectOption({ label: provider as string });
     await page.getByLabel("模型名称").fill(modelName as string);
     await page.getByLabel("模型 API Key").fill(modelKey as string);
     await page.getByRole("button", { name: "保存", exact: true }).click();
@@ -313,7 +315,9 @@ test.describe("AXY-32 管理员投送旅程", () => {
       .getByRole("button", { name: "创建并启用" })
       .click();
     await expect(
-      page.getByTestId("dispatch-section").locator("li", { hasText: contentText }),
+      page
+        .getByTestId("dispatch-section")
+        .locator("li", { hasText: contentText }),
     ).toBeVisible();
 
     // 用户建会话(开通注册);定时触达由框架自动建会话承载,到点后重进
@@ -330,8 +334,8 @@ test.describe("AXY-32 管理员投送旅程", () => {
     await page.waitForTimeout(3 * 60_000);
     await page.goto("/workbench");
     await page.getByRole("option", { name: new RegExp(agentName) }).click();
-    await expect(
-      page.getByText(contentText).first(),
-    ).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByText(contentText).first()).toBeVisible({
+      timeout: 120_000,
+    });
   });
 });

@@ -2,10 +2,7 @@
  * admin 投送规则集合端点:清单(GET,按 agentId 过滤)与创建(POST)走
  * 管理员契约变体;创建即启用经前端风险确认(BR-3)。
  */
-import {
-  respondWith,
-  withAdminApiContract,
-} from "@/app/api/contract";
+import { respondWith, withAdminApiContract } from "@/app/api/contract";
 import { createDispatchRule } from "@/feature/dispatch/application/usecases/service";
 import { listDispatchRules } from "@/feature/dispatch/application/usecases/queries";
 import {

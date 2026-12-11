@@ -11,7 +11,8 @@ export const DISPATCH_ERROR = {
   SCHEDULE_UNAVAILABLE: "DISPATCH_SCHEDULE_UNAVAILABLE",
 } as const;
 
-export type DispatchErrorCode = (typeof DISPATCH_ERROR)[keyof typeof DISPATCH_ERROR];
+export type DispatchErrorCode =
+  (typeof DISPATCH_ERROR)[keyof typeof DISPATCH_ERROR];
 
 /** 投送域错误码 → HTTP 状态(仅传输语义);与码表同处登记。 */
 export const DISPATCH_ERROR_STATUS: Record<DispatchErrorCode, number> = {

@@ -419,7 +419,9 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
         }}
       >
         <AlertDialogContent>
-          <AlertDialogTitle>{t("dispatch.deleteConfirmTitle")}</AlertDialogTitle>
+          <AlertDialogTitle>
+            {t("dispatch.deleteConfirmTitle")}
+          </AlertDialogTitle>
           <AlertDialogDescription>
             {t("dispatch.deleteConfirmDesc")}
           </AlertDialogDescription>

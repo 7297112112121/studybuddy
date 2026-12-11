@@ -10,7 +10,11 @@ import {
 } from "@/feature/dispatch/validation";
 
 describe("dispatchScheduleSpec 定时规格互斥与界限(BR-4/BR-8)", () => {
-  const base = { agentId: "agt-1", actionType: "greet" as const, contentText: "内容" };
+  const base = {
+    agentId: "agt-1",
+    actionType: "greet" as const,
+    contentText: "内容",
+  };
 
   it("once 形态:缺 onceAt 拒绝,携带周期字段拒绝互斥", () => {
     const missing = dispatchRuleCreateSchema.safeParse({
@@ -21,7 +25,11 @@ describe("dispatchScheduleSpec 定时规格互斥与界限(BR-4/BR-8)", () => {
 
     const exclusive = dispatchRuleCreateSchema.safeParse({
       ...base,
-      scheduleSpec: { mode: "once", onceAt: "2026-12-12T08:00:00+08:00", time: "08:00" },
+      scheduleSpec: {
+        mode: "once",
+        onceAt: "2026-12-12T08:00:00+08:00",
+        time: "08:00",
+      },
     });
     expect(exclusive.success).toBe(false);
   });
@@ -99,7 +107,11 @@ describe("dispatchScheduleSpec 定时规格互斥与界限(BR-4/BR-8)", () => {
   });
 
   it("查询契约:agentId 必填", () => {
-    expect(dispatchRulesQuerySchema.safeParse({ agentId: "agt-1" }).success).toBe(true);
-    expect(dispatchRulesQuerySchema.safeParse({ agentId: "" }).success).toBe(false);
+    expect(
+      dispatchRulesQuerySchema.safeParse({ agentId: "agt-1" }).success,
+    ).toBe(true);
+    expect(dispatchRulesQuerySchema.safeParse({ agentId: "" }).success).toBe(
+      false,
+    );
   });
 });

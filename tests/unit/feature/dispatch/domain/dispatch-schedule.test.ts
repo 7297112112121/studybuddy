@@ -23,9 +23,9 @@ describe("scheduleSpecToCron cron 折算", () => {
   });
 
   it("weekly:每周几 HH:mm", () => {
-    expect(scheduleSpecToCron({ mode: "weekly", time: "08:05", weekday: 1 })).toBe(
-      "5 8 * * 1",
-    );
+    expect(
+      scheduleSpecToCron({ mode: "weekly", time: "08:05", weekday: 1 }),
+    ).toBe("5 8 * * 1");
   });
 
   it("monthly:每月几号 HH:mm", () => {

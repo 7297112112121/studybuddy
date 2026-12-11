@@ -9,7 +9,12 @@ export const DISPATCH_CONTENT_MAX = 2000;
 export const DISPATCH_NAME_MAX = 50;
 
 /** 定时形态(闹钟式粒度):once 一次性时刻;daily/weekly/monthly 周期。 */
-export const DISPATCH_SCHEDULE_MODES = ["once", "daily", "weekly", "monthly"] as const;
+export const DISPATCH_SCHEDULE_MODES = [
+  "once",
+  "daily",
+  "weekly",
+  "monthly",
+] as const;
 export type DispatchScheduleMode = (typeof DISPATCH_SCHEDULE_MODES)[number];
 
 /** 动作二选:greet 主动开口;report 静默执行后汇报(contentText 兼任任务指令)。 */
@@ -84,7 +89,12 @@ export const dispatchScheduleSpecSchema = z
         message: "dispatch.error.exclusiveField",
       });
     }
-    if (spec.mode !== "daily" && spec.mode !== "weekly" && spec.mode !== "monthly" && spec.time !== undefined) {
+    if (
+      spec.mode !== "daily" &&
+      spec.mode !== "weekly" &&
+      spec.mode !== "monthly" &&
+      spec.time !== undefined
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["time"],

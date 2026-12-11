@@ -50,7 +50,9 @@ function scheduleRegistrationPayload(
   return {
     name: `${SCHEDULE_NAME_PREFIX}${rule.id}`,
     description: rule.contentText,
-    cronExpression: scheduleSpecToCron(rowToDispatchRuleView(rule).scheduleSpec),
+    cronExpression: scheduleSpecToCron(
+      rowToDispatchRuleView(rule).scheduleSpec,
+    ),
     timezone: DISPATCH_TIMEZONE,
     agentId: rule.agentId,
     chatModelConfig: {
@@ -189,20 +191,20 @@ export async function deleteDispatchRule(ruleId: string): Promise<void> {
 }
 
 /** agent 删除链级联:清理其全部投送规则行与簿记行(BR-9)。 */
-export async function deleteDispatchRulesForAgent(agentId: string): Promise<void> {
+export async function deleteDispatchRulesForAgent(
+  agentId: string,
+): Promise<void> {
   const ruleRows = await db
     .select()
     .from(dispatchRule)
     .where(eq(dispatchRule.agentId, agentId));
   if (ruleRows.length > 0) {
-    await db
-      .delete(userScheduleSync)
-      .where(
-        inArray(
-          userScheduleSync.ruleId,
-          ruleRows.map((row) => row.id),
-        ),
-      );
+    await db.delete(userScheduleSync).where(
+      inArray(
+        userScheduleSync.ruleId,
+        ruleRows.map((row) => row.id),
+      ),
+    );
   }
   await db.delete(dispatchRule).where(eq(dispatchRule.agentId, agentId));
 }

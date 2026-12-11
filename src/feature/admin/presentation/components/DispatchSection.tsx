@@ -45,7 +45,10 @@ export default function DispatchSection(props: DispatchSectionProps) {
   const t = useTranslations("admin");
 
   return (
-    <section data-testid="dispatch-section" className="border-t border-border px-4 py-4">
+    <section
+      data-testid="dispatch-section"
+      className="border-t border-border px-4 py-4"
+    >
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-medium">{t("dispatch.title")}</h3>
         {props.agentPublished && (
@@ -59,7 +62,9 @@ export default function DispatchSection(props: DispatchSectionProps) {
         )}
       </div>
       {!props.agentPublished ? (
-        <p className="text-xs text-muted-foreground">{t("dispatch.unpublishedHint")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("dispatch.unpublishedHint")}
+        </p>
       ) : props.loadError ? (
         <div className="flex items-center gap-2 text-xs text-destructive">
           <span aria-hidden>⚠</span>
@@ -73,7 +78,9 @@ export default function DispatchSection(props: DispatchSectionProps) {
           </button>
         </div>
       ) : props.rules.length === 0 ? (
-        <p className="text-xs text-muted-foreground">{t("dispatch.emptyList")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("dispatch.emptyList")}
+        </p>
       ) : (
         <ul className="flex flex-col gap-2">
           {props.rules.map((rule) => (

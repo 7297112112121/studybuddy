@@ -491,7 +491,9 @@ describe("AXY-32 投送区段呈现", () => {
     expect(
       within(section).getByText("Agent 发布后才能配置定时投送"),
     ).toBeDefined();
-    expect(within(section).queryByRole("button", { name: "新建投送" })).toBeNull();
+    expect(
+      within(section).queryByRole("button", { name: "新建投送" }),
+    ).toBeNull();
   });
 
   it("空清单呈现空态文案", () => {
@@ -503,11 +505,16 @@ describe("AXY-32 投送区段呈现", () => {
   it("规则行呈现动作/内容与闹钟时刻,开关翻动携规则 id 与目标态上抛", () => {
     const onToggleRequest = vi.fn();
     renderPanel(
-      baseProps({ dispatchRules: [DISPATCH_RULE], onToggleDispatchRequest: onToggleRequest }),
+      baseProps({
+        dispatchRules: [DISPATCH_RULE],
+        onToggleDispatchRequest: onToggleRequest,
+      }),
     );
 
     const section = screen.getByTestId("dispatch-section");
-    expect(within(section).getByText(/静默执行后汇报 · 检查学习计划并汇报进度/)).toBeDefined();
+    expect(
+      within(section).getByText(/静默执行后汇报 · 检查学习计划并汇报进度/),
+    ).toBeDefined();
     expect(within(section).getByText("每天 08:00")).toBeDefined();
 
     fireEvent.click(within(section).getByRole("switch"));
@@ -517,7 +524,9 @@ describe("AXY-32 投送区段呈现", () => {
 
   it("清单加载失败呈现失败条,重试上抛 onLoadDispatchRulesRetry", () => {
     const onRetry = vi.fn();
-    renderPanel(baseProps({ dispatchLoadError: true, onLoadDispatchRulesRetry: onRetry }));
+    renderPanel(
+      baseProps({ dispatchLoadError: true, onLoadDispatchRulesRetry: onRetry }),
+    );
 
     const section = screen.getByTestId("dispatch-section");
     fireEvent.click(within(section).getByRole("button", { name: "重试" }));

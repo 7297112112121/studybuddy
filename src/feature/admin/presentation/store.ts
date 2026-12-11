@@ -120,13 +120,19 @@ type AdminAgentsState = {
   /** 发起启停(仅开风险弹窗)。 */
   requestDispatchToggle: (ruleId: string, enabled: boolean) => void;
   /** 确认启停(成功刷新清单收弹窗,失败留弹窗重试)。 */
-  confirmDispatchToggle: () => Promise<ApiResult<undefined, ApiErrorCode> | null>;
+  confirmDispatchToggle: () => Promise<ApiResult<
+    undefined,
+    ApiErrorCode
+  > | null>;
   /** 取消启停。 */
   cancelDispatchToggle: () => void;
   /** 发起删除投送规则(仅开弹窗)。 */
   requestDispatchDelete: (ruleId: string) => void;
   /** 确认删除(成功刷新清单收弹窗,失败留弹窗重试)。 */
-  confirmDispatchDelete: () => Promise<ApiResult<undefined, ApiErrorCode> | null>;
+  confirmDispatchDelete: () => Promise<ApiResult<
+    undefined,
+    ApiErrorCode
+  > | null>;
   /** 取消删除。 */
   cancelDispatchDelete: () => void;
   /** 装载 agent 清单;返回末次契约结果(过期响应返回 null)。 */
@@ -384,7 +390,11 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
       set({ dispatchLoaded: true, dispatchLoadError: true });
       return result;
     }
-    set({ dispatchRules: result.data, dispatchLoaded: true, dispatchLoadError: false });
+    set({
+      dispatchRules: result.data,
+      dispatchLoaded: true,
+      dispatchLoadError: false,
+    });
     return result;
   },
 
@@ -402,7 +412,11 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
     });
     if (!result.ok) {
       // 失败留弹窗重试,载荷保留在弹窗内
-      set({ dispatchCreating: false, dispatchError: true, dispatchCreateOpen: true });
+      set({
+        dispatchCreating: false,
+        dispatchError: true,
+        dispatchCreateOpen: true,
+      });
       return result;
     }
     // 成功:刷新清单为服务端真源并收弹窗

@@ -2,8 +2,15 @@
  * admin 投送规则单条端点:更新(PATCH)与删除(DELETE)走管理员契约变体;
  * 删除幂等(重复删除归一未找到,S-7)。
  */
-import { respondWith, withAdminApiContract, NO_INPUT_SCHEMA } from "@/app/api/contract";
-import { deleteDispatchRule, updateDispatchRule } from "@/feature/dispatch/application/usecases/service";
+import {
+  respondWith,
+  withAdminApiContract,
+  NO_INPUT_SCHEMA,
+} from "@/app/api/contract";
+import {
+  deleteDispatchRule,
+  updateDispatchRule,
+} from "@/feature/dispatch/application/usecases/service";
 import { dispatchRuleUpdateSchema } from "@/feature/dispatch/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };

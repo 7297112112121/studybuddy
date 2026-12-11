@@ -7,7 +7,10 @@
 import { z } from "zod";
 
 import { AI_ERROR, type AiErrorCode } from "@/share/ai/error";
-import { DISPATCH_ERROR, type DispatchErrorCode } from "@/feature/dispatch/error";
+import {
+  DISPATCH_ERROR,
+  type DispatchErrorCode,
+} from "@/feature/dispatch/error";
 import { ApiError } from "@/config/error";
 import type {
   AdminAgentCreateInput,
@@ -428,34 +431,44 @@ export async function adminCreateSchedule(
   cookie: string,
 ): Promise<{ scheduleId: string }> {
   const payload = adminScheduleCreatedSchema.parse(
-    await agentFetchJson("/schedule/", cookie, DISPATCH_ERROR.SCHEDULE_UNAVAILABLE, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        name: input.name,
-        description: input.description,
-        cron_expression: input.cronExpression,
-        timezone: input.timezone,
-        agent_id: input.agentId,
-        chat_model_config: {
-          type: input.chatModelConfig.type,
-          credential_id: input.chatModelConfig.credentialId,
-          model: input.chatModelConfig.model,
-          model_class: input.chatModelConfig.modelClass,
-          parameters: input.chatModelConfig.parameters,
-        },
-        enabled: input.enabled,
-        stateful: input.stateful,
-        permission_mode: "dont_ask",
-      }),
-    }),
+    await agentFetchJson(
+      "/schedule/",
+      cookie,
+      DISPATCH_ERROR.SCHEDULE_UNAVAILABLE,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: input.name,
+          description: input.description,
+          cron_expression: input.cronExpression,
+          timezone: input.timezone,
+          agent_id: input.agentId,
+          chat_model_config: {
+            type: input.chatModelConfig.type,
+            credential_id: input.chatModelConfig.credentialId,
+            model: input.chatModelConfig.model,
+            model_class: input.chatModelConfig.modelClass,
+            parameters: input.chatModelConfig.parameters,
+          },
+          enabled: input.enabled,
+          stateful: input.stateful,
+          permission_mode: "dont_ask",
+        }),
+      },
+    ),
   );
   return { scheduleId: payload.schedule_id };
 }
 
 export async function adminUpdateSchedule(
   scheduleId: string,
-  input: { cronExpression?: string; timezone?: string; enabled?: boolean; description?: string },
+  input: {
+    cronExpression?: string;
+    timezone?: string;
+    enabled?: boolean;
+    description?: string;
+  },
   cookie: string,
 ): Promise<void> {
   const body: Record<string, unknown> = {};
@@ -495,13 +508,20 @@ export async function adminDeleteSchedule(
   );
 }
 
-export async function adminListSchedules(
-  cookie: string,
-): Promise<{
-  schedules: Array<{ id: string; agent_id: string; enabled: boolean; name: string }>;
+export async function adminListSchedules(cookie: string): Promise<{
+  schedules: Array<{
+    id: string;
+    agent_id: string;
+    enabled: boolean;
+    name: string;
+  }>;
 }> {
   const payload = adminScheduleListSchema.parse(
-    await agentFetchJson("/schedule/", cookie, DISPATCH_ERROR.SCHEDULE_UNAVAILABLE),
+    await agentFetchJson(
+      "/schedule/",
+      cookie,
+      DISPATCH_ERROR.SCHEDULE_UNAVAILABLE,
+    ),
   );
   return {
     schedules: payload.schedules.map((schedule) => ({

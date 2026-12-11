@@ -906,7 +906,9 @@ describe("loadDispatchRules 装载编排(AXY-32)", () => {
       },
     });
 
-    const result = await useAdminAgentsStore.getState().loadDispatchRules("agt-1");
+    const result = await useAdminAgentsStore
+      .getState()
+      .loadDispatchRules("agt-1");
 
     expect(result?.ok).toBe(true);
     const state = useAdminAgentsStore.getState();
@@ -1043,7 +1045,10 @@ describe("confirmDispatchToggle 启停编排(AXY-32)", () => {
     expect(result?.ok).toBe(false);
     const state = useAdminAgentsStore.getState();
     expect(state.dispatchToggleError).toBe(true);
-    expect(state.pendingDispatchToggle).toEqual({ ruleId: "r-1", enabled: true });
+    expect(state.pendingDispatchToggle).toEqual({
+      ruleId: "r-1",
+      enabled: true,
+    });
   });
 
   it("cancelDispatchToggle 收弹窗清失败标记,清单不变", () => {

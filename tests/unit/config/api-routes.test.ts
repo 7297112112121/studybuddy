@@ -9,6 +9,8 @@ import {
   apiAdminAgent,
   apiAdminAgentPublish,
   apiAdminAgentTools,
+  apiAdminDispatchRule,
+  apiAdminDispatchRuleEnabled,
   apiAdminModelConfig,
   apiAdminTool,
   apiAdminToolAffectedAgents,
@@ -21,6 +23,7 @@ describe("API_ROUTES 静态端点路径锁定", () => {
     expect(API_ROUTES).toEqual({
       adminAgents: "/api/admin/agents",
       adminCredentialTypes: "/api/admin/credential-types",
+      adminDispatchRules: "/api/admin/dispatch-rules",
       adminModelConfigs: "/api/admin/model-configs",
       adminTools: "/api/admin/tools",
       authRegister: "/api/auth/register",
@@ -69,5 +72,15 @@ describe("动态段端点构造(encodeURIComponent 编码单点)", () => {
 
   it("apiAdminAgentTools 编码 agent id 并携带 /tools 后缀", () => {
     expect(apiAdminAgentTools("a/1")).toBe("/api/admin/agents/a%2F1/tools");
+  });
+
+  it("apiAdminDispatchRule 编码规则 id 落入 admin 投送规则动态段", () => {
+    expect(apiAdminDispatchRule("r/1")).toBe("/api/admin/dispatch-rules/r%2F1");
+  });
+
+  it("apiAdminDispatchRuleEnabled 编码规则 id 并携带 /enabled 后缀", () => {
+    expect(apiAdminDispatchRuleEnabled("r/1")).toBe(
+      "/api/admin/dispatch-rules/r%2F1/enabled",
+    );
   });
 });

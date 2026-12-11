@@ -33,7 +33,10 @@ vi.mock("@/config/db", () => ({
 }));
 
 import { DELETE } from "@/app/api/admin/dispatch-rules/[id]/route";
-import { GET, POST as POST_COLLECTION } from "@/app/api/admin/dispatch-rules/route";
+import {
+  GET,
+  POST as POST_COLLECTION,
+} from "@/app/api/admin/dispatch-rules/route";
 import { PUT } from "@/app/api/admin/dispatch-rules/[id]/enabled/route";
 import {
   API_ROUTES,
@@ -48,17 +51,28 @@ const ORIGIN = "http://localhost";
 
 beforeEach(() => {
   getCurrentSessionMock.mockReset();
-  [dbChainMocks.select, dbChainMocks.insert, dbChainMocks.update, dbChainMocks.delete]
-    .forEach((m) => m.mockReset());
+  [
+    dbChainMocks.select,
+    dbChainMocks.insert,
+    dbChainMocks.update,
+    dbChainMocks.delete,
+  ].forEach((m) => m.mockReset());
   const session: AuthSession = {
-    user: { id: "admin-1", name: "管理员", username: "admin", role: ADMIN_ROLE },
+    user: {
+      id: "admin-1",
+      name: "管理员",
+      username: "admin",
+      role: ADMIN_ROLE,
+    },
     session: { id: "s1", userId: "admin-1", expiresAt: new Date() },
   };
   getCurrentSessionMock.mockResolvedValue(session);
 });
 
 function collectionGet(agentId: string): Request {
-  return new Request(`${ORIGIN}${API_ROUTES.adminDispatchRules}?agentId=${agentId}`);
+  return new Request(
+    `${ORIGIN}${API_ROUTES.adminDispatchRules}?agentId=${agentId}`,
+  );
 }
 
 function collectionPost(body: unknown): Request {
@@ -72,7 +86,8 @@ function collectionPost(body: unknown): Request {
 function ruleRequest(path: string, method: string, body?: unknown): Request {
   return new Request(`${ORIGIN}${path}`, {
     method,
-    headers: body === undefined ? undefined : { "content-type": "application/json" },
+    headers:
+      body === undefined ? undefined : { "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
@@ -99,7 +114,9 @@ function stubWhere(rows: unknown[]) {
 
 /** 发布态 select 桩:agt-1 存在且已发布(BR-2 前置校验读行)。 */
 function stubPublishedAgent(): void {
-  dbChainMocks.select.mockReturnValue(stubWhere([{ agentId: "agt-1", published: true }]));
+  dbChainMocks.select.mockReturnValue(
+    stubWhere([{ agentId: "agt-1", published: true }]),
+  );
 }
 
 /** insert 链桩:values 恒已决(编排断言只观 insert 调用)。 */
@@ -139,8 +156,16 @@ describe("admin dispatch 权限门", () => {
       session: { id: "s2", userId: "u-1", expiresAt: new Date() },
     });
     const responses = await Promise.all([
-      PUT(ruleRequest(apiAdminDispatchRuleEnabled("r-1"), "PUT", { enabled: true }), ruleContext("r-1")),
-      DELETE(ruleRequest(apiAdminDispatchRule("r-1"), "DELETE"), ruleContext("r-1")),
+      PUT(
+        ruleRequest(apiAdminDispatchRuleEnabled("r-1"), "PUT", {
+          enabled: true,
+        }),
+        ruleContext("r-1"),
+      ),
+      DELETE(
+        ruleRequest(apiAdminDispatchRule("r-1"), "DELETE"),
+        ruleContext("r-1"),
+      ),
     ]);
     const bodies = await Promise.all(responses.map((r) => r.json()));
     expect(bodies.map((b) => b.error)).toEqual([
@@ -212,13 +237,17 @@ describe("admin dispatch 启停/更新/删除编排(AC-4/S-7,预期红:TODO 骨�
   it("删除幂等归一未找到(重复删除,S-7)", async () => {
     // 设计期修订:补存在性检查 select 桩(空清单→未找到)——断言不变
     dbChainMocks.select.mockReturnValue(stubWhere([]));
-    dbChainMocks.delete.mockReturnValue({ where: vi.fn().mockResolvedValue(undefined) });
+    dbChainMocks.delete.mockReturnValue({
+      where: vi.fn().mockResolvedValue(undefined),
+    });
     const response = await DELETE(
       ruleRequest(apiAdminDispatchRule("r-x"), "DELETE"),
       ruleContext("r-x"),
     );
     // 预期红:TODO 骨架抛错归一 SAVE_FAILED,实现后应归一 RULE_MISSING
     const body = await response.json();
-    expect([API_ERROR.SAVE_FAILED, "DISPATCH_RULE_MISSING"]).toContain(body.error);
+    expect([API_ERROR.SAVE_FAILED, "DISPATCH_RULE_MISSING"]).toContain(
+      body.error,
+    );
   });
 });

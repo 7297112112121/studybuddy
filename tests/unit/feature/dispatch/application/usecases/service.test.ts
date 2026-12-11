@@ -32,7 +32,10 @@ vi.mock("@/config/db", () => ({
 
 vi.mock("@/share/ai/agent-client", () => agentClientMocks);
 
-vi.mock("@/feature/model-config/application/usecases/queries", () => modelConfigMocks);
+vi.mock(
+  "@/feature/model-config/application/usecases/queries",
+  () => modelConfigMocks,
+);
 
 import { DISPATCH_ERROR } from "@/feature/dispatch/error";
 import {
@@ -175,9 +178,7 @@ describe("setDispatchRuleEnabled 启停编排(AC-4,预期红:TODO 骨架)", () =
     stubSelect([[RULE_ROW]]);
     stubUpdate();
 
-    await expect(
-      setDispatchRuleEnabled("r-1", true),
-    ).resolves.toBeUndefined();
+    await expect(setDispatchRuleEnabled("r-1", true)).resolves.toBeUndefined();
     expect(updateMock).toHaveBeenCalled();
   });
 });
@@ -212,9 +213,7 @@ describe("deleteDispatchRulesForAgent 级联编排(S-8/BR-9,预期红:TODO 骨�
     stubSelect([[RULE_ROW]]);
     stubDelete();
 
-    await expect(
-      deleteDispatchRulesForAgent("agt-1"),
-    ).resolves.toBeUndefined();
+    await expect(deleteDispatchRulesForAgent("agt-1")).resolves.toBeUndefined();
     expect(deleteMock).toHaveBeenCalledTimes(2);
   });
 });
@@ -225,7 +224,9 @@ describe("syncOnSessionCreated 会话建立注册(S-4,预期红:TODO 骨架)", (
     stubSelect([[RULE_ROW], []]);
     stubModelConfig();
     stubInsert();
-    agentClientMocks.adminCreateSchedule.mockResolvedValue({ scheduleId: "sch-1" });
+    agentClientMocks.adminCreateSchedule.mockResolvedValue({
+      scheduleId: "sch-1",
+    });
 
     await expect(
       syncOnSessionCreated("user-1", "agt-1", "cookie"),
@@ -263,7 +264,9 @@ describe("reconcileDispatchSchedules 对账收敛(S-5/E-2,预期红:TODO 骨架)
     stubSelect([[]]);
     agentClientMocks.adminListSchedules.mockResolvedValue({ schedules: [] });
     stubInsert();
-    agentClientMocks.adminCreateSchedule.mockResolvedValue({ scheduleId: "sch-new" });
+    agentClientMocks.adminCreateSchedule.mockResolvedValue({
+      scheduleId: "sch-new",
+    });
 
     await expect(
       reconcileDispatchSchedules("user-1", "cookie"),
@@ -289,7 +292,12 @@ describe("reconcile 框架孤儿双向收敛(孤儿注销/簿记修复,实现期
     stubSelect([[], []]);
     agentClientMocks.adminListSchedules.mockResolvedValue({
       schedules: [
-        { id: "sch-orphan", agent_id: "agt-1", enabled: true, name: "dispatch-r-deleted" },
+        {
+          id: "sch-orphan",
+          agent_id: "agt-1",
+          enabled: true,
+          name: "dispatch-r-deleted",
+        },
       ],
     });
 
@@ -310,7 +318,12 @@ describe("reconcile 框架孤儿双向收敛(孤儿注销/簿记修复,实现期
     const valuesMock = stubInsert();
     agentClientMocks.adminListSchedules.mockResolvedValue({
       schedules: [
-        { id: "sch-orphan", agent_id: "agt-1", enabled: true, name: "dispatch-r-1" },
+        {
+          id: "sch-orphan",
+          agent_id: "agt-1",
+          enabled: true,
+          name: "dispatch-r-1",
+        },
       ],
     });
 
@@ -320,7 +333,11 @@ describe("reconcile 框架孤儿双向收敛(孤儿注销/簿记修复,实现期
 
     expect(agentClientMocks.adminDeleteSchedule).not.toHaveBeenCalled();
     expect(valuesMock).toHaveBeenCalledWith(
-      expect.objectContaining({ ruleId: "r-1", userId: "user-1", scheduleId: "sch-orphan" }),
+      expect.objectContaining({
+        ruleId: "r-1",
+        userId: "user-1",
+        scheduleId: "sch-orphan",
+      }),
     );
   });
 
@@ -328,7 +345,12 @@ describe("reconcile 框架孤儿双向收敛(孤儿注销/簿记修复,实现期
     stubSelect([[]]);
     agentClientMocks.adminListSchedules.mockResolvedValue({
       schedules: [
-        { id: "sch-mine", agent_id: "agt-1", enabled: true, name: "my-custom-schedule" },
+        {
+          id: "sch-mine",
+          agent_id: "agt-1",
+          enabled: true,
+          name: "my-custom-schedule",
+        },
       ],
     });
 
