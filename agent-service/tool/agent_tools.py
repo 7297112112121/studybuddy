@@ -10,7 +10,6 @@
 import hashlib
 import json
 import logging
-import os
 
 from agentscope.mcp import MCPClient
 from agentscope.mcp._config import HttpMCPConfig, StdioMCPConfig
@@ -19,50 +18,18 @@ from agentscope.tool import ToolBase
 from adapters.credential_holder import holder_for
 from adapters.next_client import InternalApiError
 from adapters.tools import fetch_tool_assembly
-from butler_outreach import BUTLER_NAME
 from framework_storage import framework_storage
-from tool.registry import GATE_QUERY, INTERNAL_TOOL_REGISTRY
+from tool.registry import INTERNAL_TOOL_REGISTRY
 
 logger = logging.getLogger(__name__)
 
 _STATEFUL_CLIENTS: dict[str, tuple[str, MCPClient]] = {}
 
 
-async def should_gate_butler(
-    storage,
-    agent_id: str,
-    user_id: str,
-) -> bool:
-    """真话门控判定(BR-04/D-04):agent 为管家且属主名下无用户级角色 →
-    True(仅装配查询类工具)。
-
-    管家判定=平台属主(PLATFORM_AGENT_OWNER_ID,与装配机制同源)名下
-    名单映射;user 判定=属主名下 agent 非空;属主 id 未配置即管家不
-    存在于系统(装配降级同源语义),被装配 agent 不可能是管家 → 门开;
-    存储异常按 fail-closed 处理(返回 True,宁缺毋滥,AC-4 优先)。"""
-    owner_id = os.environ.get("PLATFORM_AGENT_OWNER_ID", "")
-    if owner_id == "":
-        return False
-    try:
-        owner_records = await storage.list_agents(owner_id)
-        is_butler = any(
-            record.id == agent_id and record.data.name == BUTLER_NAME
-            for record in owner_records
-        )
-        if not is_butler:
-            return False
-        user_records = await storage.list_agents(user_id)
-        return len(user_records) == 0
-    except Exception:
-        logger.warning("真话门控判定异常,按门关处理", exc_info=True)
-        return True
-
-
 async def assemble_tools(
     user_id: str, agent_id: str, session_id: str
 ) -> list[ToolBase]:
-    """为当前租户组装工具列表：按 agent 已启用绑定装配（每轮直查不缓存）；
-    管家在用户未创建伙伴期间按真话门控仅装配查询类工具（BR-04）。"""
+    """为当前租户组装工具列表：按 agent 已启用绑定装配（每轮直查不缓存）。"""
     try:
         entries = await fetch_tool_assembly(agent_id)
     except InternalApiError:
@@ -70,12 +37,6 @@ async def assemble_tools(
             "工具装配清单取数失败，本轮按空工具组装 agent=%s", agent_id
         )
         return []
-
-    # 真话门控(BR-04):管家门关时仅保留查询类;mcp 工具不经注册表,
-    # 默认按个性化事务类处理(门关即不装配)
-    gate_query_only = await should_gate_butler(
-        framework_storage(), agent_id, user_id
-    )
 
     tools: list[ToolBase] = []
     credential = holder_for(user_id)
@@ -88,17 +49,7 @@ async def assemble_tools(
                         "内部工具 key 未注册，跳过 key=%s", entry["key"]
                     )
                     continue
-                if gate_query_only and spec.gate != GATE_QUERY:
-                    logger.info(
-                        "真话门关,个性化事务工具不装配 key=%s", entry["key"]
-                    )
-                    continue
                 tools.append(spec.factory(credential))
-                continue
-            if gate_query_only:
-                logger.info(
-                    "真话门关,mcp 工具不装配 name=%s", entry.get("name")
-                )
                 continue
             tools.extend(await _assemble_mcp(entry))
         except Exception:

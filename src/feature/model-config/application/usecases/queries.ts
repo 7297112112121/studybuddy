@@ -7,8 +7,7 @@ import { desc, eq } from "drizzle-orm";
 import type { InferSelectModel } from "drizzle-orm";
 
 import { db } from "@/config/db";
-import { agentModelBinding, modelConfig, userRole } from "@/db/schema";
-import { getPositionModelConfig } from "@/feature/user-role/application/usecases/queries";
+import { agentModelBinding, modelConfig } from "@/db/schema";
 import type { ModelConfigView } from "@/feature/model-config/validation";
 
 type ModelConfigRow = InferSelectModel<typeof modelConfig>;
@@ -51,19 +50,11 @@ export async function getAgentModelConfig(
   return row ? rowToView(row.config) : null;
 }
 
-/** 作用:会话创建的模型配置装配分派——用户级角色取所属职位的绑定,
-    其余(平台级角色)取 agent 自身绑定;两类均未绑定回 null。 */
+/** 作用:会话创建的模型配置装配(AXY-31:唯一出口——agent 自身绑定);
+    未绑定回 null。 */
 export async function getChatSessionModelConfig(
   agentId: string,
 ): Promise<ModelConfigView | null> {
-  const [role] = await db
-    .select({ positionId: userRole.positionId })
-    .from(userRole)
-    .where(eq(userRole.agentId, agentId))
-    .limit(1);
-  if (role !== undefined) {
-    return getPositionModelConfig(role.positionId);
-  }
   return getAgentModelConfig(agentId);
 }
 

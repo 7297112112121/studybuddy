@@ -1,5 +1,5 @@
 /**
- * 发布域统一接口端点词汇:平台角色发布管理端点(管理端弹窗确认后唯一
+ * 发布域统一接口端点词汇:agent 发布管理端点(管理端弹窗确认后唯一
  * 通道)的 URL、方法与请求组装单一来源。
  */
 import { requestContractResult } from "@/share/api/contract";

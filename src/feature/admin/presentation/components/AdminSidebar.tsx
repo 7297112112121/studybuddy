@@ -14,7 +14,6 @@ const MENU_ITEMS = [
   { href: ROUTES.admin, labelKey: "nav.agents" },
   { href: ROUTES.adminModelConfigs, labelKey: "nav.modelConfigs" },
   { href: ROUTES.adminTools, labelKey: "nav.tools" },
-  { href: ROUTES.adminPositions, labelKey: "nav.positions" },
 ] as const;
 
 export default function AdminSidebar() {

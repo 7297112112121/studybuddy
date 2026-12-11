@@ -2,13 +2,15 @@
  * admin agent 配置客户端持有层:agent 清单与编辑草稿(整表单受控)、
  * agent 工具集绑定段与发布段;编排 action 调统一接口客户端端点词汇,
  * 竞态守卫与装载落定内化。发布/工具绑定生命周期绑定 agent 选中与保存链
- * (saveDraft 链式提交),与 agent 清单同一持有层。创建与删除已随 AXY-29
- * 收敛移除——实例存在性归 python 服务启动装配,本层无创建/删除分支。
+ * (saveDraft 链式提交),与 agent 清单同一持有层。(AXY-31:创建/删除
+ * 分支恢复——创建经新建弹窗一步填全,删除经确认弹窗随链级联。)
  */
 import { create } from "zustand";
 
 import {
   fetchAdminAgents,
+  fetchAdminCreateAgent,
+  fetchAdminDeleteAgent,
   fetchAdminUpdateAgent,
 } from "@/feature/admin/requests";
 import {
@@ -47,6 +49,34 @@ type AdminAgentsState = {
   publishError: boolean;
   /** 风险弹窗承载的待变更发布态(true=发布/false=取消;null 即弹窗关)。 */
   pendingPublish: boolean | null;
+  /** 新建弹窗开合态(true=弹窗开)。 */
+  createOpen: boolean;
+  /** 创建请求在途:弹窗确认钮禁用防双发。 */
+  creating: boolean;
+  /** 创建失败标记:新建弹窗内呈现失败条。 */
+  createError: boolean;
+  /** 确认弹窗承载的待删除 agent id(null 即弹窗关)。 */
+  pendingDeleteId: string | null;
+  /** 删除请求在途:确认钮禁用防双发。 */
+  deleting: boolean;
+  /** 删除失败标记:确认弹窗内呈现失败条。 */
+  deleteError: boolean;
+  /** 打开新建弹窗。 */
+  requestCreate: () => void;
+  /** 提交新建(弹窗载荷直转;成功刷新清单并选中新项,失败留弹窗重试)。 */
+  submitCreate: (input: {
+    name: string;
+    systemPrompt?: string;
+    modelConfigId?: string;
+  }) => Promise<ApiResult<{ id: string }, ApiErrorCode> | null>;
+  /** 取消新建:弹窗关,状态不变。 */
+  cancelCreate: () => void;
+  /** 发起删除(仅开弹窗,不提交)。 */
+  requestDelete: (agentId: string) => void;
+  /** 确认删除(提交删除链;成功刷新清单并清选中,失败留弹窗重试)。 */
+  confirmDelete: () => Promise<ApiResult<undefined, ApiErrorCode> | null>;
+  /** 取消删除:状态不变。 */
+  cancelDelete: () => void;
   /** 装载 agent 清单;返回末次契约结果(过期响应返回 null)。 */
   loadAgents: () => Promise<ApiResult<AdminAgentView[], ApiErrorCode> | null>;
   /** 选中 agent 并以其全量值还原编辑草稿。 */
@@ -90,6 +120,12 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
   publishing: false,
   publishError: false,
   pendingPublish: null,
+  createOpen: false,
+  creating: false,
+  createError: false,
+  pendingDeleteId: null,
+  deleting: false,
+  deleteError: false,
 
   loadAgents: async () => {
     const seq = ++agentsLoadSeq;
@@ -230,4 +266,51 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
   },
 
   cancelPublish: () => set({ pendingPublish: null, publishError: false }),
+
+  requestCreate: () => set({ createOpen: true, createError: false }),
+
+  submitCreate: async (input) => {
+    set({ creating: true, createError: false });
+    const result = await fetchAdminCreateAgent(input);
+    if (!result.ok) {
+      // 失败留弹窗重试,载荷保留在弹窗内;失败条须随弹窗在场呈现
+      set({ creating: false, createError: true, createOpen: true });
+      return result;
+    }
+    // 成功:刷新清单为服务端真源并选中新项(草稿随选中还原)
+    await get().loadAgents();
+    get().selectAgent(result.data.id);
+    set({ creating: false, createOpen: false });
+    return result;
+  },
+
+  cancelCreate: () => set({ createOpen: false, createError: false }),
+
+  requestDelete: (agentId) =>
+    set({ pendingDeleteId: agentId, deleteError: false }),
+
+  confirmDelete: async () => {
+    const { pendingDeleteId, selectedId } = get();
+    if (pendingDeleteId === null) return null;
+    set({ deleting: true, deleteError: false });
+    const result = await fetchAdminDeleteAgent(pendingDeleteId);
+    if (!result.ok) {
+      // 失败留弹窗重试
+      set({ deleting: false, deleteError: true });
+      return result;
+    }
+    // 成功:刷新清单为服务端真源;删除的是选中项则清选中与草稿
+    await get().loadAgents();
+    set((state) => ({
+      ...(state.selectedId === pendingDeleteId
+        ? { selectedId: null, draft: null, agentToolIds: [] }
+        : {}),
+      deleting: false,
+      pendingDeleteId: null,
+    }));
+    void selectedId;
+    return result;
+  },
+
+  cancelDelete: () => set({ pendingDeleteId: null, deleteError: false }),
 }));

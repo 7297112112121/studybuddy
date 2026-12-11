@@ -110,7 +110,7 @@ export const rootAdminEnvSchema = z.object({
   password: z.string().regex(PASSWORD_RE),
 });
 
-/** 平台角色值域:admin 插件配置与守卫判定同源。 */
+/** 角色值域(账户角色,非 agent 语义):admin 插件配置与守卫判定同源。 */
 export const USER_ROLE = "user";
 export const ADMIN_ROLE = "admin";
 

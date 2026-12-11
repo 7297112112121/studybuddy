@@ -23,10 +23,6 @@ import {
   type ApiErrorCode,
   type ApiResult,
 } from "@/config/error";
-import {
-  USER_ROLE_ERROR_STATUS,
-  type UserRoleErrorCode,
-} from "@/feature/user-role/error";
 
 /** 端点方向:决定技术报错兜底码——读归加载失败(LOAD_FAILED),写归保存失败(SAVE_FAILED);由请求方法推导,不在调用侧手写。 */
 type ContractDirection = "read" | "write";
@@ -43,8 +39,7 @@ function directionFromRequest(request: Request): ContractDirection {
 type ContractErrorCode =
   | ApiErrorCode
   | typeof USERNAME_ALREADY_REGISTERED
-  | AiErrorCode
-  | UserRoleErrorCode;
+  | AiErrorCode;
 
 /** 按方向取技术报错兜底码;兜底码不含输入无效(INVALID_INPUT),后者带字段级错误单独成臂。 */
 function fallbackCode(
@@ -183,5 +178,4 @@ const ERROR_STATUS: Record<ContractErrorCode, number> = {
   ...API_ERROR_STATUS,
   ...AUTH_ERROR_STATUS,
   ...AI_ERROR_STATUS,
-  ...USER_ROLE_ERROR_STATUS,
 };

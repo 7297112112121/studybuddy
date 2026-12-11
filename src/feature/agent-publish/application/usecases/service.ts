@@ -13,9 +13,10 @@ import { ApiError } from "@/config/error";
 import { logger } from "@/config/logger";
 import { agentPublishState } from "@/db/schema";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
+import { getAgentModelConfig } from "@/feature/model-config/application/usecases/queries";
 
-/** 发布/取消发布指定平台级角色;agent 存在性经管理端清单校验,未命中
- *  归一缺失(AGENT_MISSING)。 */
+/** 发布/取消发布指定 agent;agent 存在性经管理端清单校验,未命中
+ *  归一缺失(AGENT_MISSING);发布前置校验模型绑定(BR-4,撤下不校验)。 */
 export async function setAgentPublishState(
   agentId: string,
   published: boolean,
@@ -27,6 +28,14 @@ export async function setAgentPublishState(
   if (!exists) {
     throw new ApiError(AI_ERROR.AGENT_MISSING);
   }
+  // BR-4 发布前置:未绑定模型的 agent 不可发布(开聊必需装配模型配置);
+  // 撤下臂不做校验(缺绑定亦可撤)
+  if (published) {
+    const binding = await getAgentModelConfig(agentId);
+    if (binding === null) {
+      throw new ApiError(AI_ERROR.MODEL_MISSING);
+    }
+  }
   await db
     .insert(agentPublishState)
     .values({ agentId, published })
@@ -34,11 +43,11 @@ export async function setAgentPublishState(
       target: agentPublishState.agentId,
       set: { published, updatedAt: new Date() },
     });
-  logger.info({ operatorId, agentId, published }, "平台级角色发布状态变更");
+  logger.info({ operatorId, agentId, published }, "agent 发布状态变更");
 }
 
-/** 新建平台级角色的发布状态初始化:显式插入未发布行(缺行语义为已发布,
- *  是存量兜底通道,新建必须走本初始化保证默认不可见)。 */
+/** 新建 agent 的发布状态初始化:显式插入未发布行(AXY-31:新建默认
+ *  不可见,BR-2)。 */
 export async function initAgentPublishState(agentId: string): Promise<void> {
   await db.insert(agentPublishState).values({ agentId, published: false });
 }
@@ -50,8 +59,9 @@ export async function deleteAgentPublishState(agentId: string): Promise<void> {
     .where(eq(agentPublishState.agentId, agentId));
 }
 
-/** 用户侧角色列表取数:python 清单与发布状态并行取,未发布(行存在且为
- *  false)过滤,缺行(存量)保留。 */
+/** 用户侧 agent 列表取数:python 清单与发布状态并行取,仅保留状态行
+ *  存在且 published 为真的 agent(AXY-31 语义反转:缺行按未发布,
+ *  默认不可见)。 */
 export async function listVisibleAgents(
   cookie: string,
 ): Promise<AgentSummary[]> {
@@ -59,8 +69,8 @@ export async function listVisibleAgents(
     listAgents(cookie),
     listAgentPublishStates(),
   ]);
-  const hiddenAgentIds = new Set(
-    states.filter((state) => !state.published).map((state) => state.agentId),
+  const visibleAgentIds = new Set(
+    states.filter((state) => state.published).map((state) => state.agentId),
   );
-  return agents.filter((agent) => !hiddenAgentIds.has(agent.id));
+  return agents.filter((agent) => visibleAgentIds.has(agent.id));
 }

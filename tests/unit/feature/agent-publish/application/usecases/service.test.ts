@@ -15,6 +15,7 @@ import { API_ERROR, ApiError } from "@/config/error";
 import { logger } from "@/config/logger";
 import { agentPublishState } from "@/db/schema";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
+import { getAgentModelConfig } from "@/feature/model-config/application/usecases/queries";
 import type { AdminAgentSummary } from "@/share/ai/agent-client";
 import {
   deleteAgentPublishState,
@@ -35,6 +36,9 @@ vi.mock("@/config/db", () => ({
 vi.mock("@/feature/agent-publish/application/usecases/queries", () => ({
   listAgentPublishStates: vi.fn(),
 }));
+vi.mock("@/feature/model-config/application/usecases/queries", () => ({
+  getAgentModelConfig: vi.fn(),
+}));
 vi.mock("@/share/ai/agent-client", () => ({
   adminListAgents: vi.fn(),
   listAgents: vi.fn(),
@@ -48,6 +52,7 @@ const insertMock = vi.mocked(db.insert);
 const updateMock = vi.mocked(db.update);
 const deleteMock = vi.mocked(db.delete);
 const listAgentPublishStatesMock = vi.mocked(listAgentPublishStates);
+const getAgentModelConfigMock = vi.mocked(getAgentModelConfig);
 const adminListAgentsMock = vi.mocked(adminListAgents);
 const listAgentsMock = vi.mocked(listAgents);
 
@@ -87,6 +92,7 @@ beforeEach(() => {
   listAgentPublishStatesMock.mockReset();
   adminListAgentsMock.mockReset();
   listAgentsMock.mockReset();
+  getAgentModelConfigMock.mockReset();
   vi.mocked(logger.info).mockReset();
 });
 
@@ -128,8 +134,49 @@ describe("setAgentPublishState 发布转换", () => {
     });
     expect(logger.info).toHaveBeenCalledWith(
       { operatorId: "admin-1", agentId: "agt-1", published: true },
-      "平台级角色发布状态变更",
+      "agent 发布状态变更",
     );
+  });
+
+  it("发布未绑定模型的 agent 归一模型缺失(MODEL_MISSING,BR-4)且不落库", async () => {
+    adminListAgentsMock.mockResolvedValue([EXISTING_AGENT]);
+    getAgentModelConfigMock.mockResolvedValue(null);
+
+    await expect(
+      setAgentPublishState("agt-1", true, "admin-1", "cookie"),
+    ).rejects.toMatchObject({ code: AI_ERROR.MODEL_MISSING });
+    expect(insertMock).not.toHaveBeenCalled();
+  });
+
+  it("发布已绑定模型的 agent 正常转换(BR-4 通过臂)", async () => {
+    const { valuesMock } = stubInsert();
+    adminListAgentsMock.mockResolvedValue([EXISTING_AGENT]);
+    getAgentModelConfigMock.mockResolvedValue({
+      id: "cfg-1",
+      name: "配置甲",
+      providerType: "openai",
+      model: "gpt-test",
+      baseUrl: null,
+      credentialId: "cred-1",
+      createdAt: "2026-12-09T10:00:00",
+      updatedAt: "2026-12-09T10:00:00",
+    });
+
+    await expect(
+      setAgentPublishState("agt-1", true, "admin-1", "cookie"),
+    ).resolves.toBeUndefined();
+    expect(valuesMock).toHaveBeenCalled();
+  });
+
+  it("取消发布不校验模型绑定(撤下无前置,缺绑定亦可撤)", async () => {
+    const { valuesMock } = stubInsert();
+    adminListAgentsMock.mockResolvedValue([EXISTING_AGENT]);
+    getAgentModelConfigMock.mockResolvedValue(null);
+
+    await expect(
+      setAgentPublishState("agt-1", false, "admin-1", "cookie"),
+    ).resolves.toBeUndefined();
+    expect(valuesMock).toHaveBeenCalled();
   });
 
   it("重复发布同值幂等无效果(二次调用同载荷,状态不翻转)", async () => {
@@ -148,7 +195,7 @@ describe("setAgentPublishState 发布转换", () => {
 });
 
 describe("initAgentPublishState 创建链初始化", () => {
-  it("新建平台级角色显式插入未发布行", async () => {
+  it("新建 agent 显式插入未发布行(AXY-31 默认不可见,BR-2)", async () => {
     const { valuesMock, conflictMock } = stubInsert();
 
     await expect(initAgentPublishState("agt-new")).resolves.toBeUndefined();
@@ -181,6 +228,7 @@ describe("listVisibleAgents 用户侧过滤", () => {
       { id: "agt-2", name: "未发布乙", createdAt: "2026-12-09T10:00:00" },
     ]);
     listAgentPublishStatesMock.mockResolvedValue([
+      { agentId: "agt-1", published: true },
       { agentId: "agt-2", published: false },
     ]);
 
@@ -189,7 +237,7 @@ describe("listVisibleAgents 用户侧过滤", () => {
     expect(visible.map((agent) => agent.id)).toEqual(["agt-1"]);
   });
 
-  it("缺行(存量)agent 保留(缺行语义为已发布)", async () => {
+  it("缺行 agent 不进列表(AXY-31 语义反转:缺行按未发布,默认不可见)", async () => {
     listAgentsMock.mockResolvedValue([
       { id: "agt-legacy", name: "存量角色", createdAt: "2026-12-01T10:00:00" },
     ]);
@@ -197,7 +245,7 @@ describe("listVisibleAgents 用户侧过滤", () => {
 
     const visible = await listVisibleAgents("cookie");
 
-    expect(visible.map((agent) => agent.id)).toEqual(["agt-legacy"]);
+    expect(visible.map((agent) => agent.id)).toEqual([]);
   });
 
   it("发布态为 true 的 agent 保留", async () => {

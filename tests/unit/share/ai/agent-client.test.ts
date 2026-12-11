@@ -20,9 +20,6 @@ import {
   listSessions,
   subscribeSessionStream,
   triggerChat,
-  userCreateAgent,
-  userDeleteAgent,
-  userUpdateAgent,
 } from "@/share/ai/agent-client";
 import { ApiError } from "@/config/error";
 
@@ -570,86 +567,6 @@ describe("admin 域 agent 方法", () => {
       { name: "n" },
       "cookie-a=1",
     ).catch((error: unknown) => error);
-    expect(error).toBeInstanceOf(ApiError);
-    expect((error as ApiError).code).toBe(AI_ERROR.AGENT_MISSING);
-  });
-});
-
-describe("用户角色域 agent 端点(python 客户端半边)", () => {
-  it("userCreateAgent POST /agent/ 载荷折算名称与系统提示词并回资源 id", async () => {
-    const fetchMock = stubFetch(jsonResponse({ agent_id: "agt-user-1" }, 201));
-
-    const created = await userCreateAgent(
-      { name: "角色甲", systemPrompt: "角色提示词" },
-      "cookie-a=1",
-    );
-
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/agent/");
-    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
-      method: "POST",
-      headers: { cookie: "cookie-a=1" },
-      body: JSON.stringify({ name: "角色甲", system_prompt: "角色提示词" }),
-    });
-    expect(created).toEqual({ id: "agt-user-1" });
-  });
-
-  it("userUpdateAgent 仅提交字段参与折算(PATCH 部分更新)", async () => {
-    const fetchMock = stubFetch(
-      jsonResponse({
-        id: "agt-user-1",
-        created_at: "2026-12-01T08:00:00.000000",
-        editable: true,
-        data: { name: "新名", system_prompt: "新提示词" },
-      }),
-    );
-
-    await userUpdateAgent(
-      "agt-user-1",
-      { name: "新名", systemPrompt: "新提示词" },
-      "cookie-a=1",
-    );
-
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "http://127.0.0.1:8000/agent/agt-user-1",
-    );
-    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
-      method: "PATCH",
-      body: JSON.stringify({ name: "新名", system_prompt: "新提示词" }),
-    });
-  });
-
-  it("userUpdateAgent 404 折算为 AI 域缺失码(AGENT_MISSING)", async () => {
-    stubFetch(new Response("not found", { status: 404 }));
-
-    const error = await userUpdateAgent(
-      "agt-user-1",
-      { name: "新名" },
-      "cookie-a=1",
-    ).catch((error: unknown) => error);
-    expect(error).toBeInstanceOf(ApiError);
-    expect((error as ApiError).code).toBe(AI_ERROR.AGENT_MISSING);
-  });
-
-  it("userDeleteAgent DELETE /agent/{id} 无请求体,204 空回执不进 JSON 解析", async () => {
-    const fetchMock = stubFetch(new Response(null, { status: 204 }));
-
-    await userDeleteAgent("agt-user-1", "cookie-a=1");
-
-    expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      "http://127.0.0.1:8000/agent/agt-user-1",
-    );
-    expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
-      method: "DELETE",
-      headers: { cookie: "cookie-a=1" },
-    });
-  });
-
-  it("userDeleteAgent 404 折算为 AI 域缺失码(AGENT_MISSING)", async () => {
-    stubFetch(new Response("not found", { status: 404 }));
-
-    const error = await userDeleteAgent("agt-user-1", "cookie-a=1").catch(
-      (error: unknown) => error,
-    );
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).code).toBe(AI_ERROR.AGENT_MISSING);
   });
