@@ -98,6 +98,8 @@ export type ChatSessionView = z.infer<typeof chatSessionViewSchema>;
 export const chatMessageViewSchema = z.object({
   id: z.string(),
   role: z.enum(["user", "assistant"]),
+  // 框架消息创建时间(AXY-30 补投核对的时间锚,老载荷容缺)
+  createdAt: z.string().optional(),
   parts: z.array(z.object({ type: z.literal("text"), text: z.string() })),
 });
 

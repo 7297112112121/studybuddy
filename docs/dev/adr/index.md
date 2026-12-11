@@ -43,6 +43,7 @@ sidebar_position: 1
 | [0038](agent-service-httpx) | 2026-11-30 | agent-service HTTP 发起库：httpx（AsyncClient 唯一发起端；版本随 uv.lock；统一接口消费零镜像；凭据调用方注入） | 已接受 |
 | [0039](chat-markdown-react-markdown) | 2026-12-02 | 聊天消息 markdown 渲染：react-markdown（渲染唯一；裸 HTML 默认转义；样式经 components 映射；仅 assistant 气泡；GFM 暂缓另评审） | 已接受 |
 | [0040](agent-service-pytest) | 2026-12-08 | agent-service 测试基建：pytest + pytest-asyncio（auto 模式；dev 组不入运行镜像；不引第二框架） | 已接受 |
+| [0041](0041-agent-service-redis-message-bus) | 2026-12-11 | agent-service 事件总线：RedisMessageBus（统一 REDIS_URL；新增 redis 依赖；自研/InMemory 否决） | 已接受 |
 
 ## 现行技术栈速查
 

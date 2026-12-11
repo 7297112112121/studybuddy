@@ -1,20 +1,21 @@
 """服务装配一等文件：agentscope.app 服务运行时组装。
 
 存储=AsyncSQLAlchemyStorage 独立库 studybuddy_agent（平台表归框架
-Alembic）；总线=InMemoryMessageBus（单进程试点，分布式轮换 Redis）；
-鉴权经 dependency_overrides 接 better-auth 会话校验，Cookie 整条透传
-进凭据 holder（会话令牌透传裁决）。启动：uvicorn app:app。
+Alembic）；总线=RedisMessageBus（ADR-0041,连接统一 REDIS_URL,与 Next
+侧同源变量）；鉴权经 dependency_overrides 接 better-auth 会话校验，
+Cookie 整条透传进凭据 holder（会话令牌透传裁决）。启动：uvicorn app:app。
 """
 
 import asyncio
 import os
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 from fastapi import Header, HTTPException, Request
 
 from agentscope.app import create_app
 from agentscope.app.deps import get_current_user_id as _framework_user_id
-from agentscope.app.message_bus import InMemoryMessageBus
+from agentscope.app.message_bus import RedisMessageBus
 from agentscope.app.workspace_manager import LocalWorkspaceManager
 
 from access_policy import PlatformAgentAccessPolicy
@@ -24,6 +25,7 @@ from adapters.credential_holder import holder_for
 from adapters.next_client import InternalApiError
 from adapters.platform_credentials import fetch_platform_credential_refs
 from agent_assembly import run_startup_assembly
+from butler_outreach import register_butler_outreach
 from framework_storage import framework_storage
 from tool.agent_tools import assemble_tools
 
@@ -40,15 +42,34 @@ WORKSPACE_DIR = os.environ.get(
 # 平台级 agent 属主 id(根管理员注册后配入;未配置则启动装配降级跳过)。
 PLATFORM_AGENT_OWNER_ID = os.environ.get("PLATFORM_AGENT_OWNER_ID", "")
 
+# 事件总线连接(ADR-0041):统一 REDIS_URL,与 Next 侧同源变量;
+# URL 形拆解为总线构造参数(缺省 localhost:6379)。
+_REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379")
+_redis_parts = urlsplit(_REDIS_URL)
+REDIS_BUS = RedisMessageBus(
+    host=_redis_parts.hostname or "localhost",
+    port=_redis_parts.port or 6379,
+    db=int(_redis_parts.path.lstrip("/") or 0),
+    password=unquote(_redis_parts.password) if _redis_parts.password else None,
+)
+
 app = create_app(
     storage=framework_storage(),
-    message_bus=InMemoryMessageBus(),
+    message_bus=REDIS_BUS,
     workspace_manager=LocalWorkspaceManager(basedir=WORKSPACE_DIR),
     extra_agent_tools=assemble_tools,
     resource_access_policy=PlatformAgentAccessPolicy(
         fetch_agent_owner_ids,
         fetch_platform_credential_refs,
     ),
+)
+
+# 管家触达内网端点(AXY-30):state/deliver,服务级令牌守卫。
+register_butler_outreach(
+    app,
+    bus=REDIS_BUS,
+    storage=framework_storage(),
+    owner_id=PLATFORM_AGENT_OWNER_ID,
 )
 
 

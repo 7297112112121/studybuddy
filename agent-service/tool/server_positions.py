@@ -4,7 +4,7 @@ import json
 
 from agentscope.message import TextBlock, ToolResultState
 from agentscope.permission import PermissionBehavior, PermissionDecision
-from agentscope.tool import FunctionTool
+from agentscope.tool import FunctionTool, ToolChunk
 
 from adapters.next_client import InternalApiError
 from adapters.positions import fetch_positions

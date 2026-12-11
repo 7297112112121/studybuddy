@@ -8,6 +8,7 @@ dependencies = [
     "fastapi",
     "httpx",
     "pydantic",
+    "redis>=5",
     "uvicorn",
 ]
 

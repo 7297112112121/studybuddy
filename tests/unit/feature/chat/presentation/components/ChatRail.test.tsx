@@ -3,7 +3,7 @@
  * 线程、点选目标解析成功切入聊天面板、返回钮回流、失败经失败分支策略
  * 呈现重试行;真实链路归接口轨与 e2e 轨。
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
   cleanup,
@@ -59,6 +59,18 @@ const failureDispatch = vi.hoisted(() =>
   }),
 );
 
+const outreachRequests = vi.hoisted(() => ({
+  triggerButlerOutreach: vi.fn(),
+  fetchButlerOutreachUnread: vi.fn(),
+  markButlerOutreachRead: vi.fn(),
+}));
+
+vi.mock("@/feature/butler-outreach/requests", () => ({
+  triggerButlerOutreach: outreachRequests.triggerButlerOutreach,
+  fetchButlerOutreachUnread: outreachRequests.fetchButlerOutreachUnread,
+  markButlerOutreachRead: outreachRequests.markButlerOutreachRead,
+}));
+
 vi.mock("@/share/api/contract", () => ({
   useApiFailureHandler: () => failureDispatch,
   // 线程挂载的历史读同经本切面,桩空载荷防未处理 rejection
@@ -76,6 +88,25 @@ vi.mock("@ai-sdk/react", () => ({
   }),
 }));
 
+function setOutreachDefaults() {
+  // 夹具默认臂:触达接线在装载期即发请求,基线用例不关注触达时给默认
+  // ok 臂,防未处理 rejection 干扰
+  outreachRequests.triggerButlerOutreach.mockResolvedValue({
+    ok: true,
+    data: { action: "skipped_rate_limited" },
+  });
+  outreachRequests.fetchButlerOutreachUnread.mockResolvedValue({
+    ok: true,
+    data: { hasUnread: false, agentId: null },
+  });
+  outreachRequests.markButlerOutreachRead.mockResolvedValue({
+    ok: true,
+    data: undefined,
+  });
+}
+
+beforeEach(setOutreachDefaults);
+
 afterEach(() => {
   cleanup();
   railState.agents = [];
@@ -88,10 +119,15 @@ afterEach(() => {
   railState.loadUserRoles.mockResolvedValue({ ok: true, data: [] });
   railState.selectAgent.mockReset();
   failureDispatch.mockClear();
+  outreachRequests.triggerButlerOutreach.mockReset();
+  outreachRequests.fetchButlerOutreachUnread.mockReset();
+  outreachRequests.markButlerOutreachRead.mockReset();
+  setOutreachDefaults();
+  sessionStorage.clear();
 });
 
 function renderRail() {
-  render(
+  return render(
     <NextIntlClientProvider locale="zh-CN" messages={{ chat: chatMessages }}>
       <ChatRail />
     </NextIntlClientProvider>,
@@ -339,5 +375,135 @@ describe("ChatRail 聊天轨组合层", () => {
 
     await waitFor(() => expect(railState.selectAgent).toHaveBeenCalledTimes(2));
     expect(railState.selectAgent).toHaveBeenLastCalledWith("");
+  });
+});
+
+describe("ChatRail 管家触达接线(AXY-30)", () => {
+  const BUTLER = {
+    id: "butler-1",
+    name: "爱学伴角色管家",
+    createdAt: "2026-12-11T00:00:00Z",
+  };
+
+  function seedButlerList() {
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [BUTLER] });
+    railState.loaded = true;
+    railState.agents = [BUTLER];
+  }
+
+  it("装载即静默触发管家触达,同一登录会话(sessionStorage)仅一次", async () => {
+    seedButlerList();
+    outreachRequests.triggerButlerOutreach.mockResolvedValue({
+      ok: true,
+      data: { action: "delivered" },
+    });
+    outreachRequests.fetchButlerOutreachUnread.mockResolvedValue({
+      ok: true,
+      data: { hasUnread: false, agentId: null },
+    });
+
+    const { rerender } = renderRail();
+    await waitFor(() =>
+      expect(outreachRequests.triggerButlerOutreach).toHaveBeenCalledTimes(1),
+    );
+
+    rerender(
+      <NextIntlClientProvider locale="zh-CN" messages={{ chat: chatMessages }}>
+        <ChatRail />
+      </NextIntlClientProvider>,
+    );
+    await act(async () => {});
+
+    expect(outreachRequests.triggerButlerOutreach).toHaveBeenCalledTimes(1);
+  });
+
+  it("触发失败静默降级:不出重试行,角色列表照常呈现(BR-08)", async () => {
+    seedButlerList();
+    outreachRequests.triggerButlerOutreach.mockRejectedValue(
+      new Error("LOAD_FAILED"),
+    );
+    outreachRequests.fetchButlerOutreachUnread.mockResolvedValue({
+      ok: true,
+      data: { hasUnread: false, agentId: BUTLER.id },
+    });
+
+    renderRail();
+
+    expect(
+      await screen.findByRole("option", { name: "爱学伴角色管家" }),
+    ).toBeDefined();
+    expect(screen.queryByText("学习伙伴装载失败,点击重试")).toBeNull();
+    expect(failureDispatch).not.toHaveBeenCalled();
+  });
+
+  it("未读在场 → 管家行呈现未读标记", async () => {
+    seedButlerList();
+    outreachRequests.triggerButlerOutreach.mockResolvedValue({
+      ok: true,
+      data: { action: "skipped_rate_limited" },
+    });
+    outreachRequests.fetchButlerOutreachUnread.mockResolvedValue({
+      ok: true,
+      data: { hasUnread: true, agentId: BUTLER.id },
+    });
+
+    renderRail();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("chat-unread-dot")).toBeDefined(),
+    );
+  });
+
+  it("点开管家行 → 上抛已读标记,选角色语义照常", async () => {
+    seedButlerList();
+    outreachRequests.triggerButlerOutreach.mockResolvedValue({
+      ok: true,
+      data: { action: "delivered" },
+    });
+    outreachRequests.fetchButlerOutreachUnread.mockResolvedValue({
+      ok: true,
+      data: { hasUnread: true, agentId: BUTLER.id },
+    });
+    railState.selectAgent.mockResolvedValue({ ok: true });
+
+    renderRail();
+    fireEvent.click(
+      await screen.findByRole("option", { name: "爱学伴角色管家" }),
+    );
+
+    await waitFor(() =>
+      expect(outreachRequests.markButlerOutreachRead).toHaveBeenCalledTimes(1),
+    );
+    expect(railState.selectAgent).toHaveBeenCalledWith(BUTLER.id);
+  });
+
+  it("点开非管家角色 → 不上抛已读标记", async () => {
+    railState.loadAgents.mockResolvedValue({
+      ok: true,
+      data: [
+        BUTLER,
+        { id: "agt-2", name: "答疑伙伴", createdAt: "2026-12-02T08:00:00Z" },
+      ],
+    });
+    railState.loaded = true;
+    railState.agents = [
+      BUTLER,
+      { id: "agt-2", name: "答疑伙伴", createdAt: "2026-12-02T08:00:00Z" },
+    ];
+    outreachRequests.triggerButlerOutreach.mockResolvedValue({
+      ok: true,
+      data: { action: "delivered" },
+    });
+    outreachRequests.fetchButlerOutreachUnread.mockResolvedValue({
+      ok: true,
+      data: { hasUnread: false, agentId: BUTLER.id },
+    });
+    railState.selectAgent.mockResolvedValue({ ok: true });
+
+    renderRail();
+    fireEvent.click(await screen.findByRole("option", { name: "答疑伙伴" }));
+    await act(async () => {});
+
+    expect(outreachRequests.markButlerOutreachRead).not.toHaveBeenCalled();
   });
 });

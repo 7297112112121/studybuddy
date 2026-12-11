@@ -20,6 +20,9 @@ type AgentChatListProps = {
       agent id,点选语义同 onSelect。 */
   userRoles?: UserRoleView[];
   selectedAgentId: string | null;
+  /** 呈现未读标记的 agent id(管家行,AXY-30);null/缺省即无标记,
+      指向清单外 agent 时同样不呈现。 */
+  unreadAgentId?: string | null;
   onSelect: (agentId: string) => void;
 };
 
@@ -27,6 +30,7 @@ export default function AgentChatList({
   agents,
   userRoles = [],
   selectedAgentId,
+  unreadAgentId = null,
   onSelect,
 }: AgentChatListProps) {
   const t = useTranslations("chat");
@@ -139,6 +143,13 @@ export default function AgentChatList({
                           {agent.name.slice(0, 1)}
                         </span>
                         <span className="truncate">{agent.name}</span>
+                        {agent.id === unreadAgentId && (
+                          <span
+                            data-testid="chat-unread-dot"
+                            aria-hidden
+                            className="ml-auto size-2 shrink-0 rounded-full bg-primary"
+                          />
+                        )}
                       </button>
                     );
                   })

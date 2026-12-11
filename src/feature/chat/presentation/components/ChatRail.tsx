@@ -12,9 +12,17 @@ import { ArrowLeft } from "lucide-react";
 import { useApiFailureHandler } from "@/share/api/contract";
 import { useChatStore } from "@/feature/chat/presentation/store";
 import { useUserRoleStore } from "@/feature/user-role/presentation/store";
+import {
+  fetchButlerOutreachUnread,
+  markButlerOutreachRead,
+  triggerButlerOutreach,
+} from "@/feature/butler-outreach/requests";
 
 import AgentChatList from "./AgentChatList";
 import ChatThread from "./ChatThread";
+
+// 管家触达触发幂等标记(登录会话粒度,BR-01:刷新/页面切换不触发)
+const BUTLER_TRIGGER_FLAG = "butler-outreach-triggered";
 
 export default function ChatRail() {
   const t = useTranslations("chat");
@@ -31,6 +39,8 @@ export default function ChatRail() {
   const [view, setView] = useState<"list" | "chat">("list");
   const [loadFailed, setLoadFailed] = useState(false);
   const [createFailed, setCreateFailed] = useState(false);
+  // 管家未读 agent id(AXY-30;null=无未读或无管家)
+  const [unreadAgentId, setUnreadAgentId] = useState<string | null>(null);
 
   // 首轮装载与重试共用同一链:agent 清单与用户级角色清单并行;任一失败
   // 经失败分支策略呈现重试行,重试重发两路
@@ -55,6 +65,21 @@ export default function ChatRail() {
     void loadEntry();
   }, [loadEntry]);
 
+  // AXY-30 管家触达接线:同一登录会话(sessionStorage 标记)首次装载发
+  // 触发(失败静默,BR-08);并行装载未读态供管家行标记呈现。
+  useEffect(() => {
+    if (sessionStorage.getItem(BUTLER_TRIGGER_FLAG) !== null) return;
+    sessionStorage.setItem(BUTLER_TRIGGER_FLAG, "1");
+    void triggerButlerOutreach().catch(() => {});
+    void fetchButlerOutreachUnread()
+      .then((result) => {
+        if (result.ok) {
+          setUnreadAgentId(result.data.agentId);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const reload = () => {
     setLoadFailed(false);
     loadEntry();
@@ -62,6 +87,11 @@ export default function ChatRail() {
 
   const handleSelect = (agentId: string) => {
     setCreateFailed(false);
+    // AXY-30:点开管家会话即标记已读并清未读态(失败静默 BR-08)
+    if (agentId === unreadAgentId) {
+      setUnreadAgentId(null);
+      void markButlerOutreachRead().catch(() => {});
+    }
     void selectAgent(agentId).then((result) => {
       if (result && !result.ok) {
         void handleApiFailure(result, {
@@ -109,6 +139,7 @@ export default function ChatRail() {
           agents={agents}
           userRoles={userRoles}
           selectedAgentId={selectedAgentId}
+          unreadAgentId={unreadAgentId}
           onSelect={handleSelect}
         />
       </div>

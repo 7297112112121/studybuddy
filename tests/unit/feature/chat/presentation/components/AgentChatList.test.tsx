@@ -171,3 +171,30 @@ describe("AgentChatList 角色聊天列表", () => {
     expect(onSelect).toHaveBeenCalledWith("role-1");
   });
 });
+
+describe("AgentChatList 未读标记(AXY-30)", () => {
+  it("unreadAgentId 指向管家行 → 该行呈现未读标记,他行不呈现", () => {
+    renderList({ unreadAgentId: "agt-1" });
+
+    const butlerRow = screen.getByRole("option", { name: "学习规划师" });
+    const otherRow = screen.getByRole("option", { name: "答疑伙伴" });
+    expect(
+      butlerRow.querySelector('[data-testid="chat-unread-dot"]'),
+    ).not.toBeNull();
+    expect(
+      otherRow.querySelector('[data-testid="chat-unread-dot"]'),
+    ).toBeNull();
+  });
+
+  it("无未读(agentId 为 null或缺省)→ 任何行都不呈现标记", () => {
+    renderList({ unreadAgentId: null });
+
+    expect(screen.queryByTestId("chat-unread-dot")).toBeNull();
+  });
+
+  it("未读标记指向的 agent 不在清单(如管家未发布)→ 不呈现", () => {
+    renderList({ unreadAgentId: "agt-missing" });
+
+    expect(screen.queryByTestId("chat-unread-dot")).toBeNull();
+  });
+});

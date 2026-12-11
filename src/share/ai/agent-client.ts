@@ -62,6 +62,8 @@ const sessionMessagesSchema = z.object({
     z.object({
       id: z.string(),
       role: z.enum(["user", "assistant", "system"]),
+      // 框架 Msg.created_at(AXY-30 补投核对的时间锚,老载荷无此字段容缺)
+      created_at: z.string().optional(),
       content: z.array(
         z.object({ type: z.string(), text: z.string().optional() }),
       ),
@@ -312,7 +314,12 @@ export async function listSessionMessages(
       )
       .map((block) => ({ type: "text" as const, text: block.text }));
     if (parts.length === 0) continue;
-    views.push({ id: message.id, role: message.role, parts });
+    views.push({
+      id: message.id,
+      role: message.role,
+      parts,
+      createdAt: message.created_at,
+    });
   }
   return views;
 }
