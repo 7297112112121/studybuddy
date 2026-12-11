@@ -53,16 +53,23 @@ test.describe("AXY-31 agent 集中管理旅程", () => {
     await page.getByLabel("名称").fill(agentName);
 
     // 模型绑定:BR-4 发布前置;无可用模型配置时经模型配置页先建一个
+    const modelConfigName = `e2e-model-${agentName}`;
     const modelSelect = page.getByLabel("绑定模型");
     const optionCount = await modelSelect.locator("option").count();
     if (optionCount <= 1) {
       await page.getByRole("button", { name: "取消" }).click();
       await page.goto("/admin/model-configs");
       await page.getByRole("button", { name: "新建模型配置" }).click();
-      await page.getByLabel("配置名称").fill(`e2e-model-${agentName}`);
+      await page.getByLabel("配置名称").fill(modelConfigName);
+      // 供应商类型必填(客户端提交门拦截空值,请求不发):选首个注册类型
+      await page.getByLabel("供应商类型").selectOption({ index: 1 });
       await page.getByLabel("模型名称").fill("e2e-fake-model");
       await page.getByLabel("模型 API Key").fill("e2e-not-a-real-key");
       await page.getByRole("button", { name: "保存", exact: true }).click();
+      // 保存成功锚:新配置出现在左侧清单(否则导航会掐断在途请求)
+      await expect(
+        page.getByRole("button", { name: new RegExp(modelConfigName) }),
+      ).toBeVisible();
       await page.goto("/admin");
       await page.getByRole("button", { name: "新建 Agent" }).click();
       await page.getByLabel("名称").fill(agentName);
