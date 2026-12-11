@@ -19,6 +19,18 @@ import {
 } from "@/feature/tool/requests";
 import { fetchAdminSetAgentPublish } from "@/feature/agent-publish/requests";
 import { type AiErrorCode } from "@/share/ai/error";
+import {
+  fetchCreateDispatchRule,
+  fetchDeleteDispatchRule,
+  fetchDispatchRules,
+  fetchSetDispatchRuleEnabled,
+  fetchUpdateDispatchRule,
+} from "@/feature/dispatch/requests";
+import type { DispatchRuleView } from "@/feature/dispatch/validation";
+import type {
+  DispatchRuleCreateInput,
+  DispatchRuleUpdateInput,
+} from "@/feature/dispatch/validation";
 import type {
   AdminAgentToolsView,
   AdminAgentView,
@@ -77,6 +89,46 @@ type AdminAgentsState = {
   confirmDelete: () => Promise<ApiResult<undefined, ApiErrorCode> | null>;
   /** 取消删除:状态不变。 */
   cancelDelete: () => void;
+  /** 投送规则清单(当前选中 agent)。 */
+  dispatchRules: DispatchRuleView[];
+  dispatchLoaded: boolean;
+  dispatchLoadError: boolean;
+  /** 新建投送弹窗开合态。 */
+  dispatchCreateOpen: boolean;
+  dispatchCreating: boolean;
+  dispatchError: boolean;
+  /** 风险弹窗承载的待变更启停(null 即弹窗关)。 */
+  pendingDispatchToggle: { ruleId: string; enabled: boolean } | null;
+  dispatchToggling: boolean;
+  dispatchToggleError: boolean;
+  /** 风险弹窗承载的待删除规则 id(null 即弹窗关)。 */
+  pendingDispatchDeleteId: string | null;
+  dispatchDeleting: boolean;
+  dispatchDeleteError: boolean;
+  /** 装载选中 agent 的投送规则清单。 */
+  loadDispatchRules: (
+    agentId: string,
+  ) => Promise<ApiResult<DispatchRuleView[], ApiErrorCode> | null>;
+  /** 打开新建投送弹窗。 */
+  requestDispatchCreate: () => void;
+  /** 提交新建投送(弹窗载荷直转;agentId 以选中项为准;成功刷新清单并收弹窗,失败留弹窗重试)。 */
+  submitDispatchCreate: (
+    input: DispatchRuleCreateInput,
+  ) => Promise<ApiResult<{ id: string }, ApiErrorCode> | null>;
+  /** 取消新建投送。 */
+  cancelDispatchCreate: () => void;
+  /** 发起启停(仅开风险弹窗)。 */
+  requestDispatchToggle: (ruleId: string, enabled: boolean) => void;
+  /** 确认启停(成功刷新清单收弹窗,失败留弹窗重试)。 */
+  confirmDispatchToggle: () => Promise<ApiResult<undefined, ApiErrorCode> | null>;
+  /** 取消启停。 */
+  cancelDispatchToggle: () => void;
+  /** 发起删除投送规则(仅开弹窗)。 */
+  requestDispatchDelete: (ruleId: string) => void;
+  /** 确认删除(成功刷新清单收弹窗,失败留弹窗重试)。 */
+  confirmDispatchDelete: () => Promise<ApiResult<undefined, ApiErrorCode> | null>;
+  /** 取消删除。 */
+  cancelDispatchDelete: () => void;
   /** 装载 agent 清单;返回末次契约结果(过期响应返回 null)。 */
   loadAgents: () => Promise<ApiResult<AdminAgentView[], ApiErrorCode> | null>;
   /** 选中 agent 并以其全量值还原编辑草稿。 */
@@ -126,6 +178,18 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
   pendingDeleteId: null,
   deleting: false,
   deleteError: false,
+  dispatchRules: [],
+  dispatchLoaded: false,
+  dispatchLoadError: false,
+  dispatchCreateOpen: false,
+  dispatchCreating: false,
+  dispatchError: false,
+  pendingDispatchToggle: null,
+  dispatchToggling: false,
+  dispatchToggleError: false,
+  pendingDispatchDeleteId: null,
+  dispatchDeleting: false,
+  dispatchDeleteError: false,
 
   loadAgents: async () => {
     const seq = ++agentsLoadSeq;
@@ -313,4 +377,94 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
   },
 
   cancelDelete: () => set({ pendingDeleteId: null, deleteError: false }),
+
+  loadDispatchRules: async (agentId) => {
+    const result = await fetchDispatchRules(agentId);
+    if (!result.ok) {
+      set({ dispatchLoaded: true, dispatchLoadError: true });
+      return result;
+    }
+    set({ dispatchRules: result.data, dispatchLoaded: true, dispatchLoadError: false });
+    return result;
+  },
+
+  requestDispatchCreate: () =>
+    set({ dispatchCreateOpen: true, dispatchError: false }),
+
+  submitDispatchCreate: async (input) => {
+    const { selectedId } = get();
+    if (selectedId === null) return null;
+    set({ dispatchCreating: true, dispatchError: false });
+    // agentId 以选中项为准,不信任弹窗载荷携带值
+    const result = await fetchCreateDispatchRule({
+      ...input,
+      agentId: selectedId,
+    });
+    if (!result.ok) {
+      // 失败留弹窗重试,载荷保留在弹窗内
+      set({ dispatchCreating: false, dispatchError: true, dispatchCreateOpen: true });
+      return result;
+    }
+    // 成功:刷新清单为服务端真源并收弹窗
+    await get().loadDispatchRules(selectedId);
+    set({ dispatchCreating: false, dispatchCreateOpen: false });
+    return result;
+  },
+
+  cancelDispatchCreate: () =>
+    set({ dispatchCreateOpen: false, dispatchError: false }),
+
+  requestDispatchToggle: (ruleId, enabled) =>
+    set({
+      pendingDispatchToggle: { ruleId, enabled },
+      dispatchToggleError: false,
+    }),
+
+  confirmDispatchToggle: async () => {
+    const { pendingDispatchToggle, selectedId } = get();
+    if (pendingDispatchToggle === null) return null;
+    set({ dispatchToggling: true, dispatchToggleError: false });
+    const result = await fetchSetDispatchRuleEnabled(
+      pendingDispatchToggle.ruleId,
+      pendingDispatchToggle.enabled,
+    );
+    if (!result.ok) {
+      // 失败留弹窗重试
+      set({ dispatchToggling: false, dispatchToggleError: true });
+      return result;
+    }
+    // 成功:刷新清单为服务端真源并收弹窗
+    if (selectedId !== null) {
+      await get().loadDispatchRules(selectedId);
+    }
+    set({ dispatchToggling: false, pendingDispatchToggle: null });
+    return result;
+  },
+
+  cancelDispatchToggle: () =>
+    set({ pendingDispatchToggle: null, dispatchToggleError: false }),
+
+  requestDispatchDelete: (ruleId) =>
+    set({ pendingDispatchDeleteId: ruleId, dispatchDeleteError: false }),
+
+  confirmDispatchDelete: async () => {
+    const { pendingDispatchDeleteId, selectedId } = get();
+    if (pendingDispatchDeleteId === null) return null;
+    set({ dispatchDeleting: true, dispatchDeleteError: false });
+    const result = await fetchDeleteDispatchRule(pendingDispatchDeleteId);
+    if (!result.ok) {
+      // 失败留弹窗重试
+      set({ dispatchDeleting: false, dispatchDeleteError: true });
+      return result;
+    }
+    // 成功:刷新清单为服务端真源并收弹窗
+    if (selectedId !== null) {
+      await get().loadDispatchRules(selectedId);
+    }
+    set({ dispatchDeleting: false, pendingDispatchDeleteId: null });
+    return result;
+  },
+
+  cancelDispatchDelete: () =>
+    set({ pendingDispatchDeleteId: null, dispatchDeleteError: false }),
 }));

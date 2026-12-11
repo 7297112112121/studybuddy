@@ -17,6 +17,7 @@ import { NextIntlClientProvider } from "next-intl";
 import AgentManagerPanel from "@/feature/admin/presentation/components/AgentManagerPanel";
 import type { AdminAgentView } from "@/feature/admin/validation";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/agent-config";
+import type { DispatchRuleView } from "@/feature/dispatch/validation";
 import adminMessages from "@/share/locales/zh-CN/admin.json";
 
 afterEach(cleanup);
@@ -67,6 +68,27 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
     onDeleteAgent: vi.fn(),
     onConfirmDelete: vi.fn(),
     onCancelDelete: vi.fn(),
+    dispatchRules: [],
+    dispatchLoadError: false,
+    dispatchCreateOpen: false,
+    dispatchCreating: false,
+    dispatchError: false,
+    pendingDispatchToggle: null,
+    dispatchToggling: false,
+    dispatchToggleError: false,
+    pendingDispatchDeleteId: null,
+    dispatchDeleting: false,
+    dispatchDeleteError: false,
+    onLoadDispatchRulesRetry: vi.fn(),
+    onCreateDispatch: vi.fn(),
+    onSubmitDispatchCreate: vi.fn(),
+    onCancelDispatchCreate: vi.fn(),
+    onToggleDispatchRequest: vi.fn(),
+    onConfirmDispatchToggle: vi.fn(),
+    onCancelDispatchToggle: vi.fn(),
+    onDeleteDispatchRequest: vi.fn(),
+    onConfirmDispatchDelete: vi.fn(),
+    onCancelDispatchDelete: vi.fn(),
     ...overrides,
   };
 }
@@ -433,5 +455,201 @@ describe("AXY-29 平台角色管理收敛(AXY-31 修订)", () => {
     expect(screen.getByRole("button", { name: "保存" })).toBeDefined();
     expect(screen.getByRole("button", { name: "放弃改动" })).toBeDefined();
     expect(screen.getByRole("button", { name: "取消对外发布" })).toBeDefined();
+  });
+});
+
+// ── AXY-32 投送区段交互 ──
+
+const DISPATCH_RULE: DispatchRuleView = {
+  id: "r-1",
+  agentId: "agt-1",
+  scheduleSpec: { mode: "daily", time: "08:00" },
+  actionType: "report",
+  contentText: "检查学习计划并汇报进度",
+  enabled: false,
+  createdAt: "2026-12-11T00:00:00.000Z",
+  updatedAt: "2026-12-11T00:00:00.000Z",
+};
+
+describe("AXY-32 投送区段呈现", () => {
+  it("已发布 agent 呈现投送区段与新建投送入口,点击上抛 onCreateDispatch", () => {
+    const onCreateDispatch = vi.fn();
+    renderPanel(baseProps({ onCreateDispatch }));
+
+    const section = screen.getByTestId("dispatch-section");
+    expect(within(section).getByText("定时投送")).toBeDefined();
+    fireEvent.click(within(section).getByRole("button", { name: "新建投送" }));
+
+    expect(onCreateDispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("未发布 agent 呈现发布前提提示,不呈现配置面", () => {
+    const agent: AdminAgentView = { ...AGENT, published: false };
+    renderPanel(baseProps({ agents: [agent], draft: agent }));
+
+    const section = screen.getByTestId("dispatch-section");
+    expect(
+      within(section).getByText("Agent 发布后才能配置定时投送"),
+    ).toBeDefined();
+    expect(within(section).queryByRole("button", { name: "新建投送" })).toBeNull();
+  });
+
+  it("空清单呈现空态文案", () => {
+    renderPanel(baseProps());
+
+    expect(screen.getByText("暂无投送规则")).toBeDefined();
+  });
+
+  it("规则行呈现动作/内容与闹钟时刻,开关翻动携规则 id 与目标态上抛", () => {
+    const onToggleRequest = vi.fn();
+    renderPanel(
+      baseProps({ dispatchRules: [DISPATCH_RULE], onToggleDispatchRequest: onToggleRequest }),
+    );
+
+    const section = screen.getByTestId("dispatch-section");
+    expect(within(section).getByText(/静默执行后汇报 · 检查学习计划并汇报进度/)).toBeDefined();
+    expect(within(section).getByText("每天 08:00")).toBeDefined();
+
+    fireEvent.click(within(section).getByRole("switch"));
+
+    expect(onToggleRequest).toHaveBeenCalledWith("r-1", true);
+  });
+
+  it("清单加载失败呈现失败条,重试上抛 onLoadDispatchRulesRetry", () => {
+    const onRetry = vi.fn();
+    renderPanel(baseProps({ dispatchLoadError: true, onLoadDispatchRulesRetry: onRetry }));
+
+    const section = screen.getByTestId("dispatch-section");
+    fireEvent.click(within(section).getByRole("button", { name: "重试" }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("规则行删除入口上抛 onDeleteDispatchRequest 携规则 id", () => {
+    const onDeleteDispatchRequest = vi.fn();
+    renderPanel(
+      baseProps({
+        dispatchRules: [DISPATCH_RULE],
+        onDeleteDispatchRequest,
+      }),
+    );
+
+    const section = screen.getByTestId("dispatch-section");
+    fireEvent.click(within(section).getByRole("button", { name: "删除" }));
+
+    expect(onDeleteDispatchRequest).toHaveBeenCalledWith("r-1");
+  });
+});
+
+describe("AXY-32 投送风险确认弹窗", () => {
+  it("启用方向弹窗:标题与风险文案对应,确认上抛 onConfirmDispatchToggle", () => {
+    const onConfirmDispatchToggle = vi.fn();
+    renderPanel(
+      baseProps({
+        pendingDispatchToggle: { ruleId: "r-1", enabled: true },
+        onConfirmDispatchToggle,
+      }),
+    );
+
+    expect(screen.getByText("确认启用该投送?")).toBeDefined();
+    expect(screen.getByText(/到点时被该 Agent 主动触达/)).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "确认启用" }));
+
+    expect(onConfirmDispatchToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("停用方向弹窗标题对应,取消上抛 onCancelDispatchToggle 且状态不变", () => {
+    const onCancelDispatchToggle = vi.fn();
+    renderPanel(
+      baseProps({
+        pendingDispatchToggle: { ruleId: "r-1", enabled: false },
+        onCancelDispatchToggle,
+      }),
+    );
+
+    expect(screen.getByText("确认停用该投送?")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+
+    expect(onCancelDispatchToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("dispatchToggleError 失败条呈现于弹窗内,确认钮在途禁用防双发", () => {
+    renderPanel(
+      baseProps({
+        pendingDispatchToggle: { ruleId: "r-1", enabled: true },
+        dispatchToggleError: true,
+        dispatchToggling: true,
+      }),
+    );
+
+    const dialog = screen.getByRole("alertdialog");
+    expect(within(dialog).getByText("操作没有成功,请重试")).toBeDefined();
+    expect(
+      within(dialog).getByRole("button", { name: "确认启用" }),
+    ).toHaveProperty("disabled", true);
+  });
+
+  it("删除确认弹窗:确认上抛 onConfirmDispatchDelete", () => {
+    const onConfirmDispatchDelete = vi.fn();
+    renderPanel(
+      baseProps({
+        pendingDispatchDeleteId: "r-1",
+        onConfirmDispatchDelete,
+      }),
+    );
+
+    expect(screen.getByText("确认删除该投送规则?")).toBeDefined();
+    expect(screen.getByText(/删除后到点不再触发/)).toBeDefined();
+
+    const dialog = screen
+      .getByText("确认删除该投送规则?")
+      .closest("[role='alertdialog']");
+    fireEvent.click(
+      within((dialog ?? document.body) as HTMLElement).getByRole("button", {
+        name: "删除",
+      }),
+    );
+
+    expect(onConfirmDispatchDelete).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("AXY-32 新建投送弹窗交互", () => {
+  it("dispatchCreateOpen=true 呈现新建弹窗,填写后提交携载荷上抛 onSubmitDispatchCreate", () => {
+    const onSubmitDispatchCreate = vi.fn();
+    renderPanel(
+      baseProps({ dispatchCreateOpen: true, onSubmitDispatchCreate }),
+    );
+
+    const dialog = screen
+      .getAllByText("新建定时投送")
+      .map((node) => node.closest("[role='alertdialog']"))
+      .find((node): node is HTMLElement => node !== null) as HTMLElement;
+    fireEvent.change(within(dialog).getByLabelText("内容"), {
+      target: { value: "到点提醒用户复习" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "创建并启用" }));
+
+    expect(onSubmitDispatchCreate).toHaveBeenCalledWith({
+      scheduleSpec: { mode: "daily", time: "08:00" },
+      actionType: "greet",
+      contentText: "到点提醒用户复习",
+      enabled: true,
+    });
+  });
+
+  it("内容文本为空时提交钮禁用(BR-5 内容必填)", () => {
+    renderPanel(baseProps({ dispatchCreateOpen: true }));
+
+    const dialog = screen
+      .getAllByText("新建定时投送")
+      .map((node) => node.closest("[role='alertdialog']"))
+      .find((node): node is HTMLElement => node !== null) as HTMLElement;
+
+    expect(
+      within(dialog).getByRole("button", { name: "创建并启用" }),
+    ).toHaveProperty("disabled", true);
   });
 });

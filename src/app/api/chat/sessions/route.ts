@@ -4,6 +4,8 @@
  * id。(AXY-31:职位绑定臂与引导开场白随域退役移除。)
  */
 import { chatCreateSession, listSessions } from "@/share/ai/agent-client";
+import { syncOnSessionCreated } from "@/feature/dispatch/application/usecases/service";
+import { logger } from "@/config/logger";
 import { AI_ERROR } from "@/share/ai/error";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
 import { ApiError } from "@/config/error";
@@ -47,6 +49,16 @@ export async function POST(request: Request): Promise<Response> {
         input.agentId,
         modelConfig,
         cookie,
+      );
+      // AXY-32 投送开通钩子(S-4):会话建立即以用户自身凭据注册其名下
+      // 启用规则 schedule;失败留痕不阻断会话创建(E-1,fire-and-forget)
+      void syncOnSessionCreated(_userId, input.agentId, cookie).catch(
+        (error: unknown) => {
+          logger.warn(
+            { err: error, userId: _userId, agentId: input.agentId },
+            "投送开通注册失败",
+          );
+        },
       );
       return created;
     },

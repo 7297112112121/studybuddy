@@ -8,6 +8,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { AI_ERROR_STATUS, type AiErrorCode } from "@/share/ai/error";
+import {
+  DISPATCH_ERROR_STATUS,
+  type DispatchErrorCode,
+} from "@/feature/dispatch/error";
 import { getCurrentSession, type AuthSession } from "@/feature/auth";
 import {
   AUTH_ERROR_STATUS,
@@ -176,4 +180,5 @@ const ERROR_STATUS: Record<ContractErrorCode, number> = {
   ...API_ERROR_STATUS,
   ...AUTH_ERROR_STATUS,
   ...AI_ERROR_STATUS,
+  ...DISPATCH_ERROR_STATUS,
 };

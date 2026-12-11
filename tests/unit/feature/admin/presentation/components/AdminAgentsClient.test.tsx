@@ -50,6 +50,29 @@ const adminStore = vi.hoisted(() => ({
   requestPublish: vi.fn(),
   confirmPublish: vi.fn(),
   cancelPublish: vi.fn(),
+  // 投送域桩(AXY-32;开合态必须显式 false/null,防误开弹窗)
+  dispatchRules: [] as never[],
+  dispatchLoaded: false,
+  dispatchLoadError: false,
+  dispatchCreateOpen: false,
+  dispatchCreating: false,
+  dispatchError: false,
+  pendingDispatchToggle: null as { ruleId: string; enabled: boolean } | null,
+  dispatchToggling: false,
+  dispatchToggleError: false,
+  pendingDispatchDeleteId: null as string | null,
+  dispatchDeleting: false,
+  dispatchDeleteError: false,
+  loadDispatchRules: vi.fn(),
+  requestDispatchCreate: vi.fn(),
+  submitDispatchCreate: vi.fn(),
+  cancelDispatchCreate: vi.fn(),
+  requestDispatchToggle: vi.fn(),
+  confirmDispatchToggle: vi.fn(),
+  cancelDispatchToggle: vi.fn(),
+  requestDispatchDelete: vi.fn(),
+  confirmDispatchDelete: vi.fn(),
+  cancelDispatchDelete: vi.fn(),
   // 创建/删除域桩(AXY-31;开合态必须显式 false,null 会误开确认弹窗)
   createOpen: false,
   creating: false,
@@ -102,6 +125,7 @@ afterEach(() => {
   modelConfigStore.loadModelConfigs.mockReset();
   toolStore.loadTools.mockReset();
   adminStore.loadAgentTools.mockReset();
+  adminStore.loadDispatchRules?.mockReset();
   adminStore.selectAgent.mockReset();
   adminStore.saveDraft.mockReset();
   adminStore.discardDraft.mockReset();
