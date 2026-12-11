@@ -9,6 +9,7 @@ import { z } from "zod";
 import { AI_ERROR, type AiErrorCode } from "@/share/ai/error";
 import { ApiError } from "@/config/error";
 import type {
+  AdminAgentCreateInput,
   AdminAgentView,
   AgentChatConfigView,
 } from "@/feature/admin/validation";
@@ -389,6 +390,44 @@ export async function adminListAgents(
   }));
 }
 
+/** admin 域创建 agent(AXY-31):框架 POST /agent/ 转发,camelCase 入参
+    折算框架载荷(名称必填;系统提示词/对话配置可选,留空走框架出厂默认),
+    创建回执折算资源 id;模型绑定不经框架,归 Next 侧绑定表。 */
+export async function adminCreateAgent(
+  input: AdminAgentCreateInput,
+  cookie: string,
+): Promise<{ id: string }> {
+  const body: Record<string, unknown> = { name: input.name };
+  if (input.systemPrompt !== undefined) {
+    body.system_prompt = input.systemPrompt;
+  }
+  if (input.chatConfig !== undefined) {
+    body.chat_config = chatConfigToWire(input.chatConfig);
+  }
+  const payload = adminAgentCreatedSchema.parse(
+    await agentFetchJson("/agent/", cookie, AI_ERROR.AGENT_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
+  return { id: payload.agent_id };
+}
+
+/** admin 域删除 agent(AXY-31):框架 DELETE /agent/{id} 转发,框架级联
+    删其全部会话,204 空回执;404(不存在/重复删除)归一缺失码。 */
+export async function adminDeleteAgent(
+  agentId: string,
+  cookie: string,
+): Promise<void> {
+  await agentFetchJson(
+    `/agent/${encodeURIComponent(agentId)}`,
+    cookie,
+    AI_ERROR.AGENT_MISSING,
+    { method: "DELETE" },
+  );
+}
+
 /** admin 域更新 agent:部分更新(PATCH 语义,仅提交字段参与合并)。 */
 export async function adminUpdateAgent(
   agentId: string,
@@ -425,64 +464,6 @@ export async function adminUpdateAgent(
     editable: payload.editable,
     chatConfig: chatConfigFromWire(payload.data.chat_config),
   };
-}
-
-/** 用户角色域创建 agent:以用户会话创建属主 agent(名称=角色名,系统
-    提示词=角色提示词),回框架 agent id 即角色标识。 */
-export async function userCreateAgent(
-  input: { name: string; systemPrompt: string },
-  cookie: string,
-): Promise<{ id: string }> {
-  const payload = adminAgentCreatedSchema.parse(
-    await agentFetchJson("/agent/", cookie, AI_ERROR.AGENT_MISSING, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        name: input.name,
-        system_prompt: input.systemPrompt,
-      }),
-    }),
-  );
-  return { id: payload.agent_id };
-}
-
-/** 用户角色域修改 agent:部分更新(仅提交字段参与合并)。 */
-export async function userUpdateAgent(
-  agentId: string,
-  input: { name?: string; systemPrompt?: string },
-  cookie: string,
-): Promise<void> {
-  const body: Record<string, unknown> = {};
-  if (input.name !== undefined) {
-    body.name = input.name;
-  }
-  if (input.systemPrompt !== undefined) {
-    body.system_prompt = input.systemPrompt;
-  }
-  await agentFetchJson(
-    `/agent/${encodeURIComponent(agentId)}`,
-    cookie,
-    AI_ERROR.AGENT_MISSING,
-    {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    },
-  );
-}
-
-/** 用户角色域删除 agent:框架级联删其全部会话(对话记录一并移除),
-    204 空回执。 */
-export async function userDeleteAgent(
-  agentId: string,
-  cookie: string,
-): Promise<void> {
-  await agentFetchJson(
-    `/agent/${encodeURIComponent(agentId)}`,
-    cookie,
-    AI_ERROR.AGENT_MISSING,
-    { method: "DELETE" },
-  );
 }
 
 /** 凭据类型注册表项:官方类型判别值与展示名(管理端类型下拉源)。 */

@@ -50,6 +50,19 @@ const adminStore = vi.hoisted(() => ({
   requestPublish: vi.fn(),
   confirmPublish: vi.fn(),
   cancelPublish: vi.fn(),
+  // 创建/删除域桩(AXY-31;开合态必须显式 false,null 会误开确认弹窗)
+  createOpen: false,
+  creating: false,
+  createError: false,
+  pendingDeleteId: null as string | null,
+  deleting: false,
+  deleteError: false,
+  requestCreate: vi.fn(),
+  submitCreate: vi.fn(),
+  cancelCreate: vi.fn(),
+  requestDelete: vi.fn(),
+  confirmDelete: vi.fn(),
+  cancelDelete: vi.fn(),
 }));
 
 const contractAspect = vi.hoisted(() => ({
@@ -94,6 +107,8 @@ afterEach(() => {
   adminStore.discardDraft.mockReset();
   contractAspect.useApiFailureHandler.mockReset();
   contractAspect.useApiFailureHandler.mockReturnValue(handleApiFailure);
+  adminStore.createOpen = false;
+  adminStore.pendingDeleteId = null;
 });
 
 const AGENT: AdminAgentView = {

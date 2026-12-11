@@ -1,7 +1,6 @@
 /**
- * admin 域 agent 集合端点:列表(GET)走管理员契约变体;创建(POST)
- * 已随 AXY-29 收敛移除——平台角色实例由 python 服务启动装配(代码定义
- * 清单为真源),管理面不再提供创建入口(AXY-29 proposal BR-01)。
+ * admin 域 agent 集合端点:列表(GET)与创建(POST)走管理员契约变体。
+ * (AXY-31:创建通道恢复——agent 创建收归管理面板,启动装配退役。)
  */
 import { adminListAgents } from "@/share/ai/agent-client";
 import {
@@ -11,8 +10,10 @@ import {
 } from "@/app/api/contract";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
 import { listAgentModelBindings } from "@/feature/model-config/application/usecases/queries";
+import { createAdminAgent } from "@/feature/admin/application/usecases/service";
+import { adminAgentCreateSchema } from "@/feature/admin/validation";
 
-/** agent 列表读端点:平台 agent 清单(含系统提示词)合并模型绑定与
+/** agent 列表读端点:agent 清单(含系统提示词)合并模型绑定与
  *  发布状态,管理页取数用。 */
 export async function GET(request: Request): Promise<Response> {
   const cookie = request.headers.get("cookie") ?? "";
@@ -35,10 +36,29 @@ export async function GET(request: Request): Promise<Response> {
       return agents.map((agent) => ({
         ...agent,
         modelConfigId: bindingMap.get(agent.id),
-        // 缺行视为已发布(存量兜底)
-        published: publishMap.get(agent.id) ?? true,
+        // 缺行一律按未发布处理(AXY-31 语义反转,默认不可见)
+        published: publishMap.get(agent.id) ?? false,
       }));
     },
+  );
+  return respondWith(result);
+}
+
+/** agent 创建写端点(AXY-31):一步填全(可选字段留空走框架出厂默认),
+ *  默认未发布(BR-2),回新 agent id。 */
+export async function POST(request: Request): Promise<Response> {
+  const cookie = request.headers.get("cookie") ?? "";
+  let body: unknown = null;
+  try {
+    body = await request.json();
+  } catch {
+    body = null;
+  }
+  const result = await withAdminApiContract(
+    request,
+    body,
+    adminAgentCreateSchema,
+    (_userId, input) => createAdminAgent(input, cookie),
   );
   return respondWith(result);
 }

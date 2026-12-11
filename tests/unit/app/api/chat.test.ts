@@ -68,8 +68,10 @@ beforeEach(() => {
   vi.mocked(logger.error).mockClear();
   vi.mocked(chatCreateSession).mockReset();
   vi.mocked(getChatSessionModelConfig).mockReset();
-  // 发布状态空清单:过滤直通,保持本文件 agents 断言为 python 清单透传
-  vi.mocked(listAgentPublishStates).mockReset().mockResolvedValue([]);
+  // 发布状态清单仅 agt-1 已发布:AXY-31 缺行按未发布,agents 断言仅命中该行
+  vi.mocked(listAgentPublishStates)
+    .mockReset()
+    .mockResolvedValue([{ agentId: "agt-1", published: true }]);
   vi.mocked(listAgents).mockReset();
   vi.mocked(listSessions).mockReset();
   vi.mocked(getSessionEventCursor).mockReset();

@@ -3,8 +3,8 @@
 /**
  * Agent 管理主从面板(组合层):左清单列 + 右编辑区;编辑区装配
  * AgentConfigForm(基础/调优平铺 + 高危折叠区),未保存改动以条提示与
- * 字段高亮自证,不再设对比视图。创建与删除入口已随 AXY-29 收敛移除——
- * 实例存在性归 python 服务启动装配,面板仅保留选中/修改/发布与查阅。
+ * 字段高亮自证,不再设对比视图。(AXY-31:新建与删除入口恢复——
+ * 创建经 AgentCreateDialog 一步填全,删除经确认弹窗随链级联。)
  */
 import { useTranslations } from "next-intl";
 
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 import AgentConfigForm from "./AgentConfigForm";
+import AgentCreateDialog from "./AgentCreateDialog";
 
 export type AdminAgentItem = AdminAgentView;
 
@@ -60,6 +61,34 @@ type AgentManagerPanelProps = {
   onConfirmPublish: () => void;
   /** 取消风险弹窗:状态不变。 */
   onCancelPublish: () => void;
+  /** 新建弹窗开合态(true=弹窗开)。 */
+  createOpen: boolean;
+  /** 创建请求在途:确认钮禁用防双发。 */
+  creating: boolean;
+  /** 创建失败标记:新建弹窗内呈现失败条。 */
+  createError: boolean;
+  /** 打开新建弹窗。 */
+  onCreate: () => void;
+  /** 提交新建(载荷经弹窗上抛,store 落定)。 */
+  onCreateSubmit: (input: {
+    name: string;
+    systemPrompt?: string;
+    modelConfigId?: string;
+  }) => void;
+  /** 取消新建:弹窗关,状态不变。 */
+  onCancelCreate: () => void;
+  /** 风险弹窗承载的待删除 agent id(null 即弹窗关)。 */
+  pendingDeleteId: string | null;
+  /** 删除请求在途:确认钮禁用防双发。 */
+  deleting: boolean;
+  /** 删除操作失败标记:确认弹窗内呈现失败条。 */
+  deleteError: boolean;
+  /** 发起删除(确认弹窗开合入口)。 */
+  onDeleteAgent: (agentId: string) => void;
+  /** 确认删除(确认钮直转,store 落定)。 */
+  onConfirmDelete: () => void;
+  /** 取消删除:状态不变。 */
+  onCancelDelete: () => void;
 };
 
 export default function AgentManagerPanel(props: AgentManagerPanelProps) {
@@ -75,6 +104,15 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
   return (
     <div className="flex h-full min-h-0 w-full overflow-hidden rounded-xl border border-border bg-card">
       <aside className="flex w-[280px] shrink-0 flex-col border-r border-border">
+        <div className="border-b border-border px-3 py-2">
+          <button
+            type="button"
+            onClick={props.onCreate}
+            className="h-8 w-full rounded-lg border border-primary/50 px-3 text-sm text-primary transition-colors hover:bg-primary/10 active:bg-primary/15"
+          >
+            {t("panel.create")}
+          </button>
+        </div>
         <div className="flex-1 overflow-y-auto pb-2">
           {props.loadError ? (
             <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
@@ -205,17 +243,26 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                   </button>
                   {/* 发布/取消发布仅对持久项开放:未持久占位无服务端资源 */}
                   {selected.createdAt !== "" && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        props.onTogglePublish(selected.published === false)
-                      }
-                      className="h-9 rounded-lg border border-primary/50 px-4 text-sm text-primary transition-colors hover:bg-primary/10 active:bg-primary/15"
-                    >
-                      {selected.published === false
-                        ? t("panel.publish")
-                        : t("panel.unpublish")}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          props.onTogglePublish(selected.published === false)
+                        }
+                        className="h-9 rounded-lg border border-primary/50 px-4 text-sm text-primary transition-colors hover:bg-primary/10 active:bg-primary/15"
+                      >
+                        {selected.published === false
+                          ? t("panel.publish")
+                          : t("panel.unpublish")}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => props.onDeleteAgent(selected.id)}
+                        className="h-9 rounded-lg border border-destructive/50 px-4 text-sm text-destructive transition-colors hover:bg-destructive/10 active:bg-destructive/15"
+                      >
+                        {t("panel.delete")}
+                      </button>
+                    </>
                   )}
                 </div>
                 <AlertDialog
@@ -263,6 +310,46 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
           </>
         )}
       </section>
+      <AgentCreateDialog
+        open={props.createOpen}
+        modelConfigs={props.modelConfigs}
+        creating={props.creating}
+        createError={props.createError}
+        onSubmit={props.onCreateSubmit}
+        onCancel={props.onCancelCreate}
+      />
+      <AlertDialog
+        open={props.pendingDeleteId !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) props.onCancelDelete();
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>{t("panel.deleteConfirmTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("panel.deleteConfirmDesc", {
+              name:
+                props.agents.find((agent) => agent.id === props.pendingDeleteId)
+                  ?.name ?? "",
+            })}
+          </AlertDialogDescription>
+          {props.deleteError && (
+            <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              <span aria-hidden>⚠</span>
+              <span>{t("panel.deleteFailed")}</span>
+            </div>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("panel.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={props.deleting}
+              onClick={props.onConfirmDelete}
+            >
+              {t("panel.delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

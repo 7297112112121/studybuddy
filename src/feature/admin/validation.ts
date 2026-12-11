@@ -125,6 +125,28 @@ export const adminAgentUpdateSchema = z.object({
 
 export type AdminAgentUpdateInput = z.infer<typeof adminAgentUpdateSchema>;
 
+/** agent 创建请求契约(AXY-31,一步填全):名称必填;系统提示词/对话配置
+ *  可选,留空走框架出厂默认;模型绑定可选(与更新臂的必填裁决不同——
+ *  新建允许未绑定进入未发布态,发布前置经发布闸门校验模型绑定,BR-4)。 */
+export const adminAgentCreateSchema = z.object({
+  name: z
+    .string()
+    .min(1, "admin.error.nameRequired")
+    .max(ADMIN_AGENT_NAME_MAX, "admin.error.nameTooLong"),
+  systemPrompt: z
+    .string()
+    .min(1, "admin.error.promptRequired")
+    .max(ADMIN_AGENT_SYSTEM_PROMPT_MAX, "admin.error.promptTooLong")
+    .optional(),
+  chatConfig: adminAgentChatConfigSchema.optional(),
+  modelConfigId: z
+    .string()
+    .min(1, "admin.error.modelConfigRequired")
+    .optional(),
+});
+
+export type AdminAgentCreateInput = z.infer<typeof adminAgentCreateSchema>;
+
 /** agent 管理视图(含框架配置 chatConfig 三组):只描述 wire 现状,不复用
  *  请求侧界限;客户端响应复验引用同一 schema。chatConfig 必填(python
  *  半边 adminListAgents 已透出)。 */
@@ -179,7 +201,8 @@ export const adminAgentViewSchema = z.object({
   // python 直出的记录无该字段,实现期合并后转必填
   modelConfigId: z.string().optional(),
   // 发布状态在 Next 侧(框架 agent 记录无此概念),经发布状态表合并;
-  // 缺行视为已发布(存量兜底);python 直出的记录无该字段,合并后下发
+  // 缺行视为未发布(AXY-31 语义反转,默认不可见);python 直出的记录
+  // 无该字段,合并后下发
   published: z.boolean().optional(),
 });
 

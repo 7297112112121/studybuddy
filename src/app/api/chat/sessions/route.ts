@@ -1,8 +1,7 @@
 /**
- * 会话集合端点:列表(GET)与创建(POST);创建以目标角色的模型配置
- * 装配(用户级角色取所属职位绑定,平台级角色取 agent 绑定),绑定缺失
- * 归一模型未配置,回新会话 id。开场提示词装配已随 AXY-29 引导退役移除
- * (过渡期新会话无开场白,主动引导归 AXY-30)。
+ * 会话集合端点:列表(GET)与创建(POST);创建以目标 agent 的模型配置
+ * 装配(唯一出口:agent 自身绑定),绑定缺失归一模型未配置,回新会话
+ * id。(AXY-31:职位绑定臂与引导开场白随域退役移除。)
  */
 import { chatCreateSession, listSessions } from "@/share/ai/agent-client";
 import { AI_ERROR } from "@/share/ai/error";

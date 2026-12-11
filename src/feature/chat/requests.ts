@@ -1,7 +1,7 @@
 /**
  * chat 域统一接口端点词汇:agent/会话列表与会话历史读端点的 URL、方法
  * 与请求组装单一来源;聊天消息流经 AI SDK transport 指向自有触发端点,
- * 不经本文件。用户级角色端点词汇在 user-role 域(feature/user-role)。
+ * 不经本文件。AI 触发端点词汇在 config/routes(API_ROUTES)。
  */
 import { requestContractResult } from "@/share/api/contract";
 import { API_ROUTES } from "@/config/routes";

@@ -91,7 +91,7 @@ async function visibleAgentIds(): Promise<string[]> {
 }
 
 describe("读取侧发布过滤(基本流)", () => {
-  it("未发布(行存在且 false)的角色不出现在用户角色列表", async () => {
+  it("未发布(行存在且 false)的 agent 不出现在用户 agent 列表", async () => {
     const unpublished = uniqueAgentId("unpub");
     const published = uniqueAgentId("pub");
     stubAgentList([unpublished, published]);
@@ -125,13 +125,13 @@ describe("读取侧发布过滤(基本流)", () => {
     expect(await visibleAgentIds()).not.toContain(agentId);
   });
 
-  it("缺行(存量)agent 保留在角色列表(缺行语义为已发布,可见性不断档)", async () => {
+  it("缺行 agent 不出现在角色列表(AXY-31 语义反转:缺行按未发布,默认不可见)", async () => {
     const legacy = uniqueAgentId("legacy");
     stubAgentList([legacy]);
 
     const visible = await visibleAgentIds();
 
-    expect(visible).toContain(legacy);
+    expect(visible).not.toContain(legacy);
   });
 
   it("python 端无数据返回空列表", async () => {

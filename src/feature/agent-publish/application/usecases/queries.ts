@@ -7,7 +7,8 @@ export type AgentPublishStateRow = {
   published: boolean;
 };
 
-/** 读全部发布状态行;缺行即存量(视为已发布),判定在消费侧补齐。 */
+/** 读全部发布状态行;缺行一律按未发布处理(AXY-31 语义反转,默认不可见),
+ *  判定在消费侧补齐。 */
 export async function listAgentPublishStates(): Promise<
   AgentPublishStateRow[]
 > {

@@ -3,8 +3,8 @@
 /**
  * Agent 配置管理页客户端边界:store 居中接线——取数 effect 调 store
  * action 写自身,面板事件直转 action;失败分派走统一失败分支策略
- * (UNAUTHORIZED 跳登录,其余域码落空态)。创建与删除已随 AXY-29 收敛
- * 移除,面板无创建/删除事件通道。
+ * (UNAUTHORIZED 跳登录,其余域码落空态)。(AXY-31:创建/删除事件通道
+ * 恢复,经 store action 直转。)
  */
 import { useEffect } from "react";
 
@@ -36,6 +36,18 @@ export default function AdminAgentsClient() {
     requestPublish,
     confirmPublish,
     cancelPublish,
+    createOpen,
+    creating,
+    createError,
+    pendingDeleteId,
+    deleting,
+    deleteError,
+    requestCreate,
+    submitCreate,
+    cancelCreate,
+    requestDelete,
+    confirmDelete,
+    cancelDelete,
   } = useAdminAgentsStore();
   // 模型配置清单:agent 表单绑定模型下拉的数据源
   const modelConfigs = useModelConfigStore((s) => s.modelConfigs);
@@ -98,6 +110,18 @@ export default function AdminAgentsClient() {
       onTogglePublish={requestPublish}
       onConfirmPublish={() => void confirmPublish()}
       onCancelPublish={cancelPublish}
+      createOpen={createOpen}
+      creating={creating}
+      createError={createError}
+      onCreate={requestCreate}
+      onCreateSubmit={(input) => void submitCreate(input)}
+      onCancelCreate={cancelCreate}
+      pendingDeleteId={pendingDeleteId}
+      deleting={deleting}
+      deleteError={deleteError}
+      onDeleteAgent={requestDelete}
+      onConfirmDelete={() => void confirmDelete()}
+      onCancelDelete={cancelDelete}
     />
   );
 }

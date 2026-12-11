@@ -765,3 +765,112 @@ describe("toggleAgentTool 勾选与取消", () => {
     expect(useAdminAgentsStore.getState().agentToolIds).toEqual(["tool-2"]);
   });
 });
+
+describe("创建/删除编排(AXY-31 骨架红靶,实现轨落地后转绿)", () => {
+  it("requestCreate 开新建弹窗并清失败标记", () => {
+    useAdminAgentsStore.setState({ createError: true });
+
+    useAdminAgentsStore.getState().requestCreate();
+
+    expect(useAdminAgentsStore.getState().createOpen).toBe(true);
+    expect(useAdminAgentsStore.getState().createError).toBe(false);
+  });
+
+  it("submitCreate 提交创建,成功刷新清单并选中新项,收弹窗", async () => {
+    stubContractFetch({
+      "POST /api/admin/agents": { ok: true, data: { id: "agt-new" } },
+      "GET /api/admin/agents": {
+        ok: true,
+        data: [{ ...AGENT_VIEW, id: "agt-new", name: "新伙伴", createdAt: "" }],
+      },
+    });
+    useAdminAgentsStore.setState({ agents: [], selectedId: null, draft: null });
+
+    const result = await useAdminAgentsStore
+      .getState()
+      .submitCreate({ name: "新伙伴" });
+
+    expect(result?.ok).toBe(true);
+    expect(useAdminAgentsStore.getState().agents[0]?.id).toBe("agt-new");
+    expect(useAdminAgentsStore.getState().selectedId).toBe("agt-new");
+    expect(useAdminAgentsStore.getState().createOpen).toBe(false);
+    expect(useAdminAgentsStore.getState().creating).toBe(false);
+  });
+
+  it("submitCreate 失败置 createError 留弹窗重试", async () => {
+    stubContractFetch({
+      "POST /api/admin/agents": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+
+    const result = await useAdminAgentsStore
+      .getState()
+      .submitCreate({ name: "失败" });
+
+    expect(result?.ok).toBe(false);
+    expect(useAdminAgentsStore.getState().createError).toBe(true);
+    expect(useAdminAgentsStore.getState().createOpen).toBe(true);
+  });
+
+  it("requestDelete 置待删除态开确认弹窗", () => {
+    useAdminAgentsStore.getState().requestDelete("agt-1");
+
+    expect(useAdminAgentsStore.getState().pendingDeleteId).toBe("agt-1");
+  });
+
+  it("confirmDelete 提交删除,成功刷新清单并清选中与草稿,收弹窗", async () => {
+    stubContractFetch({
+      "DELETE /api/admin/agents/agt-1": { ok: true },
+      "GET /api/admin/agents": { ok: true, data: [] },
+    });
+    useAdminAgentsStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draft: AGENT_VIEW,
+      pendingDeleteId: "agt-1",
+    });
+
+    const result = await useAdminAgentsStore.getState().confirmDelete();
+
+    expect(result?.ok).toBe(true);
+    expect(useAdminAgentsStore.getState().agents).toEqual([]);
+    expect(useAdminAgentsStore.getState().selectedId).toBeNull();
+    expect(useAdminAgentsStore.getState().draft).toBeNull();
+    expect(useAdminAgentsStore.getState().pendingDeleteId).toBeNull();
+  });
+
+  it("confirmDelete 失败置 deleteError 留弹窗重试", async () => {
+    stubContractFetch({
+      "DELETE /api/admin/agents/agt-1": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminAgentsStore.setState({ pendingDeleteId: "agt-1" });
+
+    const result = await useAdminAgentsStore.getState().confirmDelete();
+
+    expect(result?.ok).toBe(false);
+    expect(useAdminAgentsStore.getState().deleteError).toBe(true);
+    expect(useAdminAgentsStore.getState().pendingDeleteId).toBe("agt-1");
+  });
+
+  it("cancelCreate/cancelDelete 关弹窗清失败标记,状态不变", () => {
+    useAdminAgentsStore.setState({
+      createOpen: true,
+      createError: true,
+      pendingDeleteId: "agt-1",
+      deleteError: true,
+    });
+
+    useAdminAgentsStore.getState().cancelCreate();
+    useAdminAgentsStore.getState().cancelDelete();
+
+    expect(useAdminAgentsStore.getState().createOpen).toBe(false);
+    expect(useAdminAgentsStore.getState().createError).toBe(false);
+    expect(useAdminAgentsStore.getState().pendingDeleteId).toBeNull();
+    expect(useAdminAgentsStore.getState().deleteError).toBe(false);
+  });
+});

@@ -15,7 +15,6 @@ export const ROUTES = {
   admin: "/admin",
   adminModelConfigs: "/admin/model-configs",
   adminTools: "/admin/tools",
-  adminPositions: "/admin/positions",
   adminLogin: "/admin/login",
 } as const;
 
@@ -26,19 +25,14 @@ export const API_ROUTES = {
   adminAgents: "/api/admin/agents",
   adminCredentialTypes: "/api/admin/credential-types",
   adminModelConfigs: "/api/admin/model-configs",
-  adminPositions: "/api/admin/positions",
   adminTools: "/api/admin/tools",
   authRegister: "/api/auth/register",
   calendarEntries: "/api/calendar/entries",
   chatAgents: "/api/chat/agents",
-  chatButlerOutreach: "/api/chat/butler/outreach",
-  chatButlerOutreachRead: "/api/chat/butler/outreach/read",
   chatMessages: "/api/chat/messages",
   chatSessions: "/api/chat/sessions",
-  chatUserRoles: "/api/chat/user-roles",
   internalAgentOwners: "/api/internal/agent-owners",
   internalPlatformCredentials: "/api/internal/platform-credentials",
-  internalPositions: "/api/internal/positions",
   internalToolAssembly: "/api/internal/tool-assembly",
 } satisfies Record<string, Route>;
 
@@ -80,19 +74,4 @@ export function apiAdminAgentTools(agentId: string): Route {
 /** admin agent 发布端点（动态段 [agentId]）:发布/取消发布唯一转换通道。 */
 export function apiAdminAgentPublish(agentId: string): Route {
   return `/api/admin/agents/${encodeURIComponent(agentId)}/publish` as Route;
-}
-
-/** admin 职位端点（动态段 [id]）:职位修改/删除单点构造。 */
-export function apiAdminPosition(positionId: string): Route {
-  return `/api/admin/positions/${encodeURIComponent(positionId)}` as Route;
-}
-
-/** admin 职位模型绑定端点（动态段 [id]）:绑定设置/解绑单点构造。 */
-export function apiAdminPositionModelConfig(positionId: string): Route {
-  return `/api/admin/positions/${encodeURIComponent(positionId)}/model-config` as Route;
-}
-
-/** 用户角色端点（动态段 [agentId]）:修改/删除单点构造。 */
-export function apiChatUserRole(agentId: string): Route {
-  return `/api/chat/user-roles/${encodeURIComponent(agentId)}` as Route;
 }

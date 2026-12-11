@@ -9,13 +9,11 @@ import {
   apiAdminAgent,
   apiAdminAgentPublish,
   apiAdminAgentTools,
-  apiAdminPosition,
   apiAdminModelConfig,
   apiAdminTool,
   apiAdminToolAffectedAgents,
   apiAdminToolState,
   apiCalendarEntry,
-  apiChatUserRole,
 } from "@/config/routes";
 
 describe("API_ROUTES 静态端点路径锁定", () => {
@@ -24,19 +22,14 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       adminAgents: "/api/admin/agents",
       adminCredentialTypes: "/api/admin/credential-types",
       adminModelConfigs: "/api/admin/model-configs",
-      adminPositions: "/api/admin/positions",
       adminTools: "/api/admin/tools",
       authRegister: "/api/auth/register",
       calendarEntries: "/api/calendar/entries",
       chatAgents: "/api/chat/agents",
-      chatButlerOutreach: "/api/chat/butler/outreach",
-      chatButlerOutreachRead: "/api/chat/butler/outreach/read",
       chatMessages: "/api/chat/messages",
       chatSessions: "/api/chat/sessions",
-      chatUserRoles: "/api/chat/user-roles",
       internalAgentOwners: "/api/internal/agent-owners",
       internalPlatformCredentials: "/api/internal/platform-credentials",
-      internalPositions: "/api/internal/positions",
       internalToolAssembly: "/api/internal/tool-assembly",
     });
   });
@@ -74,15 +67,7 @@ describe("动态段端点构造(encodeURIComponent 编码单点)", () => {
     expect(apiAdminAgentPublish("a/1")).toBe("/api/admin/agents/a%2F1/publish");
   });
 
-  it("apiAdminPosition 编码职位 id 落入 admin 职位动态段", () => {
-    expect(apiAdminPosition("p/1")).toBe("/api/admin/positions/p%2F1");
-  });
-
   it("apiAdminAgentTools 编码 agent id 并携带 /tools 后缀", () => {
     expect(apiAdminAgentTools("a/1")).toBe("/api/admin/agents/a%2F1/tools");
-  });
-
-  it("apiChatUserRole 编码 agent id 落入 chat 用户级角色动态段", () => {
-    expect(apiChatUserRole("a/1")).toBe("/api/chat/user-roles/a%2F1");
   });
 });

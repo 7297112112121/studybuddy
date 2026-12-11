@@ -1,8 +1,8 @@
 /**
  * Agent 管理主从面板测试(纯 props 驱动):清单/空态/装载失败呈现、编辑
  * 区装配配置表单、未保存改动条、保存回调与发布确认层;store 编排归
- * stores/admin.test.ts,真实链路归接口轨与 e2e 轨。创建/删除入口已随
- * AXY-29 收敛移除(实例存在性归 python 服务启动装配),不再有对应用例。
+ * stores/admin.test.ts,真实链路归接口轨与 e2e 轨。(AXY-31:新建/删除
+ * 入口恢复,对应交互用例见文末新组。)
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -55,6 +55,18 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
     onTogglePublish: vi.fn(),
     onConfirmPublish: vi.fn(),
     onCancelPublish: vi.fn(),
+    createOpen: false,
+    creating: false,
+    createError: false,
+    onCreate: vi.fn(),
+    onCreateSubmit: vi.fn(),
+    onCancelCreate: vi.fn(),
+    pendingDeleteId: null,
+    deleting: false,
+    deleteError: false,
+    onDeleteAgent: vi.fn(),
+    onConfirmDelete: vi.fn(),
+    onCancelDelete: vi.fn(),
     ...overrides,
   };
 }
@@ -258,7 +270,7 @@ describe("AgentManagerPanel 主从面板", () => {
   });
 });
 
-describe("发布域(AXY-26 平台角色发布管理)", () => {
+describe("发布域(agent 发布闸门)", () => {
   const AGENT_UNPUBLISHED: AdminAgentView = { ...AGENT, published: false };
 
   it("清单行呈现发布状态徽标(缺省=已发布,false=未发布)", () => {
@@ -313,7 +325,7 @@ describe("发布域(AXY-26 平台角色发布管理)", () => {
     renderPanel(baseProps({ pendingPublish: true, onConfirmPublish }));
 
     expect(screen.getByText("确认对外发布该 Agent?")).toBeDefined();
-    expect(screen.getByText(/将出现在所有用户的角色列表中/)).toBeDefined();
+    expect(screen.getByText(/将出现在所有用户的 agent 列表中/)).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "对外发布" }));
     expect(onConfirmPublish).toHaveBeenCalledTimes(1);
@@ -324,7 +336,7 @@ describe("发布域(AXY-26 平台角色发布管理)", () => {
     renderPanel(baseProps({ pendingPublish: false, onCancelPublish }));
 
     expect(screen.getByText("确认取消对外发布?")).toBeDefined();
-    expect(screen.getByText(/将从用户角色列表中撤下/)).toBeDefined();
+    expect(screen.getByText(/将从用户的 agent 列表中撤下/)).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: "取消" }));
     expect(onCancelPublish).toHaveBeenCalledTimes(1);
@@ -353,14 +365,68 @@ describe("发布域(AXY-26 平台角色发布管理)", () => {
   });
 });
 
-describe("AXY-29 平台角色管理收敛", () => {
-  it("AC-1 界面不存在新建入口与删除按钮(含删除确认层,预期绿)", () => {
-    renderPanel(baseProps());
+describe("AXY-31 新建与删除交互(设计骨架,交互预期红待实现轨)", () => {
+  it("清单头部呈现新建入口,点击上抛 onCreate", () => {
+    const onCreate = vi.fn();
+    renderPanel(baseProps({ onCreate }));
 
-    expect(screen.queryByRole("button", { name: "新建 Agent" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "删除" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "新建 Agent" }));
+
+    expect(onCreate).toHaveBeenCalledTimes(1);
   });
 
+  it("createOpen=true 呈现新建弹窗:填写后提交携载荷上抛", () => {
+    const onCreateSubmit = vi.fn();
+    renderPanel(baseProps({ createOpen: true, onCreateSubmit }));
+
+    // "新建 Agent" 文案两处(清单入口钮 + 弹窗标题):取弹窗标题所在对话框
+    const dialog = screen
+      .getAllByText("新建 Agent")
+      .map((node) => node.closest("[role='alertdialog']"))
+      .find((node): node is HTMLElement => node !== null) as HTMLElement;
+    fireEvent.change(within(dialog).getByLabelText("名称"), {
+      target: { value: "新伙伴" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("系统提示词"), {
+      target: { value: "提示词" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "创建" }));
+
+    expect(onCreateSubmit).toHaveBeenCalledWith({
+      name: "新伙伴",
+      systemPrompt: "提示词",
+      modelConfigId: undefined,
+    });
+  });
+
+  it("删除按钮在场,点击上抛 onDeleteAgent 携选中项 id", () => {
+    const onDeleteAgent = vi.fn();
+    renderPanel(baseProps({ onDeleteAgent }));
+
+    fireEvent.click(screen.getByRole("button", { name: "删除" }));
+
+    expect(onDeleteAgent).toHaveBeenCalledWith("agt-1");
+  });
+
+  it("pendingDeleteId 在场呈现删除确认弹窗:确认上抛 onConfirmDelete", () => {
+    const onConfirmDelete = vi.fn();
+    renderPanel(baseProps({ pendingDeleteId: "agt-1", onConfirmDelete }));
+
+    expect(screen.getByText("确认删除该 Agent?")).toBeDefined();
+    // 同名"删除"按钮两枚(操作行 + 弹窗确认钮):取弹窗内那枚
+    const dialog = screen
+      .getByText("确认删除该 Agent?")
+      .closest("[role='alertdialog']");
+    const confirmButton = within(
+      (dialog ?? document.body) as HTMLElement,
+    ).getByRole("button", { name: "删除" });
+    fireEvent.click(confirmButton);
+
+    expect(onConfirmDelete).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("AXY-29 平台角色管理收敛(AXY-31 修订)", () => {
   it("AC-1 选中角色的修改与查阅能力保留:保存/放弃改动/取消发布照常在场(预期绿)", () => {
     renderPanel(baseProps());
 

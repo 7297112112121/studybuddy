@@ -1,20 +1,14 @@
 {
   "error": {
     "textRequired": "消息不能为空",
-    "textTooLong": "最多 2000 字,精简一点再发吧",
-    "userRoleNameLength": "名称需为 1–50 个字,换一个试试",
-    "userRolePromptLength": "提示词需为 1–2000 个字,精简一点",
-    "userRoleActionFailed": "操作没有成功,请重试"
+    "textTooLong": "最多 2000 字,精简一点再发吧"
   },
   "agent": {
     "label": "学习伙伴",
     "loadFailed": "学习伙伴装载失败,点击重试",
     "createFailed": "会话创建失败,点击重试",
-    "back": "返回角色列表",
-    "platformGroup": "平台角色",
-    "userGroup": "用户角色",
-    "emptyPlatformGroup": "暂无平台角色",
-    "emptyUserGroup": "暂无用户角色"
+    "back": "返回列表",
+    "empty": "暂无可用的学习伙伴,请联系管理员"
   },
   "empty": {
     "greeting": "嗨,我是你的学习伙伴,聊点什么?",

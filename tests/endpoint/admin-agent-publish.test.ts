@@ -29,19 +29,43 @@ import type { AdminAgentSummary } from "@/share/ai/agent-client";
 import { AI_ERROR } from "@/share/ai/error";
 import { API_ERROR } from "@/config/error";
 import { db } from "@/config/db";
-import { agentPublishState } from "@/db/schema";
+import { agentModelBinding, agentPublishState, modelConfig } from "@/db/schema";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 const ORIGIN = "http://localhost";
 const AGENT_PREFIX = "agt-t26-";
 
+const MODEL_PREFIX = "cfg-t26-";
+
 afterAll(async () => {
-  // 清理本文件造数(按 agentId 前缀,含历史红跑残留;禁全表删)
+  // 清理本文件造数(按 agentId/配置名前缀,含历史红跑残留;禁全表删)
+  await db
+    .delete(agentModelBinding)
+    .where(like(agentModelBinding.agentId, `${AGENT_PREFIX}%`));
   await db
     .delete(agentPublishState)
     .where(like(agentPublishState.agentId, `${AGENT_PREFIX}%`));
+  await db
+    .delete(modelConfig)
+    .where(like(modelConfig.name, `${MODEL_PREFIX}%`));
   await db.$client.end();
 });
+
+/** BR-4 发布前置造数:绑定行须挂真实模型配置行(FK restrict)。 */
+async function seedBinding(agentId: string): Promise<void> {
+  const configId = crypto.randomUUID();
+  await db.insert(modelConfig).values({
+    id: configId,
+    name: `${MODEL_PREFIX}${agentId}`,
+    providerType: "openai",
+    model: "e2e-fake-model",
+    credentialId: "cred-unused",
+    ownerId: "admin-1",
+  });
+  await db
+    .insert(agentModelBinding)
+    .values({ agentId, modelConfigId: configId });
+}
 
 beforeEach(() => {
   getCurrentSessionMock.mockReset();
@@ -100,6 +124,7 @@ describe("发布/取消发布转换(基本流)", () => {
   it("发布写入目标发布态,库内行 published=true", async () => {
     const agentId = uniqueAgentId("pub");
     stubExistingAgent(agentId);
+    await seedBinding(agentId);
 
     const response = await PUT(putRequest(agentId, true), context(agentId));
 
@@ -111,6 +136,7 @@ describe("发布/取消发布转换(基本流)", () => {
   it("取消发布回写 false,库内行 published=false", async () => {
     const agentId = uniqueAgentId("unpub");
     stubExistingAgent(agentId);
+    await seedBinding(agentId);
     await PUT(putRequest(agentId, true), context(agentId));
 
     const response = await PUT(putRequest(agentId, false), context(agentId));
@@ -123,6 +149,7 @@ describe("发布/取消发布转换(基本流)", () => {
   it("重复发布同值幂等无效果(仍单行,状态不变)", async () => {
     const agentId = uniqueAgentId("idem");
     stubExistingAgent(agentId);
+    await seedBinding(agentId);
     await PUT(putRequest(agentId, true), context(agentId));
 
     await PUT(putRequest(agentId, true), context(agentId));
@@ -205,6 +232,7 @@ describe("参数校验(边界)", () => {
 describe("并发(同 agent 并发转换)", () => {
   it("并发发布/取消与完成序无关:全数受理,终态行唯一且为提交值之一", async () => {
     const agentId = uniqueAgentId("race");
+    await seedBinding(agentId);
     agentClientMocks.adminListAgents.mockResolvedValue([
       {
         id: agentId,
