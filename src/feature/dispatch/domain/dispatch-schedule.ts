@@ -17,13 +17,42 @@ function timeToCronParts(time: string): { minute: string; hour: string } {
   return { minute: String(Number(minute)), hour: String(Number(hour)) };
 }
 
+/** 绝对时刻 → 注册时区(Asia/Shanghai)墙上时刻各段,与运行机时区无关。 */
+function toCronPartsAtDispatchTimezone(at: Date): {
+  minute: string;
+  hour: string;
+  day: string;
+  month: string;
+} {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: DISPATCH_TIMEZONE,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    })
+      .formatToParts(at)
+      .map((part) => [part.type, part.value] as const),
+  );
+  return {
+    minute: String(Number(parts.minute)),
+    hour: String(Number(parts.hour === "24" ? "0" : parts.hour)),
+    day: String(Number(parts.day)),
+    month: String(Number(parts.month)),
+  };
+}
+
 /** 闹钟式规格 → cron 表达式;非法组合返回 null(校验层已拦,防御臂)。 */
 export function scheduleSpecToCron(spec: DispatchScheduleSpec): string | null {
   if (spec.mode === "once") {
     if (spec.onceAt === undefined) return null;
     const at = new Date(spec.onceAt);
     if (Number.isNaN(at.getTime())) return null;
-    return `${at.getMinutes()} ${at.getHours()} ${at.getDate()} ${at.getMonth() + 1} *`;
+    const { minute, hour, day, month } = toCronPartsAtDispatchTimezone(at);
+    return `${minute} ${hour} ${day} ${month} *`;
   }
   if (spec.time === undefined || !isTimeValid(spec.time)) return null;
   const { minute, hour } = timeToCronParts(spec.time);
