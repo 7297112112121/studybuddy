@@ -8,26 +8,22 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const {
-  getCurrentSessionMock,
-  adminClientMocks,
-  publishMocks,
-  bindingMocks,
-} = vi.hoisted(() => ({
-  getCurrentSessionMock: vi.fn(),
-  adminClientMocks: {
-    adminCreateAgent: vi.fn(),
-    adminDeleteAgent: vi.fn(),
-  },
-  publishMocks: {
-    initAgentPublishState: vi.fn(),
-    deleteAgentPublishState: vi.fn(),
-  },
-  bindingMocks: {
-    upsertAgentModelBinding: vi.fn(),
-    deleteAgentModelBinding: vi.fn(),
-  },
-}));
+const { getCurrentSessionMock, adminClientMocks, publishMocks, bindingMocks } =
+  vi.hoisted(() => ({
+    getCurrentSessionMock: vi.fn(),
+    adminClientMocks: {
+      adminCreateAgent: vi.fn(),
+      adminDeleteAgent: vi.fn(),
+    },
+    publishMocks: {
+      initAgentPublishState: vi.fn(),
+      deleteAgentPublishState: vi.fn(),
+    },
+    bindingMocks: {
+      upsertAgentModelBinding: vi.fn(),
+      deleteAgentModelBinding: vi.fn(),
+    },
+  }));
 
 vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
@@ -156,9 +152,7 @@ describe("admin agent 创建通道(POST,S-2)", () => {
   it("框架创建成功而发布状态初始化失败 → 补偿删框架 agent,不产生半生效", async () => {
     signInAs(ADMIN_ROLE);
     adminClientMocks.adminCreateAgent.mockResolvedValue({ id: "agt-half" });
-    publishMocks.initAgentPublishState.mockRejectedValue(
-      new Error("db down"),
-    );
+    publishMocks.initAgentPublishState.mockRejectedValue(new Error("db down"));
 
     const response = await POST(postRequest({ name: "半生效" }));
     const body = await response.json();

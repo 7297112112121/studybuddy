@@ -8,7 +8,12 @@
  */
 import { expect, test } from "@playwright/test";
 
-import { adminLogin, registerViaUI, rootAdminCredentials, uniqueUsername } from "./helpers/admin";
+import {
+  adminLogin,
+  registerViaUI,
+  rootAdminCredentials,
+  uniqueUsername,
+} from "./helpers/admin";
 
 const { username: adminUsername, password: adminPassword } =
   rootAdminCredentials();
@@ -62,9 +67,7 @@ test.describe("AXY-31 agent 集中管理旅程", () => {
       await page.getByRole("button", { name: "新建 Agent" }).click();
       await page.getByLabel("名称").fill(agentName);
     }
-    await page
-      .getByLabel("绑定模型")
-      .selectOption({ index: 1 });
+    await page.getByLabel("绑定模型").selectOption({ index: 1 });
     await page.getByRole("button", { name: "创建", exact: true }).click();
 
     // 清单出现新项且默认未发布(AC-1/BR-2);断言收窄到行内徽标,
@@ -76,9 +79,7 @@ test.describe("AXY-31 agent 集中管理旅程", () => {
     // —— 发布(风险弹窗确认,AC-2)——
     await listItem.click();
     await page.getByRole("button", { name: "对外发布" }).click();
-    await expect(
-      page.getByText("确认对外发布该 Agent?"),
-    ).toBeVisible();
+    await expect(page.getByText("确认对外发布该 Agent?")).toBeVisible();
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "对外发布" })

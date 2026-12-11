@@ -6,10 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AI_ERROR } from "@/share/ai/error";
-import {
-  adminCreateAgent,
-  adminDeleteAgent,
-} from "@/share/ai/agent-client";
+import { adminCreateAgent, adminDeleteAgent } from "@/share/ai/agent-client";
 import { ApiError } from "@/config/error";
 
 afterEach(() => {

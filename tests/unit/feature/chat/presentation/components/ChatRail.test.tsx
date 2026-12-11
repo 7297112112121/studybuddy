@@ -134,9 +134,7 @@ describe("ChatRail 聊天轨组合层", () => {
 
     renderRail();
 
-    expect(
-      screen.getByText("暂无可用的学习伙伴,请联系管理员"),
-    ).toBeDefined();
+    expect(screen.getByText("暂无可用的学习伙伴,请联系管理员")).toBeDefined();
     expect(screen.queryByRole("option")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
   });

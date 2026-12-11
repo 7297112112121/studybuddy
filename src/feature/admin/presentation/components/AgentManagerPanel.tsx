@@ -329,9 +329,8 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
           <AlertDialogDescription>
             {t("panel.deleteConfirmDesc", {
               name:
-                props.agents.find(
-                  (agent) => agent.id === props.pendingDeleteId,
-                )?.name ?? "",
+                props.agents.find((agent) => agent.id === props.pendingDeleteId)
+                  ?.name ?? "",
             })}
           </AlertDialogDescription>
           {props.deleteError && (

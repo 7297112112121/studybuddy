@@ -781,9 +781,7 @@ describe("创建/删除编排(AXY-31 骨架红靶,实现轨落地后转绿)", ()
       "POST /api/admin/agents": { ok: true, data: { id: "agt-new" } },
       "GET /api/admin/agents": {
         ok: true,
-        data: [
-          { ...AGENT_VIEW, id: "agt-new", name: "新伙伴", createdAt: "" },
-        ],
+        data: [{ ...AGENT_VIEW, id: "agt-new", name: "新伙伴", createdAt: "" }],
       },
     });
     useAdminAgentsStore.setState({ agents: [], selectedId: null, draft: null });

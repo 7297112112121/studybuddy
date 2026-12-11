@@ -29,11 +29,7 @@ import type { AdminAgentSummary } from "@/share/ai/agent-client";
 import { AI_ERROR } from "@/share/ai/error";
 import { API_ERROR } from "@/config/error";
 import { db } from "@/config/db";
-import {
-  agentModelBinding,
-  agentPublishState,
-  modelConfig,
-} from "@/db/schema";
+import { agentModelBinding, agentPublishState, modelConfig } from "@/db/schema";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 
 const ORIGIN = "http://localhost";

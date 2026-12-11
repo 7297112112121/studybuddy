@@ -47,9 +47,7 @@ describe("AgentChatList agent 聊天列表", () => {
   it("空清单呈现空态文案", () => {
     renderList({ agents: [] });
 
-    expect(
-      screen.getByText("暂无可用的学习伙伴,请联系管理员"),
-    ).toBeDefined();
+    expect(screen.getByText("暂无可用的学习伙伴,请联系管理员")).toBeDefined();
     expect(screen.queryByRole("option")).toBeNull();
   });
 

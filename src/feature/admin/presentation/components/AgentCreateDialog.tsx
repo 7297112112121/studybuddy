@@ -63,7 +63,10 @@ export default function AgentCreateDialog(props: AgentCreateDialogProps) {
         </AlertDialogDescription>
         <div className="flex flex-col gap-3 py-2">
           <div className="flex flex-col gap-1">
-            <label className="text-xs text-muted-foreground" htmlFor="agent-create-name">
+            <label
+              className="text-xs text-muted-foreground"
+              htmlFor="agent-create-name"
+            >
               {t("create.nameLabel")}
             </label>
             <input

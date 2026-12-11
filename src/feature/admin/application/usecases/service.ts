@@ -63,9 +63,6 @@ export async function deleteAdminAgent(
   } catch (error) {
     // E-2:Next 侧行清理失败留痕不上抛——agent 已删,残留行无害
     // (用户侧列表以框架清单为准),人工清理入口不在本期
-    logger.warn(
-      { err: error, agentId },
-      "agent 删除链 Next 侧行清理失败",
-    );
+    logger.warn({ err: error, agentId }, "agent 删除链 Next 侧行清理失败");
   }
 }
