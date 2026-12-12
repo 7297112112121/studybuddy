@@ -150,7 +150,7 @@ Before the final response, run one reporting pass. If candidates remain, from th
 
 ## 多窗口并行纪律
 
-- 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能(branch-wrapup 已退役);分支占用登记于[docs/分支状态看板.md](docs/分支状态看板.md)(准入即登记、合并即移出,看板纪律见其文件头)。
+- 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能(branch-wrapup 已退役),两技能均仅在主树执行,其他树无权执行创建与合并收束;分支占用登记于[docs/分支状态看板.md](docs/分支状态看板.md)(准入即登记、合并即移出,看板纪律见其文件头)。
 - 端口/库名隔离、属主窗口制、资源纪律等细则见[docs/dev/多窗口并行纪律.md](docs/dev/多窗口并行纪律.md)。
 
 ### 全局公共文件管控
