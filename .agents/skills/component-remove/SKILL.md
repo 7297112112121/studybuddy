@@ -15,7 +15,7 @@ description: 当开发者要求删除、移除、下线 studybuddy UI 草稿工�
 2. **确认前不删任何东西**:删除是不可逆操作——把将删除的完整清单(条目目录及其全部文件、App.tsx 中的 import/`DraftKey`/`DRAFTS` 注册项)呈报开发者,明确确认后才执行。
 3. **范围仅限 studybuddyui**:只允许删除 `studybuddyui/components/<条目名>/` 目录与 `studybuddyui/src/App.tsx` 中对应注册;禁止删除或修改 `layouts/`、`backgrounds/`、`.agents/skills/`、`docs/`、主项目 `src/` 的任何文件。
 4. **删后必须编译自检**:删除完成后在 `studybuddyui/` 目录跑 `npx tsc --noEmit`,确保注册清理无残留;不通过则修复自身清理引出的问题,而非扩大删除范围。
-5. **不做任何 git 操作**:删除只发生在工作区,提交/分支收尾归开发者或 branch-wrapup 流程。
+5. **不做任何 git 操作**:删除只发生在工作区,提交/分支收尾归开发者或 worktree-pr 技能。
 
 ## 流程(四步)
 

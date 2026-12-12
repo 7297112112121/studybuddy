@@ -127,3 +127,17 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, from this file's directory run `npx --no-install next internal agent-feedback-instructions` once without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## 多窗口并行纪律
+
+- 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能(branch-wrapup 已退役);进行中工作登记于[docs/dev/工作看板.md](docs/dev/工作看板.md)(在做即写入、完成即移出)。
+- 端口/库名隔离、属主窗口制、资源纪律等细则见[docs/dev/多窗口并行纪律.md](docs/dev/多窗口并行纪律.md)。
+
+### 全局公共文件管控
+
+- 高频属主文件:`src/db/migrations/`、`src/config/routes.ts`——任一时刻仅一个工作树可修改(属主窗口制);非属主分支禁止生成迁移、禁止改 API_ROUTES 条目。
+- 追加型 barrel:`src/db/schema.ts`、各域 `index.ts`——允许并行追加,后合者 rebase 后重跑 lint:circular。
+- 依赖文件:`package.json`、`package-lock.json`、`agent-service/pyproject.toml`、`uv.lock`——一律独立分支独立 PR,禁止夹带进故事分支。
+- 横切与基础件:`src/share/**`、`src/components/ui/**`——一分支修改期间冻结,禁止两分支同改。
+- 契约先行:跨工作树共享的新端点,先单独合入 validation.ts 契约波次,各分支再并行实现。
+

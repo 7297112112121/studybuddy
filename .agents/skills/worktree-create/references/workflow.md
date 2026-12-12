@@ -1,0 +1,52 @@
+# worktree-create 工作流细则
+
+## 1. 读看板查占用/冲突
+
+- `git fetch origin` 后读 `docs/dev/工作看板.md`(跨本地合作:以远端最新为准);
+- `git worktree list` 核对:目标分支未被任何树占用、树名(studybuddy-wt-*)不与既有树重名;
+- DoD:产出「无冲突」结论,列出将占用的分支名/树名/预计端口段。
+
+## 2. 开发者确认
+
+向开发者报齐:分支名(feat/AXY-N-<slug> | docs:<slug> | chore:<name> 等通用前缀)、一句话工作内容、负责人、预计端口/库名;确认通过才进入步骤 3。
+
+## 3. 看板登记(独立小 PR)
+
+在主树执行;主树工作区不干净时提示先提交/stash,或经开发者同意改在任一干净树执行。
+
+```bash
+git checkout master && git pull --ff-only
+git checkout -b chore/board-<slug>
+# 在 docs/dev/工作看板.md 表格末尾追加一行:| <一句话内容> | <分支> | <负责人> |
+git add docs/dev/工作看板.md && git commit -m "docs: 工作看板登记 <slug>"
+git push -u origin chore/board-<slug>
+gh pr create --base master --title "docs: 工作看板登记 <slug>" --body "<登记行>"
+gh pr checks --watch && gh pr merge --squash --delete-branch
+git checkout master && git pull --ff-only
+```
+
+PR 提交报错按 worktree-pr 的错误对照表处置;登记 PR 同样走 squash merge。
+
+- DoD:origin/master 的看板包含本行。
+
+## 4. 建分支建树
+
+- 先拉齐本地 master:主树停在非 master 分支时 `git fetch origin master:master`;主树在 master 则 `git pull --ff-only`;
+- 跑脚本(分支创建即在此完成,禁止另行 checkout 建支):
+
+```bash
+bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-N <slug>   # feat/AXY-N-<slug>,分配端口/库
+bash .agents/skills/worktree-create/scripts/new-worktree.sh docs:<slug>    # docs/<slug>,纯文档树,不分端口/库
+bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:<name>   # chore/<name> 等通用前缀,同 feat 分配端口/库
+```
+
+- 脚本自动完成:基于最新 master 建分支与树 → 分配端口/库名/Redis db → 写 .env 五项 → 登记 .worktree-ports;
+- DoD:脚本输出树路径/端口/库名,无报错。
+
+## 5. 创建自检清单
+
+逐项核对 [checklist.md](checklist.md);任一项不过,先修复再继续。
+
+## 6. 汇报
+
+汇报:树路径、分支、Next/agent 端口、业务库与框架库名、Redis db、.env 五项核对结果、npm ci 结果;提醒新树首次调试前手工改 .vscode/launch.json 的 --port。

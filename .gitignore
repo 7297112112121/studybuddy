@@ -74,3 +74,6 @@ __pycache__/
 
 # 临时工作区（调研克隆/一次性产物），永不入库
 tmp/
+
+# 多工作树端口/库名分配记录(new-worktree.sh 本地产物,不入库)
+/.worktree-ports
