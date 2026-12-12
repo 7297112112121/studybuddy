@@ -44,6 +44,7 @@ sidebar_position: 1
 | [0039](chat-markdown-react-markdown) | 2026-12-02 | 聊天消息 markdown 渲染：react-markdown（渲染唯一；裸 HTML 默认转义；样式经 components 映射；仅 assistant 气泡；GFM 暂缓另评审） | 已接受 |
 | [0040](agent-service-pytest) | 2026-12-08 | agent-service 测试基建：pytest + pytest-asyncio（auto 模式；dev 组不入运行镜像；不引第二框架） | 已接受 |
 | [0041](0041-agent-service-redis-message-bus) | 2026-12-11 | agent-service 事件总线：RedisMessageBus（统一 REDIS_URL；新增 redis 依赖；自研/InMemory 否决） | 已接受 |
+| [0042](0042-codemirror-6-editor) | 2026-12-12 | 代码编辑器：CodeMirror 6（minimalSetup 显式装配；不引 React 包装器） | 已接受 |
 
 ## 现行技术栈速查
 
@@ -80,3 +81,4 @@ sidebar_position: 1
 | [0038](agent-service-httpx) | agent-service HTTP 库 | 发起唯一经 httpx.AsyncClient，版本随 uv.lock；统一接口消费零镜像不建 pydantic 业务模型；会话凭据调用方注入不自持 | 改 HTTP 库、加第二发起通道或接统一接口新端点族时 |
 | [0039](chat-markdown-react-markdown) | react-markdown | markdown 渲染唯一经 react-markdown；不启用 rehype-raw（裸 HTML 转义）；样式经 components 映射不引 typography 插件；仅 assistant 气泡渲染 | 扩 GFM、换渲染库或调安全边界时 |
 | [0040](agent-service-pytest) | pytest + pytest-asyncio | python 侧单测唯一经 pytest，async 用例 auto 模式；dev 组依赖不入运行镜像；桩面=adapters 取数与框架构件，registry 为真值表；不引第二框架与覆盖率集成 | 改测试框架、加覆盖率工具或新增 python 测试目录时 |
+| [0042](0042-codemirror-6-editor) | CodeMirror 6 | minimalSetup + 显式扩展限定功能面（自动缩进/高亮/软换行），不启用 autocomplete/closeBrackets/折叠；不引 React 包装器，自写容器持有 EditorView 生命周期；版本钉 minor，跨 minor 升级先核对 breaking change | 写编辑器扩展、调装配面或升级 CodeMirror 时 |
