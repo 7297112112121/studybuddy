@@ -30,7 +30,7 @@ description: 当开发者要为一条故事/任务创建独立工作树(git work
 | 3 | 看板准入登记:待准入行回填翻转或表尾加行,独立小 PR | 同上 |
 | 4 | 拉齐本地 master,跑 new-worktree.sh 建分支建树 | 同上 |
 | 5 | 逐项核对创建自检清单 | [references/checklist.md](references/checklist.md) |
-| 6 | 汇报树路径/分支/端口/库名 | — |
+| 6 | 写交接摘要 HANDOFF.md 并汇报树路径/分支/端口/库名,提醒开发者开属主窗口 | — |
 
 ## 合理化对照表
 

@@ -50,6 +50,8 @@ bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:<name>   # cho
 
 逐项核对 [checklist.md](checklist.md);任一项不过,先修复再继续。
 
-## 6. 汇报
+## 6. 交接摘要与汇报
 
-汇报:树路径、分支、Next/agent 端口、业务库与框架库名、Redis db、.env 五项核对结果、npm ci 结果;提醒新树首次调试前手工改 .vscode/launch.json 的 --port。
+先写交接摘要 `<树根>/HANDOFF.md`(不入库、随树回收;字段清单见 AGENTS.md「多窗口并行纪律」交接摘要条):树路径/分支/端口库名、故事编号名称与 story/proposal 路径、澄清期已批准裁决、当前阶段与下一步(启动技能)、属主窗口职责与纪律绑定提示、看板行状态。
+
+汇报:树路径、分支、Next/agent 端口、业务库与框架库名、Redis db、.env 五项核对结果、npm ci 结果;提醒新树首次调试前手工改 .vscode/launch.json 的 --port,并提醒开发者开属主窗口(新会话起手必读 HANDOFF.md)。

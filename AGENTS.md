@@ -151,6 +151,8 @@ Before the final response, run one reporting pass. If candidates remain, from th
 ## 多窗口并行纪律
 
 - 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能(branch-wrapup 已退役),两技能均仅在主树执行,其他树无权执行创建与合并收束;分支占用登记于[docs/分支状态看板.md](docs/分支状态看板.md)(准入即登记、合并即移出,看板纪律见其文件头)。
+- 主会话职责边界:主会话只承载跨树协调动作——story 澄清落盘、看板/索引类翻转型小 PR、worktree-create 建树、worktree-pr 收束、冲突协调;故事树内的 proposal、design、实现归该树属主窗口执行,主会话不得串行代做;建树完成即产出交接摘要并提醒开发者开属主窗口。
+- 交接摘要:worktree-create 建树完成时由主会话写 `<树根>/HANDOFF.md`(不入库、随树回收),属主窗口新会话起手必读;字段清单见[docs/dev/多窗口并行纪律.md](docs/dev/多窗口并行纪律.md)。
 - 端口/库名隔离、属主窗口制、资源纪律等细则见[docs/dev/多窗口并行纪律.md](docs/dev/多窗口并行纪律.md)。
 
 ### 全局公共文件管控
