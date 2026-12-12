@@ -662,3 +662,62 @@ describe("AXY-32 新建投送弹窗交互", () => {
     ).toHaveProperty("disabled", true);
   });
 });
+
+// ── 变异加固组(新增用例):选中项装配/占位边界/撤发布/取消弹窗/删除失败条 ──
+
+describe("面板加固(变异加固)", () => {
+  it("多项清单:编辑区装配的是选中项的值", () => {
+    renderPanel(
+      baseProps({
+        agents: [AGENT, { ...AGENT, id: "agt-2", name: "示例 agent 乙" }],
+        selectedId: "agt-2",
+        draft: { ...AGENT, id: "agt-2", name: "示例 agent 乙" },
+      }),
+    );
+
+    expect(
+      (screen.getByLabelText("名称") as HTMLInputElement).value,
+    ).toBe("示例 agent 乙");
+  });
+
+  it("未持久占位(createdAt 为空)不呈现投送区段", () => {
+    const placeholder: AdminAgentView = { ...AGENT, createdAt: "" };
+    renderPanel(baseProps({ agents: [placeholder], draft: placeholder }));
+
+    expect(screen.queryByTestId("dispatch-section")).toBeNull();
+  });
+
+  it("已发布 agent 点「取消对外发布」直传目标态 false", () => {
+    const onTogglePublish = vi.fn();
+    renderPanel(baseProps({ onTogglePublish }));
+
+    fireEvent.click(screen.getByRole("button", { name: "取消对外发布" }));
+
+    expect(onTogglePublish).toHaveBeenCalledWith(false);
+  });
+
+  it("agent 删除确认弹窗:取消上抛 onCancelDelete 且状态不变", () => {
+    const onCancelDelete = vi.fn();
+    renderPanel(baseProps({ pendingDeleteId: "agt-1", onCancelDelete }));
+
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+
+    expect(onCancelDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("dispatchDeleteError 失败条呈现于删除弹窗内,确认钮在途禁用", () => {
+    renderPanel(
+      baseProps({
+        pendingDispatchDeleteId: "r-1",
+        dispatchDeleteError: true,
+        dispatchDeleting: true,
+      }),
+    );
+
+    const dialog = screen.getByRole("alertdialog");
+    expect(within(dialog).getByText("删除失败,请重试")).toBeDefined();
+    expect(
+      within(dialog).getByRole("button", { name: "删除" }),
+    ).toHaveProperty("disabled", true);
+  });
+});

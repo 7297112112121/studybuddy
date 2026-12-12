@@ -39,4 +39,34 @@ describe("scheduleSpecToCron cron 折算", () => {
     expect(scheduleSpecToCron({ mode: "daily", time: "99:99" })).toBeNull();
     expect(scheduleSpecToCron({ mode: "weekly", time: "08:00" })).toBeNull();
   });
+
+  it("周期形态缺 time 一律 null(daily/weekly/monthly)", () => {
+    expect(scheduleSpecToCron({ mode: "daily" })).toBeNull();
+    expect(scheduleSpecToCron({ mode: "weekly" })).toBeNull();
+    expect(scheduleSpecToCron({ mode: "monthly" })).toBeNull();
+  });
+
+  it("once 非法时刻字符串:折算 NaN 防御臂返回 null", () => {
+    expect(
+      scheduleSpecToCron({ mode: "once", onceAt: "not-a-date" }),
+    ).toBeNull();
+  });
+
+  it("注册时区固定 Asia/Shanghai:UTC 深夜跨日折到北京时间次日", () => {
+    // UTC 2026-12-24T16:10:00Z = 北京时间 2026-12-25 00:10
+    expect(
+      scheduleSpecToCron({ mode: "once", onceAt: "2026-12-24T16:10:00Z" }),
+    ).toBe("10 0 25 12 *");
+  });
+
+  it("时刻正则边界:两位时分合法带拒非法", () => {
+    expect(scheduleSpecToCron({ mode: "daily", time: "23:59" })).toBe(
+      "59 23 * * *",
+    );
+    expect(scheduleSpecToCron({ mode: "daily", time: "19:05" })).toBe(
+      "5 19 * * *",
+    );
+    expect(scheduleSpecToCron({ mode: "daily", time: "8:00" })).toBeNull();
+    expect(scheduleSpecToCron({ mode: "daily", time: "08:60" })).toBeNull();
+  });
 });

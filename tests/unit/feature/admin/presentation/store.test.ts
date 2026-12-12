@@ -1122,3 +1122,164 @@ describe("confirmDispatchDelete 删除编排(AXY-32)", () => {
     expect(state.dispatchDeleteError).toBe(false);
   });
 });
+
+// ── 变异加固组:初始态全集/失败臂复位/空守卫/多项清单合并(新增断言) ──
+
+describe("初始状态全集(变异加固)", () => {
+  it("创建/删除/投送域初始态逐字段干净", () => {
+    const state = useAdminAgentsStore.getInitialState();
+    expect(state.createOpen).toBe(false);
+    expect(state.creating).toBe(false);
+    expect(state.createError).toBe(false);
+    expect(state.pendingDeleteId).toBeNull();
+    expect(state.deleting).toBe(false);
+    expect(state.deleteError).toBe(false);
+    expect(state.dispatchRules).toEqual([]);
+    expect(state.dispatchLoaded).toBe(false);
+    expect(state.dispatchLoadError).toBe(false);
+    expect(state.dispatchCreateOpen).toBe(false);
+    expect(state.dispatchCreating).toBe(false);
+    expect(state.dispatchError).toBe(false);
+    expect(state.pendingDispatchToggle).toBeNull();
+    expect(state.dispatchToggling).toBe(false);
+    expect(state.dispatchToggleError).toBe(false);
+    expect(state.pendingDispatchDeleteId).toBeNull();
+    expect(state.dispatchDeleting).toBe(false);
+    expect(state.dispatchDeleteError).toBe(false);
+  });
+});
+
+describe("投送域失败臂标记复位(变异加固)", () => {
+  it("loadDispatchRules 失败:装载落定且错误置位", async () => {
+    stubContractFetch({
+      "GET /api/admin/dispatch-rules?agentId=agt-1": {
+        ok: false,
+        error: API_ERROR.LOAD_FAILED,
+      },
+    });
+
+    await useAdminAgentsStore.getState().loadDispatchRules("agt-1");
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchLoaded).toBe(true);
+    expect(state.dispatchLoadError).toBe(true);
+  });
+
+  it("toggle 失败:在途复位、错误置位、待变更保留", async () => {
+    stubContractFetch({
+      "PUT /api/admin/dispatch-rules/r-1/enabled": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminAgentsStore.setState({
+      pendingDispatchToggle: { ruleId: "r-1", enabled: true },
+    });
+
+    await useAdminAgentsStore.getState().confirmDispatchToggle();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchToggling).toBe(false);
+    expect(state.dispatchToggleError).toBe(true);
+    expect(state.pendingDispatchToggle).toEqual({ ruleId: "r-1", enabled: true });
+  });
+
+  it("delete 失败:在途复位、错误置位、待删除保留", async () => {
+    stubContractFetch({
+      "DELETE /api/admin/dispatch-rules/r-1": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminAgentsStore.setState({ pendingDispatchDeleteId: "r-1" });
+
+    await useAdminAgentsStore.getState().confirmDispatchDelete();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchDeleting).toBe(false);
+    expect(state.dispatchDeleteError).toBe(true);
+    expect(state.pendingDispatchDeleteId).toBe("r-1");
+  });
+
+  it("cancelDispatchCreate 收弹窗清失败标记", () => {
+    useAdminAgentsStore.setState({
+      dispatchCreateOpen: true,
+      dispatchError: true,
+    });
+
+    useAdminAgentsStore.getState().cancelDispatchCreate();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchCreateOpen).toBe(false);
+    expect(state.dispatchError).toBe(false);
+  });
+});
+
+describe("投送域空守卫(变异加固)", () => {
+  it("confirmDispatchToggle 无待变更项:空操作不发请求", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminAgentsStore.setState({ pendingDispatchToggle: null });
+
+    const result = await useAdminAgentsStore.getState().confirmDispatchToggle();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("confirmDispatchDelete 无待删除项:空操作不发请求", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminAgentsStore.setState({ pendingDispatchDeleteId: null });
+
+    const result = await useAdminAgentsStore.getState().confirmDispatchDelete();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("清单合并与发布选中项(变异加固)", () => {
+  it("loadAgents 多项清单:草稿仅随命中项还原", async () => {
+    const AGENT_B = { ...AGENT_VIEW, id: "agt-2", name: "乙" };
+    stubContractFetch({
+      "/api/admin/agents": { ok: true, data: [AGENT_VIEW, AGENT_B] },
+    });
+    useAdminAgentsStore.setState({ selectedId: "agt-2", draft: null });
+
+    await useAdminAgentsStore.getState().loadAgents();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.agents).toHaveLength(2);
+    expect(state.draft?.id).toBe("agt-2");
+    expect(state.draft?.name).toBe("乙");
+  });
+
+  it("confirmPublish 多项清单只写回选中项", async () => {
+    const AGENT_UNPUBLISHED = { ...AGENT_VIEW, published: false };
+    const AGENT_B_UNPUBLISHED = { ...AGENT_VIEW, id: "agt-2", name: "乙", published: false };
+    stubContractFetch({
+      "PUT /api/admin/agents/agt-2/publish": { ok: true },
+    });
+    useAdminAgentsStore.setState({
+      agents: [AGENT_UNPUBLISHED, AGENT_B_UNPUBLISHED],
+      selectedId: "agt-2",
+      draft: AGENT_B_UNPUBLISHED,
+      pendingPublish: true,
+    });
+
+    await useAdminAgentsStore.getState().confirmPublish();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.agents[0]?.published).toBe(false);
+    expect(state.agents[1]?.published).toBe(true);
+  });
+
+  it("confirmPublish 无选中项为空操作", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminAgentsStore.setState({ selectedId: null, pendingPublish: true });
+
+    const result = await useAdminAgentsStore.getState().confirmPublish();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

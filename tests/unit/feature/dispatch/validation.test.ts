@@ -5,7 +5,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  dispatchRuleCreatedViewSchema,
   dispatchRuleCreateSchema,
+  dispatchRuleEnabledSchema,
+  dispatchRuleUpdateSchema,
+  dispatchRuleViewSchema,
+  dispatchRuleViewsSchema,
   dispatchRulesQuerySchema,
 } from "@/feature/dispatch/validation";
 
@@ -113,5 +118,226 @@ describe("dispatchScheduleSpec 定时规格互斥与界限(BR-4/BR-8)", () => {
     expect(dispatchRulesQuerySchema.safeParse({ agentId: "" }).success).toBe(
       false,
     );
+  });
+
+  it("四形态合法规格全数通过(once/daily/weekly 周日/monthly)", () => {
+    const validSpecs = [
+      { mode: "once", onceAt: "2026-12-12T08:00:00+08:00" },
+      { mode: "daily", time: "00:00" },
+      { mode: "daily", time: "23:59" },
+      { mode: "weekly", time: "08:00", weekday: 0 },
+      { mode: "weekly", time: "08:00", weekday: 6 },
+      { mode: "monthly", time: "08:00", dayOfMonth: 1 },
+      { mode: "monthly", time: "08:00", dayOfMonth: 31 },
+    ] as const;
+    for (const scheduleSpec of validSpecs) {
+      const parsed = dispatchRuleCreateSchema.safeParse({
+        ...base,
+        scheduleSpec,
+      });
+      expect(parsed.success, JSON.stringify(scheduleSpec)).toBe(true);
+    }
+  });
+
+  it("缺失必配字段逐一拒绝(每周的 time/weekday,每月的 time/dayOfMonth)", () => {
+    const invalidSpecs = [
+      { mode: "weekly", weekday: 1 },
+      { mode: "monthly", dayOfMonth: 5 },
+    ] as const;
+    for (const scheduleSpec of invalidSpecs) {
+      const parsed = dispatchRuleCreateSchema.safeParse({
+        ...base,
+        scheduleSpec,
+      });
+      expect(parsed.success, JSON.stringify(scheduleSpec)).toBe(false);
+    }
+  });
+
+  it("跨形态互斥逐一拒绝(本形态外字段一概不得携带)", () => {
+    const exclusiveSpecs = [
+      { mode: "once", onceAt: "2026-12-12T08:00:00+08:00", weekday: 1 },
+      { mode: "once", onceAt: "2026-12-12T08:00:00+08:00", dayOfMonth: 5 },
+      { mode: "daily", time: "08:00", onceAt: "2026-12-12T08:00:00+08:00" },
+      { mode: "daily", time: "08:00", weekday: 1 },
+      { mode: "daily", time: "08:00", dayOfMonth: 5 },
+      {
+        mode: "weekly",
+        time: "08:00",
+        weekday: 1,
+        onceAt: "2026-12-12T08:00:00+08:00",
+      },
+      { mode: "weekly", time: "08:00", weekday: 1, dayOfMonth: 5 },
+      {
+        mode: "monthly",
+        time: "08:00",
+        dayOfMonth: 5,
+        onceAt: "2026-12-12T08:00:00+08:00",
+      },
+      { mode: "monthly", time: "08:00", dayOfMonth: 5, weekday: 1 },
+    ] as const;
+    for (const scheduleSpec of exclusiveSpecs) {
+      const parsed = dispatchRuleCreateSchema.safeParse({
+        ...base,
+        scheduleSpec,
+      });
+      expect(parsed.success, JSON.stringify(scheduleSpec)).toBe(false);
+    }
+  });
+
+  it("界限拒绝:weekday 越界/非整、dayOfMonth 越界/非整、time 格式", () => {
+    const invalidSpecs = [
+      { mode: "weekly", time: "08:00", weekday: -1 },
+      { mode: "weekly", time: "08:00", weekday: 1.5 },
+      { mode: "monthly", time: "08:00", dayOfMonth: 0 },
+      { mode: "monthly", time: "08:00", dayOfMonth: 32 },
+      { mode: "monthly", time: "08:00", dayOfMonth: 2.5 },
+      { mode: "daily", time: "8:00" },
+      { mode: "daily", time: "08:5" },
+      { mode: "daily", time: "08:60" },
+    ] as const;
+    for (const scheduleSpec of invalidSpecs) {
+      const parsed = dispatchRuleCreateSchema.safeParse({
+        ...base,
+        scheduleSpec,
+      });
+      expect(parsed.success, JSON.stringify(scheduleSpec)).toBe(false);
+    }
+  });
+
+  it("enabled 缺省折停用,显式值透传", () => {
+    const defaulted = dispatchRuleCreateSchema.safeParse({
+      agentId: "agt-1",
+      scheduleSpec: { mode: "daily", time: "08:00" },
+      actionType: "greet",
+      contentText: "内容",
+    });
+    expect(defaulted.success).toBe(true);
+    if (defaulted.success) {
+      expect(defaulted.data.enabled).toBe(false);
+    }
+
+    const explicit = dispatchRuleCreateSchema.safeParse({
+      agentId: "agt-1",
+      scheduleSpec: { mode: "daily", time: "08:00" },
+      actionType: "greet",
+      contentText: "内容",
+      enabled: true,
+    });
+    expect(explicit.success).toBe(true);
+    if (explicit.success) {
+      expect(explicit.data.enabled).toBe(true);
+    }
+  });
+
+  it("内容文本 2000 字恰过、2001 字拒;agentId 缺失拒", () => {
+    const atLimit = dispatchRuleCreateSchema.safeParse({
+      agentId: "agt-1",
+      scheduleSpec: { mode: "daily", time: "08:00" },
+      actionType: "report",
+      contentText: "字".repeat(2000),
+    });
+    expect(atLimit.success).toBe(true);
+
+    const overLimit = dispatchRuleCreateSchema.safeParse({
+      agentId: "agt-1",
+      scheduleSpec: { mode: "daily", time: "08:00" },
+      actionType: "report",
+      contentText: "字".repeat(2001),
+    });
+    expect(overLimit.success).toBe(false);
+
+    const noAgent = dispatchRuleCreateSchema.safeParse({
+      scheduleSpec: { mode: "daily", time: "08:00" },
+      actionType: "report",
+      contentText: "内容",
+    });
+    expect(noAgent.success).toBe(false);
+  });
+});
+
+describe("其余 wire 契约消费面(BR-3/视图与回执)", () => {
+  const VALID_VIEW = {
+    id: "r-1",
+    agentId: "agt-1",
+    scheduleSpec: { mode: "daily", time: "08:00" },
+    actionType: "report",
+    contentText: "内容",
+    enabled: false,
+    createdAt: "2026-12-11T00:00:00.000Z",
+    updatedAt: "2026-12-11T00:00:00.000Z",
+  };
+
+  it("更新契约:全可选,非法载荷拒绝", () => {
+    expect(dispatchRuleUpdateSchema.safeParse({}).success).toBe(true);
+    expect(
+      dispatchRuleUpdateSchema.safeParse({ contentText: "改写" }).success,
+    ).toBe(true);
+    expect(
+      dispatchRuleUpdateSchema.safeParse({
+        actionType: "report",
+      }).success,
+    ).toBe(true);
+    expect(
+      dispatchRuleUpdateSchema.safeParse({
+        scheduleSpec: { mode: "weekly", time: "09:00", weekday: 0 },
+      }).success,
+    ).toBe(true);
+    expect(
+      dispatchRuleUpdateSchema.safeParse({
+        scheduleSpec: { mode: "daily" },
+      }).success,
+    ).toBe(false);
+    expect(
+      dispatchRuleUpdateSchema.safeParse({ contentText: "" }).success,
+    ).toBe(false);
+    expect(
+      dispatchRuleUpdateSchema.safeParse({ actionType: "chat" }).success,
+    ).toBe(false);
+  });
+
+  it("启停契约:布尔必填,缺失与非布尔拒绝", () => {
+    expect(dispatchRuleEnabledSchema.safeParse({ enabled: true }).success).toBe(
+      true,
+    );
+    expect(dispatchRuleEnabledSchema.safeParse({ enabled: false }).success).toBe(
+      true,
+    );
+    expect(dispatchRuleEnabledSchema.safeParse({}).success).toBe(false);
+    expect(
+      dispatchRuleEnabledSchema.safeParse({ enabled: "yes" }).success,
+    ).toBe(false);
+  });
+
+  it("视图契约:合法视图过,动作/形态/启停非法拒", () => {
+    expect(dispatchRuleViewSchema.safeParse(VALID_VIEW).success).toBe(true);
+    expect(
+      dispatchRuleViewSchema.safeParse({
+        ...VALID_VIEW,
+        actionType: "chat",
+      }).success,
+    ).toBe(false);
+    expect(
+      dispatchRuleViewSchema.safeParse({
+        ...VALID_VIEW,
+        scheduleSpec: { mode: "daily" },
+      }).success,
+    ).toBe(false);
+    expect(
+      dispatchRuleViewSchema.safeParse({
+        ...VALID_VIEW,
+        enabled: "yes",
+      }).success,
+    ).toBe(false);
+    expect(
+      dispatchRuleViewsSchema.safeParse([VALID_VIEW]).success,
+    ).toBe(true);
+    expect(dispatchRuleViewsSchema.safeParse(VALID_VIEW).success).toBe(false);
+  });
+
+  it("创建回执契约:id 必填", () => {
+    expect(dispatchRuleCreatedViewSchema.safeParse({ id: "r-1" }).success).toBe(
+      true,
+    );
+    expect(dispatchRuleCreatedViewSchema.safeParse({}).success).toBe(false);
   });
 });
