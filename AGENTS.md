@@ -130,12 +130,8 @@ Before the final response, run one reporting pass. If candidates remain, from th
 
 ## 多窗口并行纪律
 
-- 一个工作树一条分支一个故事;分支被工作树占用期间,其他目录禁止 checkout 该分支。
-- 工作树创建/清理走 scripts/new-worktree.sh 与 scripts/remove-worktree.sh:端口池 Next 3100-3109、agent-service 8100-8109,自动分配端口/库名/Redis db 索引并写 .env;docs 侧树不分端口与库。
-- 端口分配:主 3000/8000,E2E 用 E2E_PORT;PG/Redis 共享 compose.dev.yaml infra,按库名 studybuddy_w<N>/studybuddy_agent_w<N> 与 Redis db 索引隔离。
-- 工作树 .env 独立维护,五项与本树端口/库名一致:BETTER_AUTH_URL、DATABASE_URL、AGENT_STORAGE_URL、AGENT_SERVICE_URL、REDIS_URL;agent-service 调试端口在 .vscode/launch.json 硬编码,新树首次调试前手工改 --port。
-- 接口测试经 vitest.config.endpoint.ts 顶部 process.loadEnvFile() 直读本树 .env,无需 shell 注入。
-- 资源纪律:仅人工在场调试的树起 dev server/agent-service,其余树只跑测试不起服务;next build 不跨树并行;docs/studybuddyui 类树不起服务、可暂缓 npm ci。
+- 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能(branch-wrapup 已退役);进行中工作登记于[docs/dev/工作看板.md](docs/dev/工作看板.md)(在做即写入、完成即移出)。
+- 端口/库名隔离、属主窗口制、资源纪律等细则见[docs/dev/多窗口并行纪律.md](docs/dev/多窗口并行纪律.md)。
 
 ### 全局公共文件管控
 
