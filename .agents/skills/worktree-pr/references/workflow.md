@@ -5,7 +5,7 @@
 - 独立工作树形态:`git worktree list` 确认树存在;`git -C <树路径> status --short` 干净(不干净走硬门禁 1);
 - 主树分支形态(无独立树):主树 `git status --short` 干净、当前分支非 master;
 - `gh auth status` 可用;远程为 origin(基分支固定 master);
-- 读 docs/dev/工作看板.md:确认本工作行在册(不在册则先按 worktree-create 步骤 3 补登记,再收束);
+- 读分支状态看板(路径按 AGENTS.md「纪律绑定」解析):确认本工作行在册且状态为待收束(不在册先按 worktree-create 步骤 3 补准入;仍为进行中先以看板小 PR 置待收束,再收束);
 - DoD:形态判定完成(独立树 / 主树分支),检查全过。
 
 ## 2. 推送并提交 PR
@@ -63,17 +63,17 @@ git branch -D <branch>   # -D 是预期,见硬门禁 3
 
 逐项核对 [checklist.md](checklist.md)。
 
-## 6. 看板移出(独立小 PR)
+## 6. 看板准出(独立小 PR)
 
 主树执行,与 worktree-create 步骤 3 同款小 PR 流程:
 
 ```bash
 git checkout master && git pull --ff-only
 git checkout -b chore/board-<slug>-remove
-# 删除 docs/dev/工作看板.md 中本工作行
-git add docs/dev/工作看板.md && git commit -m "docs: 工作看板移出 <slug>"
+# 删除 <分支状态看板路径> 中本工作行(路径按 AGENTS.md「纪律绑定」解析)
+git add <分支状态看板路径> && git commit -m "docs: 分支状态看板准出 <slug>"
 git push -u origin chore/board-<slug>-remove
-gh pr create --base master --title "docs: 工作看板移出 <slug>" --body "<移出行>"
+gh pr create --base master --title "docs: 分支状态看板准出 <slug>" --body "<准出行>"
 gh pr checks --watch && gh pr merge --squash --delete-branch
 git checkout master && git pull --ff-only
 ```
@@ -83,4 +83,4 @@ git checkout master && git pull --ff-only
 ## 7. 收尾验证与报告
 
 - `git log -1` 显示 squash 提交且带 `(#<N>)` 后缀;主树 status 干净;
-- 输出收尾报告:PR 链接、squash commit 摘要、已删除的分支与库、master 新 HEAD、看板移出 PR。
+- 输出收尾报告:PR 链接、squash commit 摘要、已删除的分支与库、master 新 HEAD、看板准出 PR。

@@ -393,3 +393,16 @@ jobs:
           --cache-from type=gha
           --load
           -t studybuddy-app:pr .
+
+  # 纪律绑定校验:具体纪律文件路径只出现在 AGENTS.md「纪律绑定」段,
+  # 技能(.agents/skills/**)零硬编码路径。技能与 AGENTS.md 属 docs 过滤器
+  # (docs-only PR 跳过 verify),故本 job 独立常跑、不做 docs 门控。
+  discipline-check:
+    name: Discipline bindings
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check discipline bindings
+        run: node scripts/check-discipline-bindings.mjs

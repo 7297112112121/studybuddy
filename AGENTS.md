@@ -30,7 +30,7 @@ npm run dev:infra        # 启动本地基础设施(compose.dev.yaml:PostgreSQL 
 ## Git 与版本约定
 
 - **提交信息**:`Conventional Commits`(如 `feat:`、`fix:`、`chore:`;仓库现有提交使用中文描述)。
-- **分支模型**:GitHub Flow 两段式——产品侧(创建/修订用户故事 → proposal 批准)走 `docs/<slug>` 分支,开发侧(design → plan → TDD)走 `feat/AXY-<N>-<slug>` 分支,各自完工经 PR 合并回 `master`;
+- **分支模型**:GitHub Flow 两段式——产品侧 story 澄清与落盘在主树进行,每故事一个 docs 小 PR(`docs/story-<slug>`,story.md 与 index.md 行同 PR);proposal 走 `docs/<slug>` 分支(经 worktree-create 建树,启动门放行),批准后经 PR 合并,互不依赖的故事可多树并行;开发侧(design → plan → TDD)走 `feat/AXY-<N>-<slug>` 分支,各自完工经 PR 合并回 `master`;
 - **版本管理**:语义化版本(SemVer),当前版本 `0.1.0`(见 `package.json`)。
 - **输出语言**:面向用户的回复与提交说明使用中文。
 
@@ -49,6 +49,26 @@ npm run dev:infra        # 启动本地基础设施(compose.dev.yaml:PostgreSQL 
 - 禁止添加大量解释文字
 - 禁止添加文档位置跳转标记
 - 修改字数大于 > 100 字 必须显示修改后的文档部分
+
+## 纪律绑定(Discipline)
+
+技能→纪律文件唯一绑定点:技能只声明纪律依赖 id,具体路径只写在本节;路径相对项目根,禁止绝对路径;id 唯一,重复即校验失败;跨项目复用技能时改本节路径即完成绑定覆盖。技能自身的产出物/侦察输入路径(B 类,如 docs/product/**)不在本节绑定;该类路径在目标项目中不存在时主动询问用户提供,禁止臆测。
+
+| id | 路径 | 适用触发 |
+| --- | --- | --- |
+| 编码排版纪律 | docs/dev/编码排版纪律.md | 编码实现/落地 |
+| 校验纪律 | docs/dev/校验纪律.md | 编码涉及参数校验 |
+| 异常处理纪律 | docs/dev/异常处理纪律.md | 编码涉及异常处理 |
+| 单元测试纪律 | docs/dev/单元测试纪律.md | 写单元测试 |
+| 接口测试纪律 | docs/dev/接口测试纪律.md | 写接口测试 |
+| e2e测试纪律 | docs/dev/e2e测试纪律.md | 写 e2e 测试 |
+| 代码目录 | docs/dev/代码目录.md | 目录/数据流/依赖/职责归属 |
+| 组件设计方法 | docs/dev/组件设计方法.md | 新增/修改组件 |
+| 组件划分方法 | docs/dev/组件划分方法.md | 设计组件树 |
+| 布局设计方法 | docs/dev/布局设计方法.md | 新增/修改页面骨架 |
+| 多窗口并行纪律 | docs/dev/多窗口并行纪律.md | 工作树创建/清理、多树并行 |
+| 分支状态看板 | docs/分支状态看板.md | 故事预登记/建树准入/合并准出 |
+| ADR | docs/dev/adr/index.md | 依赖包新增/变更、相关 ADR 检索 |
 
 ## 测试规则
 
@@ -130,7 +150,7 @@ Before the final response, run one reporting pass. If candidates remain, from th
 
 ## 多窗口并行纪律
 
-- 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能(branch-wrapup 已退役);进行中工作登记于[docs/dev/工作看板.md](docs/dev/工作看板.md)(在做即写入、完成即移出)。
+- 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能(branch-wrapup 已退役);分支占用登记于[docs/分支状态看板.md](docs/分支状态看板.md)(准入即登记、合并即移出,看板纪律见其文件头)。
 - 端口/库名隔离、属主窗口制、资源纪律等细则见[docs/dev/多窗口并行纪律.md](docs/dev/多窗口并行纪律.md)。
 
 ### 全局公共文件管控

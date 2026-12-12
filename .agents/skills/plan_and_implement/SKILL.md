@@ -51,7 +51,7 @@ description: 当 product_design(SDD 设计)的设计产出已获开发者确认,
   - **并行子 Agent 派发(Delegate)**:同时满足——具备独立测试靶、修改文件数 ≥ 2、无共享落点文件的独立任务;任务书自包含(目标、落点文件、契约签名、测试靶、纪律要求);
   - **冲突熔断**:波次内,主会话与子 Agent 绝不可同时触碰同一目录或同一文件。
 - **每任务 TDD**:跑测试靶确认红(设计期已确认全红,此处复核红靶)→ 最小实现 → 绿;
-- **纪律加载**(按 AGENTS.md):涉及 Drizzle 先加载 drizzle 技能(1.0 RC 勿凭记忆写);涉及 AI SDK 先加载 ai-sdk 技能;涉及 agent-service 先加载 agentscope-skill 技能(AgentScope 2.x 勿凭记忆写);写 Next.js 代码前读 `node_modules/next/dist/docs/` 对应指南;编码排版 / 参数校验 / 异常处理遵循 `docs/dev/编码排版纪律.md`、`docs/dev/校验纪律.md`、`docs/dev/异常处理纪律.md`;落点对齐 `docs/dev/代码目录.md`;
+- **纪律加载**(按 AGENTS.md):涉及 Drizzle 先加载 drizzle 技能(1.0 RC 勿凭记忆写);涉及 AI SDK 先加载 ai-sdk 技能;涉及 agent-service 先加载 agentscope-skill 技能(AgentScope 2.x 勿凭记忆写);写 Next.js 代码前读 `node_modules/next/dist/docs/` 对应指南;**纪律依赖**：编码排版纪律、校验纪律、异常处理纪律、代码目录、接口测试纪律、e2e测试纪律（绑定唯一真源 AGENTS.md「纪律绑定」段,缺失即停询问开发者,不臆测路径）;
 - **收波**:整波完成后跑该波全部测试靶 + 相关单测,全绿才开下一波;红了定位到任务回炉,不带红前进;
 - **设计缺陷出口**:停手按硬门禁 2 与迭代原则裁定,不在实现里静默改设计。
 
@@ -60,8 +60,8 @@ description: 当 product_design(SDD 设计)的设计产出已获开发者确认,
 - **前置说明**:波次内已保证单元 / 接口测试全绿,**收口阶段不再重复跑单体测试**;
 - 前置条件:本地基础设施在跑(`npm run dev:infra`,PG / Redis),`.env` 就位;AGENTS.md 禁全量测试——只跑**本特性范围**的测试,不跑全仓库套件;
 - 重点执行联合联通性验证:
-  - **集成测试**:跨模块调用的接口测试(`npm run test:endpoint` 限定特性测试文件;端点直调 + 落库断言,真实 PG / Redis,globalSetup 自理迁移;纪律见 `docs/dev/接口测试纪律.md`);
-  - **E2E 测试**:本特性 e2e spec 全绿(Playwright 真实浏览器对生产构建跑,webServer 自动 build && start;纪律见 `docs/dev/e2e测试纪律.md`);
+  - **集成测试**:跨模块调用的接口测试(`npm run test:endpoint` 限定特性测试文件;端点直调 + 落库断言,真实 PG / Redis,globalSetup 自理迁移;纪律见纪律绑定「接口测试纪律」);
+  - **E2E 测试**:本特性 e2e spec 全绿(Playwright 真实浏览器对生产构建跑,webServer 自动 build && start;纪律见纪律绑定「e2e测试纪律」);
   - **静态验证**:`npm run lint` + 类型检查(单测经 npm scripts 跑,勿直接 npx vitest——盘符大小写分裂全挂)。
 
 ### 4. 汇报与清理

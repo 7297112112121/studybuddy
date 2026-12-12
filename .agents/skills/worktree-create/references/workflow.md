@@ -2,7 +2,8 @@
 
 ## 1. 读看板查占用/冲突
 
-- `git fetch origin` 后读 `docs/dev/工作看板.md`(跨本地合作:以远端最新为准);
+- `git fetch origin` 后读分支状态看板(路径按 AGENTS.md「纪律绑定」解析,跨本地合作:以远端最新为准);本故事若有待准入行,确认它是启动门放行的下一行(行序中最先满足「依赖的上游行已准出」);
+- 建故事树时另核:本故事 story.md 状态行已批准(未批准即停——story 澄清与落盘先行于建树,见 product_story 分支衔接);
 - `git worktree list` 核对:目标分支未被任何树占用、树名(studybuddy-wt-*)不与既有树重名;
 - DoD:产出「无冲突」结论,列出将占用的分支名/树名/预计端口段。
 
@@ -10,20 +11,22 @@
 
 向开发者报齐:分支名(feat/AXY-N-<slug> | docs:<slug> | chore:<name> 等通用前缀)、一句话工作内容、负责人、预计端口/库名;确认通过才进入步骤 3。
 
-## 3. 看板登记(独立小 PR)
+## 3. 看板准入登记(独立小 PR)
 
 在主树执行;主树工作区不干净时提示先提交/stash,或经开发者同意改在任一干净树执行。
 
 ```bash
 git checkout master && git pull --ff-only
 git checkout -b chore/board-<slug>
-# 在 docs/dev/工作看板.md 表格末尾追加一行:| <一句话内容> | <分支> | <负责人> |
-git add docs/dev/工作看板.md && git commit -m "docs: 工作看板登记 <slug>"
+# 本故事已有待准入行:回填分支列并把状态改为进行中;无预登记行:表尾追加一行 | <分支> | 进行中 | <负责人> |
+git add <分支状态看板路径> && git commit -m "docs: 分支状态看板准入 <slug>"
 git push -u origin chore/board-<slug>
-gh pr create --base master --title "docs: 工作看板登记 <slug>" --body "<登记行>"
+gh pr create --base master --title "docs: 分支状态看板准入 <slug>" --body "<登记行>"
 gh pr checks --watch && gh pr merge --squash --delete-branch
 git checkout master && git pull --ff-only
 ```
+
+`<分支状态看板路径>` 运行时按 AGENTS.md「纪律绑定」「分支状态看板」条目解析(命令示例中的占位符,禁止在技能内写死路径)。
 
 PR 提交报错按 worktree-pr 的错误对照表处置;登记 PR 同样走 squash merge。
 
