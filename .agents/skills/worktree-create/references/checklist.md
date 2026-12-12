@@ -1,0 +1,12 @@
+# worktree-create 创建自检清单
+
+- [ ] 主树执行(`git rev-parse --git-common-dir` 输出 `.git`)
+- [ ] 看板与 `git worktree list` 无同名树/同名分支冲突
+- [ ] 分支名、一句话内容、负责人经开发者确认
+- [ ] 看板已登记(独立小 PR 已合并,origin/master 含本行)
+- [ ] 本地 master 已与 origin/master 拉齐
+- [ ] 脚本输出端口/库名,与 .worktree-ports 新增记录行一致
+- [ ] 新树 .env 五项与本树端口/库名一致:BETTER_AUTH_URL、DATABASE_URL、AGENT_STORAGE_URL、AGENT_SERVICE_URL、REDIS_URL
+- [ ] 新树 npm ci 成功(docs 树可暂缓,经开发者同意);涉及 agent-service 的树另跑 uv sync
+- [ ] 属主窗口冲突检查:无其他活跃树正在修改 src/db/migrations/ 与 src/config/routes.ts
+- [ ] 汇报已输出(树路径/分支/端口/库名/负责人)

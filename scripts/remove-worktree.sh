@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # worktree 清理:移除工作树、释放端口/库名分配记录、可选删库与删本地分支。
-# 合并动作本身走 branch-wrapup 技能(squash PR),本脚本只做环境回收。
+# 合并动作本身走 worktree-pr 技能(squash PR),本脚本只做环境回收。
 # 用法:bash scripts/remove-worktree.sh studybuddy-wt-AXY-33(或简写 AXY-33)
 set -euo pipefail
 
@@ -33,7 +33,7 @@ read -r -p "删除业务库 studybuddy_w* 与框架库 studybuddy_agent_w*?(y/N)
 drop_dbs=0
 [[ "$ans" == "y" || "$ans" == "Y" ]] && drop_dbs=1
 
-read -r -p "删除本地分支 $branch?(已合入 master 才建议,branch-wrapup 完成后通常应删)(y/N) " ans
+read -r -p "删除本地分支 $branch?(已合入 master 才建议,worktree-pr 完成后通常应删)(y/N) " ans
 del_branch=0
 [[ "$ans" == "y" || "$ans" == "Y" ]] && del_branch=1
 
