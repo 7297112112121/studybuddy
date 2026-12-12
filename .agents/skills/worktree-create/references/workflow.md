@@ -2,7 +2,7 @@
 
 ## 1. 读看板查占用/冲突
 
-- `git fetch origin` 后读 `docs/工作看板.md`(跨本地合作:以远端最新为准);
+- `git fetch origin` 后读工作看板(路径按 AGENTS.md「纪律绑定」解析,跨本地合作:以远端最新为准);
 - `git worktree list` 核对:目标分支未被任何树占用、树名(studybuddy-wt-*)不与既有树重名;
 - DoD:产出「无冲突」结论,列出将占用的分支名/树名/预计端口段。
 
@@ -17,13 +17,15 @@
 ```bash
 git checkout master && git pull --ff-only
 git checkout -b chore/board-<slug>
-# 在 docs/工作看板.md 表格末尾追加一行:| <一句话内容> | <分支> | <负责人> |
-git add docs/工作看板.md && git commit -m "docs: 工作看板登记 <slug>"
+# 在 <工作看板路径> 表格末尾追加一行:| <一句话内容> | <分支> | <负责人> |
+git add <工作看板路径> && git commit -m "docs: 工作看板登记 <slug>"
 git push -u origin chore/board-<slug>
 gh pr create --base master --title "docs: 工作看板登记 <slug>" --body "<登记行>"
 gh pr checks --watch && gh pr merge --squash --delete-branch
 git checkout master && git pull --ff-only
 ```
+
+`<工作看板路径>` 运行时按 AGENTS.md「纪律绑定」「工作看板」条目解析(命令示例中的占位符,禁止在技能内写死路径)。
 
 PR 提交报错按 worktree-pr 的错误对照表处置;登记 PR 同样走 squash merge。
 

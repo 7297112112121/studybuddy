@@ -39,7 +39,7 @@ description: 当 proposal 已获批准(status approved)、需要进入业务架�
 | ---- | ---- | ------ |
 | proposal | `docs/product/AXY-<N>-<slug>/proposal.md`，已批准 | 拦截，不启动 |
 | 交接四项 | 业务约束、质量目标、风险清单、未决项（product_proposal 批准后传递） | 列缺失项回 product_proposal 补 |
-| 现有代码库结构 | 代码目录约定（`docs/dev/代码目录.md`）与既有实现 | 步骤 2 全盘盘点补齐 |
+| 现有代码库结构 | 代码目录约定（纪律绑定「代码目录」）与既有实现 | 步骤 2 全盘盘点补齐 |
 | 可复用模块/组件清单 | 既有 Service / 数据表 / API、组件 / 布局 / 草稿条目 | 步骤 2 盘点产出 |
 
 ## 工作流（9 步，严格按序执行）
