@@ -25,7 +25,7 @@ branch=$(git -C "$wt_path" branch --show-current)
 # 先取本树分配记录(库名编号/Redis db),删库只动本树,不碰其他活跃工作树
 record_line=""
 if [[ -f "$RECORD_FILE" ]]; then
-  record_line=$(grep "^${name}\t" "$RECORD_FILE" || true)
+  record_line=$(awk -F'\t' -v n="$name" '$1==n' "$RECORD_FILE")
 fi
 w_num=$(printf '%s' "$record_line" | cut -f4)
 
@@ -41,7 +41,7 @@ git worktree remove "$wt_path"
 
 # 释放分配记录行(按工作树名整行删除)
 if [[ -f "$RECORD_FILE" ]]; then
-  sed -i "/^${name}\t/d" "$RECORD_FILE"
+  awk -F'\t' -v n="$name" '$1!=n' "$RECORD_FILE" > "$RECORD_FILE.tmp" && mv "$RECORD_FILE.tmp" "$RECORD_FILE"
 fi
 
 if [[ "$drop_dbs" -eq 1 ]]; then
