@@ -14,3 +14,4 @@ sidebar_position: 10
 | AXY-25 | 已批准 | P1 | AXY-8 | 2026-11-23 | [story](./AXY-25-chat-companion/story) | [proposal](./AXY-25-chat-companion/proposal) | — |
 | AXY-31 | 已批准 | P1 | 无 | 2026-12-11 | [story](./AXY-31-agent-centralized-management/story) | — | — |
 | AXY-32 | 已批准 | P1 | AXY-31 | 2026-12-11 | [story](./AXY-32-admin-dispatch/story) | — | — |
+| AXY-37 | 已批准 | P2 | AXY-36 | 2026-12-12 | [story](./AXY-37-my-classroom-multi-code/story) | — | — |
