@@ -15,3 +15,4 @@ sidebar_position: 10
 | AXY-31 | 已批准 | P1 | 无 | 2026-12-11 | [story](./AXY-31-agent-centralized-management/story) | — | — |
 | AXY-32 | 已批准 | P1 | AXY-31 | 2026-12-11 | [story](./AXY-32-admin-dispatch/story) | — | — |
 | AXY-33 | 已批准 | P0 | 无 | 2026-12-12 | [story](./AXY-33-background-perf/story) | — | — |
+| AXY-34 | 已批准 | P1 | 无 | 2026-12-12 | [story](./AXY-34-calendar-entry-tweaks/story) | — | — |
