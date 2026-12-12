@@ -59,9 +59,9 @@ describe("calendar.week 编辑卡标题键(AXY-23 Task 7 补口)", () => {
 });
 
 describe("calendar.unscheduled 文案键(右栏未安排卡)", () => {
-  it("title / create / empty 存在且非空字符串", () => {
+  it("title / empty 存在且非空字符串(AXY-34 移除卡头新建入口,create 键退场)", () => {
     const unscheduled = readCalendarJson().unscheduled ?? {};
-    const keys = ["title", "create", "empty"] as const;
+    const keys = ["title", "empty"] as const;
     for (const key of keys) {
       expect(unscheduled[key], `calendar.unscheduled.${key}`).toBeTruthy();
     }
