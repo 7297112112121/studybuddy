@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 
 import { useApiFailureHandler } from "@/share/api/contract";
 import { localToday } from "@/util/date";
+import { Button } from "@/components/ui/button";
 import type { ApiFailure } from "@/config/error";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";
@@ -100,8 +101,8 @@ export default function CalendarPageClient({
 
   const nav = weekNavLinks(weekStart, today);
 
-  // 编辑卡开合：create 模式带日期与槽预填（双预填空串即不预填，右栏未安排
-  // 卡新建），edit 模式带原条目；周网格与今日日程共用同一开合态。
+  // 编辑卡开合：create 模式带日期与槽预填（双预填空串即不预填），edit 模式
+  // 带原条目；周网格与标题按钮共用同一开合态。
   const [dialogState, setDialogState] = useState<WeekEntryDialogState | null>(
     null,
   );
@@ -113,10 +114,11 @@ export default function CalendarPageClient({
       prefillEnd: slotPrefillEnd(slotMinutes),
     });
   };
-  const openCreateUnscheduled = (date: string) => {
+  // 新建落点：今天在查看周落今天，否则落周一——新条目必落当前周，卡片立即可见
+  const openCreateTitle = () => {
     setDialogState({
       mode: "create",
-      date,
+      date: days.some((day) => day.isToday) ? today : weekStart,
       prefillStart: "",
       prefillEnd: "",
     });
@@ -130,7 +132,12 @@ export default function CalendarPageClient({
 
   return (
     <main className="relative isolate flex w-full flex-col gap-6 p-4 text-foreground md:p-6">
-      <h1 className="text-2xl font-bold text-foreground">{t("page.title")}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-foreground">
+          {t("page.title")}
+        </h1>
+        <Button onClick={openCreateTitle}>{t("page.createEntry")}</Button>
+      </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <WeekView
@@ -153,21 +160,11 @@ export default function CalendarPageClient({
             weekDates={days.map((day) => day.date)}
             onSelect={selectDate}
           />
-          <TodayPanel
-            today={today}
-            entries={todaysSchedule}
-            onEdit={openEdit}
-          />
-          {/* 新建落点：今天在查看周落今天，否则落周一——新条目必落当前周，卡片立即可见 */}
+          <TodayPanel today={today} entries={todaysSchedule} />
           <UnscheduledPanel
             entries={weekUnscheduled}
             loadFailed={loadError}
-            onCreate={() =>
-              openCreateUnscheduled(
-                days.some((day) => day.isToday) ? today : weekStart,
-              )
-            }
-            onEdit={openEdit}
+            onRowEdit={openEdit}
           />
         </div>
       </div>

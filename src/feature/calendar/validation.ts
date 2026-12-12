@@ -93,7 +93,13 @@ export const calendarEntryInputSchema = z
       path: ["endTime"],
       message: "calendar.error.endTimeAfterStart",
     },
-  );
+  )
+  // 时间范围开关态在载荷中编码:关闭=双 null、开启=双非 null——禁止「仅开始」
+  // 形态写入(存量只出不进);开启态下双均缺由客户端提交门拦截
+  .refine((value) => (value.startTime === null) === (value.endTime === null), {
+    path: ["endTime"],
+    message: "calendar.error.endTimeRequired",
+  });
 
 export type CalendarEntryInput = z.infer<typeof calendarEntryInputSchema>;
 

@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * 条目行组合层：行文案与操作按钮接线；删除走删除确认链
- * （useEntryDeleteConfirm），确认层无额外输入。
+ * 条目行组合层：行文案与删除操作接线；删除走删除确认链
+ * （useEntryDeleteConfirm），确认层无额外输入；无时间条目且传入点行回调时
+ * 行主体可点进编辑，带时间条目行主体不可交互（编辑仅周视图色块）。
  */
 import { useTranslations } from "next-intl";
 
@@ -18,13 +19,14 @@ type EntryRowProps = {
   entry: CalendarEntryView;
   /** 传入时替代时间前缀展示于行首（右栏未安排卡显示周几）。 */
   leadingText?: string;
-  onEdit: () => void;
+  /** 传入时无时间条目行主体可点进编辑（右栏未安排卡点行）。 */
+  onRowEdit?: () => void;
 };
 
 export default function EntryRow({
   entry,
   leadingText,
-  onEdit,
+  onRowEdit,
 }: EntryRowProps) {
   const t = useTranslations("calendar");
   const {
@@ -37,6 +39,7 @@ export default function EntryRow({
   } = useEntryDeleteConfirm();
 
   const time = leadingText ?? timePrefix(entry);
+  const rowEditable = entry.startTime === null && onRowEdit !== undefined;
 
   return (
     <li className="flex items-start gap-2 py-1.5">
@@ -51,11 +54,18 @@ export default function EntryRow({
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1 py-0.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-sm font-medium">{entry.title}</span>
+          {rowEditable ? (
+            <button
+              type="button"
+              onClick={onRowEdit}
+              className="min-w-0 cursor-pointer truncate text-left text-sm font-medium hover:text-primary"
+            >
+              {entry.title}
+            </button>
+          ) : (
+            <span className="truncate text-sm font-medium">{entry.title}</span>
+          )}
           <div className="flex shrink-0 items-center gap-1">
-            <Button variant="ghost" size="sm" onClick={onEdit}>
-              {t("entry.edit")}
-            </Button>
             <Button
               variant="ghost"
               size="sm"

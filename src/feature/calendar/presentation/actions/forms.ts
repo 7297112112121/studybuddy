@@ -46,6 +46,10 @@ export function useEntryForm(props: UseEntryFormProps) {
   const [fieldErrors, setFieldErrors] = useState<CalendarFieldErrors>({});
   const [formError, setFormError] = useState(false);
   const [isPending, setIsPending] = useState(false);
+  // 时间范围开关初始态由条目有无时间/槽位预填决定(有预填或原条目带时间即开)
+  const [timeRangeEnabled, setTimeRangeEnabled] = useState(
+    (props.entry?.startTime ?? props.initialStartTime) !== "",
+  );
 
   const entry = props.entry;
   const editing = entry !== undefined;
@@ -78,11 +82,39 @@ export function useEntryForm(props: UseEntryFormProps) {
     clearFieldError("date");
   }
 
+  /** 切换时间范围开关:关闭即放弃时间输入,起止清空且时间字段错误即时消除。 */
+  function onTimeRangeChange(enabled: boolean): void {
+    setTimeRangeEnabled(enabled);
+    if (enabled) return;
+    setStartTime("");
+    setEndTime("");
+    setFieldErrors((prev) =>
+      prev.startTime === undefined && prev.endTime === undefined
+        ? prev
+        : { ...prev, startTime: undefined, endTime: undefined },
+    );
+  }
+
   async function handleSubmit(
     event: SubmitEvent<HTMLFormElement>,
   ): Promise<void> {
     event.preventDefault();
     if (isPending) return;
+
+    // 开启时间范围时起止均必填(开关态在载荷中编码:关闭=双 null,服务端
+    // 不可分辨双均缺,故拦截在提交门);缺失给对应字段提示,不发请求
+    if (timeRangeEnabled && (startTime === "" || endTime === "")) {
+      setFieldErrors({
+        ...(startTime === ""
+          ? { startTime: "calendar.error.startTimeRequired" }
+          : {}),
+        ...(endTime === ""
+          ? { endTime: "calendar.error.endTimeRequired" }
+          : {}),
+      });
+      setFormError(false);
+      return;
+    }
 
     const payload: CalendarEntryInput = {
       date: editing ? entryDate : props.date,
@@ -128,6 +160,7 @@ export function useEntryForm(props: UseEntryFormProps) {
     startTime,
     endTime,
     entryDate,
+    timeRangeEnabled,
     fieldErrors,
     formError,
     isPending,
@@ -137,6 +170,7 @@ export function useEntryForm(props: UseEntryFormProps) {
     onStartTimeChange,
     onEndTimeChange,
     onDateChange,
+    onTimeRangeChange,
     handleSubmit,
   };
 }
