@@ -299,9 +299,9 @@ describe("其余 wire 契约消费面(BR-3/视图与回执)", () => {
     expect(dispatchRuleEnabledSchema.safeParse({ enabled: true }).success).toBe(
       true,
     );
-    expect(dispatchRuleEnabledSchema.safeParse({ enabled: false }).success).toBe(
-      true,
-    );
+    expect(
+      dispatchRuleEnabledSchema.safeParse({ enabled: false }).success,
+    ).toBe(true);
     expect(dispatchRuleEnabledSchema.safeParse({}).success).toBe(false);
     expect(
       dispatchRuleEnabledSchema.safeParse({ enabled: "yes" }).success,
@@ -328,9 +328,7 @@ describe("其余 wire 契约消费面(BR-3/视图与回执)", () => {
         enabled: "yes",
       }).success,
     ).toBe(false);
-    expect(
-      dispatchRuleViewsSchema.safeParse([VALID_VIEW]).success,
-    ).toBe(true);
+    expect(dispatchRuleViewsSchema.safeParse([VALID_VIEW]).success).toBe(true);
     expect(dispatchRuleViewsSchema.safeParse(VALID_VIEW).success).toBe(false);
   });
 

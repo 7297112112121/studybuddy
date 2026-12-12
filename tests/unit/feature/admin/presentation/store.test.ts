@@ -1181,7 +1181,10 @@ describe("投送域失败臂标记复位(变异加固)", () => {
     const state = useAdminAgentsStore.getState();
     expect(state.dispatchToggling).toBe(false);
     expect(state.dispatchToggleError).toBe(true);
-    expect(state.pendingDispatchToggle).toEqual({ ruleId: "r-1", enabled: true });
+    expect(state.pendingDispatchToggle).toEqual({
+      ruleId: "r-1",
+      enabled: true,
+    });
   });
 
   it("delete 失败:在途复位、错误置位、待删除保留", async () => {
@@ -1255,7 +1258,12 @@ describe("清单合并与发布选中项(变异加固)", () => {
 
   it("confirmPublish 多项清单只写回选中项", async () => {
     const AGENT_UNPUBLISHED = { ...AGENT_VIEW, published: false };
-    const AGENT_B_UNPUBLISHED = { ...AGENT_VIEW, id: "agt-2", name: "乙", published: false };
+    const AGENT_B_UNPUBLISHED = {
+      ...AGENT_VIEW,
+      id: "agt-2",
+      name: "乙",
+      published: false,
+    };
     stubContractFetch({
       "PUT /api/admin/agents/agt-2/publish": { ok: true },
     });

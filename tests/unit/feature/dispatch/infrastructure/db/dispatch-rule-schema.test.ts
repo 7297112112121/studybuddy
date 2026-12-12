@@ -68,9 +68,9 @@ describe("dispatch_rule 表定义", () => {
     const columns = columnMap(dispatchRule);
     expect(columns.enabled?.notNull).toBe(true);
     expect(columns.enabled?.hasDefault).toBe(true);
-    expect(
-      (columns.enabled as unknown as { default: unknown }).default,
-    ).toBe(false);
+    expect((columns.enabled as unknown as { default: unknown }).default).toBe(
+      false,
+    );
     expect(columns.once_at?.columnType).toBe("PgTimestamp");
   });
 

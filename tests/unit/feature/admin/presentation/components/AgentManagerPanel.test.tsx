@@ -675,9 +675,9 @@ describe("面板加固(变异加固)", () => {
       }),
     );
 
-    expect(
-      (screen.getByLabelText("名称") as HTMLInputElement).value,
-    ).toBe("示例 agent 乙");
+    expect((screen.getByLabelText("名称") as HTMLInputElement).value).toBe(
+      "示例 agent 乙",
+    );
   });
 
   it("未持久占位(createdAt 为空)不呈现投送区段", () => {
@@ -716,8 +716,9 @@ describe("面板加固(变异加固)", () => {
 
     const dialog = screen.getByRole("alertdialog");
     expect(within(dialog).getByText("删除失败,请重试")).toBeDefined();
-    expect(
-      within(dialog).getByRole("button", { name: "删除" }),
-    ).toHaveProperty("disabled", true);
+    expect(within(dialog).getByRole("button", { name: "删除" })).toHaveProperty(
+      "disabled",
+      true,
+    );
   });
 });

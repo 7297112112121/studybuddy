@@ -115,7 +115,9 @@ describe("adminCreateSchedule 注册转发", () => {
 
     const created = await adminCreateSchedule(SCHEDULE_INPUT, "cookie-a=1");
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:8000/schedule/");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe(
+      "http://127.0.0.1:8000/schedule/",
+    );
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
       method: "POST",
       headers: { cookie: "cookie-a=1" },
@@ -147,9 +149,7 @@ describe("adminCreateSchedule 注册转发", () => {
       (error: unknown) => error,
     );
     expect(error).toBeInstanceOf(ApiError);
-    expect((error as ApiError).code).toBe(
-      DISPATCH_ERROR.SCHEDULE_UNAVAILABLE,
-    );
+    expect((error as ApiError).code).toBe(DISPATCH_ERROR.SCHEDULE_UNAVAILABLE);
   });
 });
 
@@ -243,9 +243,7 @@ describe("adminListSchedules 清单转发", () => {
       (error: unknown) => error,
     );
     expect(error).toBeInstanceOf(ApiError);
-    expect((error as ApiError).code).toBe(
-      DISPATCH_ERROR.SCHEDULE_UNAVAILABLE,
-    );
+    expect((error as ApiError).code).toBe(DISPATCH_ERROR.SCHEDULE_UNAVAILABLE);
   });
 });
 
@@ -255,7 +253,11 @@ describe("chatCreateSession 会话创建转发", () => {
 
     const created = await chatCreateSession(
       "agt-1",
-      { providerType: "openai_compatible", credentialId: "cred-1", model: "gpt-x" },
+      {
+        providerType: "openai_compatible",
+        credentialId: "cred-1",
+        model: "gpt-x",
+      },
       "cookie-a=1",
     );
 

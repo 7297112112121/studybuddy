@@ -446,7 +446,9 @@ describe("deleteDispatchRulesForAgent 级联编排(S-8/BR-9)", () => {
     stubSelect([[]]);
     stubDelete();
 
-    await expect(deleteDispatchRulesForAgent("agt-none")).resolves.toBeUndefined();
+    await expect(
+      deleteDispatchRulesForAgent("agt-none"),
+    ).resolves.toBeUndefined();
     expect(deleteMock).toHaveBeenCalledTimes(1);
   });
 });
@@ -490,7 +492,14 @@ describe("syncOnSessionCreated 会话建立注册(S-4)", () => {
   it("已注册规则不再重复注册(簿记差集收敛)", async () => {
     stubSelect([
       [RULE_ROW],
-      [{ ruleId: "r-1", userId: "user-1", scheduleId: "sch-1", syncedAt: new Date() }],
+      [
+        {
+          ruleId: "r-1",
+          userId: "user-1",
+          scheduleId: "sch-1",
+          syncedAt: new Date(),
+        },
+      ],
     ]);
     stubModelConfig();
     stubInsert();
@@ -638,7 +647,12 @@ describe("reconcile 框架孤儿双向收敛(孤儿注销/簿记修复,实现期
     stubSelect([[], [{ ...RULE_ROW, enabled: false }]]);
     agentClientMocks.adminListSchedules.mockResolvedValue({
       schedules: [
-        { id: "sch-orphan", agent_id: "agt-1", enabled: true, name: "dispatch-r-1" },
+        {
+          id: "sch-orphan",
+          agent_id: "agt-1",
+          enabled: true,
+          name: "dispatch-r-1",
+        },
       ],
     });
 
