@@ -98,6 +98,8 @@ export default function StarsBackground({
         createStarLayerTexture(layer, BASE_SEED + index),
       ),
     );
+    // Stryker disable next-line ArrayDeclaration:textures 首次烘焙后引用恒定,
+    // 空依赖与 [textures] 在守卫早退下行为等效(等效变异)
   }, [textures]);
 
   return (

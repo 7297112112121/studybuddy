@@ -137,3 +137,65 @@ describe("StarsBackground(tests/unit/components/StarsBackground)", () => {
     );
   });
 });
+
+describe("烘焙确定性变异防御(AXY-33 对齐锁定补测)", () => {
+  // 对齐锁定:烘焙绘制序列字面值,种子/算术/颜色任一变异即不匹配,须同步本测试
+  it("⑨ 烘焙序列逐字锁定:先置色后按种子序铺 count 个星点", () => {
+    stubCanvasSuccess();
+
+    createStarLayerTexture({ count: 4, size: 2, duration: 50 }, BAKE_SEED);
+
+    expect(opLogs[0]).toEqual([
+      "fillStyle=#FFF",
+      "fillRect(2049,139,2,2)",
+      "fillRect(1696,127,2,2)",
+      "fillRect(1677,1376,2,2)",
+      "fillRect(630,1718,2,2)",
+    ]);
+  });
+
+  // 对齐锁定:层索引→种子映射字面值(BASE_SEED±index 变异即不匹配),须同步本测试
+  it("⑩ 三层种子映射锁定:layer1/layer2 首条坐标逐位一致", () => {
+    stubCanvasSuccess();
+
+    render(<StarsBackground />);
+
+    // opLogs 按层序追加:第 2 次烘焙为 layer1(BASE_SEED+1),第 3 次为 layer2(+2);
+    // 每 ops 首位是 fillStyle 设置,末位起为 fillRect 序列
+    expect(opLogs).toHaveLength(3);
+    expect(opLogs[1][1]).toBe("fillRect(1740,1407,2,2)");
+    expect(opLogs[2][1]).toBe("fillRect(1988,1706,3,3)");
+  });
+
+  it("⑪ 烘焙通道锁定:getContext 仅 2d 有效,toDataURL 以 image/png 调用", () => {
+    const dataUrlTypes: string[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(((
+      contextId: string,
+    ) =>
+      contextId === "2d"
+        ? createRecordingContext()
+        : null) as HTMLCanvasElement["getContext"]);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockImplementation(
+      (type?: string) => {
+        dataUrlTypes.push(type ?? "");
+        return "data:image/png;base64,FAKE";
+      },
+    );
+
+    expect(createStarLayerTexture(LAYER_CONFIG, BAKE_SEED)).toBe(
+      "data:image/png;base64,FAKE",
+    );
+    expect(dataUrlTypes).toEqual(["image/png"]);
+  });
+
+  // 对齐锁定:副本层漂移时长与本体成对且随 speed 反比,改动即有意变更,须同步本测试
+  it("⑫ 本体/副本漂移时长成对且随 speed 反比(speed=2 全 6 节点)", () => {
+    stubCanvasSuccess();
+    const { container } = render(<StarsBackground speed={2} />);
+    const durations = [...container.querySelectorAll(".stars-layer")].map(
+      (el) => (el as HTMLElement).style.animationDuration,
+    );
+
+    expect(durations).toEqual(["25s", "25s", "50s", "50s", "75s", "75s"]);
+  });
+});
