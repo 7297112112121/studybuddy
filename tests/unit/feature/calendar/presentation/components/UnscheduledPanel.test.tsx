@@ -84,7 +84,10 @@ describe("UnscheduledPanel", () => {
 
   it("④ 行内无「编辑」按钮;点行主体 → onRowEdit 以该条目被调(AXY-34 BR-07)", () => {
     const onRowEdit = vi.fn();
-    renderPanel([entry("e1", "2026-11-16", "交英语作业", null, null)], onRowEdit);
+    renderPanel(
+      [entry("e1", "2026-11-16", "交英语作业", null, null)],
+      onRowEdit,
+    );
 
     expect(screen.queryByRole("button", { name: "编辑" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "交英语作业" }));

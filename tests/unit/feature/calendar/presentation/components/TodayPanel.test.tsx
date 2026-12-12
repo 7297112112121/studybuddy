@@ -54,9 +54,9 @@ function entry(
 
 const today = "2026-11-17";
 
-function renderPanel(entries: CalendarEntryView[] = []): ReturnType<
-  typeof render
-> {
+function renderPanel(
+  entries: CalendarEntryView[] = [],
+): ReturnType<typeof render> {
   return render(
     <NextIntlClientProvider
       locale="zh-CN"

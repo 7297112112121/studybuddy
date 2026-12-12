@@ -83,8 +83,7 @@ function submit(): void {
 /** 切换「启用时间范围」开关(AXY-34:开关门控时间输入)。 */
 function toggleTimeRange(on: boolean): void {
   const toggle = screen.getByRole("switch", { name: "启用时间范围" });
-  if (
-    (toggle as HTMLButtonElement).dataset.state === "checked") {
+  if ((toggle as HTMLButtonElement).dataset.state === "checked") {
     if (!on) fireEvent.click(toggle);
   } else if (on) {
     fireEvent.click(toggle);
@@ -115,8 +114,11 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
   it("③' 槽位预填:initialStartTime/initialEndTime 双初值(起点+默认 1 小时),开关初始开、时间控件可输", () => {
     renderForm({ initialStartTime: "15:00", initialEndTime: "16:00" });
     expect(
-      (screen.getByRole("switch", { name: "启用时间范围" }) as HTMLButtonElement)
-        .dataset.state,
+      (
+        screen.getByRole("switch", {
+          name: "启用时间范围",
+        }) as HTMLButtonElement
+      ).dataset.state,
     ).toBe("checked");
     expect((screen.getByLabelText("开始时间") as HTMLInputElement).value).toBe(
       "15:00",
@@ -380,8 +382,11 @@ describe("EntryForm 启用时间范围(AXY-34)", () => {
     };
     const { unmount } = renderForm({ entry: timed, showDateField: false });
     expect(
-      (screen.getByRole("switch", { name: "启用时间范围" }) as HTMLButtonElement)
-        .dataset.state,
+      (
+        screen.getByRole("switch", {
+          name: "启用时间范围",
+        }) as HTMLButtonElement
+      ).dataset.state,
     ).toBe("checked");
     unmount();
 
@@ -390,8 +395,11 @@ describe("EntryForm 启用时间范围(AXY-34)", () => {
       showDateField: false,
     });
     expect(
-      (screen.getByRole("switch", { name: "启用时间范围" }) as HTMLButtonElement)
-        .dataset.state,
+      (
+        screen.getByRole("switch", {
+          name: "启用时间范围",
+        }) as HTMLButtonElement
+      ).dataset.state,
     ).not.toBe("checked");
   });
 

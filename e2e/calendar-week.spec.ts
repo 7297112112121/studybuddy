@@ -479,9 +479,7 @@ test.describe("AXY-34 日程表单与入口调整", () => {
     await dialog.locator("#calendar-entry-end").fill("10:00");
     await dialog.getByRole("button", { name: "保存" }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(
-      unscheduledPanel(page).getByText("交英语作业"),
-    ).toHaveCount(0);
+    await expect(unscheduledPanel(page).getByText("交英语作业")).toHaveCount(0);
     await expect(weekBlock(page, "交英语作业")).toBeVisible();
     await expect(todayPanel(page).getByText("09:00–10:00")).toBeVisible();
   });
@@ -514,7 +512,9 @@ test.describe("AXY-34 日程表单与入口调整", () => {
     ).toHaveCount(0);
 
     // 删除按钮仍在场(两卡)
-    await expect(todayPanel(page).getByRole("button", { name: "删除" })).toBeVisible();
+    await expect(
+      todayPanel(page).getByRole("button", { name: "删除" }),
+    ).toBeVisible();
     await expect(
       unscheduledPanel(page).getByRole("button", { name: "删除" }),
     ).toBeVisible();

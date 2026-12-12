@@ -8,4 +8,5 @@ class ResizeObserverStub {
   disconnect(): void {}
 }
 
-globalThis.ResizeObserver ??= (ResizeObserverStub as unknown) as typeof ResizeObserver;
+globalThis.ResizeObserver ??=
+  ResizeObserverStub as unknown as typeof ResizeObserver;

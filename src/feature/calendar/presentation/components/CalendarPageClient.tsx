@@ -133,7 +133,9 @@ export default function CalendarPageClient({
   return (
     <main className="relative isolate flex w-full flex-col gap-6 p-4 text-foreground md:p-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-foreground">{t("page.title")}</h1>
+        <h1 className="text-2xl font-bold text-foreground">
+          {t("page.title")}
+        </h1>
         <Button onClick={openCreateTitle}>{t("page.createEntry")}</Button>
       </div>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

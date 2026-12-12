@@ -161,17 +161,25 @@ describe("calendarEntryInputSchema：时间规则（F-02/F-03/E-03）", () => {
   });
 
   it("refine#3(AXY-34 BR-09)：仅开始(14:00, null) → endTime 报 calendar.error.endTimeRequired", () => {
-    const issues = issuesOf({ ...validBase, startTime: "14:00", endTime: null });
-    expect(
-      hasIssue(issues, "endTime", "calendar.error.endTimeRequired"),
-    ).toBe(true);
+    const issues = issuesOf({
+      ...validBase,
+      startTime: "14:00",
+      endTime: null,
+    });
+    expect(hasIssue(issues, "endTime", "calendar.error.endTimeRequired")).toBe(
+      true,
+    );
   });
 
   it("refine#3(AXY-34 BR-09)：仅结束(null, 14:00) → endTime 报 calendar.error.endTimeRequired", () => {
-    const issues = issuesOf({ ...validBase, startTime: null, endTime: "14:00" });
-    expect(
-      hasIssue(issues, "endTime", "calendar.error.endTimeRequired"),
-    ).toBe(true);
+    const issues = issuesOf({
+      ...validBase,
+      startTime: null,
+      endTime: "14:00",
+    });
+    expect(hasIssue(issues, "endTime", "calendar.error.endTimeRequired")).toBe(
+      true,
+    );
   });
 
   it("date '2026-02-30'（不存在日历日）→ calendar.error.invalidDate", () => {
