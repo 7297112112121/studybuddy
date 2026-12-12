@@ -1,0 +1,16 @@
+{
+  "toolbar": {
+    "label": "草稿工具条",
+    "languageLabel": "语言",
+    "save": "保存",
+    "saving": "保存中",
+    "errorSave": "保存失败,已保留内容,可重试",
+    "errorLimit": "内容超过 64KB 上限,请精简后再保存"
+  },
+  "empty": {
+    "hint": "写下你的第一行代码,保存后在任何设备都能继续"
+  },
+  "loadError": "草稿读取失败",
+  "loading": "草稿读取中…",
+  "retry": "重试"
+}
