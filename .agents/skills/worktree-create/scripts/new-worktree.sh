@@ -2,7 +2,7 @@
 # worktree 一站式创建:分支/目录/Next 与 agent-service 端口/PG 与框架库库名/Redis db 索引/.env 五项分配。
 # 端口逻辑:自建端口池(Next 3100-3109,agent-service 8100-8109)→ 剔除记录文件中已被
 # 其他工作树登记的端口 → netstat 实测本机占用再剔除 → 取首个空闲;全占用报「端口列表耗尽」。
-# 用法(本脚本自动 cd 到主树根,任意目录可调用):
+# 用法(仅主树可调用,其他树调用报错退出):
 #   bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-33 calendar-export   → feat/AXY-33-calendar-export
 #   bash .agents/skills/worktree-create/scripts/new-worktree.sh docs:foo-bar             → docs/foo-bar(纯文档树,不分端口/库)
 #   bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:foo-bar            → chore/foo-bar(通用前缀,同 feat 分配端口/库)
