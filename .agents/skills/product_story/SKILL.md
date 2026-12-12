@@ -34,7 +34,7 @@ description: 当出现未经结构化的产品想法,需要将其澄清为用户
 
 **澄清与落盘在主树进行**：拆分轮次确认后，各故事按看板行序在主树逐个澄清、落盘、提请批准（硬门禁 4 单故事迭代不变），不建工作树；每故事落盘走一个独立 docs 小 PR——主树建 `docs/story-<slug>` 分支（与后续 proposal 分支不撞名），story.md 与 index.md 行同 PR，合并即进 master。
 
-**proposal 走一故事一分支**：story 批准后经 worktree-create 建树（分支创建统一收口），`docs/<slug>` 分支承载 proposal 编写、评审与批准，经 worktree-pr 合并（见 product_proposal 分支衔接）。
+**proposal 随故事树进行**：story 批准后经 worktree-create 建 `feat/AXY-<N>-<slug>` 树（分支创建统一收口），proposal 编写、评审、批准与后续 design、实现共用同一棵树同一分支，proposal 不单独收束合并（见 product_proposal 分支衔接）。
 
 **依赖与并行时序**：story 澄清与落盘不受依赖门控——story 只依赖提出者的想法，不读上游产出；依赖门控压在 proposal 侧——启动门管建树准入（行序中最先满足「依赖的上游行已准出」的待准入行），product_proposal 硬门禁 8（上游分支未合并前不得启动 proposal 第 2/4 步）与之互为表里。
 

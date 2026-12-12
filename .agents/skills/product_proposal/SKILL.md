@@ -77,9 +77,9 @@ draft ──提请评审──> pending_review ──指定审批人批准──
 
 **流程前后继**：上游——product_story（已批准用户故事）；下游——product_design（批准后触发）。
 
-**proposal 独占 `docs/<slug>` 分支**：story 已在主树落盘合并（见 product_story 分支衔接）；本技能经 worktree-create 建树进入 `docs/<slug>` 分支（同目录 `docs/product/AXY-<N>-<slug>/`），编写、评审、批准全部在该分支上进行，经 worktree-pr 收束合并——story 小 PR 与 proposal PR 各自独立。
+**proposal 随故事树进行**：story 已在主树落盘合并（见 product_story 分支衔接）；本技能在已建的故事树 `feat/AXY-<N>-<slug>` 上进行（同目录 `docs/product/AXY-<N>-<slug>/`），编写、评审、批准全部在该分支上进行；proposal 不单独收束合并，随故事分支在完工时一并经 worktree-pr 合并——story 小 PR 与故事完工 PR 各自独立。
 
-**依赖门控**：story「依赖」字段所列上游故事的分支未合并进 master 时，第 2 步与第 4 步不得启动（硬门禁 8）；互不依赖的兄弟故事的 proposal 分支可并行，合并顺序按分支状态看板行序。
+**依赖门控**：story「依赖」字段所列上游故事的分支未合并进 master 时，第 2 步与第 4 步不得启动（硬门禁 8）；互不依赖的兄弟故事的故事分支可并行，合并顺序按分支状态看板行序。
 
 ## 输出物
 
