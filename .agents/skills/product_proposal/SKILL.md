@@ -29,10 +29,11 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 1. **输入缺失不臆造。** story、验收标准、约束、相关文档任一缺失时，列待澄清问题向提出者求证并记入 proposal 第 1 节；story 中不存在的需求禁止自行添加。
 2. **事实与决策分开。** 第 2 步现状复查只写事实，第 3 步范围决策只写决策；两者禁止混写在同一输出中。
 3. **草稿未经评审不得批准。** 状态必须经 pending_review 后才能 approved；批准必须由**指定审批人**作出并记录审批记录（审批人、日期、结论），禁止无审批记录放行，禁止以「用户批准」名义绕过记录。
-4. **状态与版本规则。** 草稿 version 为 0.x、status 为 draft 或 pending_review；批准后 version 升为 1.0、status 为 approved。status 枚举仅 draft / pending_review / approved / rejected / superseded。
+4. **状态与版本规则。** 状态机与 version 规则唯一真源见 docs/dev/文件状态管理.md；status 枚举仅 draft / pending_review / approved / rejected / superseded，禁止枚举外状态。
 5. **不越界。** 第 1 步不得给出最终可行性结论；第 3 步只做范围决策；第 5 步只做技术可行性不重复范围决策；安全（注入、越权、审计）统一放第 6 步安全评估；历史质量基线与历史事故只在第 2 步查一次。
 6. **禁止复制模板空章节。** 某节无内容时写「不适用/无」并说明理由；禁止对「本期不做/延后」的功能做技术可行性或质量分析。
 7. **单 proposal 迭代。** 一次只处理一个故事的一个 proposal，禁止批量产出。
+8. **依赖门控。** story「依赖」字段所列上游故事的分支未合并进 master 时，不得启动第 2 步现状复查与第 4 步业务建模——上游 story/proposal 是本技能的事实输入，树上不可见即输入缺失（同门禁 1）；第 1 步输入校验与故事复述可先行。
 
 ## 输入
 
@@ -67,9 +68,18 @@ draft ──提请评审──> pending_review ──指定审批人批准──
                           └──退回修改──> draft
 ```
 
-- 草稿：version 0.x，status draft；提交评审后 status 改 pending_review。
-- 批准：version 升 1.0，status approved，记录审批人、日期、结论于第 11 节。
+状态与版本完整规则见 docs/dev/文件状态管理.md。本技能补充的操作语义：
+
+- 批准时记录审批人、日期、结论于第 11 节。
 - 批准后修订：回到 pending_review 重新评审，version 按 SemVer 递增（实质性修订升次版本号，重大重写升主版本号）；替代旧 proposal 时旧文档 status 改 superseded 并注明后继文档。
+
+## 分支衔接
+
+**流程前后继**：上游——product_story（已批准用户故事）；下游——product_design（批准后触发）。
+
+**proposal 与 story 同分支**：proposal 落在 story 所在的 `docs/<slug>` 分支（同目录 `docs/product/AXY-<N>-<slug>/`），编写、评审、批准全部在该分支上进行，与 story.md 一并经 worktree-pr 收束合并——不分开分支、不拆两个 PR。
+
+**依赖门控**：story「依赖」字段所列上游故事的分支未合并进 master 时，第 2 步与第 4 步不得启动（硬门禁 8）；互不依赖的兄弟故事的 proposal 分支可并行，合并顺序按工作看板行序。
 
 ## 输出物
 
@@ -109,3 +119,4 @@ proposal 获批准（status approved、version 1.0）后，触发 `/product_desi
 | 「延后的功能顺手评估一下」 | 对不做/延后项做可行性或质量分析 = 白耗且误导评审。禁止 |
 | 「可行性结论先写在澄清阶段垫场」 | 第 1 步只复述与提问；结论在第 5、6 步给，前置结论会锁死后续调查 |
 | 「模板里用不上的章节直接删」 | 章节顺序固定；无内容写「不适用/无」并说明理由，删章节 = 破坏评审对照 |
+| 「上游分支还没合并，先按推测建模」 | 上游 story/proposal 是事实输入，树上不可见即输入缺失。等上游分支合并后再启动第 2/4 步（硬门禁 8） |
