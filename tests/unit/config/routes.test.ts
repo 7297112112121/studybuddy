@@ -8,6 +8,7 @@ describe("ROUTES 路由常量（边界 #7）", () => {
       register: "/register",
       workbench: "/workbench",
       calendar: "/calendar",
+      classroom: "/classroom",
       admin: "/admin",
       adminModelConfigs: "/admin/model-configs",
       adminTools: "/admin/tools",
