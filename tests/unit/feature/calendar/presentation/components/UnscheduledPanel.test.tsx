@@ -47,8 +47,7 @@ function entry(
 
 function renderPanel(
   entries: CalendarEntryView[] = [],
-  onEdit = vi.fn(),
-  onCreate = vi.fn(),
+  onRowEdit = vi.fn(),
   loadFailed = false,
 ): ReturnType<typeof render> {
   return render(
@@ -59,8 +58,7 @@ function renderPanel(
       <UnscheduledPanel
         entries={entries}
         loadFailed={loadFailed}
-        onCreate={onCreate}
-        onEdit={onEdit}
+        onRowEdit={onRowEdit}
       />
     </NextIntlClientProvider>,
   );
@@ -79,23 +77,31 @@ describe("UnscheduledPanel", () => {
     expect(screen.getByText("一")).toBeTruthy();
   });
 
-  it("③ 新建:点「新建」→ onCreate 被调", () => {
-    const onCreate = vi.fn();
-    renderPanel([], vi.fn(), onCreate);
-    fireEvent.click(screen.getByRole("button", { name: "新建" }));
-    expect(onCreate).toHaveBeenCalledOnce();
+  it("③ 头部无「新建」按钮(AXY-34 AC-6:新建入口仅标题按钮一处)", () => {
+    renderPanel();
+    expect(screen.queryByRole("button", { name: "新建" })).toBeNull();
   });
 
-  it("④ 编辑:点「编辑」→ onEdit 以该条目被调", () => {
-    const onEdit = vi.fn();
-    renderPanel([entry("e1", "2026-11-16", "交英语作业", null, null)], onEdit);
-    fireEvent.click(screen.getByRole("button", { name: "编辑" }));
-    expect(onEdit).toHaveBeenCalledOnce();
-    expect(onEdit.mock.calls[0][0].id).toBe("e1");
+  it("④ 行内无「编辑」按钮;点行主体 → onRowEdit 以该条目被调(AXY-34 BR-07)", () => {
+    const onRowEdit = vi.fn();
+    renderPanel(
+      [entry("e1", "2026-11-16", "交英语作业", null, null)],
+      onRowEdit,
+    );
+
+    expect(screen.queryByRole("button", { name: "编辑" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "交英语作业" }));
+    expect(onRowEdit).toHaveBeenCalledOnce();
+    expect(onRowEdit.mock.calls[0][0].id).toBe("e1");
   });
 
-  it("⑤ 读域失败:失败文案替代空态,不设重试钮(重试入口在周视图)", () => {
-    renderPanel([], vi.fn(), vi.fn(), true);
+  it("⑤ 行内「删除」在场(AXY-34 AC-6:行内仅删除)", () => {
+    renderPanel([entry("e1", "2026-11-16", "交英语作业", null, null)]);
+    expect(screen.getByRole("button", { name: "删除" })).toBeTruthy();
+  });
+
+  it("⑥ 读域失败:失败文案替代空态,不设重试钮(重试入口在周视图)", () => {
+    renderPanel([], vi.fn(), true);
 
     expect(screen.getByRole("alert").textContent).toContain("加载失败,请重试");
     expect(screen.queryByText("本周没有未安排时间的事项")).toBeNull();

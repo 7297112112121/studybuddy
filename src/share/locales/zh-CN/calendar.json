@@ -1,6 +1,7 @@
 {
   "page": {
     "title": "日程日历",
+    "createEntry": "新建日程",
     "monthLabel": "{year}年{month}月",
     "prevMonth": "上一月",
     "nextMonth": "下一月"
@@ -22,6 +23,8 @@
     "saveFailed": "保存失败,请重试",
     "deleteFailed": "删除失败,请重试",
     "endTimeAfterStart": "结束时间需晚于开始时间",
+    "startTimeRequired": "请填写开始时间",
+    "endTimeRequired": "请填写结束时间",
     "titleTooLong": "事项内容不能超过 50 字",
     "contentTooLong": "具体内容不能超过 2000 字",
     "invalidDate": "日期不合法",
@@ -30,6 +33,7 @@
   "form": {
     "titleLabel": "事项",
     "contentLabel": "具体内容",
+    "timeRangeToggle": "启用时间范围",
     "startTimeLabel": "开始时间",
     "endTimeLabel": "结束时间",
     "dateLabel": "所属日期",
@@ -44,7 +48,6 @@
   },
   "unscheduled": {
     "title": "本周未安排时间事项",
-    "create": "新建",
     "empty": "本周没有未安排时间的事项"
   },
   "week": {

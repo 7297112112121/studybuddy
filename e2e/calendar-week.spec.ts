@@ -197,13 +197,13 @@ test.describe("AXY-22+23 日程日历周视图", () => {
     await expect(page.getByText("这周还没有安排")).toBeVisible();
   });
 
-  test("R5+R10 演示态4:不带时间条目仅展示于右栏未安排卡,可进编辑卡;跨周导航数据随周一致", async ({
+  test("R5+R10 演示态4:标题按钮新建无时间条目仅展示于右栏未安排卡,点行可进编辑卡;跨周导航数据随周一致", async ({
     page,
   }) => {
     await registerAndOpenWeek(page);
 
-    // 未安排卡新建:无时间预填
-    await unscheduledPanel(page).getByRole("button", { name: "新建" }).click();
+    // 标题按钮新建:开关默认关,无时间预填(AXY-34 新建入口收敛)
+    await page.getByRole("button", { name: "新建日程" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await dialog.locator("#calendar-entry-title").fill("交英语作业");
@@ -218,8 +218,8 @@ test.describe("AXY-22+23 日程日历周视图", () => {
     await expect(todayPanel(page).getByText("交英语作业")).toHaveCount(0);
     await expect(todayPanel(page).getByText("这天还没有安排")).toBeVisible();
 
-    // 编辑卡预填原值
-    await unscheduled.getByRole("button", { name: "编辑" }).click();
+    // 点行进编辑卡预填原值(行内无编辑按钮,AXY-34 点行编辑)
+    await unscheduled.getByRole("button", { name: "交英语作业" }).click();
     await expect(
       page.getByRole("dialog").locator("#calendar-entry-title"),
     ).toHaveValue("交英语作业");
@@ -267,7 +267,7 @@ test.describe("AXY-22+23 日程日历周视图", () => {
       { weekdayLabel: weekdayLabelOf(today), time: "14:00" },
     );
 
-    await unscheduledPanel(page).getByRole("button", { name: "新建" }).click();
+    await page.getByRole("button", { name: "新建日程" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.locator("#calendar-entry-title").fill("交英语作业");
     await dialog.getByRole("button", { name: "添加" }).click();
@@ -282,20 +282,21 @@ test.describe("AXY-22+23 日程日历周视图", () => {
     await expect(unscheduledRow).not.toContainText("14:00");
   });
 
-  test("R8 演示态2:留空提交 E-01;开始留空结束禁用;开始=结束 E-03", async ({
+  test("R8 演示态2:留空提交 E-01;开启时间范围后开始留空结束禁用;开始=结束 E-03", async ({
     page,
   }) => {
     await registerAndOpenWeek(page);
-    // 未安排卡新建:时间双预填空串
-    await unscheduledPanel(page).getByRole("button", { name: "新建" }).click();
+    // 标题按钮新建:开关默认关(AXY-34)
+    await page.getByRole("button", { name: "新建日程" }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
 
-    // 留空提交 → E-01 且不提交
+    // 留空提交 → E-01 且不提交(开关默认关,仅标题校验)
     await dialog.getByRole("button", { name: "添加" }).click();
     await expect(dialog.getByText("请填写事项内容")).toBeVisible();
 
-    // 开始留空 → 结束禁用;填开始 → 恢复
+    // 开启时间范围:开始留空 → 结束禁用;填开始 → 恢复
+    await dialog.getByRole("switch", { name: "启用时间范围" }).click();
     const end = dialog.locator("#calendar-entry-end");
     await expect(end).toBeDisabled();
     await dialog.locator("#calendar-entry-start").fill("14:00");
@@ -389,5 +390,133 @@ test.describe("AXY-22+23 日程日历周视图", () => {
     await expect(failDialog.getByRole("alert")).toHaveText(/保存失败/);
     await expect(todayPanel(page).locator("ul > li")).toHaveCount(1); // 原列表不变
     await expect(todayPanel(page).getByText("注定失败")).toHaveCount(0);
+  });
+});
+
+test.describe("AXY-34 日程表单与入口调整", () => {
+  test("标题按钮新建:开关默认关、时间输入禁用;深链过去周保存后条目落该周未安排卡", async ({
+    page,
+  }) => {
+    await registerAndOpenWeek(page);
+
+    // 固定周一锚深链:新建落点=该周周一,条目随查看周立即可见
+    await page.goto("/calendar?week=2026-11-09");
+    await page.getByRole("button", { name: "新建日程" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+
+    // 开关默认关,时间输入禁用且空(AC-1)
+    const toggle = dialog.getByRole("switch", { name: "启用时间范围" });
+    await expect(toggle).not.toBeChecked();
+    await expect(dialog.locator("#calendar-entry-start")).toBeDisabled();
+    await expect(dialog.locator("#calendar-entry-end")).toBeDisabled();
+
+    // 开关关闭仅填标题保存 → 无时间条目入该周未安排卡(AC-2),不入网格
+    await dialog.locator("#calendar-entry-title").fill("周计划整理");
+    await dialog.getByRole("button", { name: "添加" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(unscheduledPanel(page).getByText("周计划整理")).toBeVisible();
+    await expect(weekBlock(page, "周计划整理")).toHaveCount(0);
+  });
+
+  test("开启时间范围缺起止提交被拦:缺双值双提示,缺结束仅结束提示,不入卡不入网格", async ({
+    page,
+  }) => {
+    await registerAndOpenWeek(page);
+
+    await page.getByRole("button", { name: "新建日程" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("switch", { name: "启用时间范围" }).click();
+    await dialog.locator("#calendar-entry-title").fill("高数复习");
+
+    // 开启但双缺 → 开始与结束各自提示(提交门拦截,不发请求)
+    await dialog.getByRole("button", { name: "添加" }).click();
+    await expect(dialog.getByText("请填写开始时间")).toBeVisible();
+    await expect(dialog.getByText("请填写结束时间")).toBeVisible();
+
+    // 补开始仍缺结束 → 仅结束提示
+    await dialog.locator("#calendar-entry-start").fill("14:00");
+    await dialog.getByRole("button", { name: "添加" }).click();
+    await expect(dialog.getByText("请填写结束时间")).toBeVisible();
+    await expect(dialog.getByText("请填写开始时间")).toHaveCount(0);
+
+    // 两卡与网格均无条目
+    await expect(unscheduledPanel(page).getByText("高数复习")).toHaveCount(0);
+    await expect(weekBlock(page, "高数复习")).toHaveCount(0);
+    await expect(todayPanel(page).getByText("高数复习")).toHaveCount(0);
+  });
+
+  test("无时间条目点行编辑:预填原值、开关初始关;开启补起止保存转色块", async ({
+    page,
+  }) => {
+    await registerAndOpenWeek(page);
+
+    // 前置:标题按钮建无时间条目
+    await page.getByRole("button", { name: "新建日程" }).click();
+    const createDialog = page.getByRole("dialog");
+    await createDialog.locator("#calendar-entry-title").fill("交英语作业");
+    await createDialog.getByRole("button", { name: "添加" }).click();
+    await expect(createDialog).toHaveCount(0);
+
+    // 点行进编辑卡:预填标题,开关初始关(AC-6)
+    await unscheduledPanel(page)
+      .getByRole("button", { name: "交英语作业" })
+      .click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator("#calendar-entry-title")).toHaveValue(
+      "交英语作业",
+    );
+    await expect(
+      dialog.getByRole("switch", { name: "启用时间范围" }),
+    ).not.toBeChecked();
+    await expect(dialog.locator("#calendar-entry-start")).toBeDisabled();
+
+    // 开启补起止保存 → 无时间条目转完整区间:未安排卡消失,色块出现
+    await dialog.getByRole("switch", { name: "启用时间范围" }).click();
+    await dialog.locator("#calendar-entry-start").fill("09:00");
+    await dialog.locator("#calendar-entry-end").fill("10:00");
+    await dialog.getByRole("button", { name: "保存" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(unscheduledPanel(page).getByText("交英语作业")).toHaveCount(0);
+    await expect(weekBlock(page, "交英语作业")).toBeVisible();
+    await expect(todayPanel(page).getByText("09:00–10:00")).toBeVisible();
+  });
+
+  test("行内仅删除:两卡行内无编辑按钮,未安排卡头部无新建,今日卡带时间行不可点", async ({
+    page,
+  }) => {
+    const today = fmt(new Date());
+    await registerAndOpenWeek(page);
+    await createViaSlot(
+      page,
+      { title: "高数复习", start: "14:00", end: "15:30" },
+      { weekdayLabel: weekdayLabelOf(today), time: "14:00" },
+    );
+    await page.getByRole("button", { name: "新建日程" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.locator("#calendar-entry-title").fill("交英语作业");
+    await dialog.getByRole("button", { name: "添加" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    // 负空间直证:行内「编辑」按钮不存在(两卡),头部「新建」不存在
+    await expect(page.getByRole("button", { name: "编辑" })).toHaveCount(0);
+    await expect(
+      unscheduledPanel(page).getByRole("button", { name: "新建" }),
+    ).toHaveCount(0);
+
+    // 今日卡带时间行主体不可点(无时间条目专属点行编辑)
+    await expect(
+      todayPanel(page).getByRole("button", { name: "高数复习" }),
+    ).toHaveCount(0);
+
+    // 删除按钮仍在场(两卡)
+    await expect(
+      todayPanel(page).getByRole("button", { name: "删除" }),
+    ).toBeVisible();
+    await expect(
+      unscheduledPanel(page).getByRole("button", { name: "删除" }),
+    ).toBeVisible();
   });
 });

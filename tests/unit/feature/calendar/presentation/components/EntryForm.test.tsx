@@ -80,6 +80,15 @@ function fillContent(value: string): void {
 function submit(): void {
   fireEvent.click(screen.getByRole("button", { name: "添加" }));
 }
+/** 切换「启用时间范围」开关(AXY-34:开关门控时间输入)。 */
+function toggleTimeRange(on: boolean): void {
+  const toggle = screen.getByRole("switch", { name: "启用时间范围" });
+  if ((toggle as HTMLButtonElement).dataset.state === "checked") {
+    if (!on) fireEvent.click(toggle);
+  } else if (on) {
+    fireEvent.click(toggle);
+  }
+}
 
 describe("EntryForm（tests/calendar/components/EntryForm）", () => {
   it("① 事项留空提交 → E-01 渲染于字段下方且 createEntryAction 未被调", async () => {
@@ -90,8 +99,9 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
     expect(createEntryActionMock).not.toHaveBeenCalled();
   });
 
-  it("② 开始 14:00 + 结束 14:00 → E-03 渲染于结束字段下方且不提交", async () => {
+  it("② 开关开启后开始 14:00 + 结束 14:00 → E-03 渲染于结束字段下方且不提交", async () => {
     renderForm();
+    toggleTimeRange(true);
     fillTitle("高数复习");
     fillStart("14:00");
     fillEnd("14:00");
@@ -101,17 +111,15 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
     expect(createEntryActionMock).not.toHaveBeenCalled();
   });
 
-  it("③ 开始留空 → 结束控件 disabled；填开始 → 恢复可输", () => {
-    renderForm();
-    const end = screen.getByLabelText("结束时间") as HTMLInputElement;
-    expect(end.disabled).toBe(true);
-
-    fillStart("14:00");
-    expect(end.disabled).toBe(false);
-  });
-
-  it("③' 槽位预填:initialStartTime/initialEndTime 双初值(起点+默认 1 小时),结束控件可输", () => {
+  it("③' 槽位预填:initialStartTime/initialEndTime 双初值(起点+默认 1 小时),开关初始开、时间控件可输", () => {
     renderForm({ initialStartTime: "15:00", initialEndTime: "16:00" });
+    expect(
+      (
+        screen.getByRole("switch", {
+          name: "启用时间范围",
+        }) as HTMLButtonElement
+      ).dataset.state,
+    ).toBe("checked");
     expect((screen.getByLabelText("开始时间") as HTMLInputElement).value).toBe(
       "15:00",
     );
@@ -120,21 +128,16 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
     expect(end.disabled).toBe(false);
   });
 
-  it("④ 开始 14:00 结束空提交 → action 以时间点形态被调（endTime null）", async () => {
+  it("④ 开关开启但结束空提交 → BR-09 拦截「请填写结束时间」,action 未被调", async () => {
     createEntryActionMock.mockResolvedValue({ ok: true });
     renderForm();
+    toggleTimeRange(true);
     fillTitle("晨读");
     fillStart("14:00");
     submit();
 
-    await waitFor(() => expect(createEntryActionMock).toHaveBeenCalledOnce());
-    expect(createEntryActionMock).toHaveBeenCalledWith({
-      date: "2026-11-17",
-      title: "晨读",
-      content: null,
-      startTime: "14:00",
-      endTime: null,
-    });
+    expect(await screen.findByText("请填写结束时间")).toBeTruthy();
+    expect(createEntryActionMock).not.toHaveBeenCalled();
   });
 
   it("④' 仅填文本提交 → action 以双 null 时间形态被调", async () => {
@@ -258,6 +261,7 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
     createEntryActionMock.mockResolvedValue({ ok: true });
     const onSaved = vi.fn();
     renderForm({ onSaved });
+    toggleTimeRange(true);
     fillTitle("高数复习");
     fillStart("14:00");
     fillEnd("15:30");
@@ -270,6 +274,7 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
 
   it("⑪ 校验失败修正后错误即时消除（重跑 safeParse）", async () => {
     renderForm();
+    toggleTimeRange(true);
     fillStart("14:00");
     fillEnd("14:00");
     fillTitle("高数复习");
@@ -313,5 +318,119 @@ describe("EntryForm showDateField(AXY-23)", () => {
   it("默认(不传 showDateField)编辑模式:所属日期控件在场(现状不变)", () => {
     renderForm({ entry: editEntry });
     expect(screen.getByLabelText("所属日期")).toBeTruthy();
+  });
+});
+
+// —— AXY-34:启用时间范围开关(S1/S2/S3/S5/S7/S8/S10,BR-01/BR-08/BR-09) ——
+
+describe("EntryForm 启用时间范围(AXY-34)", () => {
+  it("① 新建无预填:开关默认关,时间控件禁用且空;仅填标题提交 → action 双 null(S1/AC-1/AC-2)", async () => {
+    createEntryActionMock.mockResolvedValue({ ok: true });
+    renderForm();
+
+    const toggle = screen.getByRole("switch", {
+      name: "启用时间范围",
+    }) as HTMLButtonElement;
+    expect(toggle.dataset.state).not.toBe("checked");
+    const start = screen.getByLabelText("开始时间") as HTMLInputElement;
+    const end = screen.getByLabelText("结束时间") as HTMLInputElement;
+    expect(start.disabled).toBe(true);
+    expect(end.disabled).toBe(true);
+    expect(start.value).toBe("");
+    expect(end.value).toBe("");
+
+    fillTitle("交英语作业");
+    submit();
+    await waitFor(() => expect(createEntryActionMock).toHaveBeenCalledOnce());
+    expect(createEntryActionMock).toHaveBeenCalledWith({
+      date: "2026-11-17",
+      title: "交英语作业",
+      content: null,
+      startTime: null,
+      endTime: null,
+    });
+  });
+
+  it("② 关→开:开始控件启用为空、结束随既有规则保持禁用;开→关:时间控件禁用且清空(S10/BR-01)", () => {
+    renderForm({ initialStartTime: "15:00", initialEndTime: "16:00" });
+    const start = screen.getByLabelText("开始时间") as HTMLInputElement;
+    const end = screen.getByLabelText("结束时间") as HTMLInputElement;
+    expect(start.value).toBe("15:00");
+
+    toggleTimeRange(false);
+    expect(start.disabled).toBe(true);
+    expect(end.disabled).toBe(true);
+    expect(start.value).toBe("");
+    expect(end.value).toBe("");
+
+    toggleTimeRange(true);
+    expect(start.disabled).toBe(false);
+    // 开始留空时结束禁用(既有规则未变),填开始后恢复可输
+    expect(end.disabled).toBe(true);
+    expect(start.value).toBe("");
+    expect(end.value).toBe("");
+  });
+
+  it("③ 编辑 entry 有时间 → 开关初始开;entry 无时间 → 开关初始关(BR-08/S7/S8)", () => {
+    const timed = {
+      id: "e1",
+      date: "2026-11-16",
+      title: "旧标题",
+      content: null,
+      startTime: "10:00",
+      endTime: "11:00",
+    };
+    const { unmount } = renderForm({ entry: timed, showDateField: false });
+    expect(
+      (
+        screen.getByRole("switch", {
+          name: "启用时间范围",
+        }) as HTMLButtonElement
+      ).dataset.state,
+    ).toBe("checked");
+    unmount();
+
+    renderForm({
+      entry: { ...timed, startTime: null, endTime: null },
+      showDateField: false,
+    });
+    expect(
+      (
+        screen.getByRole("switch", {
+          name: "启用时间范围",
+        }) as HTMLButtonElement
+      ).dataset.state,
+    ).not.toBe("checked");
+  });
+
+  it("④ 开关开启缺开始提交 → 「请填写开始时间」且 action 未被调(S3/BR-09)", async () => {
+    createEntryActionMock.mockResolvedValue({ ok: true });
+    renderForm();
+    toggleTimeRange(true);
+    fillTitle("晨读");
+    fillEnd("15:00");
+    submit();
+
+    expect(await screen.findByText("请填写开始时间")).toBeTruthy();
+    expect(createEntryActionMock).not.toHaveBeenCalled();
+  });
+
+  it("⑤ 开关开启双填齐提交 → action 以完整区间形态被调(S2)", async () => {
+    createEntryActionMock.mockResolvedValue({ ok: true });
+    renderForm();
+    toggleTimeRange(true);
+    fillTitle("组会");
+    fillStart("14:00");
+    fillEnd("15:30");
+    submit();
+
+    await waitFor(() => expect(createEntryActionMock).toHaveBeenCalledOnce());
+    expect(createEntryActionMock).toHaveBeenCalledWith({
+      date: "2026-11-17",
+      title: "组会",
+      content: null,
+      startTime: "14:00",
+      endTime: "15:30",
+    });
   });
 });

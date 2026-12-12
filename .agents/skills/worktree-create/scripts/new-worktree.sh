@@ -68,7 +68,7 @@ allocate_port() {
   local -n pool=$1
   local p
   for p in "${pool[@]}"; do
-    if [[ -f "$RECORD_FILE" ]] && cut -f2,3 "$RECORD_FILE" | grep -qx "$p"; then
+    if [[ -f "$RECORD_FILE" ]] && { cut -f2 "$RECORD_FILE" | grep -qx "$p" || cut -f3 "$RECORD_FILE" | grep -qx "$p"; }; then
       continue
     fi
     port_busy "$p" && continue

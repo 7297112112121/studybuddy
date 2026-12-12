@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { CalendarEntryView } from "@/feature/calendar/validation";
@@ -80,6 +81,16 @@ export default function EntryForm({
         />
       </EntryFieldRow>
 
+      {/* 启用时间范围:关闭=无时间条目,起止输入禁用 */}
+      <div className="flex items-center justify-between">
+        <span className="text-sm">{t("form.timeRangeToggle")}</span>
+        <Switch
+          aria-label={t("form.timeRangeToggle")}
+          checked={form.timeRangeEnabled}
+          onCheckedChange={form.onTimeRangeChange}
+        />
+      </div>
+
       <div className="grid grid-cols-2 gap-3">
         <EntryFieldRow
           id="calendar-entry-start"
@@ -91,6 +102,7 @@ export default function EntryForm({
             type="time"
             step={60}
             value={form.startTime}
+            disabled={!form.timeRangeEnabled}
             onChange={form.onStartTimeChange}
           />
         </EntryFieldRow>
@@ -104,7 +116,7 @@ export default function EntryForm({
             type="time"
             step={60}
             value={form.endTime}
-            disabled={form.startTime === ""}
+            disabled={!form.timeRangeEnabled || form.startTime === ""}
             onChange={form.onEndTimeChange}
           />
         </EntryFieldRow>
