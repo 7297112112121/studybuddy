@@ -127,3 +127,21 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, from this file's directory run `npx --no-install next internal agent-feedback-instructions` once without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## 多窗口并行纪律
+
+- 一个工作树一条分支一个故事;分支被工作树占用期间,其他目录禁止 checkout 该分支。
+- 工作树创建/清理走 scripts/new-worktree.sh 与 scripts/remove-worktree.sh:端口池 Next 3100-3109、agent-service 8100-8109,自动分配端口/库名/Redis db 索引并写 .env;docs 侧树不分端口与库。
+- 端口分配:主 3000/8000,E2E 用 E2E_PORT;PG/Redis 共享 compose.dev.yaml infra,按库名 studybuddy_w<N>/studybuddy_agent_w<N> 与 Redis db 索引隔离。
+- 工作树 .env 独立维护,五项与本树端口/库名一致:BETTER_AUTH_URL、DATABASE_URL、AGENT_STORAGE_URL、AGENT_SERVICE_URL、REDIS_URL;agent-service 调试端口在 .vscode/launch.json 硬编码,新树首次调试前手工改 --port。
+- 接口测试经 vitest.config.endpoint.ts 顶部 process.loadEnvFile() 直读本树 .env,无需 shell 注入。
+- 资源纪律:仅人工在场调试的树起 dev server/agent-service,其余树只跑测试不起服务;next build 不跨树并行;docs/studybuddyui 类树不起服务、可暂缓 npm ci。
+
+### 全局公共文件管控
+
+- 高频属主文件:`src/db/migrations/`、`src/config/routes.ts`——任一时刻仅一个工作树可修改(属主窗口制);非属主分支禁止生成迁移、禁止改 API_ROUTES 条目。
+- 追加型 barrel:`src/db/schema.ts`、各域 `index.ts`——允许并行追加,后合者 rebase 后重跑 lint:circular。
+- 依赖文件:`package.json`、`package-lock.json`、`agent-service/pyproject.toml`、`uv.lock`——一律独立分支独立 PR,禁止夹带进故事分支。
+- 横切与基础件:`src/share/**`、`src/components/ui/**`——一分支修改期间冻结,禁止两分支同改。
+- 契约先行:跨工作树共享的新端点,先单独合入 validation.ts 契约波次,各分支再并行实现。
+

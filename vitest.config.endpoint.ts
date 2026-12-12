@@ -12,6 +12,14 @@ import tsconfigPaths from "vite-tsconfig-paths";
  *   仍可直连本地 compose 基础设施；`npm test`（单测轨）exclude 了
  *   tests/endpoint/** 与 tests/migrations/**（迁移查证同需真实 PG）。
  */
+
+// 多工作树并行（多窗口并行纪律）：先载入本工作树 .env，库名/端口随树隔离；
+// 无 .env 上下文（CI）时 loadEnvFile 抛错静默跳过，下方兜底链行为不变，
+// globalSetup 在同进程后续执行，同样读到已载入的进程 env。
+try {
+  process.loadEnvFile();
+} catch {}
+
 export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
