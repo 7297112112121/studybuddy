@@ -13,7 +13,10 @@ afterEach(cleanup);
 
 function renderHint() {
   render(
-    <NextIntlClientProvider locale="zh-CN" messages={{ classroom: classroomMessages }}>
+    <NextIntlClientProvider
+      locale="zh-CN"
+      messages={{ classroom: classroomMessages }}
+    >
       <DraftEmptyHint />
     </NextIntlClientProvider>,
   );
@@ -24,7 +27,9 @@ describe("DraftEmptyHint 空态引导", () => {
     renderHint();
 
     const hint = screen.getByTestId("draft-empty-hint");
-    expect(hint.textContent).toBe("写下你的第一行代码,保存后在任何设备都能继续");
+    expect(hint.textContent).toBe(
+      "写下你的第一行代码,保存后在任何设备都能继续",
+    );
   });
 
   it("空态引导不是点击门槛(无按钮/无拦截层)", () => {

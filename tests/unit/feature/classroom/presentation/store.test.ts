@@ -12,7 +12,9 @@ import { useClassroomStore } from "@/feature/classroom/presentation/store";
 const { hydrate, setContent, setLanguage, saveNow, flushOnLeave } =
   useClassroomStore.getState();
 
-function draftView(overrides?: Partial<ClassroomDraftView>): ClassroomDraftView {
+function draftView(
+  overrides?: Partial<ClassroomDraftView>,
+): ClassroomDraftView {
   return {
     content: "print(1)",
     language: "python",
@@ -74,14 +76,19 @@ afterEach(() => {
 
 /** 取 PUT 请求体的 wire 契约(期望值契约锚定,不由被测物推导)。 */
 function putBodies(): Array<{ content: string; language: string }> {
-  return fetchMock
-    .mock.calls.filter(([url, init]) => String(url).includes("/api/classroom/draft") && init?.method === "PUT")
+  return fetchMock.mock.calls
+    .filter(
+      ([url, init]) =>
+        String(url).includes("/api/classroom/draft") && init?.method === "PUT",
+    )
     .map(([, init]) => JSON.parse(init.body));
 }
 
 describe("课堂草稿 store 恢复编排", () => {
   it("hydrate 有草稿:载入内容与语言,dirty=false,loaded=true", async () => {
-    fetchMock.mockResolvedValue(okBody(draftView({ content: "x=1", language: "java" })));
+    fetchMock.mockResolvedValue(
+      okBody(draftView({ content: "x=1", language: "java" })),
+    );
 
     await hydrate();
     const state = useClassroomStore.getState();

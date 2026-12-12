@@ -16,7 +16,9 @@ function renderToolbar(overrides?: {
   language?: "python" | "javascript" | "java" | "cpp";
   saving?: boolean;
   lastError?: "save" | "limit" | null;
-  onLanguageChange?: (language: "python" | "javascript" | "java" | "cpp") => void;
+  onLanguageChange?: (
+    language: "python" | "javascript" | "java" | "cpp",
+  ) => void;
   onSave?: () => void;
 }) {
   const props = {
@@ -28,7 +30,10 @@ function renderToolbar(overrides?: {
     ...overrides,
   };
   render(
-    <NextIntlClientProvider locale="zh-CN" messages={{ classroom: classroomMessages }}>
+    <NextIntlClientProvider
+      locale="zh-CN"
+      messages={{ classroom: classroomMessages }}
+    >
       <DraftToolbar {...props} />
     </NextIntlClientProvider>,
   );

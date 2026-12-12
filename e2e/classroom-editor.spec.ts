@@ -7,7 +7,13 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { E2E_PASSWORD, fillLoginForm, registerViaUI, signOut, uniqueUsername } from "./helpers/auth";
+import {
+  E2E_PASSWORD,
+  fillLoginForm,
+  registerViaUI,
+  signOut,
+  uniqueUsername,
+} from "./helpers/auth";
 
 /** 编辑区内容(CodeMirror 内容节点,库渲染契约锚)。 */
 function editorContent(page: Page) {
@@ -41,7 +47,9 @@ test.describe("AXY-36 我的课堂编辑器", () => {
     await expect(page.getByTestId("draft-empty-hint")).toBeVisible();
     expect(await page.getByRole("button").count()).toBeGreaterThan(0); // 工具条保存按钮在场
     // 空态引导本身不是点击门槛:引导层内无按钮(pointer-events-none 形态)
-    expect(await page.getByTestId("draft-empty-hint").getByRole("button").count()).toBe(0);
+    expect(
+      await page.getByTestId("draft-empty-hint").getByRole("button").count(),
+    ).toBe(0);
   });
 
   test("书写并手动保存 → 成功无提示(无 alert/status),刷新后内容仍在", async ({
@@ -67,14 +75,18 @@ test.describe("AXY-36 我的课堂编辑器", () => {
     await editorContent(page).fill("System.out.println(1);");
     // 监听先于动作:切语言即存,PUT 在 click await 期间即发出,后置监听会漏接
     const putPromise = page.waitForRequest(
-      (req) => req.url().includes("/api/classroom/draft") && req.method() === "PUT",
+      (req) =>
+        req.url().includes("/api/classroom/draft") && req.method() === "PUT",
     );
     await page.getByTestId("language-option-java").click();
     await putPromise;
 
     await page.reload();
     await expect(page.getByTestId("draft-editor")).toBeVisible();
-    expect(page.getByTestId("language-option-java")).toHaveAttribute("aria-selected", "true");
+    expect(page.getByTestId("language-option-java")).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await expect(editorContent(page)).toContainText("System.out.println(1);");
   });
 
@@ -84,7 +96,8 @@ test.describe("AXY-36 我的课堂编辑器", () => {
     await editorContent(page).fill("x = 1");
     // 防抖 1.5s 到点触发 PUT:事件等待(非 waitForTimeout),超时即红
     await page.waitForRequest(
-      (req) => req.url().includes("/api/classroom/draft") && req.method() === "PUT",
+      (req) =>
+        req.url().includes("/api/classroom/draft") && req.method() === "PUT",
     );
   });
 
@@ -135,7 +148,10 @@ test.describe("AXY-36 我的课堂编辑器", () => {
     await registerAndOpenClassroom(page);
     let putCount = 0;
     page.on("request", (req) => {
-      if (req.url().includes("/api/classroom/draft") && req.method() === "PUT") {
+      if (
+        req.url().includes("/api/classroom/draft") &&
+        req.method() === "PUT"
+      ) {
         putCount += 1;
       }
     });

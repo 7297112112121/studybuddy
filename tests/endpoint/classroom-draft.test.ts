@@ -120,7 +120,9 @@ describe("PUT /api/classroom/draft", () => {
   it("未登录:UNAUTHORIZED 拒写", async () => {
     getCurrentSessionMock.mockResolvedValue(null);
 
-    const response = await PUT(putRequest({ content: "x", language: "python" }));
+    const response = await PUT(
+      putRequest({ content: "x", language: "python" }),
+    );
     const body = await response.json();
 
     expect(body.ok).toBe(false);

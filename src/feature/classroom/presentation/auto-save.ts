@@ -21,7 +21,9 @@ interface AutoSaveController {
 }
 
 /** 创建静默保存控制器(防抖+离开 flush,D 方案承载件)。 */
-export function createAutoSaveController(options: AutoSaveOptions): AutoSaveController {
+export function createAutoSaveController(
+  options: AutoSaveOptions,
+): AutoSaveController {
   const { trigger, delayMs, schedule } = options;
   let cancelPending: (() => void) | null = null;
 

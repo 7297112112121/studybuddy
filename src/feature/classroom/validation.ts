@@ -37,4 +37,5 @@ export const classroomDraftViewSchema = z.object({
 export type ClassroomDraftView = z.infer<typeof classroomDraftViewSchema>;
 
 /** 草稿读端点响应复验组合:载荷可空(null=空态)。 */
-export const classroomDraftViewNullableSchema = classroomDraftViewSchema.nullable();
+export const classroomDraftViewNullableSchema =
+  classroomDraftViewSchema.nullable();

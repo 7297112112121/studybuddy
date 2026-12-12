@@ -6,7 +6,10 @@
  */
 import { useTranslations } from "next-intl";
 
-import { CLASSROOM_LANGUAGES, type ClassroomLanguage } from "@/feature/classroom/validation";
+import {
+  CLASSROOM_LANGUAGES,
+  type ClassroomLanguage,
+} from "@/feature/classroom/validation";
 
 interface DraftToolbarProps {
   /** 当前语言档位(选中态判定)。 */
@@ -45,8 +48,14 @@ export function DraftToolbar({
       role="toolbar"
       aria-label={t("label")}
     >
-      <span className="text-sm text-muted-foreground">{t("languageLabel")}</span>
-      <div aria-label={t("languageLabel")} className="flex items-center gap-1" role="listbox">
+      <span className="text-sm text-muted-foreground">
+        {t("languageLabel")}
+      </span>
+      <div
+        aria-label={t("languageLabel")}
+        className="flex items-center gap-1"
+        role="listbox"
+      >
         {CLASSROOM_LANGUAGES.map((lang) => (
           <button
             key={lang}

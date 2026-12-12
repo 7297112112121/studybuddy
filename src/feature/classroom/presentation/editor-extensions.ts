@@ -32,7 +32,9 @@ export function languageExtension(language: ClassroomLanguage): Extension {
 }
 
 /** 编辑器扩展装配:minimalSetup 基线+自动缩进+软换行+所选语言扩展。 */
-export function buildEditorExtensions(language: ClassroomLanguage): Extension[] {
+export function buildEditorExtensions(
+  language: ClassroomLanguage,
+): Extension[] {
   return [
     minimalSetup,
     indentOnInput(),

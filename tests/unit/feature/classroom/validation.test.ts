@@ -67,12 +67,20 @@ describe("课堂草稿读端点复验契约", () => {
 
   it("拒绝缺 updatedAt 的载荷", () => {
     const view = { content: "x", language: "javascript" };
-    expect(classroomDraftViewNullableSchema.safeParse(view).success).toBe(false);
+    expect(classroomDraftViewNullableSchema.safeParse(view).success).toBe(
+      false,
+    );
   });
 
   it("拒绝未知语言档位", () => {
-    const view = { content: "x", language: "ruby", updatedAt: "2026-12-13T00:00:00.000Z" };
-    expect(classroomDraftViewNullableSchema.safeParse(view).success).toBe(false);
+    const view = {
+      content: "x",
+      language: "ruby",
+      updatedAt: "2026-12-13T00:00:00.000Z",
+    };
+    expect(classroomDraftViewNullableSchema.safeParse(view).success).toBe(
+      false,
+    );
   });
 
   it("拒绝超上限内容的视图", () => {
@@ -81,6 +89,8 @@ describe("课堂草稿读端点复验契约", () => {
       language: "python",
       updatedAt: "2026-12-13T00:00:00.000Z",
     };
-    expect(classroomDraftViewNullableSchema.safeParse(view).success).toBe(false);
+    expect(classroomDraftViewNullableSchema.safeParse(view).success).toBe(
+      false,
+    );
   });
 });

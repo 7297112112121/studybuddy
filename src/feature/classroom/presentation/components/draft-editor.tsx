@@ -71,7 +71,9 @@ export function DraftEditor({ value, language, onChange }: DraftEditorProps) {
     if (!view) return;
     const current = view.state.doc.toString();
     if (current !== value) {
-      view.dispatch({ changes: { from: 0, to: current.length, insert: value } });
+      view.dispatch({
+        changes: { from: 0, to: current.length, insert: value },
+      });
     }
   }, [value]);
 
