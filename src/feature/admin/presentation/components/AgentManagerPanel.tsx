@@ -24,6 +24,8 @@ import {
 
 import AgentConfigForm from "./AgentConfigForm";
 import AgentCreateDialog from "./AgentCreateDialog";
+import DispatchSection from "./DispatchSection";
+import DispatchDialog from "./DispatchDialog";
 
 export type AdminAgentItem = AdminAgentView;
 
@@ -89,6 +91,33 @@ type AgentManagerPanelProps = {
   onConfirmDelete: () => void;
   /** 取消删除:状态不变。 */
   onCancelDelete: () => void;
+  /** 投送区段(AXY-32):规则清单与开合态。 */
+  dispatchRules: import("@/feature/dispatch/validation").DispatchRuleView[];
+  dispatchLoadError: boolean;
+  dispatchCreateOpen: boolean;
+  dispatchCreating: boolean;
+  dispatchError: boolean;
+  pendingDispatchToggle: { ruleId: string; enabled: boolean } | null;
+  dispatchToggling: boolean;
+  dispatchToggleError: boolean;
+  pendingDispatchDeleteId: string | null;
+  dispatchDeleting: boolean;
+  dispatchDeleteError: boolean;
+  onLoadDispatchRulesRetry: () => void;
+  onCreateDispatch: () => void;
+  onSubmitDispatchCreate: (input: {
+    scheduleSpec: import("@/feature/dispatch/validation").DispatchScheduleSpec;
+    actionType: import("@/feature/dispatch/validation").DispatchActionType;
+    contentText: string;
+    enabled: boolean;
+  }) => void;
+  onCancelDispatchCreate: () => void;
+  onToggleDispatchRequest: (ruleId: string, enabled: boolean) => void;
+  onConfirmDispatchToggle: () => void;
+  onCancelDispatchToggle: () => void;
+  onDeleteDispatchRequest: (ruleId: string) => void;
+  onConfirmDispatchDelete: () => void;
+  onCancelDispatchDelete: () => void;
 };
 
 export default function AgentManagerPanel(props: AgentManagerPanelProps) {
@@ -217,6 +246,28 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                 onDraftChange={props.onDraftChange}
                 onToggleTool={props.onToggleTool}
               />
+              {selected.createdAt !== "" && (
+                <DispatchSection
+                  rules={props.dispatchRules}
+                  agentPublished={selected.published !== false}
+                  createOpen={props.dispatchCreateOpen}
+                  creating={props.dispatchCreating}
+                  createError={props.dispatchError}
+                  pendingToggle={props.pendingDispatchToggle}
+                  pendingDeleteId={props.pendingDispatchDeleteId}
+                  loadError={props.dispatchLoadError}
+                  onRetry={props.onLoadDispatchRulesRetry}
+                  onCreate={props.onCreateDispatch}
+                  onCancelCreate={props.onCancelDispatchCreate}
+                  onSubmitCreate={props.onSubmitDispatchCreate}
+                  onToggleRequest={props.onToggleDispatchRequest}
+                  onConfirmToggle={props.onConfirmDispatchToggle}
+                  onCancelToggle={props.onCancelDispatchToggle}
+                  onDeleteRequest={props.onDeleteDispatchRequest}
+                  onConfirmDelete={props.onConfirmDispatchDelete}
+                  onCancelDelete={props.onCancelDispatchDelete}
+                />
+              )}
             </div>
             {selected.editable && (
               <div className="flex flex-col gap-2 border-t border-border px-4 py-4">
@@ -318,6 +369,79 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
         onSubmit={props.onCreateSubmit}
         onCancel={props.onCancelCreate}
       />
+      <DispatchDialog
+        open={props.dispatchCreateOpen}
+        creating={props.dispatchCreating}
+        createError={props.dispatchError}
+        onSubmit={props.onSubmitDispatchCreate}
+        onCancel={props.onCancelDispatchCreate}
+      />
+      <AlertDialog
+        open={props.pendingDispatchToggle !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) props.onCancelDispatchToggle();
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>
+            {props.pendingDispatchToggle?.enabled
+              ? t("dispatch.toggleConfirmTitleOn")
+              : t("dispatch.toggleConfirmTitleOff")}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {props.pendingDispatchToggle?.enabled
+              ? t("dispatch.toggleConfirmDescOn")
+              : t("dispatch.toggleConfirmDescOff")}
+          </AlertDialogDescription>
+          {props.dispatchToggleError && (
+            <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              <span aria-hidden>⚠</span>
+              <span>{t("dispatch.toggleFailed")}</span>
+            </div>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("panel.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={props.dispatchToggling}
+              onClick={props.onConfirmDispatchToggle}
+            >
+              {props.pendingDispatchToggle?.enabled
+                ? t("dispatch.toggleSubmitOn")
+                : t("dispatch.toggleSubmitOff")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={props.pendingDispatchDeleteId !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) props.onCancelDispatchDelete();
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>
+            {t("dispatch.deleteConfirmTitle")}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("dispatch.deleteConfirmDesc")}
+          </AlertDialogDescription>
+          {props.dispatchDeleteError && (
+            <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              <span aria-hidden>⚠</span>
+              <span>{t("dispatch.deleteFailed")}</span>
+            </div>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("panel.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={props.dispatchDeleting}
+              onClick={props.onConfirmDispatchDelete}
+            >
+              {t("panel.delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog
         open={props.pendingDeleteId !== null}
         onOpenChange={(nextOpen) => {

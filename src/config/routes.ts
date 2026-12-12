@@ -24,6 +24,7 @@ export type Routes = typeof ROUTES;
 export const API_ROUTES = {
   adminAgents: "/api/admin/agents",
   adminCredentialTypes: "/api/admin/credential-types",
+  adminDispatchRules: "/api/admin/dispatch-rules",
   adminModelConfigs: "/api/admin/model-configs",
   adminTools: "/api/admin/tools",
   authRegister: "/api/auth/register",
@@ -74,4 +75,14 @@ export function apiAdminAgentTools(agentId: string): Route {
 /** admin agent 发布端点（动态段 [agentId]）:发布/取消发布唯一转换通道。 */
 export function apiAdminAgentPublish(agentId: string): Route {
   return `/api/admin/agents/${encodeURIComponent(agentId)}/publish` as Route;
+}
+
+/** admin 投送规则端点（动态段 [id]）:更新/删除/启停单点构造。 */
+export function apiAdminDispatchRule(ruleId: string): Route {
+  return `/api/admin/dispatch-rules/${encodeURIComponent(ruleId)}` as Route;
+}
+
+/** admin 投送规则启停端点（动态段 [id]）:启用/停用经确认唯一通道。 */
+export function apiAdminDispatchRuleEnabled(ruleId: string): Route {
+  return `/api/admin/dispatch-rules/${encodeURIComponent(ruleId)}/enabled` as Route;
 }

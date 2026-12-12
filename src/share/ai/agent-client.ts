@@ -7,6 +7,10 @@
 import { z } from "zod";
 
 import { AI_ERROR, type AiErrorCode } from "@/share/ai/error";
+import {
+  DISPATCH_ERROR,
+  type DispatchErrorCode,
+} from "@/feature/dispatch/error";
 import { ApiError } from "@/config/error";
 import type {
   AdminAgentCreateInput,
@@ -119,6 +123,19 @@ const adminListAgentsSchema = z.object({
 
 /** admin 消费面:创建回执(框架回资源 id)。 */
 const adminAgentCreatedSchema = z.object({ agent_id: z.string() });
+
+/** 框架 schedule 创建回执与清单 wire 消费面(公开 schema 裁剪;记录
+    序列化:enabled 嵌于 data 载荷内,顶层为 id/agent_id 等元字段)。 */
+const adminScheduleCreatedSchema = z.object({ schedule_id: z.string() });
+const adminScheduleListSchema = z.object({
+  schedules: z.array(
+    z.object({
+      id: z.string(),
+      agent_id: z.string(),
+      data: z.object({ enabled: z.boolean(), name: z.string() }),
+    }),
+  ),
+});
 
 /** snake_case 载荷 → camelCase 视图(机械映射,键名转换无业务逻辑)。 */
 function chatConfigFromWire(
@@ -390,6 +407,132 @@ export async function adminListAgents(
   }));
 }
 
+/** 框架定时调度转发(AXY-32,公开 /schedule/ REST,用户自身凭据):
+    注册/更新/删除/列查询——投送域同步编排的唯一调度通道(D-07)。
+    载荷形对齐框架公开 schema:cron 表达式 + IANA 时区 + 激活窗口 +
+    chat_model_config(到点自动建会话) + enabled + stateful。 */
+export async function adminCreateSchedule(
+  input: {
+    name: string;
+    description: string;
+    cronExpression: string;
+    timezone: string;
+    agentId: string;
+    chatModelConfig: {
+      type: string;
+      credentialId: string;
+      model: string;
+      modelClass: string;
+      parameters: Record<string, unknown>;
+    };
+    enabled: boolean;
+    stateful: boolean;
+  },
+  cookie: string,
+): Promise<{ scheduleId: string }> {
+  const payload = adminScheduleCreatedSchema.parse(
+    await agentFetchJson(
+      "/schedule/",
+      cookie,
+      DISPATCH_ERROR.SCHEDULE_UNAVAILABLE,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: input.name,
+          description: input.description,
+          cron_expression: input.cronExpression,
+          timezone: input.timezone,
+          agent_id: input.agentId,
+          chat_model_config: {
+            type: input.chatModelConfig.type,
+            credential_id: input.chatModelConfig.credentialId,
+            model: input.chatModelConfig.model,
+            model_class: input.chatModelConfig.modelClass,
+            parameters: input.chatModelConfig.parameters,
+          },
+          enabled: input.enabled,
+          stateful: input.stateful,
+          permission_mode: "dont_ask",
+        }),
+      },
+    ),
+  );
+  return { scheduleId: payload.schedule_id };
+}
+
+export async function adminUpdateSchedule(
+  scheduleId: string,
+  input: {
+    cronExpression?: string;
+    timezone?: string;
+    enabled?: boolean;
+    description?: string;
+  },
+  cookie: string,
+): Promise<void> {
+  const body: Record<string, unknown> = {};
+  if (input.cronExpression !== undefined) {
+    body.cron_expression = input.cronExpression;
+  }
+  if (input.timezone !== undefined) {
+    body.timezone = input.timezone;
+  }
+  if (input.enabled !== undefined) {
+    body.enabled = input.enabled;
+  }
+  if (input.description !== undefined) {
+    body.description = input.description;
+  }
+  await agentFetchJson(
+    `/schedule/${encodeURIComponent(scheduleId)}`,
+    cookie,
+    DISPATCH_ERROR.SCHEDULE_UNAVAILABLE,
+    {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+  );
+}
+
+export async function adminDeleteSchedule(
+  scheduleId: string,
+  cookie: string,
+): Promise<void> {
+  await agentFetchJson(
+    `/schedule/${encodeURIComponent(scheduleId)}`,
+    cookie,
+    DISPATCH_ERROR.SCHEDULE_UNAVAILABLE,
+    { method: "DELETE" },
+  );
+}
+
+export async function adminListSchedules(cookie: string): Promise<{
+  schedules: Array<{
+    id: string;
+    agent_id: string;
+    enabled: boolean;
+    name: string;
+  }>;
+}> {
+  const payload = adminScheduleListSchema.parse(
+    await agentFetchJson(
+      "/schedule/",
+      cookie,
+      DISPATCH_ERROR.SCHEDULE_UNAVAILABLE,
+    ),
+  );
+  return {
+    schedules: payload.schedules.map((schedule) => ({
+      id: schedule.id,
+      agent_id: schedule.agent_id,
+      enabled: schedule.data.enabled,
+      name: schedule.data.name,
+    })),
+  };
+}
+
 /** admin 域创建 agent(AXY-31):框架 POST /agent/ 转发,camelCase 入参
     折算框架载荷(名称必填;系统提示词/对话配置可选,留空走框架出厂默认),
     创建回执折算资源 id;模型绑定不经框架,归 Next 侧绑定表。 */
@@ -596,7 +739,7 @@ const JSON_TIMEOUT_MS = 15_000;
 async function agentFetchJson(
   path: string,
   cookie: string,
-  missingCode: AiErrorCode,
+  missingCode: AiErrorCode | DispatchErrorCode,
   init?: RequestInit,
 ): Promise<unknown> {
   const response = await fetch(`${AGENT_SERVICE_URL}${path}`, {

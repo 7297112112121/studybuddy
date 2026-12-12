@@ -13,6 +13,7 @@ import {
   deleteAgentPublishState,
   initAgentPublishState,
 } from "@/feature/agent-publish/application/usecases/service";
+import { deleteDispatchRulesForAgent } from "@/feature/dispatch/application/usecases/service";
 import {
   deleteAgentModelBinding,
   upsertAgentModelBinding,
@@ -60,6 +61,9 @@ export async function deleteAdminAgent(
   try {
     await deleteAgentPublishState(agentId);
     await deleteAgentModelBinding(agentId);
+    // AXY-32 投送规则级联(BR-9):清理失败留痕不上抛——残留规则无调度
+    // 注册与生效前提(agent 已删),由对账机制注销
+    await deleteDispatchRulesForAgent(agentId);
   } catch (error) {
     // E-2:Next 侧行清理失败留痕不上抛——agent 已删,残留行无害
     // (用户侧列表以框架清单为准),人工清理入口不在本期

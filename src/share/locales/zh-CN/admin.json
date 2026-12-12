@@ -188,5 +188,54 @@
     "modelHint": "未绑定模型不可发布;可稍后在模型配置中绑定",
     "submit": "创建",
     "failed": "创建失败,请重试"
+  },
+  "dispatch": {
+    "title": "定时投送",
+    "create": "新建投送",
+    "createTitle": "新建定时投送",
+    "createDescription": "创建并启用后,已与该 Agent 建立会话的用户会在到点时被主动照顾;停用与启用均需二次确认。",
+    "unpublishedHint": "Agent 发布后才能配置定时投送",
+    "emptyList": "暂无投送规则",
+    "loadFailed": "投送清单加载失败",
+    "failed": "操作没有成功,请重试",
+    "submit": "创建并启用",
+    "toggleAria": "切换投送启停",
+    "modeLabel": "重复方式",
+    "timeLabel": "时刻",
+    "onceAtLabel": "具体时间",
+    "weekdayLabel": "星期",
+    "dayLabel": "日期",
+    "actionLabel": "动作",
+    "contentLabel": "内容",
+    "contentPlaceholder": "描述这个投送要做什么…",
+    "deleteConfirmTitle": "确认删除该投送规则?",
+    "deleteConfirmDesc": "删除后到点不再触发,不可恢复。",
+    "toggleConfirmTitleOn": "确认启用该投送?",
+    "toggleConfirmTitleOff": "确认停用该投送?",
+    "toggleConfirmDescOn": "启用后所有已建立会话的用户都会在到点时被该 Agent 主动触达。",
+    "toggleConfirmDescOff": "停用后到点不再触发;规则保留,可再次启用。",
+    "toggleSubmitOn": "确认启用",
+    "toggleSubmitOff": "确认停用",
+    "toggleFailed": "操作没有成功,请重试",
+    "deleteFailed": "删除失败,请重试",
+    "mode": {
+      "once": "仅一次",
+      "daily": "每天",
+      "weekly": "每周",
+      "monthly": "每月"
+    },
+    "action": {
+      "greet": "主动开口",
+      "report": "静默执行后汇报"
+    },
+    "weekday": {
+      "0": "周日",
+      "1": "周一",
+      "2": "周二",
+      "3": "周三",
+      "4": "周四",
+      "5": "周五",
+      "6": "周六"
+    }
   }
 }

@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_ERROR, type AiErrorCode } from "@/share/ai/error";
 import { API_ERROR, type ApiErrorCode, type ApiResult } from "@/config/error";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/agent-config";
+import type { DispatchRuleView } from "@/feature/dispatch/validation";
 import { useAdminAgentsStore } from "@/feature/admin/presentation/store";
 
 type StubPayload =
@@ -872,5 +873,421 @@ describe("创建/删除编排(AXY-31 骨架红靶,实现轨落地后转绿)", ()
     expect(useAdminAgentsStore.getState().createError).toBe(false);
     expect(useAdminAgentsStore.getState().pendingDeleteId).toBeNull();
     expect(useAdminAgentsStore.getState().deleteError).toBe(false);
+  });
+});
+
+// ── 投送域编排(AXY-32,实现轨红靶) ──
+
+const DISPATCH_RULE_VIEW: DispatchRuleView = {
+  id: "r-1",
+  agentId: "agt-1",
+  scheduleSpec: { mode: "daily", time: "08:00" },
+  actionType: "report",
+  contentText: "检查学习计划并汇报进度",
+  enabled: false,
+  createdAt: "2026-12-11T00:00:00.000Z",
+  updatedAt: "2026-12-11T00:00:00.000Z",
+};
+
+const DISPATCH_CREATE_INPUT = {
+  agentId: "agt-1",
+  scheduleSpec: { mode: "daily", time: "08:00" },
+  actionType: "report",
+  contentText: "检查学习计划并汇报进度",
+  enabled: true,
+} as const;
+
+describe("loadDispatchRules 装载编排(AXY-32)", () => {
+  it("清单写入与落定,失败置 dispatchLoadError", async () => {
+    stubContractFetch({
+      "GET /api/admin/dispatch-rules?agentId=agt-1": {
+        ok: true,
+        data: [DISPATCH_RULE_VIEW],
+      },
+    });
+
+    const result = await useAdminAgentsStore
+      .getState()
+      .loadDispatchRules("agt-1");
+
+    expect(result?.ok).toBe(true);
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchRules).toEqual([DISPATCH_RULE_VIEW]);
+    expect(state.dispatchLoaded).toBe(true);
+    expect(state.dispatchLoadError).toBe(false);
+
+    stubContractFetch({
+      "GET /api/admin/dispatch-rules?agentId=agt-1": {
+        ok: false,
+        error: API_ERROR.LOAD_FAILED,
+      },
+    });
+    await useAdminAgentsStore.getState().loadDispatchRules("agt-1");
+    expect(useAdminAgentsStore.getState().dispatchLoadError).toBe(true);
+  });
+});
+
+describe("submitDispatchCreate 创建编排(AXY-32)", () => {
+  it("提交创建携带选中 agent,成功刷新清单并收弹窗", async () => {
+    const fetchMock = stubContractFetch({
+      "POST /api/admin/dispatch-rules": { ok: true, data: { id: "r-new" } },
+      "GET /api/admin/dispatch-rules?agentId=agt-1": {
+        ok: true,
+        data: [DISPATCH_RULE_VIEW],
+      },
+    });
+    useAdminAgentsStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      dispatchCreateOpen: true,
+    });
+
+    const result = await useAdminAgentsStore
+      .getState()
+      .submitDispatchCreate(DISPATCH_CREATE_INPUT);
+
+    expect(result?.ok).toBe(true);
+    const postCall = fetchMock.mock.calls.find(
+      (call) => (call[1]?.method ?? "GET") === "POST",
+    );
+    expect(String(postCall?.[0])).toBe("/api/admin/dispatch-rules");
+    expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({
+      agentId: "agt-1",
+      contentText: "检查学习计划并汇报进度",
+    });
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchRules).toEqual([DISPATCH_RULE_VIEW]);
+    expect(state.dispatchCreateOpen).toBe(false);
+    expect(state.dispatchCreating).toBe(false);
+    expect(state.dispatchError).toBe(false);
+  });
+
+  it("失败置 dispatchError 留弹窗重试,清单不变", async () => {
+    stubContractFetch({
+      "POST /api/admin/dispatch-rules": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminAgentsStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      dispatchCreateOpen: true,
+    });
+
+    const result = await useAdminAgentsStore
+      .getState()
+      .submitDispatchCreate(DISPATCH_CREATE_INPUT);
+
+    expect(result?.ok).toBe(false);
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchError).toBe(true);
+    expect(state.dispatchCreateOpen).toBe(true);
+    expect(state.dispatchCreating).toBe(false);
+    expect(state.dispatchRules).toEqual([]);
+  });
+
+  it("无选中项为空操作(不发请求)", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminAgentsStore.setState({ selectedId: null });
+
+    const result = await useAdminAgentsStore
+      .getState()
+      .submitDispatchCreate(DISPATCH_CREATE_INPUT);
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("confirmDispatchToggle 启停编排(AXY-32)", () => {
+  it("提交启停,成功刷新清单收弹窗", async () => {
+    const fetchMock = stubContractFetch({
+      "PUT /api/admin/dispatch-rules/r-1/enabled": { ok: true },
+      "GET /api/admin/dispatch-rules?agentId=agt-1": {
+        ok: true,
+        data: [{ ...DISPATCH_RULE_VIEW, enabled: true }],
+      },
+    });
+    useAdminAgentsStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      pendingDispatchToggle: { ruleId: "r-1", enabled: true },
+    });
+
+    const result = await useAdminAgentsStore.getState().confirmDispatchToggle();
+
+    expect(result?.ok).toBe(true);
+    const putCall = fetchMock.mock.calls.find(
+      (call) => (call[1]?.method ?? "GET") === "PUT",
+    );
+    expect(String(putCall?.[0])).toBe("/api/admin/dispatch-rules/r-1/enabled");
+    expect(JSON.parse(String(putCall?.[1]?.body))).toEqual({ enabled: true });
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchRules[0]?.enabled).toBe(true);
+    expect(state.pendingDispatchToggle).toBeNull();
+    expect(state.dispatchToggling).toBe(false);
+  });
+
+  it("失败置 dispatchToggleError 留弹窗重试", async () => {
+    stubContractFetch({
+      "PUT /api/admin/dispatch-rules/r-1/enabled": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminAgentsStore.setState({
+      pendingDispatchToggle: { ruleId: "r-1", enabled: true },
+    });
+
+    const result = await useAdminAgentsStore.getState().confirmDispatchToggle();
+
+    expect(result?.ok).toBe(false);
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchToggleError).toBe(true);
+    expect(state.pendingDispatchToggle).toEqual({
+      ruleId: "r-1",
+      enabled: true,
+    });
+  });
+
+  it("cancelDispatchToggle 收弹窗清失败标记,清单不变", () => {
+    useAdminAgentsStore.setState({
+      pendingDispatchToggle: { ruleId: "r-1", enabled: false },
+      dispatchToggleError: true,
+    });
+
+    useAdminAgentsStore.getState().cancelDispatchToggle();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.pendingDispatchToggle).toBeNull();
+    expect(state.dispatchToggleError).toBe(false);
+    expect(state.dispatchRules).toEqual([]);
+  });
+});
+
+describe("confirmDispatchDelete 删除编排(AXY-32)", () => {
+  it("提交删除,成功刷新清单收弹窗", async () => {
+    const fetchMock = stubContractFetch({
+      "DELETE /api/admin/dispatch-rules/r-1": { ok: true },
+      "GET /api/admin/dispatch-rules?agentId=agt-1": { ok: true, data: [] },
+    });
+    useAdminAgentsStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      dispatchRules: [DISPATCH_RULE_VIEW],
+      pendingDispatchDeleteId: "r-1",
+    });
+
+    const result = await useAdminAgentsStore.getState().confirmDispatchDelete();
+
+    expect(result?.ok).toBe(true);
+    const deleteCall = fetchMock.mock.calls.find(
+      (call) => (call[1]?.method ?? "GET") === "DELETE",
+    );
+    expect(String(deleteCall?.[0])).toBe("/api/admin/dispatch-rules/r-1");
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchRules).toEqual([]);
+    expect(state.pendingDispatchDeleteId).toBeNull();
+    expect(state.dispatchDeleting).toBe(false);
+  });
+
+  it("失败置 dispatchDeleteError 留弹窗重试", async () => {
+    stubContractFetch({
+      "DELETE /api/admin/dispatch-rules/r-1": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminAgentsStore.setState({ pendingDispatchDeleteId: "r-1" });
+
+    const result = await useAdminAgentsStore.getState().confirmDispatchDelete();
+
+    expect(result?.ok).toBe(false);
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchDeleteError).toBe(true);
+    expect(state.pendingDispatchDeleteId).toBe("r-1");
+  });
+
+  it("cancelDispatchDelete 收弹窗清失败标记", () => {
+    useAdminAgentsStore.setState({
+      pendingDispatchDeleteId: "r-1",
+      dispatchDeleteError: true,
+    });
+
+    useAdminAgentsStore.getState().cancelDispatchDelete();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.pendingDispatchDeleteId).toBeNull();
+    expect(state.dispatchDeleteError).toBe(false);
+  });
+});
+
+// ── 变异加固组:初始态全集/失败臂复位/空守卫/多项清单合并(新增断言) ──
+
+describe("初始状态全集(变异加固)", () => {
+  it("创建/删除/投送域初始态逐字段干净", () => {
+    const state = useAdminAgentsStore.getInitialState();
+    expect(state.createOpen).toBe(false);
+    expect(state.creating).toBe(false);
+    expect(state.createError).toBe(false);
+    expect(state.pendingDeleteId).toBeNull();
+    expect(state.deleting).toBe(false);
+    expect(state.deleteError).toBe(false);
+    expect(state.dispatchRules).toEqual([]);
+    expect(state.dispatchLoaded).toBe(false);
+    expect(state.dispatchLoadError).toBe(false);
+    expect(state.dispatchCreateOpen).toBe(false);
+    expect(state.dispatchCreating).toBe(false);
+    expect(state.dispatchError).toBe(false);
+    expect(state.pendingDispatchToggle).toBeNull();
+    expect(state.dispatchToggling).toBe(false);
+    expect(state.dispatchToggleError).toBe(false);
+    expect(state.pendingDispatchDeleteId).toBeNull();
+    expect(state.dispatchDeleting).toBe(false);
+    expect(state.dispatchDeleteError).toBe(false);
+  });
+});
+
+describe("投送域失败臂标记复位(变异加固)", () => {
+  it("loadDispatchRules 失败:装载落定且错误置位", async () => {
+    stubContractFetch({
+      "GET /api/admin/dispatch-rules?agentId=agt-1": {
+        ok: false,
+        error: API_ERROR.LOAD_FAILED,
+      },
+    });
+
+    await useAdminAgentsStore.getState().loadDispatchRules("agt-1");
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchLoaded).toBe(true);
+    expect(state.dispatchLoadError).toBe(true);
+  });
+
+  it("toggle 失败:在途复位、错误置位、待变更保留", async () => {
+    stubContractFetch({
+      "PUT /api/admin/dispatch-rules/r-1/enabled": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminAgentsStore.setState({
+      pendingDispatchToggle: { ruleId: "r-1", enabled: true },
+    });
+
+    await useAdminAgentsStore.getState().confirmDispatchToggle();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchToggling).toBe(false);
+    expect(state.dispatchToggleError).toBe(true);
+    expect(state.pendingDispatchToggle).toEqual({
+      ruleId: "r-1",
+      enabled: true,
+    });
+  });
+
+  it("delete 失败:在途复位、错误置位、待删除保留", async () => {
+    stubContractFetch({
+      "DELETE /api/admin/dispatch-rules/r-1": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminAgentsStore.setState({ pendingDispatchDeleteId: "r-1" });
+
+    await useAdminAgentsStore.getState().confirmDispatchDelete();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchDeleting).toBe(false);
+    expect(state.dispatchDeleteError).toBe(true);
+    expect(state.pendingDispatchDeleteId).toBe("r-1");
+  });
+
+  it("cancelDispatchCreate 收弹窗清失败标记", () => {
+    useAdminAgentsStore.setState({
+      dispatchCreateOpen: true,
+      dispatchError: true,
+    });
+
+    useAdminAgentsStore.getState().cancelDispatchCreate();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.dispatchCreateOpen).toBe(false);
+    expect(state.dispatchError).toBe(false);
+  });
+});
+
+describe("投送域空守卫(变异加固)", () => {
+  it("confirmDispatchToggle 无待变更项:空操作不发请求", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminAgentsStore.setState({ pendingDispatchToggle: null });
+
+    const result = await useAdminAgentsStore.getState().confirmDispatchToggle();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("confirmDispatchDelete 无待删除项:空操作不发请求", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminAgentsStore.setState({ pendingDispatchDeleteId: null });
+
+    const result = await useAdminAgentsStore.getState().confirmDispatchDelete();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("清单合并与发布选中项(变异加固)", () => {
+  it("loadAgents 多项清单:草稿仅随命中项还原", async () => {
+    const AGENT_B = { ...AGENT_VIEW, id: "agt-2", name: "乙" };
+    stubContractFetch({
+      "/api/admin/agents": { ok: true, data: [AGENT_VIEW, AGENT_B] },
+    });
+    useAdminAgentsStore.setState({ selectedId: "agt-2", draft: null });
+
+    await useAdminAgentsStore.getState().loadAgents();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.agents).toHaveLength(2);
+    expect(state.draft?.id).toBe("agt-2");
+    expect(state.draft?.name).toBe("乙");
+  });
+
+  it("confirmPublish 多项清单只写回选中项", async () => {
+    const AGENT_UNPUBLISHED = { ...AGENT_VIEW, published: false };
+    const AGENT_B_UNPUBLISHED = {
+      ...AGENT_VIEW,
+      id: "agt-2",
+      name: "乙",
+      published: false,
+    };
+    stubContractFetch({
+      "PUT /api/admin/agents/agt-2/publish": { ok: true },
+    });
+    useAdminAgentsStore.setState({
+      agents: [AGENT_UNPUBLISHED, AGENT_B_UNPUBLISHED],
+      selectedId: "agt-2",
+      draft: AGENT_B_UNPUBLISHED,
+      pendingPublish: true,
+    });
+
+    await useAdminAgentsStore.getState().confirmPublish();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.agents[0]?.published).toBe(false);
+    expect(state.agents[1]?.published).toBe(true);
+  });
+
+  it("confirmPublish 无选中项为空操作", async () => {
+    const fetchMock = stubContractFetch({});
+    useAdminAgentsStore.setState({ selectedId: null, pendingPublish: true });
+
+    const result = await useAdminAgentsStore.getState().confirmPublish();
+
+    expect(result).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -48,6 +48,27 @@ export default function AdminAgentsClient() {
     requestDelete,
     confirmDelete,
     cancelDelete,
+    dispatchRules,
+    dispatchLoadError,
+    dispatchCreateOpen,
+    dispatchCreating,
+    dispatchError,
+    pendingDispatchToggle,
+    dispatchToggling,
+    dispatchToggleError,
+    pendingDispatchDeleteId,
+    dispatchDeleting,
+    dispatchDeleteError,
+    loadDispatchRules,
+    requestDispatchCreate,
+    submitDispatchCreate,
+    cancelDispatchCreate,
+    requestDispatchToggle,
+    confirmDispatchToggle,
+    cancelDispatchToggle,
+    requestDispatchDelete,
+    confirmDispatchDelete,
+    cancelDispatchDelete,
   } = useAdminAgentsStore();
   // 模型配置清单:agent 表单绑定模型下拉的数据源
   const modelConfigs = useModelConfigStore((s) => s.modelConfigs);
@@ -81,11 +102,12 @@ export default function AdminAgentsClient() {
     void loadTools();
   }, [loadTools]);
 
-  // 选中 agent 变化时装载其当前工具集(复选初始态)
+  // 选中 agent 变化时装载其当前工具集(复选初始态)与投送规则清单
   useEffect(() => {
     if (selectedId === null) return;
     void loadAgentTools(selectedId);
-  }, [selectedId, loadAgentTools]);
+    void loadDispatchRules(selectedId);
+  }, [selectedId, loadAgentTools, loadDispatchRules]);
 
   return (
     <AgentManagerPanel
@@ -122,6 +144,32 @@ export default function AdminAgentsClient() {
       onDeleteAgent={requestDelete}
       onConfirmDelete={() => void confirmDelete()}
       onCancelDelete={cancelDelete}
+      dispatchRules={dispatchRules}
+      dispatchLoadError={dispatchLoadError}
+      dispatchCreateOpen={dispatchCreateOpen}
+      dispatchCreating={dispatchCreating}
+      dispatchError={dispatchError}
+      pendingDispatchToggle={pendingDispatchToggle}
+      dispatchToggling={dispatchToggling}
+      dispatchToggleError={dispatchToggleError}
+      pendingDispatchDeleteId={pendingDispatchDeleteId}
+      dispatchDeleting={dispatchDeleting}
+      dispatchDeleteError={dispatchDeleteError}
+      onLoadDispatchRulesRetry={() => {
+        if (selectedId !== null) void loadDispatchRules(selectedId);
+      }}
+      onCreateDispatch={requestDispatchCreate}
+      onSubmitDispatchCreate={(input) => {
+        if (selectedId === null) return;
+        void submitDispatchCreate({ ...input, agentId: selectedId });
+      }}
+      onCancelDispatchCreate={cancelDispatchCreate}
+      onToggleDispatchRequest={requestDispatchToggle}
+      onConfirmDispatchToggle={() => void confirmDispatchToggle()}
+      onCancelDispatchToggle={cancelDispatchToggle}
+      onDeleteDispatchRequest={requestDispatchDelete}
+      onConfirmDispatchDelete={() => void confirmDispatchDelete()}
+      onCancelDispatchDelete={cancelDispatchDelete}
     />
   );
 }
