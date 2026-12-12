@@ -41,7 +41,7 @@ function renderToolbar(overrides?: {
 }
 
 describe("DraftToolbar 工具条", () => {
-  it("四语言档位全部在场,当前档位选中(python 默认)", () => {
+  it("四语言档位全部在场,当前档位选中(python 默认),其余未选", () => {
     renderToolbar();
 
     for (const language of ["python", "javascript", "java", "cpp"]) {
@@ -52,6 +52,41 @@ describe("DraftToolbar 工具条", () => {
         .getByTestId("language-option-python")
         .getAttribute("aria-selected"),
     ).toBe("true");
+    expect(
+      screen
+        .getByTestId("language-option-javascript")
+        .getAttribute("aria-selected"),
+    ).toBe("false");
+    expect(
+      screen.getByTestId("language-option-java").getAttribute("aria-selected"),
+    ).toBe("false");
+    expect(
+      screen.getByTestId("language-option-cpp").getAttribute("aria-selected"),
+    ).toBe("false");
+  });
+
+  it.each([
+    ["python", "Python"],
+    ["javascript", "JavaScript"],
+    ["java", "Java"],
+    ["cpp", "C++"],
+  ] as const)("档位 %s 展示语言官方名 %s", (language, label) => {
+    renderToolbar({ language });
+
+    expect(
+      screen.getByTestId(`language-option-${language}`).textContent,
+    ).toBe(label);
+  });
+
+  it("工具条与选择器的无障碍命名(ARIA aria-label 逐字)", () => {
+    renderToolbar();
+
+    const toolbar = screen.getByTestId("draft-toolbar");
+    expect(toolbar.getAttribute("aria-label")).toBe("草稿工具条");
+    expect(toolbar.getAttribute("role")).toBe("toolbar");
+    const listbox = toolbar.querySelector('[role="listbox"]');
+    expect(listbox?.getAttribute("aria-label")).toBe("语言");
+    expect(toolbar.textContent).toContain("语言");
   });
 
   it("切换语言回调携带所选档位", async () => {
@@ -63,33 +98,38 @@ describe("DraftToolbar 工具条", () => {
     expect(props.onLanguageChange).toHaveBeenCalledWith("java");
   });
 
-  it("保存按钮在场,点击触发 onSave", () => {
+  it("保存按钮在场(文案逐字),点击触发 onSave", () => {
     const props = renderToolbar();
 
     const save = screen.getByTestId("draft-save-button");
+    expect(save.textContent).toBe("保存");
     save.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
     expect(props.onSave).toHaveBeenCalledTimes(1);
   });
 
-  it("saving 中保存按钮禁用(Disabled 状态陈列)", () => {
+  it("saving 中保存按钮禁用且文案为保存中(Disabled 状态陈列)", () => {
     renderToolbar({ saving: true });
 
     const save = screen.getByTestId("draft-save-button");
     expect((save as HTMLButtonElement).disabled).toBe(true);
+    expect(save.textContent).toBe("保存中");
   });
 
-  it("lastError=save 时错误标记在场且 role=alert(ARIA 契约)", () => {
+  it("lastError=save 时错误标记在场且文案逐字(ARIA role=alert 契约)", () => {
     renderToolbar({ lastError: "save" });
 
     const marker = screen.getByRole("alert");
     expect(marker.getAttribute("data-testid")).toBe("draft-error-marker");
+    expect(marker.textContent).toBe("保存失败,已保留内容,可重试");
   });
 
-  it("lastError=limit 时错误标记在场(超限语义)", () => {
+  it("lastError=limit 时错误标记在场且文案逐字(超限语义)", () => {
     renderToolbar({ lastError: "limit" });
 
-    expect(screen.getByRole("alert")).toBeDefined();
+    expect(screen.getByRole("alert").textContent).toBe(
+      "内容超过 64KB 上限,请精简后再保存",
+    );
   });
 
   it("正常态无错误标记", () => {

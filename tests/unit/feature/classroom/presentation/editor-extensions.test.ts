@@ -17,13 +17,19 @@ import {
 } from "@/feature/classroom/presentation/editor-extensions";
 
 describe("编辑器扩展装配(ADR-0042)", () => {
-  it.each(CLASSROOM_LANGUAGES)("语言档位 %s 产出已定义的扩展", (language) => {
-    expect(languageExtension(language as ClassroomLanguage)).toBeDefined();
-  });
+  it.each(CLASSROOM_LANGUAGES)(
+    "语言档位 %s 装配对应语言扩展(语言标识与档位一致)",
+    (language) => {
+      const extension = languageExtension(language as ClassroomLanguage) as {
+        language: { name: string };
+      };
+      expect(extension.language.name).toBe(language);
+    },
+  );
 
-  it("未知语言档位抛 RangeError(词汇闸门与 validation 单一真源对齐)", () => {
+  it("未知语言档位抛 RangeError 且消息含档位词汇闸门语(词汇闸门与 validation 单一真源对齐)", () => {
     expect(() => languageExtension("ruby" as ClassroomLanguage)).toThrow(
-      RangeError,
+      "unknown classroom language: ruby",
     );
   });
 

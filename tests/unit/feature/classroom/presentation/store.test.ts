@@ -45,13 +45,13 @@ function invalidInputBody(field: string) {
   };
 }
 
-/** 手工控阀响应:json() 未决,测试按序放行构造 in-flight 窗口。 */
+/** 手工控阀响应:json 属性即未决 promise,测试按序放行构造 in-flight 窗口。 */
 function deferredBody() {
   let resolve!: (body: unknown) => void;
   const json = new Promise<unknown>((res) => {
     resolve = res;
   });
-  return { json: () => json, resolve };
+  return { json, resolve };
 }
 
 const fetchMock = vi.fn();
@@ -62,6 +62,8 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   useClassroomStore.setState({
     loaded: false,
+    loadError: false,
+    emptyDraft: false,
     content: "",
     language: "python",
     dirty: false,
@@ -98,9 +100,18 @@ describe("课堂草稿 store 恢复编排", () => {
     expect(state.language).toBe("java");
     expect(state.dirty).toBe(false);
     expect(state.lastError).toBeNull();
+    expect(state.loadError).toBe(false);
+    expect(state.emptyDraft).toBe(false);
   });
 
-  it("hydrate 空态(null 载荷):内容为空,语言为默认档 python(BR-06)", async () => {
+  it("hydrate 有草稿但 content 为 null:内容落空串(空内容语义 BR-04)", async () => {
+    fetchMock.mockResolvedValue(okBody(draftView({ content: null })));
+
+    await hydrate();
+    expect(useClassroomStore.getState().content).toBe("");
+  });
+
+  it("hydrate 空态(null 载荷):内容为空,语言为默认档 python,emptyDraft 置位(BR-06)", async () => {
     fetchMock.mockResolvedValue(okBody(null));
 
     await hydrate();
@@ -110,17 +121,21 @@ describe("课堂草稿 store 恢复编排", () => {
     expect(state.content).toBe("");
     expect(state.language).toBe("python");
     expect(state.dirty).toBe(false);
+    expect(state.loadError).toBe(false);
+    expect(state.emptyDraft).toBe(true);
   });
 
-  it("hydrate 失败:loaded 仍为 false,可再次 hydrate 重试", async () => {
+  it("hydrate 失败:loaded 仍为 false,loadError 置位,可再次 hydrate 重试", async () => {
     fetchMock.mockResolvedValue(errorBody(API_ERROR.LOAD_FAILED));
 
     await hydrate();
     expect(useClassroomStore.getState().loaded).toBe(false);
+    expect(useClassroomStore.getState().loadError).toBe(true);
 
     fetchMock.mockResolvedValue(okBody(draftView()));
     await hydrate();
     expect(useClassroomStore.getState().loaded).toBe(true);
+    expect(useClassroomStore.getState().loadError).toBe(false);
   });
 });
 
@@ -193,7 +208,7 @@ describe("课堂草稿 store 编辑与静默保存编排", () => {
     expect(state.dirty).toBe(true);
   });
 
-  it("in-flight 期间重复保存被合并,完成后脏保留(未决 promise 控阀)", async () => {
+  it("in-flight 期间重复保存被合并:第二次返回 false 且完成后脏保留(未决 promise 控阀)", async () => {
     const gate = deferredBody();
     fetchMock.mockImplementation(() => ({ json: () => gate.json }));
     setContent("v1");
@@ -205,6 +220,53 @@ describe("课堂草稿 store 编辑与静默保存编排", () => {
 
     expect(putBodies()).toHaveLength(1);
     expect(useClassroomStore.getState().dirty).toBe(true);
+    expect(await second).toBe(false);
+  });
+
+  it("in-flight 期间内容继续编辑,保存完成后新内容保留且脏标记不清(快照比对)", async () => {
+    const gate = deferredBody();
+    fetchMock.mockImplementation(() => ({ json: () => gate.json }));
+    setContent("v1");
+
+    const first = saveNow();
+    setContent("v2");
+    gate.resolve({ ok: true });
+    expect(await first).toBe(true);
+
+    const state = useClassroomStore.getState();
+    expect(state.content).toBe("v2");
+    expect(state.dirty).toBe(true);
+  });
+
+  it("INVALID_INPUT 但 fieldErrors 不含 content 字段:归 save 错误标记而非 limit", async () => {
+    fetchMock.mockResolvedValue(invalidInputBody("language"));
+    setContent("x=5");
+
+    const ok = await saveNow();
+
+    expect(ok).toBe(false);
+    expect(useClassroomStore.getState().lastError).toBe("save");
+    expect(useClassroomStore.getState().dirty).toBe(true);
+  });
+
+  it("空态保存成功:emptyDraft 撤位(记录已存在)", async () => {
+    fetchMock.mockResolvedValue(okBody(null));
+    await hydrate();
+    expect(useClassroomStore.getState().emptyDraft).toBe(true);
+
+    fetchMock.mockResolvedValue(okNoData());
+    setContent("first-line");
+    const ok = await saveNow();
+
+    expect(ok).toBe(true);
+    expect(useClassroomStore.getState().emptyDraft).toBe(false);
+  });
+
+  it("flushOnLeave 不脏:不发起 PUT 直接返回 true", async () => {
+    const ok = await flushOnLeave();
+
+    expect(ok).toBe(true);
+    expect(putBodies()).toHaveLength(0);
   });
 
   it("flushOnLeave 成功返回 true;失败返回 false 且内容保留", async () => {

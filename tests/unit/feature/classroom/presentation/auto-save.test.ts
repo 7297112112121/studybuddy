@@ -92,6 +92,19 @@ describe("静默保存控制器(防抖+flush)", () => {
     expect(timer.pendingCount()).toBe(0);
   });
 
+  it("flush 无挂起项:不抛错且透传结果", async () => {
+    const timer = manualSchedule();
+    const trigger = vi.fn().mockResolvedValue(true);
+    const controller = createAutoSaveController({
+      trigger,
+      delayMs: 1500,
+      schedule: timer.schedule,
+    });
+
+    await expect(controller.flush()).resolves.toBe(true);
+    expect(trigger).toHaveBeenCalledTimes(1);
+  });
+
   it("flush 后仍可 notifyEdit 重新排程", () => {
     const timer = manualSchedule();
     const trigger = vi.fn().mockResolvedValue(true);
