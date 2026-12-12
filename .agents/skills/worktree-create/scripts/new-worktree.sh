@@ -2,10 +2,10 @@
 # worktree 一站式创建:分支/目录/Next 与 agent-service 端口/PG 与框架库库名/Redis db 索引/.env 五项分配。
 # 端口逻辑:自建端口池(Next 3100-3109,agent-service 8100-8109)→ 剔除记录文件中已被
 # 其他工作树登记的端口 → netstat 实测本机占用再剔除 → 取首个空闲;全占用报「端口列表耗尽」。
-# 用法:
-#   bash scripts/new-worktree.sh AXY-33 calendar-export   → feat/AXY-33-calendar-export
-#   bash scripts/new-worktree.sh docs:foo-bar             → docs/foo-bar(纯文档树,不分端口/库)
-#   bash scripts/new-worktree.sh chore:foo-bar            → chore/foo-bar(通用前缀,同 feat 分配端口/库)
+# 用法(本脚本自动 cd 到主树根,任意目录可调用):
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-33 calendar-export   → feat/AXY-33-calendar-export
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh docs:foo-bar             → docs/foo-bar(纯文档树,不分端口/库)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:foo-bar            → chore/foo-bar(通用前缀,同 feat 分配端口/库)
 # 前置:仅允许在主工作树执行;业务树需 compose.dev.yaml infra 已启动(npm run dev:infra)。
 set -euo pipefail
 
@@ -16,10 +16,12 @@ RECORD_FILE=".worktree-ports"
 
 die() { echo "错误:$1" >&2; exit 1; }
 
+toplevel=$(git rev-parse --show-toplevel 2>/dev/null) || die "不在 git 仓库内"
+cd "$toplevel"
 common_dir=$(git rev-parse --git-common-dir 2>/dev/null) || die "不在 git 仓库内"
 [[ "$common_dir" == ".git" ]] || die "请在主工作树(主目录)执行本脚本,端口/库名记录归主目录所有"
 
-[[ $# -ge 1 ]] || die "用法:bash scripts/new-worktree.sh AXY-N <slug> | docs:<slug> | <prefix>:<slug>"
+[[ $# -ge 1 ]] || die "用法:bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-N <slug> | docs:<slug> | <prefix>:<slug>"
 
 if [[ "$1" == docs:* ]]; then
   slug="${1#docs:}"
@@ -40,7 +42,7 @@ elif [[ $# -eq 2 ]]; then
   wt_name="studybuddy-wt-${axy}"
   is_docs=0
 else
-  die "用法:bash scripts/new-worktree.sh AXY-N <slug> | docs:<slug> | <prefix>:<slug>"
+  die "用法:bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-N <slug> | docs:<slug> | <prefix>:<slug>"
 fi
 wt_path="../$wt_name"
 
@@ -76,8 +78,8 @@ allocate_port() {
   return 1
 }
 
-next_port=$(allocate_port NEXT_PORT_POOL) || die "端口列表耗尽(Next 3100-3109):请先清理不再使用的工作树(scripts/remove-worktree.sh)"
-agent_port=$(allocate_port AGENT_PORT_POOL) || die "端口列表耗尽(agent-service 8100-8109):请先清理不再使用的工作树(scripts/remove-worktree.sh)"
+next_port=$(allocate_port NEXT_PORT_POOL) || die "端口列表耗尽(Next 3100-3109):请先清理不再使用的工作树(.agents/skills/worktree-pr/scripts/remove-worktree.sh)"
+agent_port=$(allocate_port AGENT_PORT_POOL) || die "端口列表耗尽(agent-service 8100-8109):请先清理不再使用的工作树(.agents/skills/worktree-pr/scripts/remove-worktree.sh)"
 
 # 库名编号与 Redis db 索引:取记录中未用的最小编号(主树固定 db 0,业务树从 1 起)
 next_w() {

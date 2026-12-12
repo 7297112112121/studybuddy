@@ -35,9 +35,9 @@ PR 提交报错按 worktree-pr 的错误对照表处置;登记 PR 同样走 squa
 - 跑脚本(分支创建即在此完成,禁止另行 checkout 建支):
 
 ```bash
-bash scripts/new-worktree.sh AXY-N <slug>   # feat/AXY-N-<slug>,分配端口/库
-bash scripts/new-worktree.sh docs:<slug>    # docs/<slug>,纯文档树,不分端口/库
-bash scripts/new-worktree.sh chore:<name>   # chore/<name> 等通用前缀,同 feat 分配端口/库
+bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-N <slug>   # feat/AXY-N-<slug>,分配端口/库
+bash .agents/skills/worktree-create/scripts/new-worktree.sh docs:<slug>    # docs/<slug>,纯文档树,不分端口/库
+bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:<name>   # chore/<name> 等通用前缀,同 feat 分配端口/库
 ```
 
 - 脚本自动完成:基于最新 master 建分支与树 → 分配端口/库名/Redis db → 写 .env 五项 → 登记 .worktree-ports;

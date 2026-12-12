@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
 # worktree 清理:移除工作树、释放端口/库名分配记录、可选删库与删本地分支。
 # 合并动作本身走 worktree-pr 技能(squash PR),本脚本只做环境回收。
-# 用法:bash scripts/remove-worktree.sh studybuddy-wt-AXY-33(或简写 AXY-33)
+# 用法(本脚本自动 cd 到主树根,任意目录可调用):bash .agents/skills/worktree-pr/scripts/remove-worktree.sh studybuddy-wt-AXY-33(或简写 AXY-33)
 set -euo pipefail
 
 RECORD_FILE=".worktree-ports"
 
 die() { echo "错误:$1" >&2; exit 1; }
 
+toplevel=$(git rev-parse --show-toplevel 2>/dev/null) || die "不在 git 仓库内"
+cd "$toplevel"
 common_dir=$(git rev-parse --git-common-dir 2>/dev/null) || die "不在 git 仓库内"
 [[ "$common_dir" == ".git" ]] || die "请在主工作树(主目录)执行本脚本"
 
-[[ $# -eq 1 ]] || die "用法:bash scripts/remove-worktree.sh <工作树名|AXY-N>"
+[[ $# -eq 1 ]] || die "用法:bash .agents/skills/worktree-pr/scripts/remove-worktree.sh <工作树名|AXY-N>"
 name="$1"
 [[ "$name" == studybuddy-wt-* ]] || name="studybuddy-wt-$name"
 wt_path="../$name"

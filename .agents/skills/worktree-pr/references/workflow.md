@@ -45,7 +45,7 @@ gh pr view --json state -q .state   # 必须输出 MERGED,才可继续
 - 独立工作树形态(在主树执行;删库/删分支交互按实际需要答 y):
 
 ```bash
-bash scripts/remove-worktree.sh <树名|AXY-N>
+bash .agents/skills/worktree-pr/scripts/remove-worktree.sh <树名|AXY-N>
 ```
 
 脚本依次完成:工作树移除 → 分配记录释放 → 双库删除(studybuddy_w<N>/studybuddy_agent_w<N>)→ 本地分支删除。
