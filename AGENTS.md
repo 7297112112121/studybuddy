@@ -30,7 +30,7 @@ npm run dev:infra        # 启动本地基础设施(compose.dev.yaml:PostgreSQL 
 ## Git 与版本约定
 
 - **提交信息**:`Conventional Commits`(如 `feat:`、`fix:`、`chore:`;仓库现有提交使用中文描述)。
-- **分支模型**:GitHub Flow 两段式——产品侧(创建/修订用户故事 → proposal 批准)走 `docs/<slug>` 分支,一故事一分支,story 与 proposal 同分支提交、proposal 批准后一并合并,互不依赖的故事可多树并行;开发侧(design → plan → TDD)走 `feat/AXY-<N>-<slug>` 分支,各自完工经 PR 合并回 `master`;
+- **分支模型**:GitHub Flow 两段式——产品侧 story 澄清与落盘在主树进行,每故事一个 docs 小 PR(`docs/story-<slug>`,story.md 与 index.md 行同 PR);proposal 走 `docs/<slug>` 分支(经 worktree-create 建树,启动门放行),批准后经 PR 合并,互不依赖的故事可多树并行;开发侧(design → plan → TDD)走 `feat/AXY-<N>-<slug>` 分支,各自完工经 PR 合并回 `master`;
 - **版本管理**:语义化版本(SemVer),当前版本 `0.1.0`(见 `package.json`)。
 - **输出语言**:面向用户的回复与提交说明使用中文。
 
@@ -66,9 +66,8 @@ npm run dev:infra        # 启动本地基础设施(compose.dev.yaml:PostgreSQL 
 | 组件设计方法 | docs/dev/组件设计方法.md | 新增/修改组件 |
 | 组件划分方法 | docs/dev/组件划分方法.md | 设计组件树 |
 | 布局设计方法 | docs/dev/布局设计方法.md | 新增/修改页面骨架 |
-| 文件状态管理 | docs/dev/文件状态管理.md | 流程产出文件落盘/状态翻转 |
 | 多窗口并行纪律 | docs/dev/多窗口并行纪律.md | 工作树创建/清理、多树并行 |
-| 工作看板 | docs/工作看板.md | 在做登记/完成移出 |
+| 分支状态看板 | docs/分支状态看板.md | 故事预登记/建树准入/合并准出 |
 | ADR | docs/dev/adr/index.md | 依赖包新增/变更、相关 ADR 检索 |
 
 ## 测试规则
@@ -151,7 +150,7 @@ Before the final response, run one reporting pass. If candidates remain, from th
 
 ## 多窗口并行纪律
 
-- 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能(branch-wrapup 已退役);进行中工作登记于[docs/工作看板.md](docs/工作看板.md)(在做即写入、完成即移出,文件状态语义统一见[docs/dev/文件状态管理.md](docs/dev/文件状态管理.md))。
+- 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能(branch-wrapup 已退役);分支占用登记于[docs/分支状态看板.md](docs/分支状态看板.md)(准入即登记、合并即移出,看板纪律见其文件头)。
 - 端口/库名隔离、属主窗口制、资源纪律等细则见[docs/dev/多窗口并行纪律.md](docs/dev/多窗口并行纪律.md)。
 
 ### 全局公共文件管控

@@ -29,7 +29,7 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 1. **输入缺失不臆造。** story、验收标准、约束、相关文档任一缺失时，列待澄清问题向提出者求证并记入 proposal 第 1 节；story 中不存在的需求禁止自行添加。
 2. **事实与决策分开。** 第 2 步现状复查只写事实，第 3 步范围决策只写决策；两者禁止混写在同一输出中。
 3. **草稿未经评审不得批准。** 状态必须经 pending_review 后才能 approved；批准必须由**指定审批人**作出并记录审批记录（审批人、日期、结论），禁止无审批记录放行，禁止以「用户批准」名义绕过记录。
-4. **状态与版本规则。** 状态机与 version 规则唯一真源见纪律绑定「文件状态管理」；status 枚举仅 draft / pending_review / approved / rejected / superseded，禁止枚举外状态。
+4. **状态与版本规则。** status 枚举仅 draft / pending_review / approved / rejected / superseded，禁止枚举外状态；version 0.x 起草、批准升 1.0、批准后修订按 SemVer 递增——状态与版本规则仅承载于本技能，不外置纪律文件。
 5. **不越界。** 第 1 步不得给出最终可行性结论；第 3 步只做范围决策；第 5 步只做技术可行性不重复范围决策；安全（注入、越权、审计）统一放第 6 步安全评估；历史质量基线与历史事故只在第 2 步查一次。
 6. **禁止复制模板空章节。** 某节无内容时写「不适用/无」并说明理由；禁止对「本期不做/延后」的功能做技术可行性或质量分析。
 7. **单 proposal 迭代。** 一次只处理一个故事的一个 proposal，禁止批量产出。
@@ -68,7 +68,7 @@ draft ──提请评审──> pending_review ──指定审批人批准──
                           └──退回修改──> draft
 ```
 
-状态与版本完整规则见纪律绑定「文件状态管理」。本技能补充的操作语义：
+状态流转操作语义：
 
 - 批准时记录审批人、日期、结论于第 11 节。
 - 批准后修订：回到 pending_review 重新评审，version 按 SemVer 递增（实质性修订升次版本号，重大重写升主版本号）；替代旧 proposal 时旧文档 status 改 superseded 并注明后继文档。
@@ -77,9 +77,9 @@ draft ──提请评审──> pending_review ──指定审批人批准──
 
 **流程前后继**：上游——product_story（已批准用户故事）；下游——product_design（批准后触发）。
 
-**proposal 与 story 同分支**：proposal 落在 story 所在的 `docs/<slug>` 分支（同目录 `docs/product/AXY-<N>-<slug>/`），编写、评审、批准全部在该分支上进行，与 story.md 一并经 worktree-pr 收束合并——不分开分支、不拆两个 PR。
+**proposal 独占 `docs/<slug>` 分支**：story 已在主树落盘合并（见 product_story 分支衔接）；本技能经 worktree-create 建树进入 `docs/<slug>` 分支（同目录 `docs/product/AXY-<N>-<slug>/`），编写、评审、批准全部在该分支上进行，经 worktree-pr 收束合并——story 小 PR 与 proposal PR 各自独立。
 
-**依赖门控**：story「依赖」字段所列上游故事的分支未合并进 master 时，第 2 步与第 4 步不得启动（硬门禁 8）；互不依赖的兄弟故事的 proposal 分支可并行，合并顺序按工作看板行序。
+**依赖门控**：story「依赖」字段所列上游故事的分支未合并进 master 时，第 2 步与第 4 步不得启动（硬门禁 8）；互不依赖的兄弟故事的 proposal 分支可并行，合并顺序按分支状态看板行序。
 
 ## 输出物
 
