@@ -45,4 +45,4 @@ description: 当一个工作树(或主树上的一条分支)的阶段性工作�
 ## 关联技能
 
 - 前置:分支内容已完工(proposal/design 批准或实现收口),触发时机由流程衔接点指认。
-- 后置:全部活跃树按 AGENTS.md 纪律 rebase origin/master;继续新故事走 worktree-create。
+- 后置:全部活跃树按 AGENTS.md 纪律 rebase origin/master;

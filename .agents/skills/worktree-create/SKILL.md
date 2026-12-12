@@ -44,5 +44,4 @@ description: 当开发者要为一条故事/任务创建独立工作树(git work
 
 ## 关联技能
 
-- 前置:product_story(故事已结构化)或开发者直接指派;proposal/design 批准状态由流程自证,本技能不校验。
 - 后置:开发完成后走 worktree-pr 技能(分支合并 + 工作树清理 + 看板移出)。
