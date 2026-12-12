@@ -400,7 +400,7 @@ describe("setToolState 启停", () => {
 describe("updateAgentTools 工具集整组替换", () => {
   it("行锁指向 tool 表且逐 id 加 for(update) 行锁", async () => {
     const forMock = vi.fn(() =>
-      Promise.resolve([{ id: "tool-1", enabled: true }]),
+      Promise.resolve([{ id: "tool-1", enabled: true, toolGroupKey: null }]),
     );
     selectMock.mockReturnValueOnce({
       from: () => ({ where: () => ({ for: forMock }) }),
@@ -460,7 +460,7 @@ describe("updateAgentTools 工具集整组替换", () => {
 
   it("重复 id 去重:锁与写入按去重后清单执行", async () => {
     const forMock = vi.fn(() =>
-      Promise.resolve([{ id: "tool-1", enabled: true }]),
+      Promise.resolve([{ id: "tool-1", enabled: true, toolGroupKey: null }]),
     );
     selectMock.mockReturnValueOnce({
       from: () => ({ where: () => ({ for: forMock }) }),
@@ -491,14 +491,20 @@ describe("updateAgentTools 工具集整组替换", () => {
     selectMock.mockReturnValueOnce({
       from: () => ({
         where: () => ({
-          for: () => Promise.resolve([{ id: "tool-1", enabled: true }]),
+          for: () =>
+            Promise.resolve([
+              { id: "tool-1", enabled: true, toolGroupKey: null },
+            ]),
         }),
       }),
     } as never);
     selectMock.mockReturnValueOnce({
       from: () => ({
         where: () => ({
-          for: () => Promise.resolve([{ id: "tool-2", enabled: true }]),
+          for: () =>
+            Promise.resolve([
+              { id: "tool-2", enabled: true, toolGroupKey: null },
+            ]),
         }),
       }),
     } as never);

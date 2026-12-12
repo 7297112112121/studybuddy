@@ -3,7 +3,7 @@
  * 同事务删关联)、agent 工具配置整组替换(事务内行锁校验启用门控);
  * 管理操作经 pino 留痕(谁、何时、影响哪些 agent)。
  */
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { adminListAgents } from "@/share/ai/agent-client";
 import { AI_ERROR } from "@/share/ai/error";
@@ -16,6 +16,7 @@ import {
   listAffectedAgentIds,
   rowToView,
 } from "@/feature/tool/application/usecases/queries";
+import { toolGroupDisplayName } from "@/feature/tool/domain/tool-groups";
 import {
   TOOL_CATEGORY_MCP,
   type AdminToolCreateInput,
@@ -144,8 +145,9 @@ export async function setToolState(
 /**
  * 作用:agent 工具配置整组替换——事务内对入参全部工具行加行锁,逐一
  * 校验存在(TOOL_MISSING)与启用(TOOL_DISABLED,规则 1 门控的 DB 层
- * 原子校验),通过后删除旧绑定、整组写入新绑定;agent 存在性由 admin
- * agent 更新链保证(本端点挂在 agent 资源下)。
+ * 原子校验),组员行经整组原子性校验(同组成员必须整组出现或整组缺席,
+ * BR-5)后删除旧绑定、整组写入新绑定;agent 存在性由 admin agent 更新链
+ * 保证(本端点挂在 agent 资源下)。
  */
 export async function updateAgentTools(
   agentId: string,
@@ -154,10 +156,15 @@ export async function updateAgentTools(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const toolIds = [...new Set(input.toolIds)];
-    const locked: { id: string; enabled: boolean }[] = [];
+    const locked: { id: string; enabled: boolean; toolGroupKey: string | null }[] =
+      [];
     for (const id of toolIds) {
       const [row] = await tx
-        .select({ id: tool.id, enabled: tool.enabled })
+        .select({
+          id: tool.id,
+          enabled: tool.enabled,
+          toolGroupKey: tool.toolGroupKey,
+        })
         .from(tool)
         .where(eq(tool.id, id))
         .for("update");
@@ -168,6 +175,21 @@ export async function updateAgentTools(
         throw new ApiError(AI_ERROR.TOOL_DISABLED);
       }
       locked.push(row);
+    }
+    // 入参覆盖到的组键读全量成员,部分出现即拒绝(校验不过无写副作用)
+    const groupKeys = [
+      ...new Set(
+        locked
+          .map((row) => row.toolGroupKey)
+          .filter((key): key is string => key !== null),
+      ),
+    ];
+    if (groupKeys.length > 0) {
+      const groupRows = await tx
+        .select({ id: tool.id, toolGroupKey: tool.toolGroupKey })
+        .from(tool)
+        .where(inArray(tool.toolGroupKey, groupKeys));
+      assertToolGroupIntegrity(toolIds, groupRows);
     }
     await tx
       .delete(agentToolBinding)
@@ -208,36 +230,135 @@ export async function listAffectedAgents(
 }
 
 /**
- * 作用:工具组级整体启停(设计骨架)——组键查成员行(无成员即
- * NOT_FOUND);停用在事务内先反查绑定(存在绑定且未带 confirmKick 即
+ * 作用:工具组级整体启停——组键查成员行加行锁(无成员即 NOT_FOUND);
+ * 停用在事务内先反查绑定(存在绑定且未带 confirmKick 即
  * TOOL_KICK_REQUIRED,确认弹窗服务端防线同单工具)再删成员全部关联、
- * 成员行整组翻转;启用整组置位。实现归 plan_and_implement 波次。
+ * 成员行整组翻转;启用整组置位。
  */
 export async function setToolGroupState(
   groupKey: string,
   input: AdminToolStateInput,
   operatorId: string,
 ): Promise<AdminToolGroupView> {
-  throw new Error("TODO(plan_and_implement):工具组级启停未实现");
+  return db.transaction(async (tx) => {
+    const members = await tx
+      .select()
+      .from(tool)
+      .where(eq(tool.toolGroupKey, groupKey))
+      .for("update");
+    if (members.length === 0) {
+      throw new ApiError(API_ERROR.NOT_FOUND);
+    }
+    const memberIds = members.map((member) => member.id);
+    if (input.enabled) {
+      for (const member of members) {
+        await tx
+          .update(tool)
+          .set({ enabled: true, updatedAt: new Date() })
+          .where(eq(tool.id, member.id))
+          .returning();
+      }
+      logger.info(
+        { operatorId, groupKey, memberToolIds: memberIds, affectedAgentIds: [] },
+        "工具组启用",
+      );
+      return groupView(groupKey, memberIds, true);
+    }
+    const affected = await tx
+      .select({ agentId: agentToolBinding.agentId })
+      .from(agentToolBinding)
+      .where(inArray(agentToolBinding.toolId, memberIds))
+      .for("update");
+    if (affected.length > 0 && !input.confirmKick) {
+      throw new ApiError(AI_ERROR.TOOL_KICK_REQUIRED);
+    }
+    await tx
+      .delete(agentToolBinding)
+      .where(inArray(agentToolBinding.toolId, memberIds));
+    for (const member of members) {
+      await tx
+        .update(tool)
+        .set({ enabled: false, updatedAt: new Date() })
+        .where(eq(tool.id, member.id))
+        .returning();
+    }
+    logger.info(
+      {
+        operatorId,
+        groupKey,
+        memberToolIds: memberIds,
+        affectedAgentIds: affected.map((entry) => entry.agentId),
+      },
+      "工具组停用(踢出)",
+    );
+    return groupView(groupKey, memberIds, false);
+  });
 }
 
-/** 作用:工具组受影响 agent 反查(设计骨架)——绑定任一成员工具的
- *  agent 清单(名称经框架端点补全,同单工具先例),供组停用确认弹窗。 */
+/** 作用:工具组受影响 agent 反查——绑定任一成员工具的 agent 清单
+ *  (名称经框架端点补全,同单工具先例),供组停用确认弹窗。 */
 export async function listToolGroupAffectedAgents(
   groupKey: string,
   cookie: string,
 ): Promise<{ agents: { agentId: string; agentName: string }[] }> {
-  throw new Error("TODO(plan_and_implement):工具组受影响反查未实现");
+  const members = await db
+    .select({ id: tool.id })
+    .from(tool)
+    .where(eq(tool.toolGroupKey, groupKey));
+  if (members.length === 0) {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  const memberIds = members.map((member) => member.id);
+  const rows = await db
+    .select({ agentId: agentToolBinding.agentId })
+    .from(agentToolBinding)
+    .where(inArray(agentToolBinding.toolId, memberIds));
+  const agentIds = [...new Set(rows.map((row) => row.agentId))];
+  const agents = await adminListAgents(cookie);
+  const nameById = new Map(agents.map((agent) => [agent.id, agent.name]));
+  return {
+    agents: agentIds.map((agentId) => ({
+      agentId,
+      agentName: nameById.get(agentId) ?? agentId,
+    })),
+  };
 }
 
 /**
- * 作用:agent 工具配置整组原子性校验(BR-5,设计骨架)——按入参工具
- * 行的组键判定:同组成员必须整组出现或整组缺席,部分出现即抛
+ * 作用:agent 工具配置整组原子性校验(BR-5)——按入参工具行的组键
+ * 判定:同组成员必须整组出现或整组缺席,部分出现即抛
  * TOOL_GROUP_PARTIAL;非组成员不受约束。
  */
 export function assertToolGroupIntegrity(
   selectedToolIds: string[],
   tools: { id: string; toolGroupKey: string | null }[],
 ): void {
-  throw new Error("TODO(plan_and_implement):整组原子性校验未实现");
+  const selected = new Set(selectedToolIds);
+  const membersByGroup = new Map<string, string[]>();
+  for (const row of tools) {
+    if (row.toolGroupKey === null) continue;
+    const memberIds = membersByGroup.get(row.toolGroupKey) ?? [];
+    memberIds.push(row.id);
+    membersByGroup.set(row.toolGroupKey, memberIds);
+  }
+  for (const memberIds of membersByGroup.values()) {
+    const present = memberIds.filter((id) => selected.has(id));
+    if (present.length > 0 && present.length < memberIds.length) {
+      throw new ApiError(AI_ERROR.TOOL_GROUP_PARTIAL);
+    }
+  }
+}
+
+/** 作用:组视图组装(成员行 + 一致启停值 + 值域展示名)。 */
+function groupView(
+  groupKey: string,
+  memberToolIds: string[],
+  enabled: boolean,
+): AdminToolGroupView {
+  return {
+    groupKey,
+    name: toolGroupDisplayName(groupKey),
+    memberToolIds,
+    enabled,
+  };
 }

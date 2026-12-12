@@ -64,3 +64,10 @@ export async function createViaSlot(
   await createEntry(page, entry);
   await expect(dialog).toHaveCount(0);
 }
+
+/** 周视图网格里的色块(按标题过滤)。 */
+export function weekBlock(page: Page, title: string) {
+  return page
+    .locator('[data-testid^="week-block-"]')
+    .filter({ hasText: title });
+}

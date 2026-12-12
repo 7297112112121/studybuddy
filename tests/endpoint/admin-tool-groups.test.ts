@@ -8,12 +8,18 @@
 import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getCurrentSessionMock } = vi.hoisted(() => ({
+const { getCurrentSessionMock, agentClientMocks } = vi.hoisted(() => ({
   getCurrentSessionMock: vi.fn(),
+  agentClientMocks: {
+    adminListAgents: vi.fn(),
+  },
 }));
 
 vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
+}));
+vi.mock("@/share/ai/agent-client", () => ({
+  adminListAgents: agentClientMocks.adminListAgents,
 }));
 
 import { POST as groupStatePOST } from "@/app/api/admin/tool-groups/[groupKey]/state/route";
@@ -36,6 +42,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   getCurrentSessionMock.mockReset();
+  agentClientMocks.adminListAgents.mockReset();
 });
 
 function signInAdmin(): void {
@@ -101,6 +108,10 @@ describe("/api/admin/tool-groups/[groupKey](tests/endpoint/admin/tool-groups)", 
     await db
       .insert(agentToolBinding)
       .values({ agentId, toolId: memberIds[0]! });
+    // python 管理端清单桩(名称补全真源在框架存储,先例同 admin-agent-publish)
+    agentClientMocks.adminListAgents.mockResolvedValue([
+      { id: agentId, name: "组受影响角色" },
+    ]);
 
     const response = await groupAffectedGET(
       new Request(

@@ -38,7 +38,7 @@ function stubSelectRows(rows: unknown[]): {
 } {
   const whereMock = vi.fn().mockResolvedValue(rows);
   const fromMock = vi.fn(() => ({ where: whereMock }));
-  selectMock.mockReturnValue(fromMock() as never);
+  selectMock.mockReturnValue({ from: fromMock } as never);
   return { fromMock, whereMock };
 }
 
@@ -75,7 +75,8 @@ describe("createConfirmRequest:创建段(S-03①)", () => {
     expect(redisSetMock).toHaveBeenCalledTimes(1);
     expect(redisSetMock.mock.calls[0][0]).toContain("user-1");
     expect(redisSetMock.mock.calls[0][0]).toContain(view.requestId);
-    expect(redisSetMock.mock.calls[0][2]).toBeGreaterThan(0);
+    expect(redisSetMock.mock.calls[0][2]).toBe("EX");
+    expect(redisSetMock.mock.calls[0][3]).toBeGreaterThan(0);
   });
 
   it("条目不存在或不属于该用户 → 拒约 NOT_FOUND,不写 Redis", async () => {
@@ -98,6 +99,7 @@ describe("markConfirmConfirmed:标记段(S-03②)", () => {
     expect(redisSetMock).toHaveBeenCalledWith(
       expect.stringContaining("req-1"),
       "confirmed",
+      "EX",
       expect.any(Number),
     );
   });

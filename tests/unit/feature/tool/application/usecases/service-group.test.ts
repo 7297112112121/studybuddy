@@ -37,10 +37,19 @@ beforeEach(() => {
   );
 });
 
+/** 桩定 select 链(from/where/for):按调用序依次返回给定行集。 */
+function stubSelectQueue(queued: unknown[][]): void {
+  let call = 0;
+  const forMock = vi.fn(async () => queued[call++] ?? []);
+  const fromMock = vi.fn(() => ({
+    where: () => ({ for: forMock }),
+  }));
+  dbMock.select.mockReturnValue({ from: fromMock } as never);
+}
+
 describe("setToolGroupState:组级整体启停(S-12)", () => {
   it("组不存在(无成员行)→ 拒约 NOT_FOUND", async () => {
-    const selectMock = vi.fn().mockResolvedValue([]);
-    dbMock.select.mockReturnValue(selectMock() as never);
+    stubSelectQueue([[]]);
 
     await expect(
       setToolGroupState(TOOL_GROUP_CALENDAR_CRUD, { enabled: false, confirmKick: true }, "admin-1"),
@@ -48,10 +57,10 @@ describe("setToolGroupState:组级整体启停(S-12)", () => {
   });
 
   it("停用存在绑定的组未携带踢出确认 → 拒约 TOOL_KICK_REQUIRED", async () => {
-    const selectMock = vi.fn()
-      .mockResolvedValueOnce([{ id: "tool-1", enabled: true, toolGroupKey: TOOL_GROUP_CALENDAR_CRUD }])
-      .mockResolvedValueOnce([{ agentId: "agt-1" }]);
-    dbMock.select.mockImplementation(() => selectMock() as never);
+    stubSelectQueue([
+      [{ id: "tool-1", enabled: true, toolGroupKey: TOOL_GROUP_CALENDAR_CRUD }],
+      [{ agentId: "agt-1" }],
+    ]);
 
     await expect(
       setToolGroupState(TOOL_GROUP_CALENDAR_CRUD, { enabled: false, confirmKick: false }, "admin-1"),
@@ -64,10 +73,7 @@ describe("setToolGroupState:组级整体启停(S-12)", () => {
       { id: "tool-1", enabled: true, toolGroupKey: TOOL_GROUP_CALENDAR_CRUD },
       { id: "tool-2", enabled: true, toolGroupKey: TOOL_GROUP_CALENDAR_CRUD },
     ];
-    const selectMock = vi.fn()
-      .mockResolvedValueOnce(memberRows)
-      .mockResolvedValueOnce([{ agentId: "agt-1" }]);
-    dbMock.select.mockImplementation(() => selectMock() as never);
+    stubSelectQueue([memberRows, [{ agentId: "agt-1" }]]);
     const returningMock = vi.fn().mockResolvedValue(memberRows);
     const setMock = vi.fn(() => ({ where: () => ({ returning: returningMock }) }));
     dbMock.update.mockReturnValue({ set: setMock } as unknown as ReturnType<typeof db.update>);

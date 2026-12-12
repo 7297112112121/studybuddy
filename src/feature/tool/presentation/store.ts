@@ -16,7 +16,7 @@ import {
   fetchAdminUpdateTool,
 } from "@/feature/tool/requests";
 import { type AiErrorCode } from "@/share/ai/error";
-import type { AdminToolView } from "@/feature/tool/validation";
+import type { AdminToolGroupView, AdminToolView } from "@/feature/tool/validation";
 import type { ApiErrorCode, ApiResult } from "@/config/error";
 import {
   EMPTY_TOOL_DRAFT,
@@ -25,6 +25,17 @@ import {
   toolDraftToConnectionConfig,
   type ToolDraft,
 } from "@/feature/tool/domain/tool-draft";
+
+/** 组视图落清单:成员行整组写回 enabled(组视图为成员一致值的单一来源)。 */
+function applyGroupState(
+  tools: AdminToolView[],
+  view: AdminToolGroupView,
+): AdminToolView[] {
+  const members = new Set(view.memberToolIds);
+  return tools.map((tool) =>
+    members.has(tool.id) ? { ...tool, enabled: view.enabled } : tool,
+  );
+}
 
 /** 清单读域竞态守卫:单调序号,过期响应整体丢弃。 */
 let toolsLoadSeq = 0;
@@ -93,17 +104,17 @@ type ToolState = {
   /** 取消禁用确认弹窗。 */
   cancelKick: () => void;
   /** 工具组级整体启停:启用直置;停用先经组受影响名单反查(有绑定开
-   *  确认弹窗,无绑定直接停用)——设计骨架,实现归实现波次。 */
+   *  确认弹窗,无绑定直接停用)。 */
   toggleGroupState: (
     groupKey: string,
     enabled: boolean,
   ) => Promise<ApiResult<
-    AdminToolView,
+    AdminToolGroupView,
     ApiErrorCode | AiErrorCode
   > | null>;
-  /** 组确认踢出:携带确认提交组停用并收口弹窗——设计骨架。 */
+  /** 组确认踢出:携带确认提交组停用并收口弹窗。 */
   confirmGroupKick: () => Promise<ApiResult<
-    AdminToolView,
+    AdminToolGroupView,
     ApiErrorCode | AiErrorCode
   > | null>;
   /** 取消组停用确认弹窗。 */
@@ -291,16 +302,71 @@ export const useToolStore = create<ToolState>()((set, get) => ({
   cancelKick: () => set({ kickAgents: null, pendingKickToolId: null }),
 
   toggleGroupState: async (groupKey, enabled) => {
-    // TODO(plan_and_implement):组级启停编排——停用先经组受影响名单反查
-    // (fetchAdminToolGroupAffectedAgents),有绑定开确认弹窗(pendingKickGroupKey),
-    // 无绑定/启用直走 fetchAdminSetToolGroupState,成功后整组刷新清单
-    throw new Error("TODO(plan_and_implement):组级启停编排未实现");
+    set({ toolToggling: true });
+    if (enabled) {
+      const result = await fetchAdminSetToolGroupState(groupKey, {
+        enabled: true,
+        confirmKick: false,
+      });
+      if (!result.ok) {
+        set({ toolToggling: false });
+        return result;
+      }
+      set((state) => ({
+        tools: applyGroupState(state.tools, result.data),
+        toolToggling: false,
+      }));
+      return result;
+    }
+    // 停用先反查组受影响名单:有绑定开确认弹窗不提交,无绑定直接停用
+    set({ groupKickLoading: true });
+    const affected = await fetchAdminToolGroupAffectedAgents(groupKey);
+    if (!affected.ok) {
+      set({ toolToggling: false, groupKickLoading: false });
+      return affected;
+    }
+    if (affected.data.agents.length > 0) {
+      set({
+        groupKickAgents: affected.data.agents,
+        pendingKickGroupKey: groupKey,
+        groupKickLoading: false,
+        toolToggling: false,
+      });
+      return null;
+    }
+    const result = await fetchAdminSetToolGroupState(groupKey, {
+      enabled: false,
+      confirmKick: false,
+    });
+    if (!result.ok) {
+      set({ toolToggling: false });
+      return result;
+    }
+    set((state) => ({
+      tools: applyGroupState(state.tools, result.data),
+      toolToggling: false,
+    }));
+    return result;
   },
 
   confirmGroupKick: async () => {
-    // TODO(plan_and_implement):携带确认提交组停用(fetchAdminSetToolGroupState
-    // confirmKick:true),成功后整组刷新并收口弹窗
-    throw new Error("TODO(plan_and_implement):组确认踢出未实现");
+    const { pendingKickGroupKey } = get();
+    if (pendingKickGroupKey === null) return null;
+    const result = await fetchAdminSetToolGroupState(pendingKickGroupKey, {
+      enabled: false,
+      confirmKick: true,
+    });
+    if (!result.ok) {
+      set({ toolToggling: false });
+      return result;
+    }
+    set((state) => ({
+      tools: applyGroupState(state.tools, result.data),
+      groupKickAgents: null,
+      pendingKickGroupKey: null,
+      toolToggling: false,
+    }));
+    return result;
   },
 
   cancelGroupKick: () =>

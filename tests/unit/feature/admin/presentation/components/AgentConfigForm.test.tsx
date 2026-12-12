@@ -59,6 +59,112 @@ function renderForm(
 }
 
 describe("AgentConfigForm 配置表单", () => {
+  it("组级勾选展开为整组成员勾选(经 onToggleTool 逐成员上抛)", () => {
+    const groupToolA = {
+      id: "tool-1",
+      category: "internal" as const,
+      key: "calendar_query",
+      name: "日历查询",
+      description: "",
+      enabled: true,
+      toolGroupKey: "calendar_crud",
+      isTeamDeveloped: true,
+      connectionConfig: null,
+      hasCredential: false,
+      createdAt: "2026-12-12T10:00:00",
+      updatedAt: "2026-12-12T10:00:00",
+    };
+    const groupToolB = {
+      ...groupToolA,
+      id: "tool-2",
+      key: "calendar_create",
+      name: "日历新增",
+    };
+    const looseTool = {
+      ...groupToolA,
+      id: "tool-9",
+      key: null,
+      name: "代码运行器",
+      toolGroupKey: null,
+      category: "mcp" as const,
+      isTeamDeveloped: false,
+    };
+    const onToggleTool = vi.fn();
+    render(
+      <NextIntlClientProvider locale="zh-CN" messages={{ admin: adminMessages }}>
+        <AgentConfigForm
+          draft={DRAFT}
+          modelConfigs={MODEL_CONFIGS}
+          tools={[groupToolA, groupToolB, looseTool]}
+          agentToolIds={new Set<string>()}
+          modifiedFields={new Set<string>()}
+          fieldErrors={new Set<string>()}
+          disabled={false}
+          onDraftChange={vi.fn()}
+          onToggleTool={onToggleTool}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /日程CRUD/ }));
+
+    const calls = onToggleTool.mock.calls as Array<[string, boolean]>;
+    expect(calls.filter(([toolId]) => toolId !== "tool-9")).toEqual([
+      ["tool-1", true],
+      ["tool-2", true],
+    ]);
+    expect(
+      calls.some(([toolId]) => toolId === "tool-9"),
+    ).toBe(false);
+  });
+
+  it("组级取消勾选:整组成员逐一取消(非组成员不受影响)", () => {
+    const groupToolA = {
+      id: "tool-1",
+      category: "internal" as const,
+      key: "calendar_query",
+      name: "日历查询",
+      description: "",
+      enabled: true,
+      toolGroupKey: "calendar_crud",
+      isTeamDeveloped: true,
+      connectionConfig: null,
+      hasCredential: false,
+      createdAt: "2026-12-12T10:00:00",
+      updatedAt: "2026-12-12T10:00:00",
+    };
+    const groupToolB = {
+      ...groupToolA,
+      id: "tool-2",
+      key: "calendar_create",
+      name: "日历新增",
+    };
+    const onToggleTool = vi.fn();
+    render(
+      <NextIntlClientProvider locale="zh-CN" messages={{ admin: adminMessages }}>
+        <AgentConfigForm
+          draft={DRAFT}
+          modelConfigs={MODEL_CONFIGS}
+          tools={[groupToolA, groupToolB]}
+          agentToolIds={new Set(["tool-1", "tool-2"])}
+          modifiedFields={new Set<string>()}
+          fieldErrors={new Set<string>()}
+          disabled={false}
+          onDraftChange={vi.fn()}
+          onToggleTool={onToggleTool}
+        />
+      </NextIntlClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /日程CRUD/ }));
+
+    const calls = onToggleTool.mock.calls as Array<[string, boolean]>;
+    expect(calls).toEqual([
+      ["tool-1", false],
+      ["tool-2", false],
+    ]);
+  });
+
   it("基础与调优字段呈现:名称值与调优标签在场", () => {
     renderForm();
 

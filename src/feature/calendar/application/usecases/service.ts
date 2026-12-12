@@ -9,21 +9,43 @@ import { db } from "@/config/db";
 import { calendarEntry } from "@/db/schema";
 
 import { assertDeleteConfirmed } from "@/feature/calendar/application/usecases/confirm";
-import type { CalendarEntryInput } from "@/feature/calendar/validation";
+import { formatHhmm } from "@/feature/calendar/application/usecases/queries";
+import type { CalendarEntryInput, CalendarEntryView } from "@/feature/calendar/validation";
 
-/** 作用:单行 INSERT 写入一条日历条目;DB 异常向上抛,由端点归一流归一。 */
+/** 作用:单行 INSERT 写入一条日历条目并读回条目视图(AI 创建工具需
+ *  entryId 组装变更事件;页面通道不消费该载荷);DB 异常向上抛,由端点
+ *  归一流归一。 */
 export async function createEntry(
   userId: string,
   input: CalendarEntryInput,
-): Promise<void> {
-  await db.insert(calendarEntry).values({
-    userId,
-    entryDate: input.date,
-    title: input.title,
-    content: input.content,
-    startTime: input.startTime,
-    endTime: input.endTime,
-  });
+): Promise<CalendarEntryView> {
+  const rows = await db
+    .insert(calendarEntry)
+    .values({
+      userId,
+      entryDate: input.date,
+      title: input.title,
+      content: input.content,
+      startTime: input.startTime,
+      endTime: input.endTime,
+    })
+    .returning({
+      id: calendarEntry.id,
+      date: calendarEntry.entryDate,
+      title: calendarEntry.title,
+      content: calendarEntry.content,
+      startTime: calendarEntry.startTime,
+      endTime: calendarEntry.endTime,
+    });
+  const row = rows[0];
+  return {
+    id: row.id,
+    date: row.date,
+    title: row.title,
+    content: row.content,
+    startTime: row.startTime === null ? null : formatHhmm(row.startTime),
+    endTime: row.endTime === null ? null : formatHhmm(row.endTime),
+  };
 }
 
 /** 单行 UPDATE,条件为 id 与 user_id 同时匹配;条目不存在或不属于该用户时抛未找到(NOT_FOUND)。 */

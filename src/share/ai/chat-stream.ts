@@ -6,6 +6,14 @@
 import { createUIMessageStream, type UIMessageChunk } from "ai";
 
 import { agentEventSchema, type AgentEvent } from "@/share/ai/agent-events";
+import {
+  CALENDAR_CHANGED_EVENT,
+  CALENDAR_CHANGED_PART,
+  CALENDAR_DELETE_CONFIRM_EVENT,
+  CALENDAR_DELETE_CONFIRM_PART,
+  calendarChangedDataSchema,
+  calendarDeleteConfirmDataSchema,
+} from "@/share/ai/calendar-events";
 
 const AI_REPLY_FAILED = "AI_REPLY_FAILED";
 
@@ -56,6 +64,32 @@ function convertEvent(event: AgentEvent): UIMessageChunk[] {
           { type: "error", errorText: AI_REPLY_FAILED },
           { type: "finish" },
         ];
+      }
+      // 日程变更不入消息历史(仅 onData 现场消费);确认卡片留存对话流,
+      // 刷新后仍可呈现失效态
+      if (event.name === CALENDAR_CHANGED_EVENT) {
+        const changed = calendarChangedDataSchema.safeParse(event.value);
+        return changed.success
+          ? [
+              {
+                type: CALENDAR_CHANGED_PART,
+                data: changed.data,
+                transient: true,
+              } as UIMessageChunk,
+            ]
+          : [];
+      }
+      if (event.name === CALENDAR_DELETE_CONFIRM_EVENT) {
+        const confirm = calendarDeleteConfirmDataSchema.safeParse(event.value);
+        return confirm.success
+          ? [
+              {
+                type: CALENDAR_DELETE_CONFIRM_PART,
+                id: confirm.data.requestId,
+                data: confirm.data,
+              } as UIMessageChunk,
+            ]
+          : [];
       }
       return [];
   }

@@ -15,6 +15,11 @@ const TOOL_GROUP_DISPLAY_NAMES: Record<string, string> = {
   [TOOL_GROUP_CALENDAR_CRUD]: "日程CRUD",
 };
 
+/** 组展示名取值(服务端组视图与前端派生共用同一词汇)。 */
+export function toolGroupDisplayName(groupKey: string): string {
+  return TOOL_GROUP_DISPLAY_NAMES[groupKey] ?? groupKey;
+}
+
 /** 平台工具清单 → 组视图清单(按组键聚合;无成员工具的孤儿组键不出)。 */
 export function deriveToolGroups(tools: AdminToolView[]): AdminToolGroupView[] {
   const byKey = new Map<string, AdminToolView[]>();
@@ -26,7 +31,7 @@ export function deriveToolGroups(tools: AdminToolView[]): AdminToolGroupView[] {
   }
   return [...byKey.entries()].map(([groupKey, members]) => ({
     groupKey,
-    name: TOOL_GROUP_DISPLAY_NAMES[groupKey] ?? groupKey,
+    name: toolGroupDisplayName(groupKey),
     memberToolIds: members.map((member) => member.id),
     // 组内启停恒一致(INV-C),成员一致值即组值
     enabled: members.every((member) => member.enabled),

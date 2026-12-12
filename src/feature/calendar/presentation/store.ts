@@ -115,9 +115,7 @@ export const useCalendarStore = create<CalendarState>()((set, get) => ({
     if (scope !== null) await get().load(scope);
   },
   invalidateAll: async () => {
-    // TODO(plan_and_implement):双读域重取编排(与写后失效同口径,复用
-    // refreshAfterWrite 或等价编排;失败经导航读域 loadError 呈现)
-    throw new Error("TODO(plan_and_implement):invalidateAll 未实现");
+    await refreshAfterWrite();
   },
 }));
 

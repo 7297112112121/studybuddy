@@ -801,6 +801,188 @@ describe("cancelKick 取消弹窗", () => {
   });
 });
 
+describe("toggleGroupState 组级启停编排(S-12)", () => {
+  it("启用直置:POST state 携带 enabled=true 与 confirmKick=false,成员行写回清单", async () => {
+    const disabledGroup: AdminToolView = { ...INTERNAL_TOOL, enabled: false };
+    const fetchMock = stubContractFetch({
+      "POST /api/admin/tool-groups/calendar_crud/state": {
+        ok: true,
+        data: {
+          groupKey: "calendar_crud",
+          name: "日程CRUD",
+          memberToolIds: ["tool-1"],
+          enabled: true,
+        },
+      },
+    });
+    useToolStore.setState({ tools: [disabledGroup, MCP_STDIO_TOOL] });
+
+    await useToolStore
+      .getState()
+      .toggleGroupState("calendar_crud", true);
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("/api/admin/tool-groups/calendar_crud/state");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body as string)).toEqual({
+      enabled: true,
+      confirmKick: false,
+    });
+    const state = useToolStore.getState();
+    expect(state.tools).toEqual([INTERNAL_TOOL, MCP_STDIO_TOOL]);
+    expect(state.toolToggling).toBe(false);
+    expect(state.groupKickAgents).toBeNull();
+  });
+
+  it("停用有绑定的组:先反查组受影响名单,名单非空即开确认弹窗不提交", async () => {
+    const fetchMock = stubContractFetch({
+      "GET /api/admin/tool-groups/calendar_crud/affected-agents": {
+        ok: true,
+        data: { agents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }] },
+      },
+    });
+    useToolStore.setState({ tools: [INTERNAL_TOOL] });
+
+    const result = await useToolStore
+      .getState()
+      .toggleGroupState("calendar_crud", false);
+
+    expect(result).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const state = useToolStore.getState();
+    expect(state.groupKickAgents).toEqual([
+      { agentId: "agt-1", agentName: "示例 agent 甲" },
+    ]);
+    expect(state.pendingKickGroupKey).toBe("calendar_crud");
+    expect(state.groupKickLoading).toBe(false);
+    expect(state.toolToggling).toBe(false);
+  });
+
+  it("停用无绑定的组:直接提交停用不开弹窗,成员行写回清单", async () => {
+    const enabledTool: AdminToolView = { ...INTERNAL_TOOL, enabled: true };
+    stubContractFetch({
+      "GET /api/admin/tool-groups/calendar_crud/affected-agents": {
+        ok: true,
+        data: { agents: [] },
+      },
+      "POST /api/admin/tool-groups/calendar_crud/state": {
+        ok: true,
+        data: {
+          groupKey: "calendar_crud",
+          name: "日程CRUD",
+          memberToolIds: ["tool-1"],
+          enabled: false,
+        },
+      },
+    });
+    useToolStore.setState({ tools: [enabledTool] });
+
+    const result = await useToolStore
+      .getState()
+      .toggleGroupState("calendar_crud", false);
+
+    expect(result).toMatchObject({ ok: true });
+    expect(useToolStore.getState().tools).toEqual([disabledTool()]);
+  });
+
+  it("反查组受影响名单失败:清进行中标记且不发停用请求", async () => {
+    const fetchMock = stubContractFetch({
+      "GET /api/admin/tool-groups/calendar_crud/affected-agents": {
+        ok: false,
+        error: API_ERROR.LOAD_FAILED,
+      },
+    });
+    useToolStore.setState({ tools: [INTERNAL_TOOL], toolToggling: true });
+
+    const result = await useToolStore
+      .getState()
+      .toggleGroupState("calendar_crud", false);
+
+    expect(result).toEqual({ ok: false, error: API_ERROR.LOAD_FAILED });
+    expect(useToolStore.getState().toolToggling).toBe(false);
+    const postCalls = fetchMock.mock.calls.filter(
+      (call) => (call[1]?.method ?? "GET") === "POST",
+    );
+    expect(postCalls).toHaveLength(0);
+  });
+});
+
+describe("confirmGroupKick 组确认踢出编排(S-12)", () => {
+  it("携带 confirmKick=true 提交组停用,成功后成员行写回清单并收口弹窗", async () => {
+    const enabledTool: AdminToolView = { ...INTERNAL_TOOL, enabled: true };
+    stubContractFetch({
+      "POST /api/admin/tool-groups/calendar_crud/state": {
+        ok: true,
+        data: {
+          groupKey: "calendar_crud",
+          name: "日程CRUD",
+          memberToolIds: ["tool-1"],
+          enabled: false,
+        },
+      },
+    });
+    useToolStore.setState({
+      tools: [enabledTool],
+      groupKickAgents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }],
+      pendingKickGroupKey: "calendar_crud",
+      toolToggling: true,
+    });
+
+    const result = await useToolStore.getState().confirmGroupKick();
+
+    expect(result).toMatchObject({ ok: true });
+    const state = useToolStore.getState();
+    expect(state.tools).toEqual([disabledTool()]);
+    expect(state.groupKickAgents).toBeNull();
+    expect(state.pendingKickGroupKey).toBeNull();
+    expect(state.toolToggling).toBe(false);
+  });
+
+  it("失败透传:清进行中标记但弹窗保持打开", async () => {
+    stubContractFetch({
+      "POST /api/admin/tool-groups/calendar_crud/state": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useToolStore.setState({
+      tools: [INTERNAL_TOOL],
+      groupKickAgents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }],
+      pendingKickGroupKey: "calendar_crud",
+      toolToggling: true,
+    });
+
+    const result = await useToolStore.getState().confirmGroupKick();
+
+    expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
+    const state = useToolStore.getState();
+    expect(state.toolToggling).toBe(false);
+    expect(state.groupKickAgents).toEqual([
+      { agentId: "agt-1", agentName: "示例 agent 甲" },
+    ]);
+    expect(state.pendingKickGroupKey).toBe("calendar_crud");
+  });
+});
+
+describe("cancelGroupKick 取消组弹窗", () => {
+  it("清空组弹窗载荷与待停用组键", () => {
+    useToolStore.setState({
+      groupKickAgents: [{ agentId: "agt-1", agentName: "示例 agent 甲" }],
+      pendingKickGroupKey: "calendar_crud",
+    });
+
+    useToolStore.getState().cancelGroupKick();
+
+    const state = useToolStore.getState();
+    expect(state.groupKickAgents).toBeNull();
+    expect(state.pendingKickGroupKey).toBeNull();
+  });
+});
+
+function disabledTool(): AdminToolView {
+  return { ...INTERNAL_TOOL, enabled: false };
+}
+
 describe("loadTools 装载竞态", () => {
   it("并发装载过期响应整体丢弃:过期返回 null 且清单保持末次结果", async () => {
     let resolveFirst!: (response: Response) => void;

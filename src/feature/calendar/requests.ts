@@ -23,7 +23,7 @@ export function fetchCalendarEntries(
   );
 }
 
-/** 写端点:新增条目,成功无载荷。 */
+/** 写端点:新增条目,成功载荷为新建条目视图(页面不消费,AI 工具读回)。 */
 export function createCalendarEntry(
   input: CalendarEntryInput,
 ): Promise<ApiResult> {

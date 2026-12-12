@@ -160,10 +160,15 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
         disabled={props.disabled}
         onToggleTool={props.onToggleTool}
         onToggleGroup={(groupKey, checked) => {
-          // TODO(plan_and_implement):组级勾选展开为整组成员勾选(整组出现
-          // 或整组缺席,随 agent 表单保存提交)
-          void groupKey;
-          void checked;
+          // 组级勾选展开为整组成员勾选(整组出现或整组缺席,随 agent 表单
+          // 保存提交);非组成员不受影响
+          const group = deriveToolGroups(props.tools).find(
+            (item) => item.groupKey === groupKey,
+          );
+          if (group === undefined) return;
+          for (const toolId of group.memberToolIds) {
+            props.onToggleTool(toolId, checked);
+          }
         }}
       />
 

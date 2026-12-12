@@ -100,17 +100,33 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
   };
 
   /** 确认点击:先标记确认(本人会话),成功后 sendMessage 通知 AI 继续执行
-   *  删除段;标记失败(缺失/过期)呈失效文案。设计骨架,实现归实现波次。 */
+   *  删除段;标记失败(缺失/过期)呈失效文案。 */
   const handleConfirmDelete = (requestId: string) => {
-    void requestId;
-    // TODO(plan_and_implement):confirmCalendarDelete → 成功 sendMessage
-    // (confirmCard.confirmedNotice 文案)/失败 setConfirmActionError(expired)
+    void (async () => {
+      setConfirmSubmitting(true);
+      setConfirmActionError(null);
+      const result = await confirmCalendarDelete(requestId);
+      setConfirmSubmitting(false);
+      if (!result.ok) {
+        await handleApiFailure(result, {
+          onFailure: () => setConfirmActionError(t("confirmCard.expired")),
+        });
+        return;
+      }
+      sendMessage(
+        { text: t("confirmCard.confirmedNotice") },
+        { body: { agentId: target.agentId, sessionId: target.sessionId } },
+      );
+    })();
   };
 
-  /** 取消点击:仅 sendMessage 通知 AI(未删除),不调标记接口。设计骨架。 */
+  /** 取消点击:仅 sendMessage 通知 AI(未删除),不调标记接口。 */
   const handleCancelDelete = (requestId: string) => {
     void requestId;
-    // TODO(plan_and_implement):sendMessage 通知 AI 取消(文案经 locales)
+    sendMessage(
+      { text: t("confirmCard.cancelNotice") },
+      { body: { agentId: target.agentId, sessionId: target.sessionId } },
+    );
   };
 
   const busy = status === "submitted" || status === "streaming";
