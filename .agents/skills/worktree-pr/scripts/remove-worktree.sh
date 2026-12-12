@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # worktree 清理:移除工作树、释放端口/库名分配记录、可选删库与删本地分支。
 # 合并动作本身走 worktree-pr 技能(squash PR),本脚本只做环境回收。
-# 用法(仅主树可调用,其他树调用报错退出):bash .agents/skills/worktree-pr/scripts/remove-worktree.sh studybuddy-wt-AXY-33(或简写 AXY-33)
+# 用法(仅主树可调用,其他树调用报错退出):
+#   bash .agents/skills/worktree-pr/scripts/remove-worktree.sh studybuddy-wt-AXY-33(或简写 AXY-33)
+#   bash .agents/skills/worktree-pr/scripts/remove-worktree.sh AXY-33 -y   # 非交互全自动(调用方须已确认 PR 已合并)
+# 前置:交互模式(无 -y)逐项询问删库/删分支;非交互无 -y 时报错退出,防静默误删。
 set -euo pipefail
 
 RECORD_FILE=".worktree-ports"
@@ -13,8 +16,10 @@ cd "$toplevel"
 common_dir=$(git rev-parse --git-common-dir 2>/dev/null) || die "不在 git 仓库内"
 [[ "$common_dir" == ".git" ]] || die "请在主工作树(主目录)执行本脚本"
 
-[[ $# -eq 1 ]] || die "用法:bash .agents/skills/worktree-pr/scripts/remove-worktree.sh <工作树名|AXY-N>"
+[[ $# -eq 1 || $# -eq 2 && "$2" == "-y" ]] || die "用法:bash .agents/skills/worktree-pr/scripts/remove-worktree.sh <工作树名|AXY-N> [-y]"
 name="$1"
+assume_yes=0
+[[ $# -eq 2 ]] && assume_yes=1
 [[ "$name" == studybuddy-wt-* ]] || name="studybuddy-wt-$name"
 wt_path="../$name"
 
@@ -31,15 +36,29 @@ if [[ -f "$RECORD_FILE" ]]; then
 fi
 w_num=$(printf '%s' "$record_line" | cut -f4)
 
-read -r -p "删除业务库 studybuddy_w* 与框架库 studybuddy_agent_w*?(y/N) " ans
-drop_dbs=0
-[[ "$ans" == "y" || "$ans" == "Y" ]] && drop_dbs=1
+if [[ $assume_yes -eq 1 ]]; then
+  drop_dbs=1
+  del_branch=1
+else
+  read -r -p "删除业务库 studybuddy_w* 与框架库 studybuddy_agent_w*?(y/N) " ans
+  drop_dbs=0
+  [[ "$ans" == "y" || "$ans" == "Y" ]] && drop_dbs=1
 
-read -r -p "删除本地分支 $branch?(已合入 master 才建议,worktree-pr 完成后通常应删)(y/N) " ans
-del_branch=0
-[[ "$ans" == "y" || "$ans" == "Y" ]] && del_branch=1
+  read -r -p "删除本地分支 $branch?(已合入 master 才建议,worktree-pr 完成后通常应删)(y/N) " ans
+  del_branch=0
+  [[ "$ans" == "y" || "$ans" == "Y" ]] && del_branch=1
+fi
 
-git worktree remove "$wt_path"
+# 移除工作树:Windows 下 node_modules 目录锁可使目录删除失败而注册表已移除,
+# 先重查注册表——仍在则 --force 重试;已移除则补删残留目录(瞬时锁重试一次)
+if ! git worktree remove "$wt_path" 2>/dev/null; then
+  if git worktree list --porcelain | grep -q "worktree.*/$name$"; then
+    git worktree remove --force "$wt_path" || die "工作树移除失败,请手动处理:$wt_path"
+  else
+    rm -rf "$wt_path" || { sleep 2; rm -rf "$wt_path"; } \
+      || die "残留目录清理失败,请手动删除:$wt_path"
+  fi
+fi
 
 # 释放分配记录行(按工作树名整行删除)
 if [[ -f "$RECORD_FILE" ]]; then
