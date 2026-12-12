@@ -34,9 +34,15 @@ async def _fetch_json(
     cookie: str,
     params: dict[str, str],
     extra_headers: dict[str, str] | None = None,
+    method: str = "GET",
+    json_body: Any | None = None,
 ) -> Any:
     """传输+解析通用形：Cookie 头透传（服务级调用 cookie 为空串不发会话头），
-    可选附加头；传输异常与响应体不可解析均归一 InternalApiError。"""
+    可选附加头；写通道经 method/json_body 扩展（GET 先例保持默认形）；
+    传输异常与响应体不可解析均归一 InternalApiError。实现归实现波次
+    （method 分发臂骨架占位,当前仅 GET 可用）。"""
+    if method != "GET":
+        raise NotImplementedError("TODO(plan_and_implement):写传输形未实现")
     headers: dict[str, str] = {}
     if cookie:
         headers["cookie"] = cookie
@@ -53,6 +59,52 @@ async def _fetch_json(
         return response.json()
     except ValueError:
         raise InternalApiError("LOAD_FAILED") from None
+
+
+async def post_json(
+    path: str,
+    cookie: str,
+    params: dict[str, str],
+    json_body: Any,
+    extra_headers: dict[str, str] | None = None,
+) -> Any:
+    """统一接口写端点 POST 通用形(骨架占位,实现归实现波次)。"""
+    return await _fetch_json(
+        path,
+        cookie,
+        params,
+        extra_headers,
+        method="POST",
+        json_body=json_body,
+    )
+
+
+async def put_json(
+    path: str,
+    cookie: str,
+    params: dict[str, str],
+    json_body: Any,
+    extra_headers: dict[str, str] | None = None,
+) -> Any:
+    """统一接口写端点 PUT 通用形(骨架占位,实现归实现波次)。"""
+    return await _fetch_json(
+        path,
+        cookie,
+        params,
+        extra_headers,
+        method="PUT",
+        json_body=json_body,
+    )
+
+
+async def delete_json(
+    path: str,
+    cookie: str,
+    params: dict[str, str],
+    extra_headers: dict[str, str] | None = None,
+) -> Any:
+    """统一接口写端点 DELETE 通用形(骨架占位,实现归实现波次)。"""
+    return await _fetch_json(path, cookie, params, extra_headers, method="DELETE")
 
 
 def _ok_data(payload: Any) -> Any:

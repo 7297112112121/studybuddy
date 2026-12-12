@@ -10,6 +10,8 @@ import {
   fetchAdminCreateTool,
   fetchAdminSetToolState,
   fetchAdminToolAffectedAgents,
+  fetchAdminToolGroupAffectedAgents,
+  fetchAdminSetToolGroupState,
   fetchAdminTools,
   fetchAdminUpdateTool,
 } from "@/feature/tool/requests";
@@ -52,6 +54,12 @@ type ToolState = {
   kickLoading: boolean;
   /** 禁用确认弹窗承载的待禁用工具 id(弹窗只承载单个工具,与选中态解耦)。 */
   pendingKickToolId: string | null;
+  /** 组停用确认弹窗载荷(受影响 agent 名单):非 null 即弹窗开。 */
+  groupKickAgents: { agentId: string; agentName: string }[] | null;
+  /** 组受影响名单反查在途标记。 */
+  groupKickLoading: boolean;
+  /** 组停用确认弹窗承载的待停用组键。 */
+  pendingKickGroupKey: string | null;
   /** 装载平台工具清单;返回末次契约结果(过期响应返回 null)。 */
   loadTools: () => Promise<ApiResult<
     AdminToolView[],
@@ -84,6 +92,22 @@ type ToolState = {
   > | null>;
   /** 取消禁用确认弹窗。 */
   cancelKick: () => void;
+  /** 工具组级整体启停:启用直置;停用先经组受影响名单反查(有绑定开
+   *  确认弹窗,无绑定直接停用)——设计骨架,实现归实现波次。 */
+  toggleGroupState: (
+    groupKey: string,
+    enabled: boolean,
+  ) => Promise<ApiResult<
+    AdminToolView,
+    ApiErrorCode | AiErrorCode
+  > | null>;
+  /** 组确认踢出:携带确认提交组停用并收口弹窗——设计骨架。 */
+  confirmGroupKick: () => Promise<ApiResult<
+    AdminToolView,
+    ApiErrorCode | AiErrorCode
+  > | null>;
+  /** 取消组停用确认弹窗。 */
+  cancelGroupKick: () => void;
 };
 
 export const useToolStore = create<ToolState>()((set, get) => ({
@@ -97,6 +121,9 @@ export const useToolStore = create<ToolState>()((set, get) => ({
   kickAgents: null,
   kickLoading: false,
   pendingKickToolId: null,
+  groupKickAgents: null,
+  groupKickLoading: false,
+  pendingKickGroupKey: null,
 
   loadTools: async () => {
     const seq = ++toolsLoadSeq;
@@ -262,4 +289,20 @@ export const useToolStore = create<ToolState>()((set, get) => ({
   },
 
   cancelKick: () => set({ kickAgents: null, pendingKickToolId: null }),
+
+  toggleGroupState: async (groupKey, enabled) => {
+    // TODO(plan_and_implement):组级启停编排——停用先经组受影响名单反查
+    // (fetchAdminToolGroupAffectedAgents),有绑定开确认弹窗(pendingKickGroupKey),
+    // 无绑定/启用直走 fetchAdminSetToolGroupState,成功后整组刷新清单
+    throw new Error("TODO(plan_and_implement):组级启停编排未实现");
+  },
+
+  confirmGroupKick: async () => {
+    // TODO(plan_and_implement):携带确认提交组停用(fetchAdminSetToolGroupState
+    // confirmKick:true),成功后整组刷新并收口弹窗
+    throw new Error("TODO(plan_and_implement):组确认踢出未实现");
+  },
+
+  cancelGroupKick: () =>
+    set({ groupKickAgents: null, pendingKickGroupKey: null }),
 }));

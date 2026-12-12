@@ -55,6 +55,7 @@ const INTERNAL_TOOL: AdminToolView = {
   name: "日历查询",
   description: "查询用户日历空闲时段",
   enabled: true,
+  toolGroupKey: "calendar_crud",
   isTeamDeveloped: true,
   connectionConfig: null,
   hasCredential: false,
@@ -69,6 +70,7 @@ const MCP_STDIO_TOOL: AdminToolView = {
   name: "代码运行器",
   description: "stdio 形态 mcp 工具",
   enabled: false,
+  toolGroupKey: null,
   isTeamDeveloped: false,
   connectionConfig: {
     transport: "stdio",

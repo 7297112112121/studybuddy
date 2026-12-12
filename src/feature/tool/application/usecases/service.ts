@@ -19,6 +19,7 @@ import {
 import {
   TOOL_CATEGORY_MCP,
   type AdminToolCreateInput,
+  type AdminToolGroupView,
   type AdminToolStateInput,
   type AdminToolUpdateInput,
   type AdminToolView,
@@ -204,4 +205,39 @@ export async function listAffectedAgents(
       agentName: nameById.get(agentId) ?? agentId,
     })),
   };
+}
+
+/**
+ * 作用:工具组级整体启停(设计骨架)——组键查成员行(无成员即
+ * NOT_FOUND);停用在事务内先反查绑定(存在绑定且未带 confirmKick 即
+ * TOOL_KICK_REQUIRED,确认弹窗服务端防线同单工具)再删成员全部关联、
+ * 成员行整组翻转;启用整组置位。实现归 plan_and_implement 波次。
+ */
+export async function setToolGroupState(
+  groupKey: string,
+  input: AdminToolStateInput,
+  operatorId: string,
+): Promise<AdminToolGroupView> {
+  throw new Error("TODO(plan_and_implement):工具组级启停未实现");
+}
+
+/** 作用:工具组受影响 agent 反查(设计骨架)——绑定任一成员工具的
+ *  agent 清单(名称经框架端点补全,同单工具先例),供组停用确认弹窗。 */
+export async function listToolGroupAffectedAgents(
+  groupKey: string,
+  cookie: string,
+): Promise<{ agents: { agentId: string; agentName: string }[] }> {
+  throw new Error("TODO(plan_and_implement):工具组受影响反查未实现");
+}
+
+/**
+ * 作用:agent 工具配置整组原子性校验(BR-5,设计骨架)——按入参工具
+ * 行的组键判定:同组成员必须整组出现或整组缺席,部分出现即抛
+ * TOOL_GROUP_PARTIAL;非组成员不受约束。
+ */
+export function assertToolGroupIntegrity(
+  selectedToolIds: string[],
+  tools: { id: string; toolGroupKey: string | null }[],
+): void {
+  throw new Error("TODO(plan_and_implement):整组原子性校验未实现");
 }

@@ -58,6 +58,9 @@ type CalendarState = {
   deleteEntry: (entryId: string) => Promise<ApiResult>;
   /** 按当前读域重取(写后失效编排之外的显式重同步,如未找到(NOT_FOUND)静默刷新)。 */
   resync: () => Promise<void>;
+  /** 跨模块失效入口:日程变更事件消费方(chat 侧)调用,导航读域与今日
+   *  读域并行重取(各有锚点才取,与写后失效同口径);整域重取天然幂等。 */
+  invalidateAll: () => Promise<void>;
 };
 
 export const useCalendarStore = create<CalendarState>()((set, get) => ({
@@ -110,6 +113,11 @@ export const useCalendarStore = create<CalendarState>()((set, get) => ({
   resync: async () => {
     const scope = get().scope;
     if (scope !== null) await get().load(scope);
+  },
+  invalidateAll: async () => {
+    // TODO(plan_and_implement):双读域重取编排(与写后失效同口径,复用
+    // refreshAfterWrite 或等价编排;失败经导航读域 loadError 呈现)
+    throw new Error("TODO(plan_and_implement):invalidateAll 未实现");
   },
 }));
 

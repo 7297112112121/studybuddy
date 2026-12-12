@@ -34,6 +34,7 @@ function toolRow(
     name: "日历查询",
     description: "查询用户日历空闲时段",
     enabled: true,
+    toolGroupKey: null,
     isTeamDeveloped: false,
     connectionConfig: null,
     credentialId: null,

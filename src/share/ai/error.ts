@@ -16,6 +16,15 @@ export const AI_ERROR = {
   TOOL_DISABLED: "AI_TOOL_DISABLED",
   // 禁用被 agent 绑定的工具未携带踢出确认(规则 2 确认弹窗服务端防线)
   TOOL_KICK_REQUIRED: "AI_TOOL_KICK_REQUIRED",
+  // agent 工具配置写入时工具组成员只出现一部分(组级整体启停,整组
+  // 出现或整组缺席,不可单勾——BR-5 入口校验防线)
+  TOOL_GROUP_PARTIAL: "AI_TOOL_GROUP_PARTIAL",
+  // AI 删除日程携带确认请求 id 但确认标记不存在或已过期(当轮有效,
+  // 刷新后卡片呈失效态——BR-4 防线)
+  CALENDAR_CONFIRM_MISSING: "AI_CALENDAR_CONFIRM_MISSING",
+  // AI 删除日程携带确认请求 id 但该请求尚未经用户确认(未经确认不删除
+  // ——BR-3 防线)
+  CALENDAR_CONFIRM_REQUIRED: "AI_CALENDAR_CONFIRM_REQUIRED",
 } as const;
 
 export type AiErrorCode = (typeof AI_ERROR)[keyof typeof AI_ERROR];
@@ -29,4 +38,7 @@ export const AI_ERROR_STATUS: Record<AiErrorCode, number> = {
   [AI_ERROR.TOOL_MISSING]: 404,
   [AI_ERROR.TOOL_DISABLED]: 409,
   [AI_ERROR.TOOL_KICK_REQUIRED]: 409,
+  [AI_ERROR.TOOL_GROUP_PARTIAL]: 409,
+  [AI_ERROR.CALENDAR_CONFIRM_MISSING]: 404,
+  [AI_ERROR.CALENDAR_CONFIRM_REQUIRED]: 409,
 };

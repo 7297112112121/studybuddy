@@ -36,3 +36,33 @@ async def fetch_calendar_entries(week: str, cookie: str) -> list[dict[str, Any]]
     if not isinstance(data, list):
         raise InternalApiError("LOAD_FAILED")
     return data
+
+
+async def create_calendar_entry(
+    payload: dict[str, Any], cookie: str
+) -> list[dict[str, Any]]:
+    """POST /api/calendar/entries：创建条目（写通道骨架，实现归实现波次）。"""
+    raise NotImplementedError("TODO(plan_and_implement):创建取数未实现")
+
+
+async def update_calendar_entry(
+    entry_id: str, payload: dict[str, Any], cookie: str
+) -> list[dict[str, Any]]:
+    """PUT /api/calendar/entries/{id}：更新条目（写通道骨架，实现归实现波次）。"""
+    raise NotImplementedError("TODO(plan_and_implement):更新取数未实现")
+
+
+async def delete_calendar_entry(
+    entry_id: str, confirm_request_id: str | None, cookie: str
+) -> list[dict[str, Any]]:
+    """DELETE /api/calendar/entries/{id}：删除条目;AI 通道携确认请求 id
+    （未经确认不删除）。骨架占位,实现归实现波次。"""
+    raise NotImplementedError("TODO(plan_and_implement):删除取数未实现")
+
+
+async def request_delete_confirm(
+    entry_id: str, user_id: str
+) -> dict[str, Any]:
+    """POST /api/internal/calendar/confirm-requests：创建删除确认请求
+    （service-token,userId 显式透传）。骨架占位,实现归实现波次。"""
+    raise NotImplementedError("TODO(plan_and_implement):确认请求取数未实现")

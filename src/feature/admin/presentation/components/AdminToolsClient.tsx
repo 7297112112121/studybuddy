@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 
 import { useApiFailureHandler } from "@/share/api/contract";
 import { useToolStore } from "@/feature/tool/presentation/store";
+import { deriveToolGroups } from "@/feature/tool/domain/tool-groups";
 import ToolPanel from "@/feature/admin/presentation/components/ToolPanel";
 
 export default function AdminToolsClient() {
@@ -24,6 +25,8 @@ export default function AdminToolsClient() {
     toolToggling,
     kickAgents,
     kickLoading,
+    groupKickAgents,
+    groupKickLoading,
     loadTools,
     selectTool,
     createTool,
@@ -33,6 +36,9 @@ export default function AdminToolsClient() {
     toggleToolState,
     confirmKick,
     cancelKick,
+    toggleGroupState,
+    confirmGroupKick,
+    cancelGroupKick,
   } = useToolStore();
   const handleApiFailure = useApiFailureHandler();
 
@@ -53,6 +59,7 @@ export default function AdminToolsClient() {
   return (
     <ToolPanel
       tools={tools}
+      groups={deriveToolGroups(tools)}
       selectedId={selectedToolId}
       draft={toolDraft}
       fieldErrors={new Set(toolFieldErrors)}
@@ -61,6 +68,8 @@ export default function AdminToolsClient() {
       toggling={toolToggling}
       kickAgents={kickAgents}
       kickLoading={kickLoading}
+      groupKickAgents={groupKickAgents}
+      groupKickLoading={groupKickLoading}
       onSelect={selectTool}
       onCreate={() => createTool(t("tools.create"))}
       onDraftChange={setToolDraft}
@@ -69,6 +78,11 @@ export default function AdminToolsClient() {
       onToggle={(tool, enabled) => void toggleToolState(tool, enabled)}
       onConfirmKick={() => void confirmKick()}
       onCancelKick={cancelKick}
+      onToggleGroup={(groupKey, enabled) =>
+        void toggleGroupState(groupKey, enabled)
+      }
+      onConfirmGroupKick={() => void confirmGroupKick()}
+      onCancelGroupKick={cancelGroupKick}
       onRetry={() => void loadTools()}
     />
   );

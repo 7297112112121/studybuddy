@@ -134,6 +134,49 @@ export type CalendarEntryView = z.infer<typeof calendarEntryViewSchema>;
 /** 条目集合响应复验组合。 */
 export const calendarEntryViewsSchema = z.array(calendarEntryViewSchema);
 
+/**
+ * AI 删除确认链路契约(AC-3):python 删除工具经内网端点创建确认请求
+ * (确认标记落 Redis,TTL 当轮有效);统一接口 DELETE 携带确认请求 id
+ * 时强制校验确认标记,未经确认不删除(BR-3);页面表单通道不携带
+ * (既有 AlertDialog 二次确认口径不变)。
+ */
+
+/** 内网确认请求创建入参(python 经 service-token 发起;userId 为会话用户
+ *  显式透传,同 tool-assembly 的 agentId 口径)。 */
+export const calendarConfirmRequestCreateSchema = z.object({
+  entryId: z.string().min(1), // 目标条目 id,不存在或非本人归一 NOT_FOUND
+  userId: z.string().min(1), // 会话用户 id(归属校验与 Redis 键隔离)
+});
+export type CalendarConfirmRequestCreate = z.infer<
+  typeof calendarConfirmRequestCreateSchema
+>;
+
+/** 确认请求创建出参(requestId 供确认标记与删除执行两段关联)。 */
+export const calendarConfirmRequestViewSchema = z.object({
+  requestId: z.string().min(1),
+  entryId: z.string().min(1),
+  title: z.string().min(1),
+});
+export type CalendarConfirmRequestView = z.infer<
+  typeof calendarConfirmRequestViewSchema
+>;
+
+/** 统一接口确认标记入参(用户点击确认卡片,本人会话校验后标记已确认)。 */
+export const calendarConfirmDeleteSchema = z.object({
+  requestId: z.string().min(1),
+});
+export type CalendarConfirmDeleteInput = z.infer<
+  typeof calendarConfirmDeleteSchema
+>;
+
+/** DELETE 端点查询参数:AI 通道携带确认请求 id;不带则走页面既有口径。 */
+export const calendarEntryDeleteQuerySchema = z.object({
+  confirmRequestId: z.string().min(1).optional(),
+});
+export type CalendarEntryDeleteQuery = z.infer<
+  typeof calendarEntryDeleteQuerySchema
+>;
+
 /** 字段级错误:键随条目入参 schema 字段推导,值为 i18n messageKey(前端渲染错误文案的唯一来源)。 */
 export type CalendarFieldErrors = Partial<
   Record<keyof CalendarEntryInput, string>

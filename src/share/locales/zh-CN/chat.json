@@ -27,5 +27,15 @@
   "history": {
     "loading": "正在载入会话消息…",
     "loadFailed": "历史消息加载失败"
+  },
+  "confirmCard": {
+    "title": "删除这条日程?",
+    "nameLabel": "日程标题",
+    "contentLabel": "备注",
+    "confirm": "删除",
+    "cancel": "取消",
+    "confirmedNotice": "我确认删除这条日程",
+    "cancelNotice": "先不删除这条日程",
+    "expired": "该确认请求已失效,请重新发起删除"
   }
 }

@@ -14,7 +14,12 @@ from dataclasses import dataclass
 
 from agentscope.tool import ToolBase
 
-from tool.server_calendar import create_calendar_query_tool
+from tool.server_calendar import (
+    create_calendar_create_tool,
+    create_calendar_delete_tool,
+    create_calendar_query_tool,
+    create_calendar_update_tool,
+)
 
 
 @dataclass(frozen=True)
@@ -25,7 +30,11 @@ class InternalToolSpec:
     factory: Callable[[dict[str, str]], ToolBase]
 
 
-# key 与平台库 tool 行的 key 列对齐
+# key 与平台库 tool 行的 key 列对齐;四个日历 key 同属"日程CRUD"工具组
+# (组键与整体启停真源在平台库 tool.toolGroupKey,本表只承载实现装配)
 INTERNAL_TOOL_REGISTRY: dict[str, InternalToolSpec] = {
     "calendar_query": InternalToolSpec(factory=create_calendar_query_tool),
+    "calendar_create": InternalToolSpec(factory=create_calendar_create_tool),
+    "calendar_update": InternalToolSpec(factory=create_calendar_update_tool),
+    "calendar_delete": InternalToolSpec(factory=create_calendar_delete_tool),
 }

@@ -29,12 +29,14 @@ export const API_ROUTES = {
   adminModelConfigs: "/api/admin/model-configs",
   adminTools: "/api/admin/tools",
   authRegister: "/api/auth/register",
+  calendarConfirmDelete: "/api/calendar/confirm-delete",
   calendarEntries: "/api/calendar/entries",
   chatAgents: "/api/chat/agents",
   classroomDraft: "/api/classroom/draft",
   chatMessages: "/api/chat/messages",
   chatSessions: "/api/chat/sessions",
   internalAgentOwners: "/api/internal/agent-owners",
+  internalCalendarConfirmRequests: "/api/internal/calendar/confirm-requests",
   internalPlatformCredentials: "/api/internal/platform-credentials",
   internalToolAssembly: "/api/internal/tool-assembly",
 } satisfies Record<string, Route>;
@@ -67,6 +69,16 @@ export function apiAdminToolState(toolId: string): Route {
 /** admin 工具受影响 agent 端点（动态段 [id]）:禁用确认弹窗反查。 */
 export function apiAdminToolAffectedAgents(toolId: string): Route {
   return `/api/admin/tools/${encodeURIComponent(toolId)}/affected-agents` as Route;
+}
+
+/** admin 工具组状态端点（动态段 [groupKey]）:组级整体启停唯一通道。 */
+export function apiAdminToolGroupState(groupKey: string): Route {
+  return `/api/admin/tool-groups/${encodeURIComponent(groupKey)}/state` as Route;
+}
+
+/** admin 工具组受影响 agent 端点（动态段 [groupKey]）:禁用确认弹窗反查。 */
+export function apiAdminToolGroupAffectedAgents(groupKey: string): Route {
+  return `/api/admin/tool-groups/${encodeURIComponent(groupKey)}/affected-agents` as Route;
 }
 
 /** admin agent 工具配置端点（动态段 [agentId]）:agent 工具集整组替换。 */

@@ -14,6 +14,10 @@ import type {
 import type { AdminToolView } from "@/feature/tool/validation";
 import type { ModelConfigView } from "@/feature/model-config/validation";
 import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/agent-config";
+import {
+  deriveSelectedGroupKeys,
+  deriveToolGroups,
+} from "@/feature/tool/domain/tool-groups";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
@@ -148,8 +152,19 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
       <AgentToolsSection
         tools={props.tools}
         selectedToolIds={props.agentToolIds}
+        groups={deriveToolGroups(props.tools)}
+        selectedGroupKeys={deriveSelectedGroupKeys(
+          deriveToolGroups(props.tools),
+          props.agentToolIds,
+        )}
         disabled={props.disabled}
         onToggleTool={props.onToggleTool}
+        onToggleGroup={(groupKey, checked) => {
+          // TODO(plan_and_implement):组级勾选展开为整组成员勾选(整组出现
+          // 或整组缺席,随 agent 表单保存提交)
+          void groupKey;
+          void checked;
+        }}
       />
 
       <section className="flex flex-col gap-3">

@@ -43,6 +43,7 @@ const TOOL_VIEW: AdminToolView = {
   name: "日历查询",
   description: "查询用户日历空闲时段",
   enabled: true,
+  toolGroupKey: "calendar_crud",
   isTeamDeveloped: true,
   connectionConfig: null,
   hasCredential: false,

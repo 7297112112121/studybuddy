@@ -22,6 +22,7 @@ export function rowToView(row: typeof tool.$inferSelect): AdminToolView {
     name: row.name,
     description: row.description,
     enabled: row.enabled,
+    toolGroupKey: row.toolGroupKey,
     isTeamDeveloped: row.isTeamDeveloped,
     connectionConfig: (row.connectionConfig ??
       null) as AdminToolView["connectionConfig"],
