@@ -153,6 +153,19 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
     });
   });
 
+  it("非法入参(AXY-34 BR-09)：仅开始(14:00, null) → 400 + fieldErrors.endTime 为 endTimeRequired key", async () => {
+    const userId = await makeUser("invalid3");
+    signIn(userId);
+
+    const response = await postJson(input("2026-11-17", "x", "14:00", null));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: "INVALID_INPUT",
+      fieldErrors: { endTime: "calendar.error.endTimeRequired" },
+    });
+  });
+
   it("未命中 id：PUT/DELETE → 404 NOT_FOUND", async () => {
     const userId = await makeUser("miss");
     signIn(userId);

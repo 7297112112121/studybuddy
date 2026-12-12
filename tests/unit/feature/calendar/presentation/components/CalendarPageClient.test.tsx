@@ -10,7 +10,14 @@
  */
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { API_ERROR } from "@/config/error";
 import { localToday } from "@/util/date";
@@ -377,16 +384,13 @@ describe("点日跳转与编辑卡开合接线", () => {
     });
   });
 
-  it("未安排卡新建落点:今天在查看周落今天", async () => {
+  it("标题按钮新建落点:今天在查看周落今天(AXY-34 BR-04)", async () => {
     const week = weekStartFor(localToday());
 
     renderPage({ week });
     await waitFor(() => expect(loadMock).toHaveBeenCalledTimes(1));
-    const onCreate = childProps.unscheduledPanel.at(-1)?.[
-      "onCreate"
-    ] as () => void;
 
-    act(() => onCreate());
+    fireEvent.click(screen.getByRole("button", { name: "新建日程" }));
 
     expect(childProps.dialog.at(-1)?.["state"]).toEqual({
       mode: "create",
@@ -396,16 +400,13 @@ describe("点日跳转与编辑卡开合接线", () => {
     });
   });
 
-  it("未安排卡新建落点:今天不在查看周落查看周周一", async () => {
+  it("标题按钮新建落点:今天不在查看周落查看周周一(AXY-34 BR-04)", async () => {
     const week = addWeeks(weekStartFor(localToday()), 1);
 
     renderPage({ week });
     await waitFor(() => expect(loadMock).toHaveBeenCalledTimes(1));
-    const onCreate = childProps.unscheduledPanel.at(-1)?.[
-      "onCreate"
-    ] as () => void;
 
-    act(() => onCreate());
+    fireEvent.click(screen.getByRole("button", { name: "新建日程" }));
 
     expect(childProps.dialog.at(-1)?.["state"]).toEqual({
       mode: "create",

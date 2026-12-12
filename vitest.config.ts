@@ -41,6 +41,7 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    setupFiles: ["tests/setup.ts"],
     server: {
       deps: {
         // next-intl 默认被外部化、由 Node 原生 ESM 加载，别名不生效；

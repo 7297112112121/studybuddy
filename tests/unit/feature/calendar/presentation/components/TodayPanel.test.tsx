@@ -54,16 +54,15 @@ function entry(
 
 const today = "2026-11-17";
 
-function renderPanel(
-  entries: CalendarEntryView[] = [],
-  onEdit = vi.fn(),
-): ReturnType<typeof render> {
+function renderPanel(entries: CalendarEntryView[] = []): ReturnType<
+  typeof render
+> {
   return render(
     <NextIntlClientProvider
       locale="zh-CN"
       messages={{ calendar: calendarMessages }}
     >
-      <TodayPanel today={today} entries={entries} onEdit={onEdit} />
+      <TodayPanel today={today} entries={entries} />
     </NextIntlClientProvider>,
   );
 }
@@ -84,12 +83,11 @@ describe("TodayPanel", () => {
     expect(screen.getByText("周内其他日的安排")).toBeTruthy();
   });
 
-  it("③ 编辑:点「编辑」→ onEdit 以今天条目被调", () => {
-    const onEdit = vi.fn();
-    renderPanel([entry("e2", today, "高数复习", "14:00", "15:30")], onEdit);
-    fireEvent.click(screen.getByRole("button", { name: "编辑" }));
-    expect(onEdit).toHaveBeenCalledOnce();
-    expect(onEdit.mock.calls[0][0].id).toBe("e2");
+  it("③ 行内无「编辑」按钮且行主体不可点(AXY-34 AC-6:今日卡行内仅删除,编辑仅色块)", () => {
+    renderPanel([entry("e2", today, "高数复习", "14:00", "15:30")]);
+
+    expect(screen.queryByRole("button", { name: "编辑" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "高数复习" })).toBeNull();
   });
 
   it("④ 删除确认层:层内无输入控件;「取消」后条目仍在且 deleteEntry 未被调", async () => {
