@@ -17,7 +17,8 @@
 
 - 全部等待走 web-first 断言(expect 自动重试),禁 waitForTimeout 与裸 waitFor;人为延迟只放 route 拦截的服务端侧(模拟慢响应窗口),不污染客户端时序;
 - 负空间直证在 UI 层保留:未登录响应原文不含受保护内容(逐字面负断言)、删除确认层无输入控件、秒位泄漏、差异字样、冲突提示缺位;
-- 错误态断言锚 ARIA 契约(aria-invalid、role=alert、role=status),禁锚 CSS 类与实现类名。
+- 错误态断言锚 ARIA 契约(aria-invalid、role=alert、role=status),禁锚 CSS 类与实现类名;
+- 生产构建 e2e 对 dev-only 校验类缺陷天然失明(段被丢弃渲染、客户端渲染仍可用):用例须断言无非预期 console error——出现非白名单 error 即红;既有噪音以显式白名单留痕,白名单只登记来源与理由。
 
 ## 定位器契约
 
