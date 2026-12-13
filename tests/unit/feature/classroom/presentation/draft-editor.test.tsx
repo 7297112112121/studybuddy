@@ -31,7 +31,7 @@ function viewOf(container: HTMLElement): EditorView {
   if (!editorNode) {
     throw new Error("CodeMirror 实例未挂载");
   }
-  const view = EditorView.findFromDOM(editorNode);
+  const view = EditorView.findFromDOM(editorNode as HTMLElement);
   if (!view) {
     throw new Error("findFromDOM 未找到 CodeMirror 实例");
   }

@@ -20,9 +20,9 @@ describe("编辑器扩展装配(ADR-0042)", () => {
   it.each(CLASSROOM_LANGUAGES)(
     "语言档位 %s 装配对应语言扩展(语言标识与档位一致)",
     (language) => {
-      const extension = languageExtension(language as ClassroomLanguage) as {
-        language: { name: string };
-      };
+      const extension = languageExtension(
+        language as ClassroomLanguage,
+      ) as unknown as { language: { name: string } };
       expect(extension.language.name).toBe(language);
     },
   );
