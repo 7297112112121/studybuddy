@@ -23,3 +23,4 @@ sidebar_position: 10
 | AXY-41 | 已批准 | P1 | AXY-40 | 2026-12-13 | [story](./AXY-41-plan-ai-crud/story) | — | — |
 | AXY-38 | 已批准 | P2 | AXY-37 | 2026-12-13 | [story](./AXY-38-classroom-code-run/story) | — | — |
 | AXY-39 | 已批准 | P2 | AXY-37 | 2026-12-13 | [story](./AXY-39-classroom-ai-crud/story) | — | — |
+| AXY-42 | 已批准 | P2 | AXY-38 | 2026-12-13 | [story](./AXY-42-classroom-interactive-run/story) | — | — |
