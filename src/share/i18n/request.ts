@@ -3,6 +3,7 @@ import admin from "@/share/locales/zh-CN/admin.json";
 import auth from "@/share/locales/zh-CN/auth.json";
 import calendar from "@/share/locales/zh-CN/calendar.json";
 import chat from "@/share/locales/zh-CN/chat.json";
+import classroom from "@/share/locales/zh-CN/classroom.json";
 import shell from "@/share/locales/zh-CN/shell.json";
 import workbench from "@/share/locales/zh-CN/workbench.json";
 
@@ -21,5 +22,5 @@ import workbench from "@/share/locales/zh-CN/workbench.json";
  */
 export default getRequestConfig(async () => ({
   locale: "zh-CN",
-  messages: { admin, auth, calendar, chat, shell, workbench },
+  messages: { admin, auth, calendar, chat, classroom, shell, workbench },
 }));
