@@ -23,7 +23,7 @@ export function fetchCalendarEntries(
   );
 }
 
-/** 写端点:新增条目,成功无载荷。 */
+/** 写端点:新增条目,成功载荷为新建条目视图(页面不消费,AI 工具读回)。 */
 export function createCalendarEntry(
   input: CalendarEntryInput,
 ): Promise<ApiResult> {
@@ -48,5 +48,14 @@ export function updateCalendarEntry(
 export function deleteCalendarEntry(entryId: string): Promise<ApiResult> {
   return requestContractResult(apiCalendarEntry(entryId), {
     method: "DELETE",
+  });
+}
+
+/** 确认标记端点:用户点击确认卡片后标记确认(当轮有效,过期归一
+ *  AI_CALENDAR_CONFIRM_MISSING;未经确认的删除由服务端防线拒绝)。 */
+export function confirmCalendarDelete(requestId: string): Promise<ApiResult> {
+  return requestContractResult(API_ROUTES.calendarConfirmDelete, {
+    method: "POST",
+    body: JSON.stringify({ requestId }),
   });
 }

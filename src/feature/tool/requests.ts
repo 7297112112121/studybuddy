@@ -8,16 +8,20 @@ import {
   apiAdminAgentTools,
   apiAdminTool,
   apiAdminToolAffectedAgents,
+  apiAdminToolGroupAffectedAgents,
+  apiAdminToolGroupState,
   apiAdminToolState,
 } from "@/config/routes";
 import type { AiErrorCode } from "@/share/ai/error";
 import type { ApiErrorCode, ApiResult } from "@/config/error";
 import {
   adminToolAffectedAgentsSchema,
+  adminToolGroupViewSchema,
   adminToolViewSchema,
   adminToolViewsSchema,
   type AdminToolAffectedAgents,
   type AdminToolCreateInput,
+  type AdminToolGroupView,
   type AdminToolStateInput,
   type AdminToolUpdateInput,
   type AdminToolView,
@@ -95,6 +99,35 @@ export function fetchAdminToolAffectedAgents(
 ): Promise<ApiResult<AdminToolAffectedAgents, ApiErrorCode | AiErrorCode>> {
   return requestContractResult<AdminToolAffectedAgents>(
     apiAdminToolAffectedAgents(toolId),
+    undefined,
+    adminToolAffectedAgentsSchema,
+  );
+}
+
+// ── 工具组端点(AXY-35) ──
+
+/** 写端点:工具组级整体启停(成员行整组联动;停用带踢出确认防线)。 */
+export function fetchAdminSetToolGroupState(
+  groupKey: string,
+  input: AdminToolStateInput,
+): Promise<ApiResult<AdminToolGroupView, ApiErrorCode | AiErrorCode>> {
+  return requestContractResult<AdminToolGroupView>(
+    apiAdminToolGroupState(groupKey),
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    adminToolGroupViewSchema,
+  );
+}
+
+/** 读端点:组停用前反查绑定任一成员工具的 agent 清单(确认弹窗载荷)。 */
+export function fetchAdminToolGroupAffectedAgents(
+  groupKey: string,
+): Promise<ApiResult<AdminToolAffectedAgents, ApiErrorCode | AiErrorCode>> {
+  return requestContractResult<AdminToolAffectedAgents>(
+    apiAdminToolGroupAffectedAgents(groupKey),
     undefined,
     adminToolAffectedAgentsSchema,
   );

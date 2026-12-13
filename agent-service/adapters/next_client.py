@@ -34,9 +34,15 @@ async def _fetch_json(
     cookie: str,
     params: dict[str, str],
     extra_headers: dict[str, str] | None = None,
+    method: str = "GET",
+    json_body: Any | None = None,
 ) -> Any:
     """传输+解析通用形：Cookie 头透传（服务级调用 cookie 为空串不发会话头），
-    可选附加头；传输异常与响应体不可解析均归一 InternalApiError。"""
+    可选附加头；写通道经 method/json_body 扩展（GET 先例保持默认形）；
+    method 分发至对应 httpx 谓词（写请求带 json 载荷），未知方法 ValueError；
+    传输异常与响应体不可解析均归一 InternalApiError。"""
+    if method not in ("GET", "POST", "PUT", "DELETE"):
+        raise ValueError(f"不支持的 HTTP 方法：{method}")
     headers: dict[str, str] = {}
     if cookie:
         headers["cookie"] = cookie
@@ -46,13 +52,70 @@ async def _fetch_json(
         async with httpx.AsyncClient(
             base_url=BASE_URL, timeout=TIMEOUT_SECONDS
         ) as client:
-            response = await client.get(path, params=params, headers=headers)
+            if method == "GET":
+                response = await client.get(path, params=params, headers=headers)
+            elif method == "POST":
+                response = await client.post(
+                    path, params=params, headers=headers, json=json_body
+                )
+            elif method == "PUT":
+                response = await client.put(
+                    path, params=params, headers=headers, json=json_body
+                )
+            else:
+                response = await client.delete(path, params=params, headers=headers)
     except httpx.HTTPError:
         raise InternalApiError("LOAD_FAILED") from None
     try:
         return response.json()
     except ValueError:
         raise InternalApiError("LOAD_FAILED") from None
+
+
+async def post_json(
+    path: str,
+    cookie: str,
+    params: dict[str, str],
+    json_body: Any,
+    extra_headers: dict[str, str] | None = None,
+) -> Any:
+    """统一接口写端点 POST 通用形。"""
+    return await _fetch_json(
+        path,
+        cookie,
+        params,
+        extra_headers,
+        method="POST",
+        json_body=json_body,
+    )
+
+
+async def put_json(
+    path: str,
+    cookie: str,
+    params: dict[str, str],
+    json_body: Any,
+    extra_headers: dict[str, str] | None = None,
+) -> Any:
+    """统一接口写端点 PUT 通用形。"""
+    return await _fetch_json(
+        path,
+        cookie,
+        params,
+        extra_headers,
+        method="PUT",
+        json_body=json_body,
+    )
+
+
+async def delete_json(
+    path: str,
+    cookie: str,
+    params: dict[str, str],
+    extra_headers: dict[str, str] | None = None,
+) -> Any:
+    """统一接口写端点 DELETE 通用形。"""
+    return await _fetch_json(path, cookie, params, extra_headers, method="DELETE")
 
 
 def _ok_data(payload: Any) -> Any:

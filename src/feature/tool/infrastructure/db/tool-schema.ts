@@ -39,6 +39,10 @@ export const tool = pgTable(
     description: text().notNull().default(""),
     // 启用门控真源:禁用即物理踢出(同事务删 agent_tool_binding)
     enabled: boolean().notNull().default(false),
+    // 工具组业务键(可空;非组成员 NULL)。同组成员共享组键,组级整体
+    // 启停联动(整组出现或整组缺席,不可单勾);组语义属本列,agent 绑定
+    // 仍按行落 agent_tool_binding,绑定模型不变
+    toolGroupKey: text(),
     // 仅 mcp:是否本团队开发(纯展示,业务裁决)
     isTeamDeveloped: boolean().notNull().default(false),
     // mcp 连接配置(zod 判别联合约束形状:streamable_http | stdio);

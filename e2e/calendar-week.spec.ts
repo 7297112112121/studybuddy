@@ -8,7 +8,12 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 import { E2E_PASSWORD, registerViaUI, uniqueUsername } from "./helpers/auth";
-import { createViaSlot, fmt, weekdayLabelOf } from "./helpers/calendar";
+import {
+  createViaSlot,
+  fmt,
+  weekBlock,
+  weekdayLabelOf,
+} from "./helpers/calendar";
 
 /** 注册并直达周视图(登录态已在,直接 goto)。 */
 async function registerAndOpenWeek(page: Page): Promise<void> {
@@ -29,13 +34,6 @@ async function interceptEntryPosts(
     }
     return route.continue();
   });
-}
-
-/** 周视图网格里的色块(按标题过滤)。 */
-function weekBlock(page: Page, title: string) {
-  return page
-    .locator('[data-testid^="week-block-"]')
-    .filter({ hasText: title });
 }
 
 /** 右栏未安排时间卡(当前查看周的无时间条目)。 */

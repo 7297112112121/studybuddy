@@ -30,7 +30,8 @@ export async function GET(request: Request): Promise<Response> {
   return respondWith(result);
 }
 
-/** 条目写端点:新增一条日历条目。 */
+/** 条目写端点:新增一条日历条目,成功读回新建条目视图(AI 创建工具消费
+ *  entryId;页面通道不消费载荷)。 */
 export async function POST(request: Request): Promise<Response> {
   let body: unknown = null;
   try {

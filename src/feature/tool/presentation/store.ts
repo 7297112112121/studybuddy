@@ -10,11 +10,16 @@ import {
   fetchAdminCreateTool,
   fetchAdminSetToolState,
   fetchAdminToolAffectedAgents,
+  fetchAdminToolGroupAffectedAgents,
+  fetchAdminSetToolGroupState,
   fetchAdminTools,
   fetchAdminUpdateTool,
 } from "@/feature/tool/requests";
 import { type AiErrorCode } from "@/share/ai/error";
-import type { AdminToolView } from "@/feature/tool/validation";
+import type {
+  AdminToolGroupView,
+  AdminToolView,
+} from "@/feature/tool/validation";
 import type { ApiErrorCode, ApiResult } from "@/config/error";
 import {
   EMPTY_TOOL_DRAFT,
@@ -23,6 +28,17 @@ import {
   toolDraftToConnectionConfig,
   type ToolDraft,
 } from "@/feature/tool/domain/tool-draft";
+
+/** 组视图落清单:成员行整组写回 enabled(组视图为成员一致值的单一来源)。 */
+function applyGroupState(
+  tools: AdminToolView[],
+  view: AdminToolGroupView,
+): AdminToolView[] {
+  const members = new Set(view.memberToolIds);
+  return tools.map((tool) =>
+    members.has(tool.id) ? { ...tool, enabled: view.enabled } : tool,
+  );
+}
 
 /** 清单读域竞态守卫:单调序号,过期响应整体丢弃。 */
 let toolsLoadSeq = 0;
@@ -52,6 +68,12 @@ type ToolState = {
   kickLoading: boolean;
   /** 禁用确认弹窗承载的待禁用工具 id(弹窗只承载单个工具,与选中态解耦)。 */
   pendingKickToolId: string | null;
+  /** 组停用确认弹窗载荷(受影响 agent 名单):非 null 即弹窗开。 */
+  groupKickAgents: { agentId: string; agentName: string }[] | null;
+  /** 组受影响名单反查在途标记。 */
+  groupKickLoading: boolean;
+  /** 组停用确认弹窗承载的待停用组键。 */
+  pendingKickGroupKey: string | null;
   /** 装载平台工具清单;返回末次契约结果(过期响应返回 null)。 */
   loadTools: () => Promise<ApiResult<
     AdminToolView[],
@@ -84,6 +106,22 @@ type ToolState = {
   > | null>;
   /** 取消禁用确认弹窗。 */
   cancelKick: () => void;
+  /** 工具组级整体启停:启用直置;停用先经组受影响名单反查(有绑定开
+   *  确认弹窗,无绑定直接停用)。 */
+  toggleGroupState: (
+    groupKey: string,
+    enabled: boolean,
+  ) => Promise<ApiResult<
+    AdminToolGroupView,
+    ApiErrorCode | AiErrorCode
+  > | null>;
+  /** 组确认踢出:携带确认提交组停用并收口弹窗。 */
+  confirmGroupKick: () => Promise<ApiResult<
+    AdminToolGroupView,
+    ApiErrorCode | AiErrorCode
+  > | null>;
+  /** 取消组停用确认弹窗。 */
+  cancelGroupKick: () => void;
 };
 
 export const useToolStore = create<ToolState>()((set, get) => ({
@@ -97,6 +135,9 @@ export const useToolStore = create<ToolState>()((set, get) => ({
   kickAgents: null,
   kickLoading: false,
   pendingKickToolId: null,
+  groupKickAgents: null,
+  groupKickLoading: false,
+  pendingKickGroupKey: null,
 
   loadTools: async () => {
     const seq = ++toolsLoadSeq;
@@ -262,4 +303,75 @@ export const useToolStore = create<ToolState>()((set, get) => ({
   },
 
   cancelKick: () => set({ kickAgents: null, pendingKickToolId: null }),
+
+  toggleGroupState: async (groupKey, enabled) => {
+    set({ toolToggling: true });
+    if (enabled) {
+      const result = await fetchAdminSetToolGroupState(groupKey, {
+        enabled: true,
+        confirmKick: false,
+      });
+      if (!result.ok) {
+        set({ toolToggling: false });
+        return result;
+      }
+      set((state) => ({
+        tools: applyGroupState(state.tools, result.data),
+        toolToggling: false,
+      }));
+      return result;
+    }
+    // 停用先反查组受影响名单:有绑定开确认弹窗不提交,无绑定直接停用
+    set({ groupKickLoading: true });
+    const affected = await fetchAdminToolGroupAffectedAgents(groupKey);
+    if (!affected.ok) {
+      set({ toolToggling: false, groupKickLoading: false });
+      return affected;
+    }
+    if (affected.data.agents.length > 0) {
+      set({
+        groupKickAgents: affected.data.agents,
+        pendingKickGroupKey: groupKey,
+        groupKickLoading: false,
+        toolToggling: false,
+      });
+      return null;
+    }
+    const result = await fetchAdminSetToolGroupState(groupKey, {
+      enabled: false,
+      confirmKick: false,
+    });
+    if (!result.ok) {
+      set({ toolToggling: false });
+      return result;
+    }
+    set((state) => ({
+      tools: applyGroupState(state.tools, result.data),
+      toolToggling: false,
+    }));
+    return result;
+  },
+
+  confirmGroupKick: async () => {
+    const { pendingKickGroupKey } = get();
+    if (pendingKickGroupKey === null) return null;
+    const result = await fetchAdminSetToolGroupState(pendingKickGroupKey, {
+      enabled: false,
+      confirmKick: true,
+    });
+    if (!result.ok) {
+      set({ toolToggling: false });
+      return result;
+    }
+    set((state) => ({
+      tools: applyGroupState(state.tools, result.data),
+      groupKickAgents: null,
+      pendingKickGroupKey: null,
+      toolToggling: false,
+    }));
+    return result;
+  },
+
+  cancelGroupKick: () =>
+    set({ groupKickAgents: null, pendingKickGroupKey: null }),
 }));

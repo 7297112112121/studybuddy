@@ -7,16 +7,24 @@
  * 跟随,滑回底部恢复;transport 指向自有触发端点,agent/会话目标逐
  * 请求附加。
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { useTranslations } from "next-intl";
 
+import {
+  CALENDAR_CHANGED_PART,
+  CALENDAR_DELETE_CONFIRM_PART,
+  type CalendarDeleteConfirmData,
+} from "@/share/ai/calendar-events";
+import { confirmCalendarDelete } from "@/feature/calendar/requests";
+import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import { fetchChatMessages } from "@/feature/chat/requests";
 import { useApiFailureHandler } from "@/share/api/contract";
 import { CHAT_TEXT_MAX } from "@/feature/chat/validation";
 
 import ChatMarkdown from "./ChatMarkdown";
+import RoleConfirmCard from "./RoleConfirmCard";
 
 type ChatTarget = { agentId: string; sessionId: string };
 
@@ -27,16 +35,33 @@ const PINNED_GAP = 40;
 
 export default function ChatThread({ target }: { target: ChatTarget }) {
   const t = useTranslations("chat");
-  const { messages, sendMessage, setMessages, status, error, regenerate } =
-    useChat({
-      transport: new DefaultChatTransport({ api: "/api/chat" }),
-    });
+  // transport 会话级稳定(useMemo):useChat 重建面收敛,事件消费扩展后
+  // 不因每渲染新建 transport 放大重挂载
+  const transport = useMemo(
+    () => new DefaultChatTransport({ api: "/api/chat" }),
+    [],
+  );
   const [value, setValue] = useState("");
   const [historyState, setHistoryState] = useState<HistoryState>("loading");
   const [pinned, setPinned] = useState(true);
+  const [confirmSubmitting, setConfirmSubmitting] = useState(false);
+  const [confirmActionError, setConfirmActionError] = useState<string | null>(
+    null,
+  );
   const handleApiFailure = useApiFailureHandler();
   const historyLoadSeq = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const { messages, sendMessage, setMessages, status, error, regenerate } =
+    useChat({
+      transport,
+      onData: (part: { type: string }) => {
+        // 日程变更事件(transient):同屏日历整域重取,不入消息历史
+        if (part.type === CALENDAR_CHANGED_PART) {
+          void useCalendarStore.getState().invalidateAll();
+        }
+      },
+    });
 
   const loadHistory = useCallback(() => {
     const seq = ++historyLoadSeq.current;
@@ -72,6 +97,36 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
   const retryHistory = () => {
     setHistoryState("loading");
     loadHistory();
+  };
+
+  /** 确认点击:先标记确认(本人会话),成功后 sendMessage 通知 AI 继续执行
+   *  删除段;标记失败(缺失/过期)呈失效文案。 */
+  const handleConfirmDelete = (requestId: string) => {
+    void (async () => {
+      setConfirmSubmitting(true);
+      setConfirmActionError(null);
+      const result = await confirmCalendarDelete(requestId);
+      setConfirmSubmitting(false);
+      if (!result.ok) {
+        await handleApiFailure(result, {
+          onFailure: () => setConfirmActionError(t("confirmCard.expired")),
+        });
+        return;
+      }
+      sendMessage(
+        { text: t("confirmCard.confirmedNotice") },
+        { body: { agentId: target.agentId, sessionId: target.sessionId } },
+      );
+    })();
+  };
+
+  /** 取消点击:仅 sendMessage 通知 AI(未删除),不调标记接口。 */
+  const handleCancelDelete = (requestId: string) => {
+    void requestId;
+    sendMessage(
+      { text: t("confirmCard.cancelNotice") },
+      { body: { agentId: target.agentId, sessionId: target.sessionId } },
+    );
   };
 
   const busy = status === "submitted" || status === "streaming";
@@ -125,6 +180,12 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
             const text = message.parts
               .map((part) => (part.type === "text" ? part.text : ""))
               .join("");
+            // 确认卡片部件(非 transient,留存对话流):载荷最小集
+            const confirmData = (
+              message.parts.find(
+                (part) => part.type === CALENDAR_DELETE_CONFIRM_PART,
+              ) as { data?: unknown } | undefined
+            )?.data as CalendarDeleteConfirmData | undefined;
             const isFailed =
               !isUser && error != null && message.id === lastMessageId;
             const isStreamingLast =
@@ -132,7 +193,9 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
             return (
               <div
                 key={message.id}
-                className={isUser ? "flex justify-end" : "flex justify-start"}
+                className={`flex flex-col gap-2 ${
+                  isUser ? "items-end" : "items-start"
+                }`}
               >
                 {isFailed ? (
                   <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">
@@ -162,6 +225,24 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
                       />
                     )}
                   </div>
+                )}
+                {/* 删除确认卡片(AC-3):目标标题只读呈现,未经确认不删除 */}
+                {!isFailed && confirmData !== undefined && (
+                  <RoleConfirmCard
+                    title={t("confirmCard.title")}
+                    variant="destructive"
+                    nameLabel={t("confirmCard.nameLabel")}
+                    nameValue={confirmData.title}
+                    nameMaxLength={50}
+                    contentLabel={t("confirmCard.contentLabel")}
+                    contentValue=""
+                    actionError={confirmActionError}
+                    submitting={confirmSubmitting}
+                    confirmText={t("confirmCard.confirm")}
+                    cancelText={t("confirmCard.cancel")}
+                    onConfirm={() => handleConfirmDelete(confirmData.requestId)}
+                    onCancel={() => handleCancelDelete(confirmData.requestId)}
+                  />
                 )}
               </div>
             );

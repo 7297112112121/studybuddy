@@ -169,7 +169,11 @@
       "headers": "请求头须为合法 JSON 对象",
       "args": "启动参数须为合法 JSON 数组",
       "env": "环境变量须为合法 JSON 对象"
-    }
+    },
+    "groupMemberCount": "{count} 个工具",
+    "groupKickTitle": "确认停用并踢出该工具组?",
+    "groupKickDesc": "该工具组的成员工具仍被 {count} 个 Agent 使用,确认后将整组停用并立即从其工具组踢出;重新启用不会自动复原,需逐个 Agent 重新配置。",
+    "groupKickConfirm": "确认停用"
   },
   "agentTools": {
     "title": "工具",

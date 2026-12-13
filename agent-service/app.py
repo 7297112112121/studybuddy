@@ -23,6 +23,7 @@ from adapters.auth import fetch_session_user_id
 from adapters.credential_holder import holder_for
 from adapters.next_client import InternalApiError
 from adapters.platform_credentials import fetch_platform_credential_refs
+from calendar_events import CalendarEventBridgeMiddleware
 from framework_storage import framework_storage
 from tool.agent_tools import assemble_tools
 
@@ -47,11 +48,25 @@ REDIS_BUS = RedisMessageBus(
     password=unquote(_redis_parts.password) if _redis_parts.password else None,
 )
 
+async def _calendar_event_middlewares(
+    user_id: str,
+    agent_id: str,
+    session_id: str,
+) -> list:
+    """日历事件桥装配：工厂实参形与框架对齐（(user_id, agent_id,
+    session_id)，工厂作用域不含 bus——闭包取本文件模块级 REDIS_BUS,
+    与传入 create_app 的为同一实例）；会话标识随工厂写入凭据 holder,
+    供日程写工具审计留痕（EV-01/02/03 载荷含会话标识）。"""
+    holder_for(user_id)["session_id"] = session_id
+    return [CalendarEventBridgeMiddleware(REDIS_BUS, session_id)]
+
+
 app = create_app(
     storage=framework_storage(),
     message_bus=REDIS_BUS,
     workspace_manager=LocalWorkspaceManager(basedir=WORKSPACE_DIR),
     extra_agent_tools=assemble_tools,
+    extra_agent_middlewares=_calendar_event_middlewares,
     resource_access_policy=PlatformAgentAccessPolicy(
         fetch_agent_owner_ids,
         fetch_platform_credential_refs,
@@ -78,6 +93,7 @@ async def _authenticated_user_id(
     if session_user_id is None or (x_user_id and x_user_id != session_user_id):
         raise HTTPException(status_code=401, detail="UNAUTHORIZED")
     holder_for(session_user_id)["cookie"] = cookie
+    holder_for(session_user_id)["user_id"] = session_user_id
     return session_user_id
 
 

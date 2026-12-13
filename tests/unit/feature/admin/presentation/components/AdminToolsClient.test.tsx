@@ -88,6 +88,7 @@ const MCP_TOOL: AdminToolView = {
   name: "代码运行器",
   description: "stdio 形态 mcp 工具",
   enabled: false,
+  toolGroupKey: null,
   isTeamDeveloped: false,
   connectionConfig: {
     transport: "stdio",

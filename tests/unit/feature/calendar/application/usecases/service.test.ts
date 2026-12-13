@@ -65,12 +65,29 @@ beforeEach(() => {
 });
 
 describe("createEntry：INSERT 写入", () => {
-  it("合法输入 → insert 收到 userId 与 date→entryDate 映射后的完整 values", async () => {
-    const valuesMock = vi.fn().mockResolvedValue(undefined);
+  it("合法输入 → insert 收到 userId 与 date→entryDate 映射后的完整 values,读回条目视图(时刻截短为 HH:MM)", async () => {
+    const returningMock = vi.fn().mockResolvedValue([
+      {
+        id: "entry-1",
+        date: "2026-11-17",
+        title: "周会",
+        content: null,
+        startTime: "14:00:00",
+        endTime: "15:00:00",
+      },
+    ]);
+    const valuesMock = vi.fn(() => ({ returning: returningMock }));
     insertMock.mockReturnValue({
       values: valuesMock,
     } as unknown as ReturnType<typeof db.insert>);
-    await expect(createEntry("user-1", input)).resolves.toBeUndefined();
+    await expect(createEntry("user-1", input)).resolves.toEqual({
+      id: "entry-1",
+      date: "2026-11-17",
+      title: "周会",
+      content: null,
+      startTime: "14:00",
+      endTime: "15:00",
+    });
     expect(valuesMock).toHaveBeenCalledWith({
       userId: "user-1",
       entryDate: "2026-11-17",

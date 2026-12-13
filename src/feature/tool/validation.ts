@@ -8,6 +8,15 @@ import { z } from "zod";
 export const TOOL_NAME_MAX = 100;
 export const TOOL_DESCRIPTION_MAX = 2000;
 
+/**
+ * 工具组业务键值域(AXY-35):同组成员行共享组键,组级整体启停——
+ * 管理员配置与 agent 绑定提交均整组出现或整组缺席,不可单勾(语义在
+ * service 入口校验,词汇在此);绑定关系仍按行落 agent_tool_binding。
+ */
+export const TOOL_GROUP_CALENDAR_CRUD = "calendar_crud";
+export const toolGroupKeys = [TOOL_GROUP_CALENDAR_CRUD] as const;
+export type ToolGroupKey = (typeof toolGroupKeys)[number];
+
 /** 工具分类值域:internal=系统内部工具(随发版种子),mcp=mcp工具(表单录入)。 */
 export const TOOL_CATEGORY_INTERNAL = "internal";
 export const TOOL_CATEGORY_MCP = "mcp";
@@ -44,6 +53,8 @@ export const adminToolViewSchema = z.object({
   name: z.string(),
   description: z.string(),
   enabled: z.boolean(),
+  // 组成员回显组键,非组成员为 null
+  toolGroupKey: z.string().nullable(),
   isTeamDeveloped: z.boolean(),
   connectionConfig: mcpConnectionConfigSchema.nullable(),
   hasCredential: z.boolean(),
@@ -88,6 +99,20 @@ export const adminToolAffectedAgentsSchema = z.object({
 export type AdminToolAffectedAgents = z.infer<
   typeof adminToolAffectedAgentsSchema
 >;
+
+/**
+ * 工具组视图(wire 出参):管理员配置界面组行载荷——组级整体启停
+ * (S-12)与 agent 工具配置组级勾选(S-13)共用;enabled 为成员一致
+ * 状态(组成员启停联动,组内恒一致)。
+ */
+export const adminToolGroupViewSchema = z.object({
+  groupKey: z.string().min(1),
+  name: z.string().min(1),
+  memberToolIds: z.array(z.string().min(1)),
+  enabled: z.boolean(),
+});
+export type AdminToolGroupView = z.infer<typeof adminToolGroupViewSchema>;
+export const adminToolGroupViewsSchema = z.array(adminToolGroupViewSchema);
 
 /** 工具装配清单:内部读端点成功载荷——python extra_agent_tools 工厂
  *  按 agent 取已启用绑定工具;internal 持注册表 key,mcp 持连接配置与

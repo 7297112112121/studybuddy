@@ -18,7 +18,10 @@ import {
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { TOOL_CATEGORY_INTERNAL } from "@/feature/tool/validation";
-import type { AdminToolView } from "@/feature/tool/validation";
+import type {
+  AdminToolGroupView,
+  AdminToolView,
+} from "@/feature/tool/validation";
 import type { ToolDraft } from "@/feature/tool/domain/tool-draft";
 
 type ToolPanelProps = {
@@ -33,6 +36,10 @@ type ToolPanelProps = {
   /** 禁用确认弹窗载荷:非 null 即弹窗开,确认/取消归 store 收口。 */
   kickAgents: { agentId: string; agentName: string }[] | null;
   kickLoading: boolean;
+  /** 工具组视图与组停用弹窗载荷(提供时清单区呈现组行,组级整体启停)。 */
+  groups?: AdminToolGroupView[];
+  groupKickAgents?: { agentId: string; agentName: string }[] | null;
+  groupKickLoading?: boolean;
   onSelect: (id: string) => void;
   onCreate: () => void;
   onDraftChange: (draft: ToolDraft) => void;
@@ -41,6 +48,10 @@ type ToolPanelProps = {
   onToggle: (tool: AdminToolView, enabled: boolean) => void;
   onConfirmKick: () => void;
   onCancelKick: () => void;
+  /** 组级启停与组停用确认弹窗回调(确认防线同单工具;弹窗上下文归 store)。 */
+  onToggleGroup?: (groupKey: string, enabled: boolean) => void;
+  onConfirmGroupKick?: () => void;
+  onCancelGroupKick?: () => void;
   onRetry: () => void;
 };
 
@@ -93,6 +104,34 @@ export default function ToolPanel(props: ToolPanelProps) {
           </button>
         </div>
         <div className="flex-1 overflow-y-auto pb-2">
+          {(props.groups ?? []).map((group) => (
+            <div
+              key={group.groupKey}
+              className="flex items-center gap-2 border-b border-border px-4 py-2.5"
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex items-center gap-2">
+                  <span className="truncate text-sm font-medium">
+                    {group.name}
+                  </span>
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    {t("tools.groupMemberCount", {
+                      count: group.memberToolIds.length,
+                    })}
+                  </span>
+                </span>
+              </div>
+              <Switch
+                id={`tool-group-${group.groupKey}`}
+                aria-label={group.name}
+                checked={group.enabled}
+                disabled={props.toggling}
+                onCheckedChange={(checked) =>
+                  props.onToggleGroup?.(group.groupKey, checked)
+                }
+              />
+            </div>
+          ))}
           {props.loadError ? (
             <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
               <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
@@ -532,6 +571,44 @@ export default function ToolPanel(props: ToolPanelProps) {
               onClick={props.onConfirmKick}
             >
               {t("tools.kickConfirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      {/* 组停用确认弹窗:受影响 agent 反查载荷,确认防线与单工具同构(BR-6) */}
+      <AlertDialog
+        open={(props.groupKickAgents ?? null) !== null}
+        onOpenChange={(open) => {
+          if (!open) props.onCancelGroupKick?.();
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>{t("tools.groupKickTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("tools.groupKickDesc", {
+              count: (props.groupKickAgents ?? []).length,
+            })}
+          </AlertDialogDescription>
+          {props.groupKickLoading ? (
+            <p className="text-xs text-muted-foreground">
+              {t("tools.kickLoading")}
+            </p>
+          ) : (
+            <ul className="max-h-40 overflow-y-auto rounded-lg border border-border bg-muted/60 p-2 text-xs text-muted-foreground">
+              {(props.groupKickAgents ?? []).map((agent) => (
+                <li key={agent.agentId} className="py-0.5">
+                  {agent.agentName}
+                </li>
+              ))}
+            </ul>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("tools.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={props.groupKickLoading || props.toggling}
+              onClick={() => props.onConfirmGroupKick?.()}
+            >
+              {t("tools.groupKickConfirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
