@@ -1,33 +1,143 @@
 /**
- * 文件作用:课堂草稿域写路径 service(统一接口端点调用,Drizzle ORM 封装)。
- * 保存语义(BR-03):内容+语言同次原子覆盖写入,后写胜出,无版本历史;
- * user_id 主键冲突即覆盖(onConflictDoUpdate),首存并发收敛单行。
+ * 文件作用:课堂代码域写路径用例(统一接口端点调用,Drizzle ORM 封装)。
+ * 新建受名称唯一约束兜底(唯一冲突归一域码);保存为按份覆盖写入,
+ * 后写胜出;指针写校验归属。
  */
+import { and, eq } from "drizzle-orm";
+
+import { ApiError, API_ERROR } from "@/config/error";
 import { db } from "@/config/db";
-import { classroomDraft } from "@/db/schema";
+import { classroomCode, classroomState } from "@/db/schema";
+import {
+  CLASSROOM_CODE_NAME_DUPLICATE,
+  PG_UNIQUE_VIOLATION_CODE,
+} from "@/feature/classroom/error";
 
-import type { ClassroomDraftInput } from "@/feature/classroom/validation";
+import type {
+  ClassroomCodeView,
+  CreateClassroomCodeInput,
+  SaveClassroomCodeInput,
+} from "@/feature/classroom/validation";
 
-/** 作用:UPSERT 覆盖保存当前学生的单一草稿;DB 异常向上抛,由端点归一流归一。 */
-export async function saveClassroomDraft(
+/** 名称唯一索引名(与 schema 表锁同源)。 */
+const NAME_UNIQUE_INDEX = "classroom_code_user_name_unique";
+
+/** 唯一约束冲突兜底:沿异常 cause 链找 sqlstate 23505 且命中名称唯一索引。 */
+function isNameUniqueViolation(error: unknown): boolean {
+  let cause: (Error & { code?: string; constraint_name?: string }) | undefined =
+    error as Error | undefined;
+  while (cause) {
+    if (
+      cause.code === PG_UNIQUE_VIOLATION_CODE &&
+      cause.constraint_name === NAME_UNIQUE_INDEX
+    ) {
+      return true;
+    }
+    cause = cause.cause as typeof cause;
+  }
+  return false;
+}
+
+/** 按份视图 wire 映射:updatedAt 转 ISO 字符串。 */
+function toCodeView(row: typeof classroomCode.$inferSelect): ClassroomCodeView {
+  return {
+    id: row.id,
+    name: row.name,
+    content: row.content,
+    language: row.language,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/** 上次打开指针 upsert:每生一行,空指针即清除。 */
+async function upsertLastOpened(
   userId: string,
-  input: ClassroomDraftInput,
+  codeId: string | null,
 ): Promise<void> {
   const now = new Date();
   await db
-    .insert(classroomDraft)
-    .values({
-      userId,
+    .insert(classroomState)
+    .values({ userId, lastOpenedCodeId: codeId, updatedAt: now })
+    .onConflictDoUpdate({
+      target: classroomState.userId,
+      set: { lastOpenedCodeId: codeId, updatedAt: now },
+    });
+}
+
+/** 作用:新建课堂代码(空内容、默认语言 python);名称唯一冲突抛唯一冲突域码。 */
+export async function createClassroomCode(
+  userId: string,
+  input: CreateClassroomCodeInput,
+): Promise<ClassroomCodeView> {
+  const existing = await db
+    .select({ id: classroomCode.id })
+    .from(classroomCode)
+    .where(
+      and(eq(classroomCode.userId, userId), eq(classroomCode.name, input.name)),
+    )
+    .limit(1);
+  if (existing[0]) {
+    throw new ApiError(CLASSROOM_CODE_NAME_DUPLICATE);
+  }
+  const now = new Date();
+  try {
+    const inserted = await db
+      .insert(classroomCode)
+      .values({
+        userId,
+        name: input.name,
+        content: null,
+        language: "python",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    return toCodeView(inserted[0]);
+  } catch (error) {
+    // 并发同名穿透入口校验时由库唯一约束兜底,归一同一域码
+    if (isNameUniqueViolation(error)) {
+      throw new ApiError(CLASSROOM_CODE_NAME_DUPLICATE);
+    }
+    throw error;
+  }
+}
+
+/** 作用:按份覆盖保存(内容+语言同次写入);无行或非本人份归一未找到(NOT_FOUND)。 */
+export async function saveClassroomCode(
+  userId: string,
+  codeId: string,
+  input: SaveClassroomCodeInput,
+): Promise<void> {
+  const updated = await db
+    .update(classroomCode)
+    .set({
       content: input.content,
       language: input.language,
-      updatedAt: now,
+      updatedAt: new Date(),
     })
-    .onConflictDoUpdate({
-      target: classroomDraft.userId,
-      set: {
-        content: input.content,
-        language: input.language,
-        updatedAt: now,
-      },
-    });
+    .where(and(eq(classroomCode.id, codeId), eq(classroomCode.userId, userId)))
+    .returning({ id: classroomCode.id });
+  if (!updated[0]) {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+}
+
+/** 作用:写入上次打开指针;空指针即清除;指向份不存在或非本人归一未找到(NOT_FOUND)。 */
+export async function updateLastOpenedCode(
+  userId: string,
+  codeId: string | null,
+): Promise<void> {
+  if (codeId === null) {
+    await upsertLastOpened(userId, null);
+    return;
+  }
+  const owned = await db
+    .select({ id: classroomCode.id })
+    .from(classroomCode)
+    .where(and(eq(classroomCode.id, codeId), eq(classroomCode.userId, userId)))
+    .limit(1);
+  if (!owned[0]) {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  await upsertLastOpened(userId, codeId);
 }

@@ -1,10 +1,10 @@
 /**
- * 课堂草稿业务数据客户端持有层:纯状态与读/写编排;编排 action 调统一
+ * 课堂代码业务数据客户端持有层:纯状态与读/写编排;编排 action 调统一
  * 接口客户端端点词汇(classroom/requests)发起请求,失败归一与保存语义
  * 内化本文件,本 store 是自身状态的唯一写手,组件只订阅读取。
- * 保存语义(BR-03):静默自动(防抖+切语言即存)+手动即时;失败保脏静默,
- * 超限映射 limit;in-flight 期间重复发起合并丢弃,完成后仍脏保留待下次
- * 触发;离开 flush 即保存直通(失败不丢内容)。
+ * 保存语义:静默自动(防抖+切语言即存)+手动即时;按选中份定位,快照绑定
+ * 选中份;in-flight 期间重复发起合并丢弃,完成后仍脏保留待下次触发;离开
+ * flush 即保存直通(失败不丢内容);指针写 best-effort 失败静默降级。
  * fetch reject 已由统一接口客户端契约切面(contract)归一进契约码,编排内
  * 无异常分支。
  */
@@ -12,24 +12,37 @@ import { create } from "zustand";
 
 import { API_ERROR } from "@/config/error";
 import {
-  fetchClassroomDraft,
-  putClassroomDraft,
+  createClassroomCode as createClassroomCodeRequest,
+  fetchClassroomCode,
+  fetchClassroomCodes,
+  putClassroomCode,
+  putLastOpenedCode,
 } from "@/feature/classroom/requests";
-import type { ClassroomLanguage } from "@/feature/classroom/validation";
+import type {
+  ClassroomCodeListItem,
+  ClassroomLanguage,
+} from "@/feature/classroom/validation";
 
 /** 保存侧轻量错误标记语义:save=保存失败(可重试),limit=超 64KB 上限。 */
 export type ClassroomSaveError = "save" | "limit" | null;
 
+/** 新建编排 outcome:字段错误 inline 呈现,技术失败标记可重试。 */
+export type CreateCodeOutcome =
+  | { ok: true }
+  | { ok: false; fieldErrors?: Record<string, string>; retryable?: boolean };
+
 type ClassroomState = {
   /** 恢复完成标记:false 即尚未装载(页面呈现读取态/错误重试)。 */
   loaded: boolean;
-  /** 恢复技术失败态:失败呈现与重试入口的依据(AC-1/E-1)。 */
+  /** 恢复技术失败态:失败呈现与重试入口的依据。 */
   loadError: boolean;
-  /** 空态标记:草稿记录不存在(引导呈现依据,与内容是否为空无关)。 */
-  emptyDraft: boolean;
-  /** 草稿内容:编辑器受控源;空态(hydrate null)落空串。 */
+  /** 名下全部课堂代码(创建序,仅元数据)。 */
+  codes: ClassroomCodeListItem[];
+  /** 当前选中份 id;空态(名下无代码)为 null。 */
+  selectedId: string | null;
+  /** 选中份内容:编辑器受控源;空态落空串。 */
   content: string;
-  /** 当前语言档位;空态默认 python(BR-06)。 */
+  /** 选中份语言档位;空态默认 python。 */
   language: ClassroomLanguage;
   /** 脏标记:有未保存修改;保存成功清除,失败保留。 */
   dirty: boolean;
@@ -37,26 +50,30 @@ type ClassroomState = {
   saving: boolean;
   /** 保存侧轻量错误标记语义(非弹窗)。 */
   lastError: ClassroomSaveError;
-  /** 恢复编排:读端点取草稿,有则载入,空态(null)落默认,失败 loaded 保持 false 可重试。 */
+  /** 恢复编排:读列表+指针,选定打开份(指针回落第一份)并载入其内容与语言。 */
   hydrate: () => Promise<void>;
+  /** 新建编排:请求新建,成功追加列表并自动打开(空内容、默认语言)且写指针;失败按 outcome 分流。 */
+  createCode: (name: string) => Promise<CreateCodeOutcome>;
+  /** 切换编排:切换前 flush 当前份(失败停留原份),成功载入目标份并写指针(指针写失败静默降级)。 */
+  selectCode: (codeId: string) => Promise<boolean>;
   /** 编辑编排:更新内容、置脏并清除旧错误标记;防抖排程由页面装配的控制器承载。 */
   setContent: (content: string) => void;
   /** 语言切换编排:置档并即时保存;失败回退原档且置脏。 */
   setLanguage: (language: ClassroomLanguage) => Promise<void>;
-  /** 手动/防抖保存编排:in-flight 合并;成功清脏,失败保脏并落错误标记。 */
+  /** 手动/防抖保存编排:按选中份定位保存;in-flight 合并;成功清脏,失败保脏并落错误标记。 */
   saveNow: () => Promise<boolean>;
-  /** 离开 flush 编排:应用内离开前调用,返回是否保存成功(失败不跳转)。 */
+  /** 离开 flush 编排:应用内离开/切换前调用,返回是否保存成功(失败不离开)。 */
   flushOnLeave: () => Promise<boolean>;
 };
 
-/** in-flight 期间有保存请求到达(合并丢弃)标记:完成时据此保留脏标记,
-    由下次防抖/手动/flush 触发补存。 */
+/** in-flight 期间有保存请求到达(合并丢弃)标记:完成时据此保留脏标记。 */
 let saveRequestedDuringFlight = false;
 
 export const useClassroomStore = create<ClassroomState>()((set, get) => ({
   loaded: false,
   loadError: false,
-  emptyDraft: false,
+  codes: [],
+  selectedId: null,
   content: "",
   language: "python",
   dirty: false,
@@ -64,30 +81,87 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
   lastError: null,
 
   async hydrate() {
-    const result = await fetchClassroomDraft();
-    if (!result.ok) {
+    const list = await fetchClassroomCodes();
+    if (!list.ok) {
       set({ loaded: false, loadError: true });
       return;
     }
-    if (result.data === null) {
+    const { items, lastOpenedCodeId } = list.data;
+    const targetId = items.some((item) => item.id === lastOpenedCodeId)
+      ? lastOpenedCodeId
+      : (items[0]?.id ?? null);
+    if (!targetId) {
       set({
         loaded: true,
         loadError: false,
-        emptyDraft: true,
+        codes: items,
+        selectedId: null,
         content: "",
         language: "python",
         dirty: false,
       });
       return;
     }
+    const view = await fetchClassroomCode(targetId);
+    if (!view.ok) {
+      set({ loaded: false, loadError: true });
+      return;
+    }
     set({
       loaded: true,
       loadError: false,
-      emptyDraft: false,
+      codes: items,
+      selectedId: targetId,
+      content: view.data.content ?? "",
+      language: view.data.language,
+      dirty: false,
+    });
+  },
+
+  async createCode(name) {
+    const result = await createClassroomCodeRequest({ name });
+    if (!result.ok) {
+      if (result.error === "CLASSROOM_CODE_NAME_DUPLICATE") {
+        return {
+          ok: false,
+          fieldErrors: { name: "classroom.error.nameDuplicate" },
+        };
+      }
+      if (result.error === API_ERROR.INVALID_INPUT && "fieldErrors" in result) {
+        return { ok: false, fieldErrors: result.fieldErrors };
+      }
+      return { ok: false, retryable: true };
+    }
+    const view = result.data;
+    const item: ClassroomCodeListItem = {
+      id: view.id,
+      name: view.name,
+      language: view.language,
+      updatedAt: view.updatedAt,
+    };
+    set({ codes: [...get().codes, item] });
+    await get().selectCode(view.id);
+    return { ok: true };
+  },
+
+  async selectCode(codeId) {
+    if (!(await get().flushOnLeave())) {
+      return false;
+    }
+    const result = await fetchClassroomCode(codeId);
+    if (!result.ok) {
+      return false;
+    }
+    set({
+      selectedId: codeId,
       content: result.data.content ?? "",
       language: result.data.language,
       dirty: false,
+      lastError: null,
     });
+    // 指针写 best-effort:失败静默降级,不影响切换成功
+    void putLastOpenedCode({ codeId });
+    return true;
   },
 
   setContent(content) {
@@ -104,6 +178,10 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
   },
 
   async saveNow() {
+    const codeId = get().selectedId;
+    if (!codeId) {
+      return true;
+    }
     if (get().saving) {
       saveRequestedDuringFlight = true;
       return false;
@@ -111,7 +189,7 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
     const snapshot = { content: get().content, language: get().language };
     saveRequestedDuringFlight = false;
     set({ saving: true });
-    const result = await putClassroomDraft(snapshot);
+    const result = await putClassroomCode(codeId, snapshot);
     set({ saving: false });
     if (!result.ok) {
       const limit =
@@ -124,10 +202,11 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
     const current = get();
     if (
       !saveRequestedDuringFlight &&
+      current.selectedId === codeId &&
       current.content === snapshot.content &&
       current.language === snapshot.language
     ) {
-      set({ dirty: false, lastError: null, emptyDraft: false });
+      set({ dirty: false, lastError: null });
     }
     return true;
   },
