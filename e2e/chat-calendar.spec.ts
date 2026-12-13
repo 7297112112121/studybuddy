@@ -18,14 +18,22 @@ const WEDNESDAY = "2026-12-09";
 const AGENT_NAME = "学习伙伴";
 const ENTRY_TITLE = "复习计划";
 
-/** 服务令牌真源为 .env(webServer 进程经 Next 读取,模拟端须同值;
-    runner 工作目录恒为仓库根)。 */
+/** 服务令牌与 webServer 同源:CI 注入进程环境(webServer env 透传同值);
+    本地 shell 无注入时回退读 .env(Next webServer 同文件读取);均缺即空串。 */
 function serviceToken(): string {
-  const env = readFileSync(".env", "utf8");
-  const line = env
-    .split("\n")
-    .find((row) => row.startsWith("AGENT_SERVICE_TOKEN="));
-  return line?.slice("AGENT_SERVICE_TOKEN=".length).trim() ?? "";
+  const fromProcess = process.env.AGENT_SERVICE_TOKEN;
+  if (fromProcess) {
+    return fromProcess.trim();
+  }
+  try {
+    const env = readFileSync(".env", "utf8");
+    const line = env
+      .split("\n")
+      .find((row) => row.startsWith("AGENT_SERVICE_TOKEN="));
+    return line?.slice("AGENT_SERVICE_TOKEN=".length).trim() ?? "";
+  } catch {
+    return "";
+  }
 }
 
 /** SSE 回放体:UI message chunk 帧序列(与 createUIMessageStream 同形)。 */
