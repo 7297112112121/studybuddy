@@ -32,9 +32,7 @@ vi.mock("@/config/db", () => ({
       return {
         from: () => ({
           where: () => ({
-            orderBy: () => ({
-              limit: async () => rows,
-            }),
+            orderBy: async () => rows,
             limit: async () => rows,
           }),
           limit: async () => rows,

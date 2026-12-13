@@ -2,12 +2,22 @@
  * 课堂代码业务数据客户端持有层:纯状态与读/写编排;编排 action 调统一
  * 接口客户端端点词汇(classroom/requests)发起请求,失败归一与保存语义
  * 内化本文件,本 store 是自身状态的唯一写手,组件只订阅读取。
- * 编排实现归实现期:骨架期 action 为占位壳,签名与状态形态已定型。
+ * 保存语义:静默自动(防抖+切语言即存)+手动即时;按选中份定位,快照绑定
+ * 选中份;in-flight 期间重复发起合并丢弃,完成后仍脏保留待下次触发;离开
+ * flush 即保存直通(失败不丢内容);指针写 best-effort 失败静默降级。
  * fetch reject 已由统一接口客户端契约切面(contract)归一进契约码,编排内
  * 无异常分支。
  */
 import { create } from "zustand";
 
+import { API_ERROR } from "@/config/error";
+import {
+  createClassroomCode as createClassroomCodeRequest,
+  fetchClassroomCode,
+  fetchClassroomCodes,
+  putClassroomCode,
+  putLastOpenedCode,
+} from "@/feature/classroom/requests";
 import type {
   ClassroomCodeListItem,
   ClassroomLanguage,
@@ -56,7 +66,10 @@ type ClassroomState = {
   flushOnLeave: () => Promise<boolean>;
 };
 
-export const useClassroomStore = create<ClassroomState>()((_set, _get) => ({
+/** in-flight 期间有保存请求到达(合并丢弃)标记:完成时据此保留脏标记。 */
+let saveRequestedDuringFlight = false;
+
+export const useClassroomStore = create<ClassroomState>()((set, get) => ({
   loaded: false,
   loadError: false,
   codes: [],
@@ -68,37 +81,137 @@ export const useClassroomStore = create<ClassroomState>()((_set, _get) => ({
   lastError: null,
 
   async hydrate() {
-    // 骨架占位:实现归 plan_and_implement
-    throw new Error("尚未实现");
+    const list = await fetchClassroomCodes();
+    if (!list.ok) {
+      set({ loaded: false, loadError: true });
+      return;
+    }
+    const { items, lastOpenedCodeId } = list.data;
+    const targetId = items.some((item) => item.id === lastOpenedCodeId)
+      ? lastOpenedCodeId
+      : (items[0]?.id ?? null);
+    if (!targetId) {
+      set({
+        loaded: true,
+        loadError: false,
+        codes: items,
+        selectedId: null,
+        content: "",
+        language: "python",
+        dirty: false,
+      });
+      return;
+    }
+    const view = await fetchClassroomCode(targetId);
+    if (!view.ok) {
+      set({ loaded: false, loadError: true });
+      return;
+    }
+    set({
+      loaded: true,
+      loadError: false,
+      codes: items,
+      selectedId: targetId,
+      content: view.data.content ?? "",
+      language: view.data.language,
+      dirty: false,
+    });
   },
 
-  async createCode(_name) {
-    // 骨架占位:实现归 plan_and_implement
-    throw new Error("尚未实现");
+  async createCode(name) {
+    const result = await createClassroomCodeRequest({ name });
+    if (!result.ok) {
+      if (result.error === "CLASSROOM_CODE_NAME_DUPLICATE") {
+        return { ok: false, fieldErrors: { name: "classroom.error.nameDuplicate" } };
+      }
+      if (result.error === API_ERROR.INVALID_INPUT && "fieldErrors" in result) {
+        return { ok: false, fieldErrors: result.fieldErrors };
+      }
+      return { ok: false, retryable: true };
+    }
+    const view = result.data;
+    const item: ClassroomCodeListItem = {
+      id: view.id,
+      name: view.name,
+      language: view.language,
+      updatedAt: view.updatedAt,
+    };
+    set({ codes: [...get().codes, item] });
+    await get().selectCode(view.id);
+    return { ok: true };
   },
 
-  async selectCode(_codeId) {
-    // 骨架占位:实现归 plan_and_implement
-    throw new Error("尚未实现");
+  async selectCode(codeId) {
+    if (!(await get().flushOnLeave())) {
+      return false;
+    }
+    const result = await fetchClassroomCode(codeId);
+    if (!result.ok) {
+      return false;
+    }
+    set({
+      selectedId: codeId,
+      content: result.data.content ?? "",
+      language: result.data.language,
+      dirty: false,
+      lastError: null,
+    });
+    // 指针写 best-effort:失败静默降级,不影响切换成功
+    void putLastOpenedCode({ codeId });
+    return true;
   },
 
-  setContent(_content) {
-    // 骨架占位:实现归 plan_and_implement
-    throw new Error("尚未实现");
+  setContent(content) {
+    set({ content, dirty: true, lastError: null });
   },
 
-  async setLanguage(_language) {
-    // 骨架占位:实现归 plan_and_implement
-    throw new Error("尚未实现");
+  async setLanguage(language) {
+    const previous = get().language;
+    set({ language, lastError: null });
+    const ok = await get().saveNow();
+    if (!ok) {
+      set({ language: previous, lastError: "save", dirty: true });
+    }
   },
 
   async saveNow() {
-    // 骨架占位:实现归 plan_and_implement
-    throw new Error("尚未实现");
+    const codeId = get().selectedId;
+    if (!codeId) {
+      return true;
+    }
+    if (get().saving) {
+      saveRequestedDuringFlight = true;
+      return false;
+    }
+    const snapshot = { content: get().content, language: get().language };
+    saveRequestedDuringFlight = false;
+    set({ saving: true });
+    const result = await putClassroomCode(codeId, snapshot);
+    set({ saving: false });
+    if (!result.ok) {
+      const limit =
+        result.error === API_ERROR.INVALID_INPUT &&
+        "fieldErrors" in result &&
+        "content" in result.fieldErrors;
+      set({ lastError: limit ? "limit" : "save" });
+      return false;
+    }
+    const current = get();
+    if (
+      !saveRequestedDuringFlight &&
+      current.selectedId === codeId &&
+      current.content === snapshot.content &&
+      current.language === snapshot.language
+    ) {
+      set({ dirty: false, lastError: null });
+    }
+    return true;
   },
 
   async flushOnLeave() {
-    // 骨架占位:实现归 plan_and_implement
-    throw new Error("尚未实现");
+    if (!get().dirty) {
+      return true;
+    }
+    return get().saveNow();
   },
 }));

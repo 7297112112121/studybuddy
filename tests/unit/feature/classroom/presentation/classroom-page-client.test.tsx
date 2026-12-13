@@ -237,7 +237,6 @@ describe("列表与新建入口接线", () => {
 
     const dialogProps = children.dialog.mock.calls[0][0] as {
       open: boolean;
-      onOpenChange: (open: boolean) => void;
     };
     expect(dialogProps.open).toBe(false);
 
@@ -245,7 +244,9 @@ describe("列表与新建入口接线", () => {
       .querySelector('[data-testid="create-code-open"]')!
       .dispatchEvent(new MouseEvent("click", { bubbles: true }));
 
-    expect(dialogProps.onOpenChange).toHaveBeenCalledWith(true);
+    expect(
+      (children.dialog.mock.calls.at(-1)![0] as { open: boolean }).open,
+    ).toBe(true);
   });
 
   it("对话框提交转发 createCode", () => {

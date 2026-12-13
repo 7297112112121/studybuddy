@@ -72,12 +72,19 @@ const fetchMock = vi.fn<
   ) => Promise<{ json: () => Promise<unknown> }>
 >(async (url, init) => {
   const urlText = String(url);
+  if (init?.method === "POST") {
+    const provided = fetchRoutes.create;
+    if (provided === undefined) {
+      return { json: async () => ({ ok: true, data: codeView("c9", "新代码") }) };
+    }
+    // 注入形态兼容:errorBody/invalidInputBody 为响应对象,裸对象为响应体
+    return "json" in (provided as object)
+      ? (provided as { json: () => Promise<unknown> })
+      : { json: async () => provided };
+  }
   const body = (() => {
     if (urlText.includes("/api/classroom/codes/last-opened")) {
       return { ok: true };
-    }
-    if (init?.method === "POST") {
-      return fetchRoutes.create ?? { ok: true, data: codeView("c9", "新代码") };
     }
     if (init?.method === "PUT") {
       return { ok: true };
@@ -207,9 +214,7 @@ describe("课堂代码 store 恢复编排", () => {
 
   it("hydrate 列表读取失败:loaded 仍为 false,loadError 置位可重试(SC-12)", async () => {
     fetchRoutes = {};
-    fetchMock.mockImplementationOnce(async () => ({
-      json: async () => errorBody(API_ERROR.LOAD_FAILED),
-    }));
+    fetchMock.mockImplementationOnce(async () => errorBody(API_ERROR.LOAD_FAILED));
 
     await useClassroomStore.getState().hydrate();
     expect(useClassroomStore.getState().loaded).toBe(false);
@@ -308,9 +313,7 @@ describe("课堂代码 store 切换编排", () => {
     await useClassroomStore.getState().hydrate();
     useClassroomStore.getState().setContent("未保存内容");
 
-    fetchMock.mockImplementationOnce(async () => ({
-      json: async () => errorBody(API_ERROR.SAVE_FAILED),
-    }));
+    fetchMock.mockImplementationOnce(async () => errorBody(API_ERROR.SAVE_FAILED));
     const ok = await useClassroomStore.getState().selectCode("c2");
     const state = useClassroomStore.getState();
 
@@ -354,9 +357,7 @@ describe("课堂代码 store 编辑与静默保存编排", () => {
       codes: [listItem("c1", "甲")],
     });
     fetchRoutes = {};
-    fetchMock.mockImplementationOnce(async () => ({
-      json: async () => errorBody(API_ERROR.SAVE_FAILED),
-    }));
+    fetchMock.mockImplementationOnce(async () => errorBody(API_ERROR.SAVE_FAILED));
     useClassroomStore.getState().setContent("keep-me");
 
     const ok = await useClassroomStore.getState().saveNow();
@@ -373,9 +374,7 @@ describe("课堂代码 store 编辑与静默保存编排", () => {
       selectedId: "c1",
       codes: [listItem("c1", "甲")],
     });
-    fetchMock.mockImplementationOnce(async () => ({
-      json: async () => invalidInputBody("content"),
-    }));
+    fetchMock.mockImplementationOnce(async () => invalidInputBody("content"));
     useClassroomStore.getState().setContent("too-long");
 
     const ok = await useClassroomStore.getState().saveNow();
@@ -403,9 +402,7 @@ describe("课堂代码 store 编辑与静默保存编排", () => {
       selectedId: "c1",
       codes: [listItem("c1", "甲")],
     });
-    fetchMock.mockImplementationOnce(async () => ({
-      json: async () => errorBody(API_ERROR.SAVE_FAILED),
-    }));
+    fetchMock.mockImplementationOnce(async () => errorBody(API_ERROR.SAVE_FAILED));
 
     await useClassroomStore.getState().setLanguage("javascript");
     const state = useClassroomStore.getState();
@@ -449,9 +446,7 @@ describe("课堂代码 store 编辑与静默保存编排", () => {
     useClassroomStore.getState().setContent("leave-ok");
     expect(await useClassroomStore.getState().flushOnLeave()).toBe(true);
 
-    fetchMock.mockImplementationOnce(async () => ({
-      json: async () => errorBody(API_ERROR.SAVE_FAILED),
-    }));
+    fetchMock.mockImplementationOnce(async () => errorBody(API_ERROR.SAVE_FAILED));
     useClassroomStore.getState().setContent("leave-fail");
     expect(await useClassroomStore.getState().flushOnLeave()).toBe(false);
     expect(useClassroomStore.getState().content).toBe("leave-fail");

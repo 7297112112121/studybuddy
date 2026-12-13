@@ -1,10 +1,13 @@
 "use client";
 
 /**
- * 新建代码对话框:命名输入与确认/取消呈现。提交门(trim/长度)、outcome
- * 分流与防重复提交编排归实现期接线(经 onSubmit 回调注入 store 编排)。
+ * 新建代码对话框:命名输入与确认/取消。提交门与 wire 契约同源
+ * (createClassroomCodeInputSchema),不过不发请求、inline 呈现字段文案;
+ * outcome 三分流(成功关闭/字段错误 inline/技术失败可重试),pending 期间
+ * 防重复提交。
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -17,11 +20,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-/** 新建编排 outcome(outcome 类型单一来源随 store 落盘对齐)。 */
-type CreateCodeOutcome =
-  | { ok: true }
-  | { ok: false; fieldErrors?: Record<string, string>; retryable?: boolean };
+import { createClassroomCodeInputSchema } from "@/feature/classroom/validation";
+import type { CreateCodeOutcome } from "@/feature/classroom/presentation/store";
 
 type CreateCodeDialogProps = {
   open: boolean;
@@ -35,12 +35,49 @@ export function CreateCodeDialog({
   onSubmit,
 }: CreateCodeDialogProps) {
   const t = useTranslations("classroom");
-  const [name, setName] = useState("");
-  const [fieldError] = useState<string | null>(null);
-  const [retryable] = useState(false);
+  const tRoot = useTranslations();
+  const nameRef = useRef<HTMLInputElement>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [retryable, setRetryable] = useState(false);
+  const [pending, setPending] = useState(false);
 
-  function handleConfirm() {
-    void onSubmit(name);
+  async function handleConfirm() {
+    if (pending) {
+      return;
+    }
+    const gate = createClassroomCodeInputSchema.safeParse({
+      name: nameRef.current?.value ?? "",
+    });
+    if (!gate.success) {
+      flushSync(() => {
+        setFieldError(gate.error.issues[0]?.message ?? null);
+      });
+      return;
+    }
+    flushSync(() => {
+      setFieldError(null);
+      setRetryable(false);
+      setPending(true);
+    });
+    try {
+      const outcome = await onSubmit(gate.data.name);
+      if (outcome.ok) {
+        onOpenChange(false);
+        return;
+      }
+      const nameError = outcome.fieldErrors?.name;
+      if (nameError) {
+        flushSync(() => {
+          setFieldError(nameError);
+        });
+        return;
+      }
+      flushSync(() => {
+        setRetryable(true);
+      });
+    } finally {
+      setPending(false);
+    }
   }
 
   function handleCancel() {
@@ -63,10 +100,9 @@ export function CreateCodeDialog({
             {t("createDialog.nameLabel")}
           </Label>
           <Input
+            ref={nameRef}
             id="create-code-name"
             data-testid="create-code-name-input"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
           />
           {fieldError ? (
             <p
@@ -74,7 +110,7 @@ export function CreateCodeDialog({
               role="alert"
               className="text-sm text-destructive"
             >
-              {fieldError}
+              {tRoot(fieldError)}
             </p>
           ) : null}
           {retryable ? (
@@ -99,9 +135,10 @@ export function CreateCodeDialog({
           <Button
             type="button"
             data-testid="create-code-confirm"
-            onClick={handleConfirm}
+            disabled={pending}
+            onClick={() => void handleConfirm()}
           >
-            {t("createDialog.confirm")}
+            {pending ? t("createDialog.confirming") : t("createDialog.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

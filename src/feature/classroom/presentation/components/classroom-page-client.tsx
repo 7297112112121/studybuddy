@@ -10,6 +10,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { createAutoSaveController } from "@/feature/classroom/presentation/auto-save";
 import { CodeList } from "@/feature/classroom/presentation/components/code-list";
@@ -111,7 +112,7 @@ export default function ClassroomPageClient() {
         <button
           type="button"
           data-testid="create-code-open"
-          onClick={() => setCreateOpen(true)}
+          onClick={() => flushSync(() => setCreateOpen(true))}
           className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
         >
           {t("list.create")}

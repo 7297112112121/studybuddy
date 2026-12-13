@@ -1,0 +1,352 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "da678ff3-5f53-4cb6-8794-6f4f21f8af9a",
+  "prevIds": [
+    "320414e3-dc2e-4bf9-bd00-9e55117fce29",
+    "01f30748-1407-4c67-b539-d061764ca24a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "classroom_code"
+      ],
+      "writes": [
+        "s|tbl|public.classroom_code",
+        "n|tbl|public.classroom_code",
+        "e|tbl|public.classroom_code",
+        "n|rel|public.classroom_code",
+        "n|type|public.classroom_code",
+        "n|rel|public.classroom_code_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.classroom_language"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "classroom_state"
+      ],
+      "writes": [
+        "s|tbl|public.classroom_state",
+        "n|tbl|public.classroom_state",
+        "e|tbl|public.classroom_state",
+        "n|rel|public.classroom_state",
+        "n|type|public.classroom_state",
+        "n|rel|public.classroom_state_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "classroom_code",
+        "classroom_code_user_name_unique"
+      ],
+      "writes": [
+        "s|idx|public.classroom_code_user_name_unique",
+        "n|idx|public.classroom_code_user_name_unique",
+        "e|idx|public.classroom_code_user_name_unique",
+        "n|rel|public.classroom_code_user_name_unique"
+      ],
+      "reads": [
+        "n|tbl|public.classroom_code",
+        "n|sch|public",
+        "n|col|public.classroom_code.user_id",
+        "n|col|public.classroom_code.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "classroom_state"
+      ],
+      "writes": [
+        "s|fk|public.classroom_state.classroom_state_last_opened_code_id_classroom_code_id_fkey",
+        "n|fk|public.classroom_state.classroom_state_last_opened_code_id_classroom_code_id_fkey",
+        "e|fk|public.classroom_state.classroom_state_last_opened_code_id_classroom_code_id_fkey",
+        "n|con|public.classroom_state.classroom_state_last_opened_code_id_classroom_code_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.classroom_state",
+        "n|sch|public",
+        "n|tbl|public.classroom_code",
+        "n|sch|public",
+        "n|col|public.classroom_state.last_opened_code_id",
+        "n|col|public.classroom_code.id",
+        "e|uniqueness|public.classroom_code.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "classroom_code",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "classroom_state",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_code",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_code",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_code",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_code",
+        "name": "content",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_code",
+        "name": "language",
+        "type": "classroom_language",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_code",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_code",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_state",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_state",
+        "name": "last_opened_code_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_state",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_code",
+        "name": "classroom_code_user_name_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_state",
+        "name": "classroom_state_last_opened_code_id_classroom_code_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "last_opened_code_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "classroom_code",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_code",
+        "name": "classroom_code_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "classroom_state",
+        "name": "classroom_state_pkey",
+        "columns": [
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

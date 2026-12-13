@@ -6,6 +6,7 @@
 import { requestContractResult } from "@/share/api/contract";
 import { API_ROUTES, apiClassroomCode } from "@/config/routes";
 import type { ApiErrorCode, ApiResult } from "@/config/error";
+import { CLASSROOM_CODE_NAME_DUPLICATE } from "@/feature/classroom/error";
 import {
   classroomCodeListViewSchema,
   classroomCodeViewSchema,
@@ -27,10 +28,15 @@ export function fetchClassroomCodes(): Promise<
   );
 }
 
+/** 新建端点错误词汇:基础码 + 名称唯一冲突域码。 */
+export type CreateClassroomCodeError =
+  | ApiErrorCode
+  | typeof CLASSROOM_CODE_NAME_DUPLICATE;
+
 /** 新建端点:载荷为新建份视图;名称唯一冲突归一唯一冲突域码。 */
 export function createClassroomCode(
   input: CreateClassroomCodeInput,
-): Promise<ApiResult<ClassroomCodeView, ApiErrorCode>> {
+): Promise<ApiResult<ClassroomCodeView, CreateClassroomCodeError>> {
   return requestContractResult<ClassroomCodeView>(
     API_ROUTES.classroomCodes,
     {

@@ -20,6 +20,7 @@ export function CodeList({ codes, selectedId, onSelect }: CodeListProps) {
   return (
     <nav
       data-testid="code-list"
+      role="listbox"
       aria-label={t("label")}
       className="flex flex-col gap-1 overflow-y-auto"
     >
