@@ -2,6 +2,8 @@
  * 文件作用:课堂域的 drizzle 表定义;请求/响应 wire 契约单一真源在 validation.ts。
  */
 import {
+  index,
+  integer,
   pgEnum,
   snakeCase,
   text,
@@ -64,3 +66,37 @@ export const classroomState = pgTable("classroom_state", {
   }),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * 作用:运行记录终态数据库枚举;词汇与 validation.ts 的 CLASSROOM_RUN_STATUSES
+ * 单一真源对齐,新增终态须两处同步。
+ */
+export const classroomRunStatusEnum = pgEnum("classroom_run_status", [
+  "completed",
+  "timeout",
+  "failed",
+]);
+
+/**
+ * 作用:课堂代码运行记录,追加型(写入即终态,不再修改);每份代码滚动保留
+ * 最近若干次,超出淘汰最旧;输出与报错分离存放,超限截断在写入前完成;
+ * 按份查询与淘汰走 code_id+创建时间索引。
+ */
+export const classroomRunRecord = pgTable(
+  "classroom_run_record",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    codeId: uuid()
+      .notNull()
+      .references(() => classroomCode.id, { onDelete: "restrict" }),
+    language: classroomLanguageEnum().notNull(),
+    status: classroomRunStatusEnum().notNull(),
+    stdout: text(),
+    stderr: text(),
+    durationMs: integer().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("classroom_run_record_code_created_idx").on(t.codeId, t.createdAt),
+  ],
+);

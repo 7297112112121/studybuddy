@@ -4,8 +4,19 @@
     "languageLabel": "语言",
     "save": "保存",
     "saving": "保存中",
+    "run": "运行",
+    "running": "运行中",
     "errorSave": "保存失败,已保留内容,可重试",
     "errorLimit": "内容超过 64KB 上限,请精简后再保存"
+  },
+  "runPanel": {
+    "label": "运行输出",
+    "running": "运行中…",
+    "timeout": "运行超时(超过 10 秒),已自动终止",
+    "failed": "运行失败:",
+    "truncated": "输出超过 64KB,已截断",
+    "runError": "运行失败,请重试",
+    "unsupported": "当前语言不支持运行"
   },
   "list": {
     "label": "代码列表",

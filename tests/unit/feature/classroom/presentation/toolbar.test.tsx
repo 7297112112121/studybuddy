@@ -4,7 +4,7 @@
  * classroom 命名空间 i18n(组件测试 mock 边界:不 mock props 契约)。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import { DraftToolbar } from "@/feature/classroom/presentation/components/draft-toolbar";
@@ -16,17 +16,21 @@ function renderToolbar(overrides?: {
   language?: "python" | "javascript" | "java" | "cpp";
   saving?: boolean;
   lastError?: "save" | "limit" | null;
+  running?: boolean;
   onLanguageChange?: (
     language: "python" | "javascript" | "java" | "cpp",
   ) => void;
   onSave?: () => void;
+  onRun?: () => void;
 }) {
   const props = {
     language: "python" as const,
     saving: false,
     lastError: null,
+    running: false,
     onLanguageChange: vi.fn(),
     onSave: vi.fn(),
+    onRun: vi.fn(),
     ...overrides,
   };
   render(
@@ -136,5 +140,30 @@ describe("DraftToolbar 工具条", () => {
     renderToolbar({ lastError: null });
 
     expect(screen.queryByTestId("draft-error-marker")).toBeNull();
+  });
+});
+
+describe("DraftToolbar 运行入口", () => {
+  it("运行按钮在场,空闲态可点且回调触发", () => {
+    const props = renderToolbar();
+
+    const run = screen.getByTestId("draft-run-button");
+    expect((run as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(run);
+    expect(props.onRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("运行中运行按钮禁用且文案为运行中(Disabled 状态陈列)", () => {
+    renderToolbar({ running: true });
+
+    const run = screen.getByTestId("draft-run-button");
+    expect((run as HTMLButtonElement).disabled).toBe(true);
+    expect(run.textContent).toBe("运行中");
+  });
+
+  it("空闲态运行按钮文案为运行", () => {
+    renderToolbar({ running: false });
+
+    expect(screen.getByTestId("draft-run-button").textContent).toBe("运行");
   });
 });

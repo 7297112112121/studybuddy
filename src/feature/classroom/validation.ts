@@ -81,3 +81,51 @@ export const lastOpenedCodeInputSchema = z.object({
 });
 
 export type LastOpenedCodeInput = z.infer<typeof lastOpenedCodeInputSchema>;
+
+/** 运行超时上限:10 秒;执行引擎侧按此强制,适配器超时参数与文案插值同源注入。 */
+export const CLASSROOM_RUN_TIMEOUT_MS = 10000;
+
+/** 运行输出单侧上限(stdout/stderr 各自):超限截断呈现并标注;服务端截断兜底,契约不复写界限。 */
+export const CLASSROOM_RUN_OUTPUT_MAX = 65536;
+
+/** 可运行语言集合:当前为四档全支持(执行环境裁定);集合收缩仅动此处,入口判定与端点防御同源引用。 */
+export const RUNNABLE_LANGUAGES = CLASSROOM_LANGUAGES;
+
+/** 可运行判定:语言档位是否在可运行集合内。 */
+export function isRunnableLanguage(language: ClassroomLanguage): boolean {
+  return (RUNNABLE_LANGUAGES as readonly string[]).includes(language);
+}
+
+/** 运行记录终态词汇(单一来源:数据库枚举 classroom_run_status 与结果呈现均与此对齐)。 */
+export const CLASSROOM_RUN_STATUSES = [
+  "completed",
+  "timeout",
+  "failed",
+] as const;
+
+export type ClassroomRunStatus = (typeof CLASSROOM_RUN_STATUSES)[number];
+
+/** 课堂代码运行端点(POST)入参契约:内容为发起时刻编辑器快照,无需先保存。 */
+export const classroomRunInputSchema = z.object({
+  codeId: z.string(),
+  language: z.enum(CLASSROOM_LANGUAGES),
+  content: z.string().max(CLASSROOM_CONTENT_MAX),
+});
+
+export type ClassroomRunInput = z.infer<typeof classroomRunInputSchema>;
+
+/** 运行记录滚动保留条数:每份代码保留最近 10 次,超出淘汰最旧。 */
+export const CLASSROOM_RUN_KEEP_COUNT = 10;
+
+/** 课堂代码运行结果视图:输出与报错分离,终态一次写入(追加型,不再修改);message 承载引擎侧失败原因,供失败提示呈现。 */
+export const classroomRunViewSchema = z.object({
+  runId: z.string(),
+  status: z.enum(CLASSROOM_RUN_STATUSES),
+  stdout: z.string().nullable(),
+  stderr: z.string().nullable(),
+  durationMs: z.number().int().nonnegative(),
+  truncated: z.boolean(),
+  message: z.string().nullable(),
+});
+
+export type ClassroomRunView = z.infer<typeof classroomRunViewSchema>;

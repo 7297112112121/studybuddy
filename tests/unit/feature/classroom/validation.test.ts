@@ -8,13 +8,20 @@ import {
   CLASSROOM_CONTENT_MAX,
   CLASSROOM_LANGUAGES,
   CLASSROOM_NAME_MAX,
+  CLASSROOM_RUN_KEEP_COUNT,
+  CLASSROOM_RUN_OUTPUT_MAX,
+  CLASSROOM_RUN_TIMEOUT_MS,
   classroomCodeListItemSchema,
   classroomCodeListViewSchema,
   classroomCodeNameSchema,
   classroomCodeViewSchema,
+  classroomRunInputSchema,
+  classroomRunViewSchema,
   createClassroomCodeInputSchema,
+  isRunnableLanguage,
   lastOpenedCodeInputSchema,
   saveClassroomCodeInputSchema,
+  type ClassroomLanguage,
 } from "@/feature/classroom/validation";
 
 describe("课堂代码名称契约", () => {
@@ -164,5 +171,110 @@ describe("上次打开指针入参契约", () => {
 
   it("拒绝缺 codeId 字段的入参", () => {
     expect(lastOpenedCodeInputSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+// 锁定用例(运行界限常量字面值与集合词汇):改动即有意变更,须同步本测试。
+describe("课堂代码运行契约", () => {
+  it("运行超时上限字面锁定为 10000 毫秒", () => {
+    expect(CLASSROOM_RUN_TIMEOUT_MS).toBe(10000);
+  });
+
+  it("运行输出单侧上限字面锁定为 64KB", () => {
+    expect(CLASSROOM_RUN_OUTPUT_MAX).toBe(65536);
+  });
+
+  it("运行记录滚动保留条数字面锁定为 10", () => {
+    expect(CLASSROOM_RUN_KEEP_COUNT).toBe(10);
+  });
+
+  it.each(CLASSROOM_LANGUAGES)(
+    "语言档位 %s 在可运行集合内",
+    (language: ClassroomLanguage) => {
+      expect(isRunnableLanguage(language)).toBe(true);
+    },
+  );
+
+  it("集合外语言判定不可运行(防御分支,当前配置下四档全支持)", () => {
+    expect(isRunnableLanguage("ruby" as ClassroomLanguage)).toBe(false);
+  });
+
+  it("接受合法运行入参(代码 id+语言+内容快照)", () => {
+    expect(
+      classroomRunInputSchema.safeParse({
+        codeId: "c1",
+        language: "python",
+        content: "print(1)",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("拒绝超 64KB 内容的运行入参(内容上限沿用)", () => {
+    expect(
+      classroomRunInputSchema.safeParse({
+        codeId: "c1",
+        language: "python",
+        content: "a".repeat(CLASSROOM_CONTENT_MAX + 1),
+      }).success,
+    ).toBe(false);
+  });
+
+  it("拒绝语言档位外的运行入参", () => {
+    expect(
+      classroomRunInputSchema.safeParse({
+        codeId: "c1",
+        language: "ruby",
+        content: "x",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("拒绝缺内容快照的运行入参", () => {
+    expect(
+      classroomRunInputSchema.safeParse({ codeId: "c1", language: "python" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("接受完整运行结果视图(stdout/stderr/message 可空)", () => {
+    expect(
+      classroomRunViewSchema.safeParse({
+        runId: "r1",
+        status: "completed",
+        stdout: "1",
+        stderr: null,
+        durationMs: 120,
+        truncated: false,
+        message: null,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("拒绝终态词汇外的运行结果视图", () => {
+    expect(
+      classroomRunViewSchema.safeParse({
+        runId: "r1",
+        status: "running",
+        stdout: null,
+        stderr: null,
+        durationMs: 0,
+        truncated: false,
+        message: null,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("拒绝负时长的运行结果视图", () => {
+    expect(
+      classroomRunViewSchema.safeParse({
+        runId: "r1",
+        status: "completed",
+        stdout: null,
+        stderr: null,
+        durationMs: -1,
+        truncated: false,
+        message: null,
+      }).success,
+    ).toBe(false);
   });
 });

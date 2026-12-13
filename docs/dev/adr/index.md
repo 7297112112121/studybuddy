@@ -45,6 +45,7 @@ sidebar_position: 1
 | [0040](agent-service-pytest) | 2026-12-08 | agent-service 测试基建：pytest + pytest-asyncio（auto 模式；dev 组不入运行镜像；不引第二框架） | 已接受 |
 | [0041](0041-agent-service-redis-message-bus) | 2026-12-11 | agent-service 事件总线：RedisMessageBus（统一 REDIS_URL；新增 redis 依赖；自研/InMemory 否决） | 已接受 |
 | [0042](0042-codemirror-6-editor) | 2026-12-12 | 代码编辑器：CodeMirror 6（minimalSetup 显式装配；不引 React 包装器） | 已接受 |
+| [0043](0043-piston-code-execution) | 2026-12-13 | 代码执行环境：自托管 Piston（四档语言全支持；Isolate 沙箱 privileged 容器仅内网；禁公共执行 API） | 已接受 |
 
 ## 现行技术栈速查
 
@@ -82,3 +83,4 @@ sidebar_position: 1
 | [0039](chat-markdown-react-markdown) | react-markdown | markdown 渲染唯一经 react-markdown；不启用 rehype-raw（裸 HTML 转义）；样式经 components 映射不引 typography 插件；仅 assistant 气泡渲染 | 扩 GFM、换渲染库或调安全边界时 |
 | [0040](agent-service-pytest) | pytest + pytest-asyncio | python 侧单测唯一经 pytest，async 用例 auto 模式；dev 组依赖不入运行镜像；桩面=adapters 取数与框架构件，registry 为真值表；不引第二框架与覆盖率集成 | 改测试框架、加覆盖率工具或新增 python 测试目录时 |
 | [0042](0042-codemirror-6-editor) | CodeMirror 6 | minimalSetup + 显式扩展限定功能面（自动缩进/高亮/软换行），不启用 autocomplete/closeBrackets/折叠；不引 React 包装器，自写容器持有 EditorView 生命周期；版本钉 minor，跨 minor 升级先核对 breaking change | 写编辑器扩展、调装配面或升级 CodeMirror 时 |
+| [0043](0043-piston-code-execution) | 自托管 Piston | 执行唯一经 Piston HTTP API（run_timeout=10s、run_memory_limit 显式设定）；四档全支持；compose 独立服务 privileged 仅内网；镜像钉 tag；禁公共执行 API；WebSocket 交互端点归 AXY-42 另立 ADR | 写执行链路、调超时/限额、部署 Piston 或升级其镜像时 |

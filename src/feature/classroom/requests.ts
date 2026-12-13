@@ -10,8 +10,11 @@ import { CLASSROOM_CODE_NAME_DUPLICATE } from "@/feature/classroom/error";
 import {
   classroomCodeListViewSchema,
   classroomCodeViewSchema,
+  classroomRunViewSchema,
   type ClassroomCodeListView,
   type ClassroomCodeView,
+  type ClassroomRunInput,
+  type ClassroomRunView,
   type CreateClassroomCodeInput,
   type LastOpenedCodeInput,
   type SaveClassroomCodeInput,
@@ -79,4 +82,19 @@ export function putLastOpenedCode(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
+}
+
+/** 运行端点:载荷为运行结果视图(终态一次写入);技术失败由契约切面归一兜底码。 */
+export function runClassroomCode(
+  input: ClassroomRunInput,
+): Promise<ApiResult<ClassroomRunView, ApiErrorCode>> {
+  return requestContractResult<ClassroomRunView>(
+    API_ROUTES.classroomRun,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    classroomRunViewSchema,
+  );
 }
