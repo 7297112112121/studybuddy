@@ -19,3 +19,4 @@ sidebar_position: 10
 | AXY-35 | 已批准 | P1 | 无 | 2026-12-12 | [story](./AXY-35-calendar-ai-crud/story) | — | — |
 | AXY-36 | 已批准 | P2 | 无 | 2026-12-12 | [story](./AXY-36-my-classroom-editor/story) | — | — |
 | AXY-37 | 已批准 | P2 | AXY-36 | 2026-12-12 | [story](./AXY-37-my-classroom-multi-code/story) | — | — |
+| AXY-40 | 已批准 | P1 | 无 | 2026-12-13 | [story](./AXY-40-schedule-and-plan/story) | — | — |
