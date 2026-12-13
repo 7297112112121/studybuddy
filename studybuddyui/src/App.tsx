@@ -5,12 +5,16 @@ import ChatPageLayout from "../layouts/chat-page-layout/code";
 import AchievementsLayout from "../layouts/achievements-layout/code";
 import CalendarGridLayout from "../layouts/calendar-grid-layout/code";
 import CalendarPageLayout from "../layouts/calendar-page-layout/code";
+import ScheduleAndPlanPageLayout from "../layouts/schedule-and-plan-page-layout/code";
 import WorkbenchLayout from "../layouts/workbench-layout/code";
 import WorkbenchPageLayout from "../layouts/workbench-page-layout/code";
 import AppShellLayout from "../layouts/app-shell-layout/code";
 import AdminConsoleLayout from "../layouts/admin-console-layout/code";
 import MonthCalendar from "../components/month-calendar/month-calendar";
 import EventCard from "../components/event-card/event-card";
+import PlanEntryCardShowcase from "../components/plan-entry-card/plan-entry-card";
+import CollectEntryModalShowcase from "../components/collect-entry-modal/collect-entry-modal";
+import PlanSwitcherShowcase from "../components/plan-switcher/plan-switcher";
 import CategoryFilterList from "../components/category-filter-list/category-filter-list";
 import SearchInput from "../components/search-input/search-input";
 import SearchInputWithButton from "../components/search-input-with-button/search-input-with-button";
@@ -26,12 +30,16 @@ type DraftKey =
   | "achievements-layout"
   | "calendar-grid-layout"
   | "calendar-page-layout"
+  | "schedule-and-plan-page-layout"
   | "workbench-layout"
   | "workbench-page-layout"
   | "app-shell-layout"
   | "admin-console-layout"
   | "month-calendar"
   | "event-card"
+  | "plan-entry-card"
+  | "collect-entry-modal"
+  | "plan-switcher"
   | "category-filter-list"
   | "search-input"
   | "search-input-with-button"
@@ -47,12 +55,16 @@ const DRAFTS: { key: DraftKey; label: string; node: React.ReactNode }[] = [
   { key: "achievements-layout", label: "成就展示页布局骨架", node: <AchievementsLayout /> },
   { key: "calendar-grid-layout", label: "日程页栅格布局骨架", node: <CalendarGridLayout /> },
   { key: "calendar-page-layout", label: "日程页布局骨架", node: <CalendarPageLayout /> },
+  { key: "schedule-and-plan-page-layout", label: "日程与计划页布局骨架", node: <ScheduleAndPlanPageLayout /> },
   { key: "workbench-layout", label: "工作台布局骨架", node: <WorkbenchLayout /> },
   { key: "workbench-page-layout", label: "工作台页布局骨架", node: <WorkbenchPageLayout /> },
   { key: "app-shell-layout", label: "全局应用壳布局骨架", node: <AppShellLayout /> },
   { key: "admin-console-layout", label: "管理端控制台布局骨架", node: <AdminConsoleLayout /> },
   { key: "month-calendar", label: "月历日期选择器", node: <MonthCalendar /> },
   { key: "event-card", label: "日程事件卡片", node: <EventCard /> },
+  { key: "plan-entry-card", label: "计划条目卡", node: <PlanEntryCardShowcase /> },
+  { key: "collect-entry-modal", label: "收纳日程弹层", node: <CollectEntryModalShowcase /> },
+  { key: "plan-switcher", label: "计划切换器", node: <PlanSwitcherShowcase /> },
   { key: "category-filter-list", label: "分类筛选列表", node: <CategoryFilterList /> },
   { key: "search-input", label: "搜索输入框", node: <SearchInput /> },
   { key: "search-input-with-button", label: "带按钮搜索输入框", node: <SearchInputWithButton /> },

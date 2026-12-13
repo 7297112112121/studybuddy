@@ -36,6 +36,14 @@ export function formatHhmm(time: string): string {
   return time.slice(0, 5);
 }
 
+/** 作用:读本人无计划日程集合(收纳候选,?scope=unplanned);实现待落地。 */
+export async function listUnplannedEntries(
+  userId: string,
+): Promise<CalendarEntryView[]> {
+  // TODO:按 userId 过滤 planId 为空的条目,日期升序、同日按开始时间先后
+  throw new Error(`NOT_IMPLEMENTED: listUnplannedEntries(${userId})`);
+}
+
 /**
  * 作用:按账号读闭区间内的条目主体,供月度与周度查询共用;
  * 查询恒带 userId 条件,时间列归一为 "HH:MM" 并按同日规则排序。

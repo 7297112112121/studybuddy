@@ -16,6 +16,8 @@ import { Button } from "@/components/ui/button";
 import type { ApiFailure } from "@/config/error";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";
+import { PlanView } from "@/feature/plan/presentation/components/PlanView";
+import { usePlanStore } from "@/feature/plan/presentation/store";
 
 import {
   parseWeekParam,
@@ -130,6 +132,10 @@ export default function CalendarPageClient({
 
   const days = buildWeekDays(weekStart, today);
 
+  // 页内视图切换(薄瞬态):日历视图原样,计划视图由计划域组合层承担
+  const [pageView, setPageView] = useState<"calendar" | "plan">("calendar");
+  const planScope = usePlanStore((s) => s.scope);
+
   return (
     <main className="relative isolate flex w-full flex-col gap-6 p-4 text-foreground md:p-6">
       <div className="flex items-center justify-between gap-3">
@@ -138,36 +144,65 @@ export default function CalendarPageClient({
         </h1>
         <Button onClick={openCreateTitle}>{t("page.createEntry")}</Button>
       </div>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <WeekView
-            days={days}
-            entries={entries}
-            nav={nav}
-            loadFailed={loadError}
-            onRetry={() => void retry()}
-            onCreate={openCreate}
-            onEdit={openEdit}
-          />
-        </div>
-        <div className="flex flex-col gap-6">
-          {/* key 绑 URL 周所在月：跨月翻周/点日跳周重挂载回落所在月，
-              同月内翻周不重挂载、手动翻月态保留 */}
-          <MiniMonthCard
-            key={weekStart.slice(0, 7)}
-            weekStart={weekStart}
-            today={today}
-            weekDates={days.map((day) => day.date)}
-            onSelect={selectDate}
-          />
-          <TodayPanel today={today} entries={todaysSchedule} />
-          <UnscheduledPanel
-            entries={weekUnscheduled}
-            loadFailed={loadError}
-            onRowEdit={openEdit}
-          />
-        </div>
+      <div className="flex h-12 items-center gap-1 rounded-lg bg-muted p-1 text-sm">
+        {(
+          [
+            ["calendar", t("viewToggle.calendar")],
+            ["plan", t("viewToggle.plan")],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={pageView === value}
+            onClick={() => setPageView(value)}
+            className={`flex-1 rounded-md px-4 py-1.5 transition-colors ${
+              pageView === value
+                ? "bg-background font-medium shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
+      {pageView === "plan" ? (
+        <PlanView
+          planId={planScope}
+          onNewEntry={() => setPageView("calendar")}
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <WeekView
+              days={days}
+              entries={entries}
+              nav={nav}
+              loadFailed={loadError}
+              onRetry={() => void retry()}
+              onCreate={openCreate}
+              onEdit={openEdit}
+            />
+          </div>
+          <div className="flex flex-col gap-6">
+            {/* key 绑 URL 周所在月：跨月翻周/点日跳周重挂载回落所在月，
+                同月内翻周不重挂载、手动翻月态保留 */}
+            <MiniMonthCard
+              key={weekStart.slice(0, 7)}
+              weekStart={weekStart}
+              today={today}
+              weekDates={days.map((day) => day.date)}
+              onSelect={selectDate}
+            />
+            <TodayPanel today={today} entries={todaysSchedule} />
+            <UnscheduledPanel
+              entries={weekUnscheduled}
+              loadFailed={loadError}
+              onRowEdit={openEdit}
+            />
+          </div>
+        </div>
+      )}
       <WeekEntryDialog state={dialogState} onClose={closeDialog} />
     </main>
   );

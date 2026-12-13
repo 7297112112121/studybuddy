@@ -16,6 +16,9 @@ import {
   apiAdminToolAffectedAgents,
   apiAdminToolState,
   apiCalendarEntry,
+  apiPlan,
+  apiPlanEntries,
+  apiPlanEntry,
 } from "@/config/routes";
 
 describe("API_ROUTES 静态端点路径锁定", () => {
@@ -39,6 +42,7 @@ describe("API_ROUTES 静态端点路径锁定", () => {
         "/api/internal/calendar/confirm-requests",
       internalPlatformCredentials: "/api/internal/platform-credentials",
       internalToolAssembly: "/api/internal/tool-assembly",
+      plans: "/api/plans",
     });
   });
 });
@@ -47,6 +51,18 @@ describe("动态段端点构造(encodeURIComponent 编码单点)", () => {
   it("apiCalendarEntry 编码条目 id 落入日历条目动态段", () => {
     expect(apiCalendarEntry("abc")).toBe("/api/calendar/entries/abc");
     expect(apiCalendarEntry("e/1")).toBe("/api/calendar/entries/e%2F1");
+  });
+
+  it("apiPlan 编码计划 id 落入计划动态段", () => {
+    expect(apiPlan("p/1")).toBe("/api/plans/p%2F1");
+  });
+
+  it("apiPlanEntries 编码计划 id 落入计划成员动态段", () => {
+    expect(apiPlanEntries("p/1")).toBe("/api/plans/p%2F1/entries");
+  });
+
+  it("apiPlanEntry 编码计划 id 与条目 id 落入成员动态段", () => {
+    expect(apiPlanEntry("p/1", "e/2")).toBe("/api/plans/p%2F1/entries/e%2F2");
   });
 
   it("apiAdminAgent 编码 agent id 落入 admin agent 动态段", () => {

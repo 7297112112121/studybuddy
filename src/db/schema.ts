@@ -9,4 +9,5 @@ export * from "../feature/calendar/infrastructure/db/calendar-schema";
 export * from "../feature/classroom/infrastructure/db/classroom-schema";
 export * from "../feature/dispatch/infrastructure/db/dispatch-rule-schema";
 export * from "../feature/model-config/infrastructure/db/model-config-schema";
+export * from "../feature/plan/infrastructure/db/plan-schema";
 export * from "../feature/tool/infrastructure/db/tool-schema";

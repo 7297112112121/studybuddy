@@ -45,11 +45,27 @@ export const API_ROUTES = {
   internalCalendarConfirmRequests: "/api/internal/calendar/confirm-requests",
   internalPlatformCredentials: "/api/internal/platform-credentials",
   internalToolAssembly: "/api/internal/tool-assembly",
+  plans: "/api/plans",
 } satisfies Record<string, Route>;
 
 /** 日历条目端点（动态段 [id]）:路径形状与条目 id 编码单点构造。 */
 export function apiCalendarEntry(entryId: string): Route {
   return `/api/calendar/entries/${encodeURIComponent(entryId)}` as Route;
+}
+
+/** 计划端点（动态段 [id]）:重命名/删除单点构造。 */
+export function apiPlan(planId: string): Route {
+  return `/api/plans/${encodeURIComponent(planId)}` as Route;
+}
+
+/** 计划成员集合端点（动态段 [id]）:线性视图读与收纳提交单点构造。 */
+export function apiPlanEntries(planId: string): Route {
+  return `/api/plans/${encodeURIComponent(planId)}/entries` as Route;
+}
+
+/** 计划成员条目端点（动态段 [id]/[entryId]）:移出单点构造。 */
+export function apiPlanEntry(planId: string, entryId: string): Route {
+  return `/api/plans/${encodeURIComponent(planId)}/entries/${encodeURIComponent(entryId)}` as Route;
 }
 
 /** admin agent 端点（动态段 [id]）:路径形状与 agent id 编码单点构造。 */
