@@ -44,12 +44,9 @@ vi.mock("@/feature/classroom/presentation/components/draft-editor", () => ({
   DraftEditor: (props: unknown) => (children.editor(props), null),
 }));
 
-vi.mock(
-  "@/feature/classroom/presentation/components/draft-empty-hint",
-  () => ({
-    DraftEmptyHint: () => (children.hint(), null),
-  }),
-);
+vi.mock("@/feature/classroom/presentation/components/draft-empty-hint", () => ({
+  DraftEmptyHint: () => (children.hint(), null),
+}));
 
 interface BaseState {
   content: string;
@@ -67,9 +64,7 @@ interface BaseState {
   saveNow: ReturnType<typeof vi.fn>;
 }
 
-function baseState(
-  overrides?: Partial<BaseState>,
-): Record<string, unknown> {
+function baseState(overrides?: Partial<BaseState>): Record<string, unknown> {
   return {
     content: "",
     language: "python",
@@ -104,7 +99,11 @@ function clickAnchor(href: string, button = 0): MouseEvent {
   const anchor = document.createElement("a");
   anchor.setAttribute("href", href);
   document.body.appendChild(anchor);
-  const event = new MouseEvent("click", { bubbles: true, cancelable: true, button });
+  const event = new MouseEvent("click", {
+    bubbles: true,
+    cancelable: true,
+    button,
+  });
   anchor.dispatchEvent(event);
   anchor.remove();
   return event;
@@ -145,9 +144,7 @@ describe("读取态与失败重试呈现", () => {
     expect(getByText("重试")).toBeDefined();
     expect(storeState.state.hydrate).toHaveBeenCalledTimes(1);
 
-    getByText("重试").dispatchEvent(
-      new MouseEvent("click", { bubbles: true }),
-    );
+    getByText("重试").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(storeState.state.hydrate).toHaveBeenCalledTimes(2);
   });
 
@@ -162,7 +159,10 @@ describe("读取态与失败重试呈现", () => {
     renderClient();
 
     expect(children.toolbar).toHaveBeenCalledTimes(1);
-    const toolbarProps = children.toolbar.mock.calls[0][0] as Record<string, unknown>;
+    const toolbarProps = children.toolbar.mock.calls[0][0] as Record<
+      string,
+      unknown
+    >;
     expect(toolbarProps.language).toBe("java");
     expect(toolbarProps.saving).toBe(true);
     expect(toolbarProps.lastError).toBe("save");
@@ -197,14 +197,12 @@ describe("编辑接线与防抖排程", () => {
     expect(
       (storeState.state.setContent as ReturnType<typeof vi.fn>).mock.calls,
     ).toEqual([["x=1"]]);
-    const scheduled = setTimeoutSpy.mock.calls.find(
-      ([, ms]) => ms === 1500,
-    );
+    const scheduled = setTimeoutSpy.mock.calls.find(([, ms]) => ms === 1500);
     expect(scheduled).toBeDefined();
 
     scheduled![0]();
     expect(
-      (storeState.state.saveNow as ReturnType<typeof vi.fn>),
+      storeState.state.saveNow as ReturnType<typeof vi.fn>,
     ).toHaveBeenCalledTimes(1);
   });
 

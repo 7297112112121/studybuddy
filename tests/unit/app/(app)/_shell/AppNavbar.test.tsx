@@ -92,6 +92,8 @@ describe("AppNavbar 全局导航栏", () => {
     expect(active.getAttribute("class")).toContain("text-foreground");
     const inactive = screen.getByTestId("nav-workbench");
     expect(inactive.getAttribute("class")).toContain("text-muted-foreground");
-    expect(inactive.getAttribute("class")).not.toContain("bg-muted text-foreground");
+    expect(inactive.getAttribute("class")).not.toContain(
+      "bg-muted text-foreground",
+    );
   });
 });

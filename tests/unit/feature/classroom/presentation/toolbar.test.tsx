@@ -73,9 +73,9 @@ describe("DraftToolbar 工具条", () => {
   ] as const)("档位 %s 展示语言官方名 %s", (language, label) => {
     renderToolbar({ language });
 
-    expect(
-      screen.getByTestId(`language-option-${language}`).textContent,
-    ).toBe(label);
+    expect(screen.getByTestId(`language-option-${language}`).textContent).toBe(
+      label,
+    );
   });
 
   it("工具条与选择器的无障碍命名(ARIA aria-label 逐字)", () => {

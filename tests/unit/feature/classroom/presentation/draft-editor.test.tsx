@@ -106,7 +106,9 @@ describe("DraftEditor 容器(CodeMirror 生命周期)", () => {
     );
     const view = viewOf(container);
 
-    rerender(<DraftEditor value="int a;" language="java" onChange={() => {}} />);
+    rerender(
+      <DraftEditor value="int a;" language="java" onChange={() => {}} />,
+    );
 
     expect(view.state.doc.toString()).toBe("int a;");
   });
