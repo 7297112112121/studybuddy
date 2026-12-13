@@ -209,7 +209,7 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
     });
   });
 
-  it("合法创建：200 { ok: true } 且裸读行字段完整", async () => {
+  it("合法创建：200 读回新建条目视图(AI 工具消费 entryId)且裸读行字段完整", async () => {
     const userId = await makeUser("create");
     signIn(userId);
 
@@ -217,7 +217,14 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
       input("2026-11-17", "高数复习", "14:00", "15:30", "重点看例题"),
     );
     expect(postResponse.status).toBe(200);
-    expect(await postResponse.json()).toEqual({ ok: true });
+    const postBody = (await postResponse.json()) as {
+      ok: boolean;
+      data: { id: string; date: string; title: string };
+    };
+    expect(postBody.ok).toBe(true);
+    expect(postBody.data.id).toEqual(expect.any(String));
+    expect(postBody.data.date).toBe("2026-11-17");
+    expect(postBody.data.title).toBe("高数复习");
 
     const rows = await entriesOf(userId);
     expect(rows).toHaveLength(1);
