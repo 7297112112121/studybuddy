@@ -1,33 +1,40 @@
 /**
- * 文件作用:课堂草稿域写路径 service(统一接口端点调用,Drizzle ORM 封装)。
- * 保存语义(BR-03):内容+语言同次原子覆盖写入,后写胜出,无版本历史;
- * user_id 主键冲突即覆盖(onConflictDoUpdate),首存并发收敛单行。
+ * 文件作用:课堂代码域写路径用例(统一接口端点调用,Drizzle ORM 封装)。
+ * 新建受名称唯一约束兜底(唯一冲突归一域码);保存为按份覆盖写入,
+ * 后写胜出;指针写校验归属。
  */
-import { db } from "@/config/db";
-import { classroomDraft } from "@/db/schema";
+import type {
+  ClassroomCodeView,
+  CreateClassroomCodeInput,
+  SaveClassroomCodeInput,
+} from "@/feature/classroom/validation";
 
-import type { ClassroomDraftInput } from "@/feature/classroom/validation";
+/* ============================== 课堂代码写用例 ============================== */
 
-/** 作用:UPSERT 覆盖保存当前学生的单一草稿;DB 异常向上抛,由端点归一流归一。 */
-export async function saveClassroomDraft(
-  userId: string,
-  input: ClassroomDraftInput,
+/** 作用:新建课堂代码(空内容、默认语言 python);名称唯一冲突抛唯一冲突域码。 */
+export async function createClassroomCode(
+  _userId: string,
+  _input: CreateClassroomCodeInput,
+): Promise<ClassroomCodeView> {
+  // 骨架占位:实现归 plan_and_implement
+  throw new Error("尚未实现");
+}
+
+/** 作用:按份覆盖保存(内容+语言同次写入);无行或非本人份归一未找到(NOT_FOUND)。 */
+export async function saveClassroomCode(
+  _userId: string,
+  _codeId: string,
+  _input: SaveClassroomCodeInput,
 ): Promise<void> {
-  const now = new Date();
-  await db
-    .insert(classroomDraft)
-    .values({
-      userId,
-      content: input.content,
-      language: input.language,
-      updatedAt: now,
-    })
-    .onConflictDoUpdate({
-      target: classroomDraft.userId,
-      set: {
-        content: input.content,
-        language: input.language,
-        updatedAt: now,
-      },
-    });
+  // 骨架占位:实现归 plan_and_implement
+  throw new Error("尚未实现");
+}
+
+/** 作用:写入上次打开指针;空指针即清除;指向份不存在或非本人归一未找到(NOT_FOUND)。 */
+export async function updateLastOpenedCode(
+  _userId: string,
+  _codeId: string | null,
+): Promise<void> {
+  // 骨架占位:实现归 plan_and_implement
+  throw new Error("尚未实现");
 }

@@ -1,7 +1,14 @@
 /**
- * 文件作用:课堂草稿域的 drizzle 表定义;请求/响应 wire 契约单一真源在 validation.ts。
+ * 文件作用:课堂域的 drizzle 表定义;请求/响应 wire 契约单一真源在 validation.ts。
  */
-import { pgEnum, snakeCase, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  pgEnum,
+  snakeCase,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 const pgTable = snakeCase.table;
 
@@ -17,13 +24,43 @@ export const classroomLanguageEnum = pgEnum("classroom_language", [
 ]);
 
 /**
- * 作用:课堂草稿单表,每学生一份(user_id 主键即 1:1 约束),覆盖式保存无
- * 版本历史;行存在即"已存在"状态,从未保存=无行;空态判定锚记录不存在,
- * 与内容是否为空无关(content 可空即空内容)。
+ * 作用:旧单一草稿表(每学生一份)。多份代码上线后留存不读写,数据不迁移;
+ * 保留定义以避免迁移生成破坏性删除。
  */
 export const classroomDraft = pgTable("classroom_draft", {
   userId: text().primaryKey(),
-  content: text(), // 学生代码纯文本,不做格式化;可空=空内容(1.0 RC:列默认可空)
+  content: text(), // 学生代码纯文本,不做格式化;可空=空内容
   language: classroomLanguageEnum().notNull(),
+  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * 作用:课堂代码表,每学生多份(用户维度一对多);名称在名下唯一(用户
+ * 联合名称唯一索引),内容为纯文本可空=空内容;行存在即"已存在"状态,
+ * 无删除出口,保存为覆盖式更新。
+ */
+export const classroomCode = pgTable(
+  "classroom_code",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text().notNull(),
+    name: text().notNull(), // 入库形态为去首尾空白后的名称
+    content: text(),
+    language: classroomLanguageEnum().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("classroom_code_user_name_unique").on(t.userId, t.name)],
+);
+
+/**
+ * 作用:课堂状态行,每学生一行;承载上次打开指针(用户级偏好字段)——
+ * 空值即无指针(名下无代码或从未打开),恢复时回落列表第一份。
+ */
+export const classroomState = pgTable("classroom_state", {
+  userId: text().primaryKey(),
+  lastOpenedCodeId: uuid().references(() => classroomCode.id, {
+    onDelete: "restrict",
+  }),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

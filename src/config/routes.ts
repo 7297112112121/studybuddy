@@ -21,6 +21,11 @@ export const ROUTES = {
 
 export type Routes = typeof ROUTES;
 
+/** 课堂代码端点(动态段 [codeId]):路径形状与代码 id 编码单点构造。 */
+export function apiClassroomCode(codeId: string): Route {
+  return `/api/classroom/codes/${encodeURIComponent(codeId)}` as Route;
+}
+
 /** 统一接口静态端点路径:拼写漂移即编译错。 */
 export const API_ROUTES = {
   adminAgents: "/api/admin/agents",
@@ -32,7 +37,8 @@ export const API_ROUTES = {
   calendarConfirmDelete: "/api/calendar/confirm-delete",
   calendarEntries: "/api/calendar/entries",
   chatAgents: "/api/chat/agents",
-  classroomDraft: "/api/classroom/draft",
+  classroomCodes: "/api/classroom/codes",
+  classroomCodeLastOpened: "/api/classroom/codes/last-opened",
   chatMessages: "/api/chat/messages",
   chatSessions: "/api/chat/sessions",
   internalAgentOwners: "/api/internal/agent-owners",
