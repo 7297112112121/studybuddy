@@ -817,9 +817,7 @@ describe("toggleGroupState 组级启停编排(S-12)", () => {
     });
     useToolStore.setState({ tools: [disabledGroup, MCP_STDIO_TOOL] });
 
-    await useToolStore
-      .getState()
-      .toggleGroupState("calendar_crud", true);
+    await useToolStore.getState().toggleGroupState("calendar_crud", true);
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe("/api/admin/tool-groups/calendar_crud/state");

@@ -133,9 +133,9 @@ describe("AI 删除确认链路(tests/endpoint/calendar/confirm)", () => {
     expect(body.data.requestId).not.toBe("");
 
     // 缓存真值:裸读 Redis(期望值独立于被测层)
-    expect(await redis.get(`confirm-delete:${userId}:${body.data.requestId}`)).toBe(
-      "pending",
-    );
+    expect(
+      await redis.get(`confirm-delete:${userId}:${body.data.requestId}`),
+    ).toBe("pending");
   });
 
   it("创建段越权:乙以自己 userId 请求甲的条目 → 404 NOT_FOUND,甲条目未动", async () => {
@@ -169,15 +169,20 @@ describe("AI 删除确认链路(tests/endpoint/calendar/confirm)", () => {
     ).data;
 
     signIn(userId);
-    const markResponse = await confirmDeletePOST(confirmDeleteRequest(requestId));
+    const markResponse = await confirmDeletePOST(
+      confirmDeleteRequest(requestId),
+    );
     expect(markResponse.status).toBe(200);
     expect(await redis.get(`confirm-delete:${userId}:${requestId}`)).toBe(
       "confirmed",
     );
 
-    const deleteResponse = await DELETE(deleteEntryRequest(entryId, requestId), {
-      params: Promise.resolve({ id: entryId }),
-    });
+    const deleteResponse = await DELETE(
+      deleteEntryRequest(entryId, requestId),
+      {
+        params: Promise.resolve({ id: entryId }),
+      },
+    );
     expect(deleteResponse.status).toBe(200);
     expect(await entryRowsOf(userId)).toHaveLength(0);
   });
@@ -196,9 +201,12 @@ describe("AI 删除确认链路(tests/endpoint/calendar/confirm)", () => {
     ).data;
 
     signIn(userId);
-    const deleteResponse = await DELETE(deleteEntryRequest(entryId, requestId), {
-      params: Promise.resolve({ id: entryId }),
-    });
+    const deleteResponse = await DELETE(
+      deleteEntryRequest(entryId, requestId),
+      {
+        params: Promise.resolve({ id: entryId }),
+      },
+    );
     expect(deleteResponse.status).toBe(409);
     expect(await deleteResponse.json()).toMatchObject({
       ok: false,
@@ -245,7 +253,9 @@ describe("AI 删除确认链路(tests/endpoint/calendar/confirm)", () => {
     ).data;
 
     signIn(userB);
-    const markResponse = await confirmDeletePOST(confirmDeleteRequest(requestId));
+    const markResponse = await confirmDeletePOST(
+      confirmDeleteRequest(requestId),
+    );
     expect(markResponse.status).toBe(404);
     expect(await redis.get(`confirm-delete:${userA}:${requestId}`)).toBe(
       "pending",

@@ -62,7 +62,10 @@ type CallResult = { status: number; body: unknown };
  */
 async function stubChatBackend(
   page: Page,
-  onTurn: (userText: string, call: (path: string, init?: RequestInit) => Promise<CallResult>) => Promise<TurnResult>,
+  onTurn: (
+    userText: string,
+    call: (path: string, init?: RequestInit) => Promise<CallResult>,
+  ) => Promise<TurnResult>,
 ): Promise<void> {
   const token = serviceToken();
   const json = (status: number, payload: unknown) => ({
@@ -159,9 +162,7 @@ async function send(page: Page, text: string): Promise<void> {
 }
 
 test.describe("AI 日程增删改同屏三旅程", () => {
-  test("AI 创建日程 → 变更事件驱动同屏色块出现,无需刷新", async ({
-    page,
-  }) => {
+  test("AI 创建日程 → 变更事件驱动同屏色块出现,无需刷新", async ({ page }) => {
     await stubChatBackend(page, async (userText, call) => {
       expect(userText).toContain("复习");
       const created = await call("/api/calendar/entries", {
@@ -187,7 +188,9 @@ test.describe("AI 日程增删改同屏三旅程", () => {
     await send(page, "帮我周三下午安排复习计划");
 
     // 聊天回复与色块同屏落定(变更事件 → 日历整域重取),全程无导航
-    await expect(page.getByText(`已为你安排周三 14:00–15:00 的${ENTRY_TITLE}`)).toBeVisible();
+    await expect(
+      page.getByText(`已为你安排周三 14:00–15:00 的${ENTRY_TITLE}`),
+    ).toBeVisible();
     await expect(weekBlock(page, ENTRY_TITLE)).toBeVisible();
   });
 

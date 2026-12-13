@@ -10,7 +10,10 @@ import { calendarEntry } from "@/db/schema";
 
 import { assertDeleteConfirmed } from "@/feature/calendar/application/usecases/confirm";
 import { formatHhmm } from "@/feature/calendar/application/usecases/queries";
-import type { CalendarEntryInput, CalendarEntryView } from "@/feature/calendar/validation";
+import type {
+  CalendarEntryInput,
+  CalendarEntryView,
+} from "@/feature/calendar/validation";
 
 /** 作用:单行 INSERT 写入一条日历条目并读回条目视图(AI 创建工具需
  *  entryId 组装变更事件;页面通道不消费该载荷);DB 异常向上抛,由端点

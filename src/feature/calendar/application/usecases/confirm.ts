@@ -37,7 +37,9 @@ export async function createConfirmRequest(
   const rows = await db
     .select({ id: calendarEntry.id, title: calendarEntry.title })
     .from(calendarEntry)
-    .where(and(eq(calendarEntry.id, entryId), eq(calendarEntry.userId, userId)));
+    .where(
+      and(eq(calendarEntry.id, entryId), eq(calendarEntry.userId, userId)),
+    );
   if (rows.length === 0) {
     throw new ApiError(API_ERROR.NOT_FOUND);
   }

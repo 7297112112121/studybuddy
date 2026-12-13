@@ -62,9 +62,7 @@ beforeEach(() => {
 
 describe("createConfirmRequest:创建段(S-03①)", () => {
   it("条目命中本人 → 生成 requestId 并写 Redis(TTL 当轮有效),回执卡片载荷", async () => {
-    stubSelectRows([
-      { id: "entry-1", title: "周会" },
-    ]);
+    stubSelectRows([{ id: "entry-1", title: "周会" }]);
     redisSetMock.mockResolvedValue("OK");
 
     const view = await createConfirmRequest("user-1", "entry-1");
@@ -107,9 +105,9 @@ describe("markConfirmConfirmed:标记段(S-03②)", () => {
   it("标记不存在或已过期 → 拒约 CALENDAR_CONFIRM_MISSING(卡片失效态)", async () => {
     redisGetMock.mockResolvedValue(null);
 
-    await expect(markConfirmConfirmed("user-1", "req-gone")).rejects.toMatchObject(
-      { code: AI_ERROR.CALENDAR_CONFIRM_MISSING },
-    );
+    await expect(
+      markConfirmConfirmed("user-1", "req-gone"),
+    ).rejects.toMatchObject({ code: AI_ERROR.CALENDAR_CONFIRM_MISSING });
   });
 });
 

@@ -88,9 +88,7 @@ describe("AgentToolsSection 组级勾选(S-13)", () => {
   it("组员不再单独呈现复选框(BR-5 不可单勾)", () => {
     renderSection();
 
-    expect(
-      screen.queryByRole("checkbox", { name: /日历查询/ }),
-    ).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /日历查询/ })).toBeNull();
   });
 
   it("点击组勾选 → onToggleGroup 收组键与目标态", () => {

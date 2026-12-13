@@ -156,8 +156,11 @@ export async function updateAgentTools(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const toolIds = [...new Set(input.toolIds)];
-    const locked: { id: string; enabled: boolean; toolGroupKey: string | null }[] =
-      [];
+    const locked: {
+      id: string;
+      enabled: boolean;
+      toolGroupKey: string | null;
+    }[] = [];
     for (const id of toolIds) {
       const [row] = await tx
         .select({
@@ -259,7 +262,12 @@ export async function setToolGroupState(
           .returning();
       }
       logger.info(
-        { operatorId, groupKey, memberToolIds: memberIds, affectedAgentIds: [] },
+        {
+          operatorId,
+          groupKey,
+          memberToolIds: memberIds,
+          affectedAgentIds: [],
+        },
         "工具组启用",
       );
       return groupView(groupKey, memberIds, true);

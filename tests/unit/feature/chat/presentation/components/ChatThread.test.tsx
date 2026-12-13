@@ -371,10 +371,14 @@ describe("ChatThread 聊天线程", () => {
     expect(container.querySelectorAll("span.animate-pulse")).toHaveLength(0);
     const userBubble = screen.getByText("在吗").closest("div")!;
     expect(userBubble.className).toContain("bg-primary");
-    expect(userBubble.parentElement?.className).toBe("flex justify-end");
+    expect(userBubble.parentElement?.className).toBe(
+      "flex flex-col gap-2 items-end",
+    );
     const assistantBubble = screen.getByText("在的").closest("div")!;
     expect(assistantBubble.className).toContain("bg-muted");
-    expect(assistantBubble.parentElement?.className).toBe("flex justify-start");
+    expect(assistantBubble.parentElement?.className).toBe(
+      "flex flex-col gap-2 items-start",
+    );
     expect(assistantBubble.className).toContain("max-w-[70%]");
   });
 

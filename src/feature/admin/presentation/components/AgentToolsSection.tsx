@@ -9,7 +9,10 @@
 import { useTranslations } from "next-intl";
 
 import { TOOL_CATEGORY_INTERNAL } from "@/feature/tool/validation";
-import type { AdminToolGroupView, AdminToolView } from "@/feature/tool/validation";
+import type {
+  AdminToolGroupView,
+  AdminToolView,
+} from "@/feature/tool/validation";
 
 type AgentToolsSectionProps = {
   tools: AdminToolView[];
@@ -31,10 +34,19 @@ export default function AgentToolsSection(props: AgentToolsSectionProps) {
   const groups = props.groups ?? [];
   const groupKeys = new Set(groups.map((group) => group.groupKey));
   // 组成员不单列(BR-5 不可单勾);组视图未提供的组员工具暂以单工具呈现
-  const groupedMemberIds = new Set(groups.flatMap((group) => group.memberToolIds));
-  const standaloneEnabled = enabled.filter((tool) => !groupKeys.has(tool.toolGroupKey ?? "") || !groupedMemberIds.has(tool.id));
+  const groupedMemberIds = new Set(
+    groups.flatMap((group) => group.memberToolIds),
+  );
+  const standaloneEnabled = enabled.filter(
+    (tool) =>
+      !groupKeys.has(tool.toolGroupKey ?? "") || !groupedMemberIds.has(tool.id),
+  );
 
-  if (groups.length === 0 && standaloneEnabled.length === 0 && staleBound.length === 0) {
+  if (
+    groups.length === 0 &&
+    standaloneEnabled.length === 0 &&
+    staleBound.length === 0
+  ) {
     return (
       <section className="flex flex-col gap-2">
         <h3 className="text-xs font-medium text-muted-foreground">

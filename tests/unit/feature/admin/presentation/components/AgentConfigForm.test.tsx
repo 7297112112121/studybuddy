@@ -91,7 +91,10 @@ describe("AgentConfigForm 配置表单", () => {
     };
     const onToggleTool = vi.fn();
     render(
-      <NextIntlClientProvider locale="zh-CN" messages={{ admin: adminMessages }}>
+      <NextIntlClientProvider
+        locale="zh-CN"
+        messages={{ admin: adminMessages }}
+      >
         <AgentConfigForm
           draft={DRAFT}
           modelConfigs={MODEL_CONFIGS}
@@ -113,9 +116,7 @@ describe("AgentConfigForm 配置表单", () => {
       ["tool-1", true],
       ["tool-2", true],
     ]);
-    expect(
-      calls.some(([toolId]) => toolId === "tool-9"),
-    ).toBe(false);
+    expect(calls.some(([toolId]) => toolId === "tool-9")).toBe(false);
   });
 
   it("组级取消勾选:整组成员逐一取消(非组成员不受影响)", () => {
@@ -141,7 +142,10 @@ describe("AgentConfigForm 配置表单", () => {
     };
     const onToggleTool = vi.fn();
     render(
-      <NextIntlClientProvider locale="zh-CN" messages={{ admin: adminMessages }}>
+      <NextIntlClientProvider
+        locale="zh-CN"
+        messages={{ admin: adminMessages }}
+      >
         <AgentConfigForm
           draft={DRAFT}
           modelConfigs={MODEL_CONFIGS}

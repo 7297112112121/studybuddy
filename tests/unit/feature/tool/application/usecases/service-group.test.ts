@@ -52,7 +52,11 @@ describe("setToolGroupState:组级整体启停(S-12)", () => {
     stubSelectQueue([[]]);
 
     await expect(
-      setToolGroupState(TOOL_GROUP_CALENDAR_CRUD, { enabled: false, confirmKick: true }, "admin-1"),
+      setToolGroupState(
+        TOOL_GROUP_CALENDAR_CRUD,
+        { enabled: false, confirmKick: true },
+        "admin-1",
+      ),
     ).rejects.toMatchObject({ code: API_ERROR.NOT_FOUND });
   });
 
@@ -63,7 +67,11 @@ describe("setToolGroupState:组级整体启停(S-12)", () => {
     ]);
 
     await expect(
-      setToolGroupState(TOOL_GROUP_CALENDAR_CRUD, { enabled: false, confirmKick: false }, "admin-1"),
+      setToolGroupState(
+        TOOL_GROUP_CALENDAR_CRUD,
+        { enabled: false, confirmKick: false },
+        "admin-1",
+      ),
     ).rejects.toMatchObject({ code: AI_ERROR.TOOL_KICK_REQUIRED });
     expect(dbMock.update).not.toHaveBeenCalled();
   });
@@ -75,8 +83,12 @@ describe("setToolGroupState:组级整体启停(S-12)", () => {
     ];
     stubSelectQueue([memberRows, [{ agentId: "agt-1" }]]);
     const returningMock = vi.fn().mockResolvedValue(memberRows);
-    const setMock = vi.fn(() => ({ where: () => ({ returning: returningMock }) }));
-    dbMock.update.mockReturnValue({ set: setMock } as unknown as ReturnType<typeof db.update>);
+    const setMock = vi.fn(() => ({
+      where: () => ({ returning: returningMock }),
+    }));
+    dbMock.update.mockReturnValue({ set: setMock } as unknown as ReturnType<
+      typeof db.update
+    >);
     dbMock.delete.mockReturnValue({
       where: () => undefined,
     } as unknown as ReturnType<typeof db.delete>);
@@ -116,10 +128,10 @@ describe("assertToolGroupIntegrity:整组原子性(BR-5,S-13)", () => {
 
   it("非组成员单独出现 → 通过", () => {
     expect(() =>
-      assertToolGroupIntegrity(["tool-9"], [
-        ...members,
-        { id: "tool-9", toolGroupKey: null },
-      ]),
+      assertToolGroupIntegrity(
+        ["tool-9"],
+        [...members, { id: "tool-9", toolGroupKey: null }],
+      ),
     ).not.toThrow();
   });
 

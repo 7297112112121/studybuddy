@@ -5,7 +5,13 @@
  * onData → 日历失效入口(S-03/04,BR-3/BR-4 前端半边)。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import ChatThread from "@/feature/chat/presentation/components/ChatThread";
@@ -161,9 +167,7 @@ describe("ChatThread 确认卡片部件(S-03)", () => {
       expect(calendarApi.confirmCalendarDelete).toHaveBeenCalledWith("req-1"),
     );
     expect(chatState.sendMessage).not.toHaveBeenCalled();
-    expect(
-      screen.getByText("该确认请求已失效,请重新发起删除"),
-    ).toBeDefined();
+    expect(screen.getByText("该确认请求已失效,请重新发起删除")).toBeDefined();
   });
 
   it("点击取消 → 仅 sendMessage 通知 AI(不调标记接口)", async () => {

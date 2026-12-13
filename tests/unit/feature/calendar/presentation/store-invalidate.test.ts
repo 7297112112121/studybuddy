@@ -5,9 +5,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  fetchCalendarEntries,
-} from "@/feature/calendar/requests";
+import { fetchCalendarEntries } from "@/feature/calendar/requests";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 import { API_ERROR, type ApiResult } from "@/config/error";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";

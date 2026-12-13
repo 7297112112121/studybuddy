@@ -27,12 +27,15 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       adminModelConfigs: "/api/admin/model-configs",
       adminTools: "/api/admin/tools",
       authRegister: "/api/auth/register",
+      calendarConfirmDelete: "/api/calendar/confirm-delete",
       calendarEntries: "/api/calendar/entries",
       chatAgents: "/api/chat/agents",
       classroomDraft: "/api/classroom/draft",
       chatMessages: "/api/chat/messages",
       chatSessions: "/api/chat/sessions",
       internalAgentOwners: "/api/internal/agent-owners",
+      internalCalendarConfirmRequests:
+        "/api/internal/calendar/confirm-requests",
       internalPlatformCredentials: "/api/internal/platform-credentials",
       internalToolAssembly: "/api/internal/tool-assembly",
     });

@@ -47,7 +47,11 @@ beforeEach(() => {
   getCurrentSessionMock.mockResolvedValue(session);
 });
 
-function jsonRequest(path: string, body: unknown, headers?: Record<string, string>): Request {
+function jsonRequest(
+  path: string,
+  body: unknown,
+  headers?: Record<string, string>,
+): Request {
   return new Request(`${ORIGIN}${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },

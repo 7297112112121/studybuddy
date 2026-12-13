@@ -41,8 +41,14 @@ describe("tool 表", () => {
       "key",
       "name",
       "owner_id",
+      "tool_group_key",
       "updated_at",
     ]);
+  });
+
+  it("tool_group_key 为可空文本列(工具组归属,NULL 即未分组)", () => {
+    expect(cols["tool_group_key"]?.notNull).toBe(false);
+    expect(cols["tool_group_key"]?.columnType).toBe("PgText");
   });
 
   it("id 为主键的随机 uuid", () => {

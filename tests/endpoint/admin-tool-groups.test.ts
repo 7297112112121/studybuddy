@@ -26,7 +26,11 @@ import { POST as groupStatePOST } from "@/app/api/admin/tool-groups/[groupKey]/s
 import { GET as groupAffectedGET } from "@/app/api/admin/tool-groups/[groupKey]/affected-agents/route";
 import { GET as assemblyGET } from "@/app/api/internal/tool-assembly/route";
 import { PUT as agentToolsPUT } from "@/app/api/admin/agents/[id]/tools/route";
-import { API_ROUTES, apiAdminAgentTools, apiAdminToolGroupState } from "@/config/routes";
+import {
+  API_ROUTES,
+  apiAdminAgentTools,
+  apiAdminToolGroupState,
+} from "@/config/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 import { TOOL_GROUP_CALENDAR_CRUD } from "@/feature/tool/validation";
@@ -34,7 +38,12 @@ import { db } from "@/config/db";
 import { agentToolBinding, tool } from "@/db/schema";
 
 const ORIGIN = "http://localhost";
-const GROUP_MEMBERS = ["calendar_query", "calendar_create", "calendar_update", "calendar_delete"];
+const GROUP_MEMBERS = [
+  "calendar_query",
+  "calendar_create",
+  "calendar_update",
+  "calendar_delete",
+];
 
 afterAll(async () => {
   await db.$client.end();
@@ -85,7 +94,12 @@ async function makeGroupTools(): Promise<string[]> {
   const inserted = await db
     .select({ id: tool.id })
     .from(tool)
-    .where(inArray(tool.key, rows.map((r) => r.key)));
+    .where(
+      inArray(
+        tool.key,
+        rows.map((r) => r.key),
+      ),
+    );
   return inserted.map((r) => r.id).sort();
 }
 
@@ -176,7 +190,10 @@ describe("/api/admin/tool-groups/[groupKey](tests/endpoint/admin/tool-groups)", 
     const assemblyResponse = await assemblyGET(
       new Request(
         `${ORIGIN}${API_ROUTES.internalToolAssembly}?agentId=${agentId}`,
-        { method: "GET", headers: { "x-service-token": process.env.AGENT_SERVICE_TOKEN ?? "" } },
+        {
+          method: "GET",
+          headers: { "x-service-token": process.env.AGENT_SERVICE_TOKEN ?? "" },
+        },
       ),
     );
     const assemblyBody = (await assemblyResponse.json()) as {

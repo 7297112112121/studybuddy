@@ -16,7 +16,10 @@ import {
   fetchAdminUpdateTool,
 } from "@/feature/tool/requests";
 import { type AiErrorCode } from "@/share/ai/error";
-import type { AdminToolGroupView, AdminToolView } from "@/feature/tool/validation";
+import type {
+  AdminToolGroupView,
+  AdminToolView,
+} from "@/feature/tool/validation";
 import type { ApiErrorCode, ApiResult } from "@/config/error";
 import {
   EMPTY_TOOL_DRAFT,
