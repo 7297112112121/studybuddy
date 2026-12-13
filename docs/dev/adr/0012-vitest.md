@@ -57,3 +57,6 @@ description: Vitest + Testing Library 承担单元与组件测试；异步服务
 ### 风险
 - mock `next/*` 模块（navigation、cache 等）的样板会随 Next 升级需要维护：集中在 `tests/mocks` 管理，升级时只改一处。
 
+## 变更记录
+- 2026-12-13：新增 devDependency `@testing-library/jest-dom`（经批准），`tests/setup.ts` 引入 `@testing-library/jest-dom/vitest` 全局扩展 expect，组件断言改用 DOM 状态 matcher（`toBeInTheDocument` 等）；依赖文件独立分支独立 PR。
+
