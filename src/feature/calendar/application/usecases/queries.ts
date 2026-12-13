@@ -4,7 +4,7 @@
  * 产出形状对齐响应契约(calendarEntryViewSchema);
  * 周/月查询区间换算是纯日期数学,单一来源在域内(domain/week.ts、domain/month.ts)。
  */
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, eq, gte, isNull, lte, type SQL } from "drizzle-orm";
 
 import { db } from "@/config/db";
 import { calendarEntry } from "@/db/schema";
@@ -36,22 +36,35 @@ export function formatHhmm(time: string): string {
   return time.slice(0, 5);
 }
 
-/** 作用:读本人无计划日程集合(收纳候选,?scope=unplanned);实现待落地。 */
+/** 作用:读本人无计划日程集合(收纳候选,?scope=unplanned),
+ *  排序与月度/周度条目查询同规。 */
 export async function listUnplannedEntries(
   userId: string,
 ): Promise<CalendarEntryView[]> {
-  // TODO:按 userId 过滤 planId 为空的条目,日期升序、同日按开始时间先后
-  throw new Error(`NOT_IMPLEMENTED: listUnplannedEntries(${userId})`);
+  return listEntryViews(
+    and(eq(calendarEntry.userId, userId), isNull(calendarEntry.planId)),
+  );
 }
 
-/**
- * 作用:按账号读闭区间内的条目主体,供月度与周度查询共用;
- * 查询恒带 userId 条件,时间列归一为 "HH:MM" 并按同日规则排序。
- */
+/** 作用:按账号读闭区间内的条目主体,供月度与周度查询共用,查询恒带 userId 条件。 */
 async function listEntriesInRange(
   userId: string,
   start: string,
   end: string,
+): Promise<CalendarEntryView[]> {
+  return listEntryViews(
+    and(
+      eq(calendarEntry.userId, userId),
+      gte(calendarEntry.entryDate, start),
+      lte(calendarEntry.entryDate, end),
+    ),
+  );
+}
+
+/** 作用:按给定条件读条目视图主体,月度/周度区间查询与收纳候选读共用;
+ *  时间列归一为 "HH:MM"(秒位不泄漏到 UI),排序为日期升序、同日按开始时间先后。 */
+async function listEntryViews(
+  where: SQL | undefined,
 ): Promise<CalendarEntryView[]> {
   const rows = await db
     .select({
@@ -63,13 +76,7 @@ async function listEntriesInRange(
       endTime: calendarEntry.endTime,
     })
     .from(calendarEntry)
-    .where(
-      and(
-        eq(calendarEntry.userId, userId),
-        gte(calendarEntry.entryDate, start),
-        lte(calendarEntry.entryDate, end),
-      ),
-    );
+    .where(where);
 
   return rows
     .map((row) => ({

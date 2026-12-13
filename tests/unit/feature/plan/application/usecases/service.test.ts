@@ -236,8 +236,7 @@ describe("读路径:listPlans / listPlanEntries", () => {
   it("listPlans → 返回计划视图集合(仅属主)", async () => {
     selectMock.mockReturnValueOnce({
       from: () => ({
-        where: () =>
-          vi.fn().mockResolvedValue([{ id: "p1", name: "高数一轮" }]),
+        where: () => Promise.resolve([{ id: "p1", name: "高数一轮" }]),
       }),
     } as unknown as ReturnType<typeof db.select>);
     await expect(listPlans(USER)).resolves.toEqual([
@@ -248,12 +247,11 @@ describe("读路径:listPlans / listPlanEntries", () => {
   it("listPlanEntries → 载荷含计划头(含派生区间)与排序定型成员集合", async () => {
     selectMock.mockReturnValueOnce({
       from: () => ({
-        where: () =>
-          vi.fn().mockResolvedValue([{ id: "p1", name: "高数一轮" }]),
+        where: () => Promise.resolve([{ id: "p1", name: "高数一轮" }]),
       }),
     } as unknown as ReturnType<typeof db.select>);
     selectMock.mockReturnValueOnce({
-      from: () => ({ where: () => vi.fn().mockResolvedValue([]) }),
+      from: () => ({ where: () => Promise.resolve([]) }),
     } as unknown as ReturnType<typeof db.select>);
     const view = await listPlanEntries(USER, "p1");
     expect(view.plan).toEqual({ id: "p1", name: "高数一轮", range: null });

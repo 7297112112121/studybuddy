@@ -8,6 +8,8 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { usePlanStore } from "@/feature/plan/presentation/store";
 
 import { CollectEntryModal } from "./CollectEntryModal";
@@ -30,10 +32,17 @@ export function PlanView({ planId, onNewEntry }: PlanViewProps) {
   const collectLoading = usePlanStore((s) => s.collectLoading);
   const loadPlans = usePlanStore((s) => s.loadPlans);
   const load = usePlanStore((s) => s.load);
+  const createPlan = usePlanStore((s) => s.createPlan);
+  const renamePlan = usePlanStore((s) => s.renamePlan);
+  const deletePlan = usePlanStore((s) => s.deletePlan);
   const collectEntry = usePlanStore((s) => s.collectEntry);
+  const removePlanEntry = usePlanStore((s) => s.removePlanEntry);
   const loadCollectCandidates = usePlanStore((s) => s.loadCollectCandidates);
   const [collectOpen, setCollectOpen] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [createDraft, setCreateDraft] = useState("");
+  const [creatingPlan, setCreatingPlan] = useState(false);
 
   useEffect(() => {
     void loadPlans();
@@ -48,22 +57,71 @@ export function PlanView({ planId, onNewEntry }: PlanViewProps) {
     void loadCollectCandidates();
   };
 
+  const openCreate = (): void => {
+    setCreating(true);
+    setCreateDraft("");
+  };
+
+  const handleCreateConfirm = async (): Promise<void> => {
+    const name = createDraft.trim();
+    if (name === "" || creatingPlan) return;
+    setCreatingPlan(true);
+    try {
+      await createPlan({ name });
+      setCreating(false);
+      setCreateDraft("");
+    } finally {
+      setCreatingPlan(false);
+    }
+  };
+
+  const handleRemoveEntry = async (entryId: string): Promise<void> => {
+    if (planId === null || removingId !== null) return;
+    setRemovingId(entryId);
+    try {
+      await removePlanEntry(planId, entryId);
+    } finally {
+      setRemovingId(null);
+    }
+  };
+
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-4">
       <PlanSwitcherBar
         plans={plans ?? []}
         currentPlanId={planId}
         onSelect={(selectedId) => void load(selectedId)}
-        onCreate={() => {
-          // TODO:新建计划编排(createPlan)落地
-        }}
-        onRename={() => {
-          // TODO:重命名编排(renamePlan)落地
-        }}
-        onDelete={() => {
-          // TODO:删除编排(deletePlan + 写后失效)落地
-        }}
+        onCreate={openCreate}
+        onRename={(renamedId, name) => void renamePlan(renamedId, { name })}
+        onDelete={(deletedId) => void deletePlan(deletedId)}
       />
+      {creating ? (
+        <div className="flex items-center gap-2">
+          <Label htmlFor="plan-create-input">{t("switcher.createLabel")}</Label>
+          <Input
+            id="plan-create-input"
+            value={createDraft}
+            onChange={(event) => setCreateDraft(event.target.value)}
+            className="h-8 w-40"
+          />
+          <Button
+            type="button"
+            size="sm"
+            disabled={creatingPlan}
+            onClick={() => void handleCreateConfirm()}
+          >
+            {t("switcher.createConfirm")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setCreating(false)}
+          >
+            {t("switcher.renameCancel")}
+          </Button>
+        </div>
+      ) : null}
       {planEntries === null ? (
         <p className="py-12 text-center text-sm text-muted-foreground">
           {loadError ? t("view.loadFailed") : t("view.loading")}
@@ -110,9 +168,7 @@ export function PlanView({ planId, onNewEntry }: PlanViewProps) {
                   key={entry.id}
                   entry={entry}
                   removing={removingId === entry.id}
-                  onRemove={() => {
-                    // TODO:移出编排(removePlanEntry)落地
-                  }}
+                  onRemove={(entryId) => void handleRemoveEntry(entryId)}
                 />
               ))}
             </div>

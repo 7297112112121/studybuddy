@@ -5,7 +5,7 @@
  */
 import { create } from "zustand";
 
-import type { ApiResult } from "@/config/error";
+import { API_ERROR, type ApiResult } from "@/config/error";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 import {
   collectPlanEntry,
@@ -17,6 +17,7 @@ import {
   removePlanEntryRequest,
   renamePlanRequest,
 } from "@/feature/plan/requests";
+import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import type {
   PlanCreateInput,
   PlanEntriesView,
@@ -25,9 +26,9 @@ import type {
 } from "@/feature/plan/validation";
 
 /** 读域竞态守卫:单调序号,响应落库前校验仍为最新发起,过期响应整体丢弃。 */
-const plansLoadSeq = 0;
-const entriesLoadSeq = 0;
-const candidatesLoadSeq = 0;
+let plansLoadSeq = 0;
+let entriesLoadSeq = 0;
+let candidatesLoadSeq = 0;
 
 type PlanState = {
   /** 名下计划集合读域,null 即尚未装载。 */
@@ -68,35 +69,75 @@ export const usePlanStore = create<PlanState>()((set, get) => ({
   collectCandidates: null,
   collectLoading: false,
   loadPlans: async () => {
-    // TODO:读编排落地(竞态守卫 + 失败落态)
-    throw new Error("NOT_IMPLEMENTED: loadPlans");
+    const seq = ++plansLoadSeq;
+    const data = await fetchPlans();
+    if (seq !== plansLoadSeq) return;
+    if (data.ok) {
+      set({ plans: data.data, loadError: false });
+    } else if (data.error !== API_ERROR.UNAUTHORIZED) {
+      set({ loadError: true });
+    }
   },
   load: async (planId) => {
-    // TODO:读编排落地(竞态守卫 + 失败落态)
-    throw new Error(`NOT_IMPLEMENTED: load(${planId})`);
+    const seq = ++entriesLoadSeq;
+    set({ scope: planId });
+    const data = await fetchPlanEntries(planId);
+    if (seq !== entriesLoadSeq) return;
+    if (data.ok) {
+      set({ planEntries: data.data, loadError: false });
+    } else if (data.error !== API_ERROR.UNAUTHORIZED) {
+      set({ loadError: true });
+    }
   },
-  createPlan: async (_input) => {
-    // TODO:写编排落地(成功后重取计划集合)
-    throw new Error("NOT_IMPLEMENTED: createPlan");
+  createPlan: async (input) => {
+    const result = await createPlanRequest(input);
+    if (result.ok) await get().loadPlans();
+    return result;
   },
-  renamePlan: async (_planId, _input) => {
-    // TODO:写编排落地(成功后重取计划集合与线性视图读域)
-    throw new Error("NOT_IMPLEMENTED: renamePlan");
+  renamePlan: async (planId, input) => {
+    const result = await renamePlanRequest(planId, input);
+    if (result.ok) {
+      const scope = get().scope;
+      await Promise.all([
+        get().loadPlans(),
+        scope !== null ? get().load(scope) : Promise.resolve(),
+      ]);
+    }
+    return result;
   },
-  deletePlan: async (_planId) => {
-    // TODO:写编排落地(成功后重取计划集合、清空线性视图读域并联动日历读域失效)
-    throw new Error("NOT_IMPLEMENTED: deletePlan");
+  deletePlan: async (planId) => {
+    const result = await deletePlanRequest(planId);
+    if (result.ok) {
+      set({ planEntries: null, scope: null });
+      await Promise.all([
+        get().loadPlans(),
+        useCalendarStore.getState().invalidateAll(),
+      ]);
+    }
+    return result;
   },
-  collectEntry: async (_planId, _entryId) => {
-    // TODO:写编排落地(成功后重取线性视图与收纳候选读域并联动日历读域失效)
-    throw new Error("NOT_IMPLEMENTED: collectEntry");
+  collectEntry: async (planId, entryId) => {
+    const result = await collectPlanEntry(planId, entryId);
+    if (result.ok) {
+      await Promise.all([
+        get().load(planId),
+        get().loadCollectCandidates(),
+        useCalendarStore.getState().invalidateAll(),
+      ]);
+    }
+    return result;
   },
-  removePlanEntry: async (_planId, _entryId) => {
-    // TODO:写编排落地(成功后重取线性视图读域)
-    throw new Error("NOT_IMPLEMENTED: removePlanEntry");
+  removePlanEntry: async (planId, entryId) => {
+    const result = await removePlanEntryRequest(planId, entryId);
+    if (result.ok) await get().load(planId);
+    return result;
   },
   loadCollectCandidates: async () => {
-    // TODO:读编排落地(竞态守卫 + 装载中落态)
-    throw new Error("NOT_IMPLEMENTED: loadCollectCandidates");
+    const seq = ++candidatesLoadSeq;
+    set({ collectLoading: true });
+    const data = await fetchUnplannedEntries();
+    if (seq !== candidatesLoadSeq) return;
+    set({ collectLoading: false });
+    if (data.ok) set({ collectCandidates: data.data });
   },
 }));

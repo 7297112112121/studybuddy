@@ -8,12 +8,34 @@ import type { PlanEntryView, PlanRange } from "@/feature/plan/validation";
 
 /** 作用:按上述排序规则定型计划成员集合,原集合不变。 */
 export function sortPlanEntries(entries: PlanEntryView[]): PlanEntryView[] {
-  // TODO:排序实现落定(有时间在前、无时间排后按定序值升序、缺序值最后)
-  throw new Error("NOT_IMPLEMENTED: sortPlanEntries");
+  return [...entries].sort((a, b) => {
+    const aTimed = a.startTime !== null;
+    const bTimed = b.startTime !== null;
+    if (aTimed !== bTimed) return aTimed ? -1 : 1;
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    if (aTimed) {
+      return (a.startTime ?? "") < (b.startTime ?? "")
+        ? -1
+        : (a.startTime ?? "") > (b.startTime ?? "")
+          ? 1
+          : 0;
+    }
+    // 无时间区段:同日期按定序值升序,缺序值排在有值之后
+    if (a.orderValue === null && b.orderValue === null) return 0;
+    if (a.orderValue === null) return 1;
+    if (b.orderValue === null) return -1;
+    return a.orderValue - b.orderValue;
+  });
 }
 
 /** 作用:由成员集合派生计划起止区间,空集合返回 null。 */
 export function derivePlanRange(entries: PlanEntryView[]): PlanRange {
-  // TODO:最早/最晚日期派生实现落定
-  throw new Error("NOT_IMPLEMENTED: derivePlanRange");
+  if (entries.length === 0) return null;
+  let start = entries[0].date;
+  let end = entries[0].date;
+  for (const entry of entries) {
+    if (entry.date < start) start = entry.date;
+    if (entry.date > end) end = entry.date;
+  }
+  return { start, end };
 }

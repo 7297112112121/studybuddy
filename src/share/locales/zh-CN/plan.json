@@ -10,7 +10,9 @@
     "deleteBody": "删除计划后日程不会被删除,日程将保留并回到无计划状态。",
     "deleteConfirm": "确认删除",
     "emptyHint": "还没有计划,创建第一个计划开始整理日程",
-    "emptyCreate": "创建第一个计划"
+    "emptyCreate": "创建第一个计划",
+    "createLabel": "新建计划名称",
+    "createConfirm": "确认创建"
   },
   "entryCard": {
     "unsetTime": "未定时间",
