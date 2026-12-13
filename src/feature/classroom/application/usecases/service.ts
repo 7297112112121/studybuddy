@@ -73,10 +73,7 @@ export async function createClassroomCode(
     .select({ id: classroomCode.id })
     .from(classroomCode)
     .where(
-      and(
-        eq(classroomCode.userId, userId),
-        eq(classroomCode.name, input.name),
-      ),
+      and(eq(classroomCode.userId, userId), eq(classroomCode.name, input.name)),
     )
     .limit(1);
   if (existing[0]) {

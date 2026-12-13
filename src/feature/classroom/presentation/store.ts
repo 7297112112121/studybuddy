@@ -122,7 +122,10 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
     const result = await createClassroomCodeRequest({ name });
     if (!result.ok) {
       if (result.error === "CLASSROOM_CODE_NAME_DUPLICATE") {
-        return { ok: false, fieldErrors: { name: "classroom.error.nameDuplicate" } };
+        return {
+          ok: false,
+          fieldErrors: { name: "classroom.error.nameDuplicate" },
+        };
       }
       if (result.error === API_ERROR.INVALID_INPUT && "fieldErrors" in result) {
         return { ok: false, fieldErrors: result.fieldErrors };

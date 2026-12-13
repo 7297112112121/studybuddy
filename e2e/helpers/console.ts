@@ -90,10 +90,13 @@ export function attachIssueCollector(page: Page) {
   return {
     expectClean(extraAllow?: WhitelistEntry[]) {
       const unexpected = issues.filter(
-        (issue) => !isWhitelisted(issue, [...GLOBAL_WHITELIST, ...(extraAllow ?? [])]),
+        (issue) =>
+          !isWhitelisted(issue, [...GLOBAL_WHITELIST, ...(extraAllow ?? [])]),
       );
       expect(
-        unexpected.map((issue) => `${issue.kind} ${issue.status ?? ""} ${issue.text}`.trim()),
+        unexpected.map((issue) =>
+          `${issue.kind} ${issue.status ?? ""} ${issue.text}`.trim(),
+        ),
         "出现非预期错误(pageerror/console error/失败网络响应)",
       ).toEqual([]);
     },

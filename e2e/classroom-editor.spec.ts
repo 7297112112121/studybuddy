@@ -77,17 +77,13 @@ test.describe("AXY-37 我的课堂多份代码", () => {
     guard.expectClean();
   });
 
-  test("新建代码 → 列表出现该份且选中,名称去首尾空白入库", async ({
-    page,
-  }) => {
+  test("新建代码 → 列表出现该份且选中,名称去首尾空白入库", async ({ page }) => {
     const guard = attachIssueCollector(page);
     await registerAndOpenClassroom(page);
 
     await createCode(page, "  排序练习  ");
 
-    await expect(
-      page.getByRole("option", { name: "排序练习" }),
-    ).toBeVisible();
+    await expect(page.getByRole("option", { name: "排序练习" })).toBeVisible();
     guard.expectClean();
   });
 
@@ -99,7 +95,10 @@ test.describe("AXY-37 我的课堂多份代码", () => {
 
     let postCount = 0;
     page.on("request", (req) => {
-      if (req.url().includes("/api/classroom/codes") && req.method() === "POST") {
+      if (
+        req.url().includes("/api/classroom/codes") &&
+        req.method() === "POST"
+      ) {
         postCount += 1;
       }
     });
@@ -113,9 +112,7 @@ test.describe("AXY-37 我的课堂多份代码", () => {
       "名称不能为空",
     );
 
-    await page
-      .getByTestId("create-code-name-input")
-      .fill("a".repeat(51));
+    await page.getByTestId("create-code-name-input").fill("a".repeat(51));
     await page.getByTestId("create-code-confirm").click();
     await expect(page.getByTestId("create-code-name-error")).toHaveText(
       "名称不能超过 50 个字符",
@@ -272,9 +269,10 @@ test.describe("AXY-37 我的课堂多份代码", () => {
     await page2.goto("/classroom");
     await expect(page2.getByTestId("draft-editor")).toBeVisible();
     await expect(page2.getByTestId("draft-empty-hint")).toHaveCount(0);
-    await expect(
-      page2.getByRole("option", { name: "第二份" }),
-    ).toHaveAttribute("aria-selected", "true");
+    await expect(page2.getByRole("option", { name: "第二份" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     await expect(editorContent(page2)).toContainText("# second draft");
     guard.expectClean();
     guard2.expectClean();
