@@ -1,6 +1,12 @@
 ---
 name: bug_fix
 description: 当开发者报告缺陷并要求修复时使用——覆盖缺陷复现、fix 半径判定、worktree-create 准入裁决、根因分析、最小修复与回归验证全流程,实现循环自带(plan_and_implement 不承接缺陷修复)。触发语如「修这个 bug」「这个报错修一下」「这里有缺陷」「复现一下这个问题」。新功能诉求、行为变更归 product_proposal;未经结构化的产品想法归 product_story;分支建树归 worktree-create;合并收束归 worktree-pr,均不在本技能范围。
+discipline:
+  - 编码排版纪律
+  - 校验纪律
+  - 异常处理纪律
+  - 单元测试纪律
+  - 代码目录
 ---
 
 # 缺陷修复(bug_fix)

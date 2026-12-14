@@ -1,6 +1,8 @@
 ---
 name: product_proposal
 description: 将已批准的用户故事转化为经评审批准的 SDD proposal——覆盖故事澄清、现状复查、范围决策、业务建模、技术可行性、质量属性评估、验收与测试策略、评审修订与批准正式化;批准后触发 /product_design(SDD 设计,代码即设计)。触发:用户要求编写/评审/批准 product proposal,或提供 story 要求进入 proposal 阶段。用户故事尚不存在或未经结构化时用 product_story,不应触发本技能。
+discipline:
+  - ADR
 ---
 
 # 产品提案（product_proposal）
