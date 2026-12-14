@@ -12,3 +12,4 @@ AGENTS.md
 .agents/
 agent-service/.venv/
 src/db/migrations/
+discipline-lock.json
