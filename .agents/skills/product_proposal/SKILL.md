@@ -1,8 +1,6 @@
 ---
 name: product_proposal
 description: 将已批准的用户故事转化为经评审批准的 SDD proposal——覆盖故事澄清、现状复查、范围决策、业务建模、技术可行性、质量属性评估、验收与测试策略、评审修订与批准正式化;批准后触发 /product_design(SDD 设计,代码即设计)。触发:用户要求编写/评审/批准 product proposal,或提供 story 要求进入 proposal 阶段。用户故事尚不存在或未经结构化时用 product_story,不应触发本技能。
-discipline:
-  - ADR
 ---
 
 # 产品提案（product_proposal）
@@ -44,7 +42,7 @@ discipline:
 | story 文档 | `docs/product/AXY-<N>-<slug>/story.md`，已批准 | 列待澄清问题，不启动第 2 步 |
 | 验收标准 | story 内的 AC | 同上 |
 | 约束 | 提出者声明的业务/合规/时间约束 | 同上 |
-| 相关 ADR / 架构文档 / 已有 proposal | ADR 索引（纪律绑定「ADR」）、`docs/dev/`、`docs/product/` 相邻条目 | 记「无」并说明检索范围 |
+| 相关 ADR / 架构文档 / 已有 proposal | ADR 索引（`docs/dev/adr/index.md`）、`docs/dev/`、`docs/product/` 相邻条目 | 记「无」并说明检索范围 |
 | 历史质量基线与事故记录 | 既有测试纪律文档中的合格线、既往事故与技术债 | 记「无」并说明检索范围 |
 
 ## 工作流（9 步，按顺序执行）

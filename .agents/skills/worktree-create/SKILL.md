@@ -1,8 +1,6 @@
 ---
 name: worktree-create
 description: 当开发者要为一条故事/任务创建独立工作树(git worktree)时使用——触发语如「建个工作树」「为新故事开工作区」「建 AXY-N 的树」「开个 docs 分支的树」「建 chore 分支的树」「建 fix/refactor/perf 分支的树」。覆盖动作:分支创建统一收口(经本技能 scripts/new-worktree.sh 建 feat/docs/chore/fix/refactor/perf 前缀分支与树,端口/库名/Redis 分配)、创建自检清单核对、分支状态看板准入登记(独立小 PR)。非故事分支(fix/refactor/perf)凭对应类型技能(bug_fix/code_refactor)裁决结论准入。仅在主工作树(主目录)执行,其他树无权执行创建;分支已被其他工作树占用时不应触发。分支合并与工作树清理归 worktree-pr,不在本技能范围。
-discipline:
-  - 分支状态看板
 ---
 
 # 工作树创建(worktree-create)
@@ -11,7 +9,7 @@ discipline:
 
 **轻量工程操作技能**:横切于 product_story → proposal → product_design → 开发落地流程之外。负责「确认故事 → 看板登记 → 建分支建树 → 自检」这一段机械操作;**分支创建统一收口于本技能**——其他技能不再自行创建分支,流程衔接点指认到这里。质量门禁(proposal/design 批准)不归本技能,引用不复述。
 
-**职责归属**:谁开故事谁创建——每个开发者/主会话对自己的工作树负责;主树是唯一创建入口;分支状态看板(路径按 AGENTS.md「纪律绑定」「分支状态看板」条目解析,缺失即停询问开发者)是唯一事实源。
+**职责归属**:谁开故事谁创建——每个开发者/主会话对自己的工作树负责;主树是唯一创建入口;分支状态看板(`docs/分支状态看板.md`,缺失即停询问开发者)是唯一事实源。
 
 **开始时声明**:「我正在使用 worktree-create 技能创建工作树 `<树名>`(分支 `<branch>`)。」
 

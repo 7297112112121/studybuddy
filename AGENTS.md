@@ -7,7 +7,7 @@ This file provides guidance to AI coding agents (e.g. Claude Code) when working 
 
 ## 项目概览
 
-学习陪伴伙伴(studybuddy)Web 应用,基于 Next.js 16.4.6(App Router)+ React 19 + TypeScript(strict)技术栈构建,样式使用 Tailwind CSS 4。仓库为 npm workspaces 结构:主应用代码位于 `src/` 目录(目录约定见 `docs/dev/代码目录`),文档站点位于 `website/`(Docusaurus)。
+学习陪伴伙伴(studybuddy)Web 应用,基于 Next.js 16.4.6(App Router)+ React 19 + TypeScript(strict)技术栈构建,样式使用 Tailwind CSS 4。仓库为 npm workspaces 结构:主应用代码位于 `src/` 目录(目录约定见 `.agents/rules/代码目录.md`),文档站点位于 `website/`(Docusaurus)。
 
 ## 常用命令
 
@@ -50,21 +50,17 @@ npm run dev:infra        # 启动本地基础设施(compose.dev.yaml:PostgreSQL 
 - 禁止添加文档位置跳转标记
 - 修改字数大于 > 100 字 必须显示修改后的文档部分
 
-## 纪律绑定(Discipline)
-
-纪律绑定真源:[docs/dev/纪律登记表.md](docs/dev/纪律登记表.md)(id 唯一,重复即校验失败);锁定文件 `discipline-lock.json` 由 `node scripts/check-discipline-bindings.mjs --update` 生成,入库只读,改登记表后必须重新生成。技能只声明纪律依赖 id(frontmatter `discipline` 列表),禁止写纪律文件具体路径。技能自身的产出物/侦察输入路径(B 类,如 docs/product/**)不在绑定范围;该类路径在目标项目中不存在时主动询问用户提供,禁止臆测。登记表、锁定文件或绑定文件任一缺失、所需 id 无条目——停下询问开发者,经用户明示豁免后才可继续并在产出中登记;禁止臆测路径、禁止静默跳过。准入/准出/零依赖处理见「纪律绑定管理」(登记表 id 检索);跨项目复用技能时改登记表路径即完成绑定覆盖。
-
 ## 测试规则
 
 - 禁止跑全量测试，包括但不限于单元测试、接口测试、端到端测试。
-- 单元测试用例结构、断言与分层 mock 边界纪律请看[docs\dev\单元测试纪律.md](docs\dev\单元测试纪律.md)
-- 接口测试真依赖、期望值独立与直调基座纪律请看[docs\dev\接口测试纪律.md](docs\dev\接口测试纪律.md)
-- e2e 端到端测试真依赖门控、固定周锚与并行造号纪律请看[docs\dev\e2e测试纪律.md](docs\dev\e2e测试纪律.md)
+- 单元测试用例结构、断言与分层 mock 边界纪律请看[.agents\rules\单元测试纪律.md](.agents\rules\单元测试纪律.md)
+- 接口测试真依赖、期望值独立与直调基座纪律请看[.agents\rules\接口测试纪律.md](.agents\rules\接口测试纪律.md)
+- e2e 端到端测试真依赖门控、固定周锚与并行造号纪律请看[.agents\rules\e2e测试纪律.md](.agents\rules\e2e测试纪律.md)
 - 非开发者明确批准使用真实模型API执行测试外，其他情况一律禁止
 
 ## 架构设计规则
 
-- 涉及代码目录、数据流向、依赖、代码职责归属（含统一接口端点壳纪律），请看[docs\dev\代码目录.md](docs\dev\代码目录.md)
+- 涉及代码目录、数据流向、依赖、代码职责归属（含统一接口端点壳纪律），请看[.agents\rules\代码目录.md](.agents\rules\代码目录.md)
 - 必须提请人工审核，提供建议选项，禁止Ai决策包括但不限于:技术选型
 - 禁止使用框架未公开的API执行框架设计
 - 禁止绕过框架重复造功能
@@ -76,16 +72,16 @@ npm run dev:infra        # 启动本地基础设施(compose.dev.yaml:PostgreSQL 
 
 ## UI设计规则
 
-- 涉及新增/修改/组件请看[docs\dev\组件设计方法.md](docs\dev\组件设计方法.md)
-- 涉及设计组件树请看[docs\dev\组件划分方法.md](docs\dev\组件划分方法.md)
-- 涉及新增/修改页面骨架请看[docs\dev\布局设计方法.md](docs\dev\布局设计方法.md)
+- 涉及新增/修改/组件请看[.agents\rules\组件设计方法.md](.agents\rules\组件设计方法.md)
+- 涉及设计组件树请看[.agents\rules\组件划分方法.md](.agents\rules\组件划分方法.md)
+- 涉及新增/修改页面骨架请看[.agents\rules\布局设计方法.md](.agents\rules\布局设计方法.md)
 
 ## 编码实现规则,编码前必须阅读
 
 - 凡是编码实现前，必须提请用户审查，通过后才能写入代码文件
-- 凡是涉及编码实现/落地请看[docs\dev\编码排版纪律.md](docs\dev\编码排版纪律.md)
-- 编码实现需要涉及参数校验请看[docs\dev\校验纪律.md](docs\dev\校验纪律.md)
-- 编码实现需要涉及异常处理请看[docs\dev\异常处理纪律.md](docs\dev\异常处理纪律.md)
+- 凡是涉及编码实现/落地请看[.agents\rules\编码排版纪律.md](.agents\rules\编码排版纪律.md)
+- 编码实现需要涉及参数校验请看[.agents\rules\校验纪律.md](.agents\rules\校验纪律.md)
+- 编码实现需要涉及异常处理请看[.agents\rules\异常处理纪律.md](.agents\rules\异常处理纪律.md)
 
 # 不信任训练集
 
@@ -136,8 +132,8 @@ Before the final response, run one reporting pass. If candidates remain, from th
 
 - 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能(branch-wrapup 已退役),两技能均仅在主树执行,其他树无权执行创建与合并收束;分支占用登记于[docs/分支状态看板.md](docs/分支状态看板.md)(准入即登记、合并即移出,看板纪律见其文件头)。
 - 主会话职责边界:主会话只承载跨树协调动作——story 澄清落盘、看板/索引类翻转型小 PR、worktree-create 建树、worktree-pr 收束、冲突协调;故事树内的 proposal、design、实现归该树属主窗口执行,主会话不得串行代做;建树完成即产出交接摘要并提醒开发者开属主窗口。
-- 交接摘要:worktree-create 建树完成时由主会话写 `<树根>/HANDOFF.md`(不入库、随树回收),属主窗口新会话起手必读;字段清单见[docs/dev/多窗口并行纪律.md](docs/dev/多窗口并行纪律.md)。
-- 端口/库名隔离、属主窗口制、资源纪律等细则见[docs/dev/多窗口并行纪律.md](docs/dev/多窗口并行纪律.md)。
+- 交接摘要:worktree-create 建树完成时由主会话写 `<树根>/HANDOFF.md`(不入库、随树回收),属主窗口新会话起手必读;字段清单见[.agents/rules/多窗口并行纪律.md](.agents/rules/多窗口并行纪律.md)。
+- 端口/库名隔离、属主窗口制、资源纪律等细则见[.agents/rules/多窗口并行纪律.md](.agents/rules/多窗口并行纪律.md)。
 
 ### 全局公共文件管控
 
