@@ -28,7 +28,7 @@ discipline:
 
 - 裁决结论(类型 refactor/半径/去向/产物清单)——worktree-create 准入输入。
 - 基线全绿证据 → 每步全绿记录 → 终态全绿证据。
-- 小半径:裁决结论一句话写入看板行变更声明,不落盘;大半径:`docs/refactor/<slug>.md`(重构清单+基线证据+行为等价说明)。
+- 小半径:裁决结论一句话写入手记(交接摘要),不落盘;大半径:`docs/refactor/<slug>.md`(重构清单+基线证据+行为等价说明)。
 
 ## 硬门禁(HARD-GATE)
 
@@ -68,4 +68,4 @@ discipline:
 ## 关联技能
 
 - 前置:无硬前置;契约/依赖/选型级诉求归 product_proposal 与 ADR。
-- 后置:worktree-create(裁决后建树准入)→ worktree-pr(完工收束+看板准出)。
+- 后置:worktree-create(裁决后建树准入)→ worktree-pr(完工收束)。

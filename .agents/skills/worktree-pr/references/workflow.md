@@ -5,7 +5,7 @@
 - 独立工作树形态:`git worktree list` 确认树存在;`git -C <树路径> status --short` 干净(不干净走硬门禁 1);
 - 主树分支形态(无独立树):主树 `git status --short` 干净、当前分支非 master;
 - `gh auth status` 可用;远程为 origin(基分支固定 master);
-- 读分支状态看板(`docs/分支状态看板.md`):确认本工作行在册且状态为待收束(不在册先按 worktree-create 步骤 3 补准入;仍为进行中先以看板小 PR 置待收束,再收束);
+- 重放 ai-state 事件流(`node scripts/ai-state/replay.mjs trace <AXY-N>`):确认本工作任务在册且当前为 admitted(不在册先按 worktree-create 步骤 3 补登记;非 AXY 分支不进事件流,跳过本项);
 - DoD:形态判定完成(独立树 / 主树分支),检查全过。
 
 ## 2. 推送并提交 PR
@@ -63,24 +63,17 @@ git branch -D <branch>   # -D 是预期,见硬门禁 3
 
 逐项核对 [checklist.md](checklist.md)。
 
-## 6. 看板准出(独立小 PR)
+## 6. 事件流准出核对
 
-主树执行,与 worktree-create 步骤 3 同款小 PR 流程:
+squash merge 后 ai-state-exit workflow 自动追加 exited 事件(解析 (#N) 反查分支 AXY-N,非 AXY 分支跳过):
 
 ```bash
-git checkout master && git pull --ff-only
-git checkout -b chore/board-<slug>-remove
-# 删除 docs/分支状态看板.md 中本工作行
-git add docs/分支状态看板.md && git commit -m "docs: 分支状态看板准出 <slug>"
-git push -u origin chore/board-<slug>-remove
-gh pr create --base master --title "docs: 分支状态看板准出 <slug>" --body "<准出行>"
-gh pr checks --watch && gh pr merge --squash --delete-branch
-git checkout master && git pull --ff-only
+node scripts/ai-state/replay.mjs trace <AXY-N>
 ```
 
-- DoD:origin/master 的看板不含本行。
+- DoD:trace 终态为 exited;缺失时排查 ai-state-exit 运行记录并重跑,禁止手工编辑事件文件。
 
 ## 7. 收尾验证与报告
 
 - `git log -1` 显示 squash 提交且带 `(#<N>)` 后缀;主树 status 干净;
-- 输出收尾报告:PR 链接、squash commit 摘要、已删除的分支与库、master 新 HEAD、看板准出 PR。
+- 输出收尾报告:PR 链接、squash commit 摘要、已删除的分支与库、master 新 HEAD、事件流准出核对结果。

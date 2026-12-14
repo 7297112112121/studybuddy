@@ -30,7 +30,7 @@ discipline:
 
 - 裁决结论(类型 fix/半径/去向/必需产物清单)——worktree-create 准入输入。
 - 复现测试:红证据 → 修复后绿证据。
-- 小半径:裁决结论一句话写入看板行变更声明,不落盘;大半径:`docs/bugfix/<slug>.md`(复现记录+根因说明+回归证据)。
+- 小半径:裁决结论一句话写入手记(交接摘要),不落盘;大半径:`docs/bugfix/<slug>.md`(复现记录+根因说明+回归证据)。
 
 ## 硬门禁(HARD-GATE)
 
@@ -71,4 +71,4 @@ discipline:
 ## 关联技能
 
 - 前置:无硬前置(缺陷现象直接进入);新功能诉求归 product_proposal。
-- 后置:worktree-create(裁决后建树准入)→ worktree-pr(完工收束+看板准出)。
+- 后置:worktree-create(裁决后建树准入)→ worktree-pr(完工收束)。
