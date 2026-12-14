@@ -1,6 +1,8 @@
 ---
 name: worktree-create
 description: 当开发者要为一条故事/任务创建独立工作树(git worktree)时使用——触发语如「建个工作树」「为新故事开工作区」「建 AXY-N 的树」「开个 docs 分支的树」「建 chore 分支的树」「建 fix/refactor/perf 分支的树」。覆盖动作:分支创建统一收口(经本技能 scripts/new-worktree.sh 建 feat/docs/chore/fix/refactor/perf 前缀分支与树,端口/库名/Redis 分配)、创建自检清单核对、分支状态看板准入登记(独立小 PR)。非故事分支(fix/refactor/perf)凭对应类型技能(bug_fix/code_refactor)裁决结论准入。仅在主工作树(主目录)执行,其他树无权执行创建;分支已被其他工作树占用时不应触发。分支合并与工作树清理归 worktree-pr,不在本技能范围。
+discipline:
+  - 分支状态看板
 ---
 
 # 工作树创建(worktree-create)
