@@ -10,6 +10,8 @@ import {
   classroomCode,
   classroomDraft,
   classroomLanguageEnum,
+  classroomRunRecord,
+  classroomRunStatusEnum,
   classroomState,
 } from "@/db/schema";
 
@@ -158,5 +160,74 @@ describe("classroom_state 表定义", () => {
     expect(columns.last_opened_code_id?.notNull).toBe(false);
     expect(columns.last_opened_code_id?.columnType).toBe("PgUUID");
     expect(columns.updated_at?.notNull).toBe(true);
+  });
+});
+
+describe("classroom_run_status 枚举定义", () => {
+  it("枚举名与终态词汇逐字(terminated 随 AXY-42 增补,与 validation 单一真源对齐)", () => {
+    expect(classroomRunStatusEnum.enumName).toBe("classroom_run_status");
+    expect(classroomRunStatusEnum.enumValues).toEqual([
+      "completed",
+      "timeout",
+      "failed",
+      "terminated",
+    ]);
+  });
+});
+
+describe("classroom_run_record 表定义", () => {
+  it("表名与列清单逐字", () => {
+    expect(getTableConfig(classroomRunRecord).name).toBe(
+      "classroom_run_record",
+    );
+    expect(Object.keys(columnMap(classroomRunRecord))).toEqual([
+      "id",
+      "code_id",
+      "language",
+      "status",
+      "stdout",
+      "stderr",
+      "duration_ms",
+      "created_at",
+    ]);
+  });
+
+  it("可空与必填:codeId/language/status/durationMs 必填,stdout/stderr 可空(输出与报错分离)", () => {
+    const columns = columnMap(classroomRunRecord);
+    expect(columns.id?.primary).toBe(true);
+    expect(columns.code_id?.notNull).toBe(true);
+    expect(columns.language?.notNull).toBe(true);
+    expect(columns.status?.notNull).toBe(true);
+    expect(columns.duration_ms?.notNull).toBe(true);
+    expect(columns.stdout?.notNull).toBe(false);
+    expect(columns.stderr?.notNull).toBe(false);
+  });
+
+  it("code_id 为 uuid 引用列(跨行引用由 DB 级 FK restrict 保证)", () => {
+    const columns = columnMap(classroomRunRecord);
+    expect(columns.code_id?.columnType).toBe("PgUUID");
+    const foreignKeys = getTableConfig(classroomRunRecord).foreignKeys;
+    expect(foreignKeys.length).toBe(1);
+  });
+
+  it("created_at 带时区且默认当前时间", () => {
+    const columns = columnMap(classroomRunRecord);
+    expect(columns.created_at?.withTimezone).toBe(true);
+    expect(columns.created_at?.hasDefault).toBe(true);
+  });
+
+  it("滚动淘汰索引:code_id+created_at 联合,索引名逐字", () => {
+    const indexes = getTableConfig(classroomRunRecord).indexes;
+    const codeCreated = indexes.find(
+      (index) =>
+        (index.config as { name?: string }).name ===
+        "classroom_run_record_code_created_idx",
+    );
+    expect(codeCreated).toBeDefined();
+    expect(
+      (codeCreated?.config as { columns?: { name: string }[] }).columns?.map(
+        (column) => column.name,
+      ),
+    ).toEqual(["code_id", "created_at"]);
   });
 });
