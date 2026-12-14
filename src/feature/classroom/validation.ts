@@ -101,6 +101,7 @@ export const CLASSROOM_RUN_STATUSES = [
   "completed",
   "timeout",
   "failed",
+  "terminated",
 ] as const;
 
 export type ClassroomRunStatus = (typeof CLASSROOM_RUN_STATUSES)[number];
@@ -117,6 +118,12 @@ export type ClassroomRunInput = z.infer<typeof classroomRunInputSchema>;
 /** 运行记录滚动保留条数:每份代码保留最近 10 次,超出淘汰最旧。 */
 export const CLASSROOM_RUN_KEEP_COUNT = 10;
 
+/** 交互会话单次输入上限(字符):空串允许提交(等价回车),校验仅限长度。 */
+export const CLASSROOM_INTERACTIVE_INPUT_MAX = 2000;
+
+/** 交互会话墙钟兜底(毫秒):引擎 CPU 时长上限不含等待,墙钟兜底限定全程总时长;具体值待确认(当前建议 60 秒)。 */
+export const CLASSROOM_RUN_WALL_MAX_MS = 60000;
+
 /** 课堂代码运行结果视图:输出与报错分离,终态一次写入(追加型,不再修改);message 承载引擎侧失败原因,供失败提示呈现。 */
 export const classroomRunViewSchema = z.object({
   runId: z.string(),
@@ -129,3 +136,76 @@ export const classroomRunViewSchema = z.object({
 });
 
 export type ClassroomRunView = z.infer<typeof classroomRunViewSchema>;
+
+/** 交互会话发起响应:会话标识为发起即返回的不透明串,运行记录由终态异步写入。 */
+export const classroomRunStartViewSchema = z.object({
+  sessionId: z.string(),
+});
+
+export type ClassroomRunStartView = z.infer<typeof classroomRunStartViewSchema>;
+
+/** 交互会话输入提交契约:空串允许(等价回车),上限同源注入呈现与校验。 */
+export const classroomRunInputMessageSchema = z.object({
+  sessionId: z.string(),
+  text: z
+    .string()
+    .max(
+      CLASSROOM_INTERACTIVE_INPUT_MAX,
+      "classroom.error.inputTooLong",
+    ),
+});
+
+export type ClassroomRunInputMessage = z.infer<
+  typeof classroomRunInputMessageSchema
+>;
+
+/** 交互会话终止契约:覆盖式重跑与离开终止处置共用同一终止通道。 */
+export const classroomRunTerminateInputSchema = z.object({
+  sessionId: z.string(),
+});
+
+export type ClassroomRunTerminateInput = z.infer<
+  typeof classroomRunTerminateInputSchema
+>;
+
+/** 交互会话终止响应:已终止记录落库后回填记录标识。 */
+export const classroomRunTerminateViewSchema = z.object({
+  runId: z.string(),
+  status: z.literal("terminated"),
+});
+
+export type ClassroomRunTerminateView = z.infer<
+  typeof classroomRunTerminateViewSchema
+>;
+
+/** 交互会话下行事件词汇(单一来源:SSE 流事件与客户端复验同址引用)。 */
+export const classroomRunStreamEventSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("stage"), stage: z.enum(["compile", "run"]) }),
+  z.object({
+    type: z.literal("output"),
+    stream: z.enum(["stdout", "stderr"]),
+    chunk: z.string(),
+  }),
+  z.object({ type: z.literal("waitingHint") }),
+  z.object({
+    type: z.literal("exit"),
+    status: z.enum(CLASSROOM_RUN_STATUSES),
+    message: z.string().nullable(),
+    durationMs: z.number().int().nonnegative(),
+  }),
+  z.object({ type: z.literal("error"), message: z.string() }),
+]);
+
+export type ClassroomRunStreamEvent = z.infer<
+  typeof classroomRunStreamEventSchema
+>;
+
+/** 交错呈现条目词汇:输入回显(前缀标记)与程序输出/报错在输出流中按序陈列。 */
+export const classroomTranscriptItemSchema = z.object({
+  kind: z.enum(["input", "output", "error"]),
+  text: z.string(),
+});
+
+export type ClassroomTranscriptItem = z.infer<
+  typeof classroomTranscriptItemSchema
+>;

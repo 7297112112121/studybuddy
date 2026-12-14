@@ -10,10 +10,18 @@ import { CLASSROOM_CODE_NAME_DUPLICATE } from "@/feature/classroom/error";
 import {
   classroomCodeListViewSchema,
   classroomCodeViewSchema,
+  classroomRunStartViewSchema,
+  classroomRunStreamEventSchema,
+  classroomRunTerminateViewSchema,
   classroomRunViewSchema,
   type ClassroomCodeListView,
   type ClassroomCodeView,
   type ClassroomRunInput,
+  type ClassroomRunInputMessage,
+  type ClassroomRunStartView,
+  type ClassroomRunStreamEvent,
+  type ClassroomRunTerminateInput,
+  type ClassroomRunTerminateView,
   type ClassroomRunView,
   type CreateClassroomCodeInput,
   type LastOpenedCodeInput,
@@ -96,5 +104,71 @@ export function runClassroomCode(
       body: JSON.stringify(input),
     },
     classroomRunViewSchema,
+  );
+}
+
+/** 交互会话发起端点:载荷为会话标识视图;运行端点契约随通道统一由此承接。 */
+export function startInteractiveRun(
+  input: ClassroomRunInput,
+): Promise<ApiResult<ClassroomRunStartView, ApiErrorCode>> {
+  return requestContractResult<ClassroomRunStartView>(
+    API_ROUTES.classroomRun,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    classroomRunStartViewSchema,
+  );
+}
+
+/** 交互会话下行流:桥接事件经 SSE 下发,事件复验后回调;返回退订函数。 */
+export function openRunStream(
+  sessionId: string,
+  handlers: {
+    onEvent: (event: ClassroomRunStreamEvent) => void;
+    onError: () => void;
+  },
+): () => void {
+  const source = new EventSource(
+    `${API_ROUTES.classroomRunStream}?sessionId=${encodeURIComponent(sessionId)}`,
+  );
+  source.onmessage = (event) => {
+    const parsed = classroomRunStreamEventSchema.safeParse(
+      JSON.parse(event.data) as unknown,
+    );
+    if (parsed.success) {
+      handlers.onEvent(parsed.data);
+    }
+  };
+  source.onerror = () => {
+    handlers.onError();
+  };
+  return () => source.close();
+}
+
+/** 交互会话输入提交端点:空串允许(等价回车),成功无载荷。 */
+export function postRunInput(
+  input: ClassroomRunInputMessage,
+): Promise<ApiResult> {
+  return requestContractResult(API_ROUTES.classroomRunInput, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+/** 交互会话终止端点:载荷为已终止记录视图。 */
+export function postRunTerminate(
+  input: ClassroomRunTerminateInput,
+): Promise<ApiResult<ClassroomRunTerminateView, ApiErrorCode>> {
+  return requestContractResult<ClassroomRunTerminateView>(
+    API_ROUTES.classroomRunTerminate,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    classroomRunTerminateViewSchema,
   );
 }

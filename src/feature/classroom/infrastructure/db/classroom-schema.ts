@@ -75,6 +75,7 @@ export const classroomRunStatusEnum = pgEnum("classroom_run_status", [
   "completed",
   "timeout",
   "failed",
+  "terminated",
 ]);
 
 /**

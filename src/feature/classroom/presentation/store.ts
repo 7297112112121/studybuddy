@@ -24,6 +24,7 @@ import type {
   ClassroomCodeListItem,
   ClassroomLanguage,
   ClassroomRunView,
+  ClassroomTranscriptItem,
 } from "@/feature/classroom/validation";
 
 /** 保存侧轻量错误标记语义:save=保存失败(可重试),limit=超 64KB 上限。 */
@@ -31,6 +32,11 @@ export type ClassroomSaveError = "save" | "limit" | null;
 
 /** 新建编排 outcome:字段错误 inline 呈现,技术失败标记可重试。 */
 export type CreateCodeOutcome =
+  | { ok: true }
+  | { ok: false; fieldErrors?: Record<string, string>; retryable?: boolean };
+
+/** 交互输入提交编排 outcome:字段错误 inline 呈现,技术失败标记可重试。 */
+export type InteractiveInputOutcome =
   | { ok: true }
   | { ok: false; fieldErrors?: Record<string, string>; retryable?: boolean };
 
@@ -61,6 +67,12 @@ type ClassroomState = {
   runError: boolean;
   /** 运行说明提示词汇:unsupported 即语言不在可运行集合,null 无。 */
   runNotice: "unsupported" | null;
+  /** 交互会话标识:null 即无进行中会话。 */
+  interactiveSessionId: string | null;
+  /** 交互会话态词汇:idle 无会话,running 执行中,awaiting 等待输入,exited 已退场。 */
+  interactiveStatus: "idle" | "running" | "awaiting" | "exited";
+  /** 交错呈现条目:输入回显与程序输出按序累积。 */
+  transcript: ClassroomTranscriptItem[];
   /** 恢复编排:读列表+指针,选定打开份(指针回落第一份)并载入其内容与语言。 */
   hydrate: () => Promise<void>;
   /** 新建编排:请求新建,成功追加列表并自动打开(空内容、默认语言)且写指针;失败按 outcome 分流。 */
@@ -77,6 +89,12 @@ type ClassroomState = {
   flushOnLeave: () => Promise<boolean>;
   /** 运行编排:语言可运行判定→快照固化当前内容发起→终态写回;运行中重复发起拦截,失败轻标记。 */
   runCode: () => Promise<void>;
+  /** 交互运行编排:快照固化发起会话→订阅下行流→事件驱动交错呈现与终态;运行阶段重复发起=覆盖式重跑。 */
+  runInteractive: () => Promise<void>;
+  /** 输入提交编排:超限本地拒发不送达,送达会话进程;outcome 分流同新建。 */
+  submitInteractiveInput: (text: string) => Promise<InteractiveInputOutcome>;
+  /** 终止处置编排:终止会话并落已终止记录;覆盖式重跑与离开弹窗共用。 */
+  terminateInteractive: () => Promise<boolean>;
 };
 
 /** in-flight 期间有保存请求到达(合并丢弃)标记:完成时据此保留脏标记。 */
@@ -96,6 +114,9 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
   runResult: null,
   runError: false,
   runNotice: null,
+  interactiveSessionId: null,
+  interactiveStatus: "idle",
+  transcript: [],
 
   async hydrate() {
     const list = await fetchClassroomCodes();
@@ -260,5 +281,20 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
       return;
     }
     set({ runResult: result.data });
+  },
+
+  async runInteractive() {
+    // TODO 实现占位:发起/订阅/覆盖式重跑编排随实现波次落盘
+    throw new Error("NOT_IMPLEMENTED");
+  },
+
+  async submitInteractiveInput(): Promise<InteractiveInputOutcome> {
+    // TODO 实现占位:超限本地拒发与送达编排随实现波次落盘
+    throw new Error("NOT_IMPLEMENTED");
+  },
+
+  async terminateInteractive(): Promise<boolean> {
+    // TODO 实现占位:终止处置编排随实现波次落盘
+    throw new Error("NOT_IMPLEMENTED");
   },
 }));

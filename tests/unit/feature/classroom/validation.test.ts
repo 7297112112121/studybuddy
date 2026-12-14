@@ -6,16 +6,22 @@ import { describe, expect, it } from "vitest";
 
 import {
   CLASSROOM_CONTENT_MAX,
+  CLASSROOM_INTERACTIVE_INPUT_MAX,
   CLASSROOM_LANGUAGES,
   CLASSROOM_NAME_MAX,
   CLASSROOM_RUN_KEEP_COUNT,
   CLASSROOM_RUN_OUTPUT_MAX,
   CLASSROOM_RUN_TIMEOUT_MS,
+  CLASSROOM_RUN_WALL_MAX_MS,
   classroomCodeListItemSchema,
   classroomCodeListViewSchema,
   classroomCodeNameSchema,
   classroomCodeViewSchema,
+  classroomRunInputMessageSchema,
   classroomRunInputSchema,
+  classroomRunStartViewSchema,
+  classroomRunStreamEventSchema,
+  classroomRunTerminateInputSchema,
   classroomRunViewSchema,
   createClassroomCodeInputSchema,
   isRunnableLanguage,
@@ -274,6 +280,102 @@ describe("课堂代码运行契约", () => {
         durationMs: -1,
         truncated: false,
         message: null,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("接受已终止终态的运行结果视图(终止处置词汇)", () => {
+    expect(
+      classroomRunViewSchema.safeParse({
+        runId: "r1",
+        status: "terminated",
+        stdout: null,
+        stderr: null,
+        durationMs: 300,
+        truncated: false,
+        message: null,
+      }).success,
+    ).toBe(true);
+  });
+});
+
+// 锁定用例(交互界限常量字面值):改动即有意变更,须同步本测试。
+describe("交互会话契约", () => {
+  it("交互会话墙钟兜底字面锁定为 60000 毫秒(当前建议值,待确认)", () => {
+    expect(CLASSROOM_RUN_WALL_MAX_MS).toBe(60000);
+  });
+
+  it("交互会话单次输入上限字面锁定为 2000 字符", () => {
+    expect(CLASSROOM_INTERACTIVE_INPUT_MAX).toBe(2000);
+  });
+
+  it("接受会话发起响应(会话标识)", () => {
+    expect(
+      classroomRunStartViewSchema.safeParse({ sessionId: "sess-1" }).success,
+    ).toBe(true);
+  });
+
+  it("拒绝缺会话标识的发起响应", () => {
+    expect(classroomRunStartViewSchema.safeParse({}).success).toBe(false);
+  });
+
+  it("接受空串输入提交(等价回车)", () => {
+    expect(
+      classroomRunInputMessageSchema.safeParse({ sessionId: "sess-1", text: "" })
+        .success,
+    ).toBe(true);
+  });
+
+  it("接受恰为 2000 字符的输入提交(上限边界)", () => {
+    expect(
+      classroomRunInputMessageSchema.safeParse({
+        sessionId: "sess-1",
+        text: "a".repeat(CLASSROOM_INTERACTIVE_INPUT_MAX),
+      }).success,
+    ).toBe(true);
+  });
+
+  it("拒绝超 2000 字符的输入提交,文案键为 inputTooLong", () => {
+    const parsed = classroomRunInputMessageSchema.safeParse({
+      sessionId: "sess-1",
+      text: "a".repeat(CLASSROOM_INTERACTIVE_INPUT_MAX + 1),
+    });
+    expect(parsed.success).toBe(false);
+    expect(parsed.success === false && parsed.error.issues[0].message).toBe(
+      "classroom.error.inputTooLong",
+    );
+  });
+
+  it("接受终止入参(会话标识)", () => {
+    expect(
+      classroomRunTerminateInputSchema.safeParse({ sessionId: "sess-1" })
+        .success,
+    ).toBe(true);
+  });
+
+  it("接受五型下行事件逐一(阶段/输出/等待提示/退出/错误)", () => {
+    const events = [
+      { type: "stage", stage: "run" },
+      { type: "output", stream: "stdout", chunk: "1" },
+      { type: "waitingHint" },
+      { type: "exit", status: "completed", message: null, durationMs: 120 },
+      { type: "error", message: "bridge_closed" },
+    ];
+    for (const event of events) {
+      expect(classroomRunStreamEventSchema.safeParse(event).success).toBe(true);
+    }
+  });
+
+  it("拒绝未知事件类型与未知退出状态的下行事件", () => {
+    expect(
+      classroomRunStreamEventSchema.safeParse({ type: "mystery" }).success,
+    ).toBe(false);
+    expect(
+      classroomRunStreamEventSchema.safeParse({
+        type: "exit",
+        status: "running",
+        message: null,
+        durationMs: 0,
       }).success,
     ).toBe(false);
   });
