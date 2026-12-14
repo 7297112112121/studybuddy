@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 纪律绑定校验:具体纪律文件路径只出现在 AGENTS.md「纪律绑定」段,技能只声明纪律依赖 id。
 // 检查 1:AGENTS.md 绑定段——id 唯一、路径相对、路径文件存在;
-// 检查 2:.agents/skills/** 零硬编码纪律路径(B 类白名单除外:docs/product/、docs/dev/AXY-、docs/intro.md);
+// 检查 2:.agents/skills/** 零硬编码纪律路径(B 类白名单除外:docs/product/、docs/dev/AXY-、docs/intro.md、docs/bugfix/、docs/refactor/);
 // 检查 3:技能「纪律依赖」声明的 id 均已在绑定段登记。
 // 用法:node scripts/check-discipline-bindings.mjs [--warn]  (--warn 只报告不退出非零)
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -58,6 +58,8 @@ if (!existsSync(join(repoRoot, "AGENTS.md"))) {
     /^docs\/product\//,
     /^docs\/dev\/AXY-/,
     /^docs\/intro\.md$/,
+    /^docs\/bugfix\//,
+    /^docs\/refactor\//,
   ];
   const skillsDir = join(repoRoot, ".agents", "skills");
   if (existsSync(skillsDir)) {

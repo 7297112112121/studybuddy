@@ -1,6 +1,6 @@
 ---
 name: worktree-create
-description: 当开发者要为一条故事/任务创建独立工作树(git worktree)时使用——触发语如「建个工作树」「为新故事开工作区」「建 AXY-N 的树」「开个 docs 分支的树」「建 chore 分支的树」。覆盖动作:分支创建统一收口(经本技能 scripts/new-worktree.sh 建 feat/docs/chore 等前缀分支与树,端口/库名/Redis 分配)、创建自检清单核对、分支状态看板准入登记(独立小 PR)。仅在主工作树(主目录)执行,其他树无权执行创建;分支已被其他工作树占用时不应触发。分支合并与工作树清理归 worktree-pr,不在本技能范围。
+description: 当开发者要为一条故事/任务创建独立工作树(git worktree)时使用——触发语如「建个工作树」「为新故事开工作区」「建 AXY-N 的树」「开个 docs 分支的树」「建 chore 分支的树」「建 fix/refactor/perf 分支的树」。覆盖动作:分支创建统一收口(经本技能 scripts/new-worktree.sh 建 feat/docs/chore/fix/refactor/perf 前缀分支与树,端口/库名/Redis 分配)、创建自检清单核对、分支状态看板准入登记(独立小 PR)。非故事分支(fix/refactor/perf)凭对应类型技能(bug_fix/code_refactor)裁决结论准入。仅在主工作树(主目录)执行,其他树无权执行创建;分支已被其他工作树占用时不应触发。分支合并与工作树清理归 worktree-pr,不在本技能范围。
 ---
 
 # 工作树创建(worktree-create)
@@ -20,13 +20,14 @@ description: 当开发者要为一条故事/任务创建独立工作树(git work
 3. **分支名与内容未经开发者确认不得建树**:分支名、一句话工作内容、将分配的端口/库名先报开发者确认。
 4. **端口/库名一律走脚本**:禁止手工挑端口、禁止绕过本技能 scripts/new-worktree.sh 手工建业务树(分配记录会失真)。
 5. **看板未登记不算建完**:树自检通过后必须完成分支状态看板准入登记(独立小 PR)——已预登记的待准入行回填分支并置进行中,无预登记行则表尾加行。
+6. **非故事分支凭裁决准入**:fix/refactor/perf 分支无对应类型技能(bug_fix/code_refactor)裁决结论不得准入;裁决判大半径而产物(docs/bugfix/<slug>.md、docs/refactor/<slug>.md)未落盘,同罪。docs/chore 不需要裁决。
 
 ## 工作流(六步)
 
 | 步骤 | 一句话 | 细则 |
 | --- | --- | --- |
 | 1 | 读分支状态看板与 worktree list,查占用与冲突 | [references/workflow.md](references/workflow.md) |
-| 2 | 向开发者确认分支名与一句话工作内容 | 同上 |
+| 2 | 向开发者确认分支名与路由裁决结论(故事类凭预登记行,非故事类凭类型技能裁决) | 同上 |
 | 3 | 看板准入登记:待准入行回填翻转或表尾加行,独立小 PR | 同上 |
 | 4 | 拉齐本地 master,跑 new-worktree.sh 建分支建树 | 同上 |
 | 5 | 逐项核对创建自检清单 | [references/checklist.md](references/checklist.md) |
