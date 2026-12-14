@@ -78,7 +78,11 @@ describe("RunOutputPanel 运行输出面板", () => {
   it("已超时:超时提示在场(含 10 秒口径)且输出区不呈现", () => {
     renderPanel({
       status: "timeout",
-      result: runResult({ status: "timeout", stdout: null, durationMs: 10_000 }),
+      result: runResult({
+        status: "timeout",
+        stdout: null,
+        durationMs: 10_000,
+      }),
     });
 
     expect(screen.getByTestId("run-status-message").textContent).toBe(
@@ -90,7 +94,11 @@ describe("RunOutputPanel 运行输出面板", () => {
   it("已超时:墙钟兜底路径按实际耗时插值秒数", () => {
     renderPanel({
       status: "timeout",
-      result: runResult({ status: "timeout", stdout: null, durationMs: 60_000 }),
+      result: runResult({
+        status: "timeout",
+        stdout: null,
+        durationMs: 60_000,
+      }),
     });
 
     expect(screen.getByTestId("run-status-message").textContent).toBe(

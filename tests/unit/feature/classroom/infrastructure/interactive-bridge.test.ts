@@ -175,9 +175,10 @@ describe("交互运行桥接适配器", () => {
     const delivered = await submitInput(sessionId, "");
 
     expect(delivered).toBe(true);
-    const dataMessage = socket.sentMessages().find(
-      (message) => (message as { type: string }).type === "data",
-    ) as { stream: string; data: string } | undefined;
+    const dataMessage = socket
+      .sentMessages()
+      .find((message) => (message as { type: string }).type === "data") as
+      { stream: string; data: string } | undefined;
     expect(dataMessage).toMatchObject({ stream: "stdin", data: "\n" });
   });
 

@@ -50,13 +50,14 @@ async function interactiveFetchStub(
   const urlText = String(url);
   if (init?.method === "POST") {
     postUrls.push(urlText);
-    postBodies.push(init.body === undefined ? null : JSON.parse(String(init.body)));
+    postBodies.push(
+      init.body === undefined ? null : JSON.parse(String(init.body)),
+    );
   }
   if (urlText.endsWith("/run/input")) {
     const provided = fetchRoutes.runInput;
     return {
-      json: async () =>
-        provided ?? { ok: true, data: null },
+      json: async () => provided ?? { ok: true, data: null },
     };
   }
   if (urlText.endsWith("/run/terminate")) {
@@ -165,7 +166,9 @@ describe("store 交互运行编排", () => {
     await useClassroomStore.getState().runInteractive();
 
     const state = useClassroomStore.getState();
-    expect(postUrls.filter((url) => url.endsWith("/run/terminate"))).toHaveLength(1);
+    expect(
+      postUrls.filter((url) => url.endsWith("/run/terminate")),
+    ).toHaveLength(1);
     expect(state.interactiveSessionId).toBe("s1");
     expect(state.interactiveStatus).toBe("running");
     expect(state.transcript).toEqual([]);
@@ -175,7 +178,9 @@ describe("store 交互运行编排", () => {
     primeStore();
     await useClassroomStore.getState().runInteractive();
 
-    const outcome = await useClassroomStore.getState().submitInteractiveInput("");
+    const outcome = await useClassroomStore
+      .getState()
+      .submitInteractiveInput("");
 
     expect(outcome.ok).toBe(true);
     expect(postBodies.at(-1)).toMatchObject({ sessionId: "s1", text: "" });
@@ -191,9 +196,9 @@ describe("store 交互运行编排", () => {
 
     expect(outcome.ok).toBe(false);
     expect(outcome.ok === false && outcome.fieldErrors?.text).toBeDefined();
-    expect(
-      postUrls.filter((url) => url.endsWith("/run/input")),
-    ).toHaveLength(0);
+    expect(postUrls.filter((url) => url.endsWith("/run/input"))).toHaveLength(
+      0,
+    );
   });
 
   it("终止处置:终止请求发出且会话态退场", async () => {

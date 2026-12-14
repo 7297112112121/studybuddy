@@ -31,11 +31,8 @@ function renderInteractivePanel(overrides?: {
   onSubmitInput?: (text: string) => void;
 }) {
   const props = {
-    status: ("running" as const) as
-      | "idle"
-      | "running"
-      | "awaiting"
-      | ClassroomRunView["status"],
+    status: "running" as const as
+      "idle" | "running" | "awaiting" | ClassroomRunView["status"],
     result: null,
     runError: false,
     runNotice: null,

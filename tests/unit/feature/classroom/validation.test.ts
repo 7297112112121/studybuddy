@@ -321,8 +321,10 @@ describe("交互会话契约", () => {
 
   it("接受空串输入提交(等价回车)", () => {
     expect(
-      classroomRunInputMessageSchema.safeParse({ sessionId: "sess-1", text: "" })
-        .success,
+      classroomRunInputMessageSchema.safeParse({
+        sessionId: "sess-1",
+        text: "",
+      }).success,
     ).toBe(true);
   });
 

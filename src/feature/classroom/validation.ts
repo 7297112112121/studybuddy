@@ -149,10 +149,7 @@ export const classroomRunInputMessageSchema = z.object({
   sessionId: z.string(),
   text: z
     .string()
-    .max(
-      CLASSROOM_INTERACTIVE_INPUT_MAX,
-      "classroom.error.inputTooLong",
-    ),
+    .max(CLASSROOM_INTERACTIVE_INPUT_MAX, "classroom.error.inputTooLong"),
 });
 
 export type ClassroomRunInputMessage = z.infer<

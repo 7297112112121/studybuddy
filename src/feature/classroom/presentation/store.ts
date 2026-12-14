@@ -165,252 +165,258 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => {
   }
 
   return {
-  loaded: false,
-  loadError: false,
-  codes: [],
-  selectedId: null,
-  content: "",
-  language: "python",
-  dirty: false,
-  saving: false,
-  lastError: null,
-  runResult: null,
-  runError: false,
-  runNotice: null,
-  interactiveSessionId: null,
-  interactiveStatus: "idle",
-  transcript: [],
+    loaded: false,
+    loadError: false,
+    codes: [],
+    selectedId: null,
+    content: "",
+    language: "python",
+    dirty: false,
+    saving: false,
+    lastError: null,
+    runResult: null,
+    runError: false,
+    runNotice: null,
+    interactiveSessionId: null,
+    interactiveStatus: "idle",
+    transcript: [],
 
-  async hydrate() {
-    const list = await fetchClassroomCodes();
-    if (!list.ok) {
-      set({ loaded: false, loadError: true });
-      return;
-    }
-    const { items, lastOpenedCodeId } = list.data;
-    const targetId = items.some((item) => item.id === lastOpenedCodeId)
-      ? lastOpenedCodeId
-      : (items[0]?.id ?? null);
-    if (!targetId) {
+    async hydrate() {
+      const list = await fetchClassroomCodes();
+      if (!list.ok) {
+        set({ loaded: false, loadError: true });
+        return;
+      }
+      const { items, lastOpenedCodeId } = list.data;
+      const targetId = items.some((item) => item.id === lastOpenedCodeId)
+        ? lastOpenedCodeId
+        : (items[0]?.id ?? null);
+      if (!targetId) {
+        set({
+          loaded: true,
+          loadError: false,
+          codes: items,
+          selectedId: null,
+          content: "",
+          language: "python",
+          dirty: false,
+        });
+        return;
+      }
+      const view = await fetchClassroomCode(targetId);
+      if (!view.ok) {
+        set({ loaded: false, loadError: true });
+        return;
+      }
       set({
         loaded: true,
         loadError: false,
         codes: items,
-        selectedId: null,
-        content: "",
-        language: "python",
+        selectedId: targetId,
+        content: view.data.content ?? "",
+        language: view.data.language,
         dirty: false,
       });
-      return;
-    }
-    const view = await fetchClassroomCode(targetId);
-    if (!view.ok) {
-      set({ loaded: false, loadError: true });
-      return;
-    }
-    set({
-      loaded: true,
-      loadError: false,
-      codes: items,
-      selectedId: targetId,
-      content: view.data.content ?? "",
-      language: view.data.language,
-      dirty: false,
-    });
-  },
+    },
 
-  async createCode(name) {
-    const result = await createClassroomCodeRequest({ name });
-    if (!result.ok) {
-      if (result.error === "CLASSROOM_CODE_NAME_DUPLICATE") {
+    async createCode(name) {
+      const result = await createClassroomCodeRequest({ name });
+      if (!result.ok) {
+        if (result.error === "CLASSROOM_CODE_NAME_DUPLICATE") {
+          return {
+            ok: false,
+            fieldErrors: { name: "classroom.error.nameDuplicate" },
+          };
+        }
+        if (
+          result.error === API_ERROR.INVALID_INPUT &&
+          "fieldErrors" in result
+        ) {
+          return { ok: false, fieldErrors: result.fieldErrors };
+        }
+        return { ok: false, retryable: true };
+      }
+      const view = result.data;
+      const item: ClassroomCodeListItem = {
+        id: view.id,
+        name: view.name,
+        language: view.language,
+        updatedAt: view.updatedAt,
+      };
+      set({ codes: [...get().codes, item] });
+      await get().selectCode(view.id);
+      return { ok: true };
+    },
+
+    async selectCode(codeId) {
+      if (!(await get().flushOnLeave())) {
+        return false;
+      }
+      const result = await fetchClassroomCode(codeId);
+      if (!result.ok) {
+        return false;
+      }
+      set({
+        selectedId: codeId,
+        content: result.data.content ?? "",
+        language: result.data.language,
+        dirty: false,
+        lastError: null,
+      });
+      // 指针写 best-effort:失败静默降级,不影响切换成功
+      void putLastOpenedCode({ codeId });
+      return true;
+    },
+
+    setContent(content) {
+      set({ content, dirty: true, lastError: null });
+    },
+
+    async setLanguage(language) {
+      const previous = get().language;
+      set({ language, lastError: null });
+      const ok = await get().saveNow();
+      if (!ok) {
+        set({ language: previous, lastError: "save", dirty: true });
+      }
+    },
+
+    async saveNow() {
+      const codeId = get().selectedId;
+      if (!codeId) {
+        return true;
+      }
+      if (get().saving) {
+        saveRequestedDuringFlight = true;
+        return false;
+      }
+      const snapshot = { content: get().content, language: get().language };
+      saveRequestedDuringFlight = false;
+      set({ saving: true });
+      const result = await putClassroomCode(codeId, snapshot);
+      set({ saving: false });
+      if (!result.ok) {
+        const limit =
+          result.error === API_ERROR.INVALID_INPUT &&
+          "fieldErrors" in result &&
+          "content" in result.fieldErrors;
+        set({ lastError: limit ? "limit" : "save" });
+        return false;
+      }
+      const current = get();
+      if (
+        !saveRequestedDuringFlight &&
+        current.selectedId === codeId &&
+        current.content === snapshot.content &&
+        current.language === snapshot.language
+      ) {
+        set({ dirty: false, lastError: null });
+      }
+      return true;
+    },
+
+    async flushOnLeave() {
+      if (!get().dirty) {
+        return true;
+      }
+      return get().saveNow();
+    },
+
+    async runInteractive() {
+      if (!isRunnableLanguage(get().language)) {
+        set({ runNotice: "unsupported" });
+        return;
+      }
+      const codeId = get().selectedId;
+      if (!codeId) {
+        return;
+      }
+      // 覆盖式重跑:运行阶段再次发起必须终止旧会话并开新会话(BR-09);
+      // 先终止落记录再关闭订阅,订阅取消不使终止失效
+      const previousSessionId = get().interactiveSessionId;
+      if (previousSessionId) {
+        await postRunTerminate({ sessionId: previousSessionId });
+        closeStream();
+      }
+      const snapshot = {
+        codeId,
+        language: get().language,
+        content: get().content,
+      };
+      const result = await startInteractiveRun(snapshot);
+      if (!result.ok) {
+        set({
+          runError: true,
+          interactiveStatus: "idle",
+          interactiveSessionId: null,
+          transcript: [],
+        });
+        return;
+      }
+      set({
+        interactiveSessionId: result.data.sessionId,
+        interactiveStatus: "running",
+        transcript: [],
+        runError: false,
+        runNotice: null,
+      });
+      unsubscribeStream = openRunStream(result.data.sessionId, {
+        onEvent: handleStreamEvent,
+        onError: () => {
+          closeStream();
+          set({
+            runError: true,
+            interactiveStatus: "exited",
+            interactiveSessionId: null,
+          });
+        },
+      });
+    },
+
+    async submitInteractiveInput(text): Promise<InteractiveInputOutcome> {
+      if (text.length > CLASSROOM_INTERACTIVE_INPUT_MAX) {
         return {
           ok: false,
-          fieldErrors: { name: "classroom.error.nameDuplicate" },
+          fieldErrors: { text: "classroom.error.inputTooLong" },
         };
       }
-      if (result.error === API_ERROR.INVALID_INPUT && "fieldErrors" in result) {
-        return { ok: false, fieldErrors: result.fieldErrors };
+      const sessionId = get().interactiveSessionId;
+      if (!sessionId || get().interactiveStatus === "exited") {
+        return { ok: false, retryable: true };
       }
-      return { ok: false, retryable: true };
-    }
-    const view = result.data;
-    const item: ClassroomCodeListItem = {
-      id: view.id,
-      name: view.name,
-      language: view.language,
-      updatedAt: view.updatedAt,
-    };
-    set({ codes: [...get().codes, item] });
-    await get().selectCode(view.id);
-    return { ok: true };
-  },
-
-  async selectCode(codeId) {
-    if (!(await get().flushOnLeave())) {
-      return false;
-    }
-    const result = await fetchClassroomCode(codeId);
-    if (!result.ok) {
-      return false;
-    }
-    set({
-      selectedId: codeId,
-      content: result.data.content ?? "",
-      language: result.data.language,
-      dirty: false,
-      lastError: null,
-    });
-    // 指针写 best-effort:失败静默降级,不影响切换成功
-    void putLastOpenedCode({ codeId });
-    return true;
-  },
-
-  setContent(content) {
-    set({ content, dirty: true, lastError: null });
-  },
-
-  async setLanguage(language) {
-    const previous = get().language;
-    set({ language, lastError: null });
-    const ok = await get().saveNow();
-    if (!ok) {
-      set({ language: previous, lastError: "save", dirty: true });
-    }
-  },
-
-  async saveNow() {
-    const codeId = get().selectedId;
-    if (!codeId) {
-      return true;
-    }
-    if (get().saving) {
-      saveRequestedDuringFlight = true;
-      return false;
-    }
-    const snapshot = { content: get().content, language: get().language };
-    saveRequestedDuringFlight = false;
-    set({ saving: true });
-    const result = await putClassroomCode(codeId, snapshot);
-    set({ saving: false });
-    if (!result.ok) {
-      const limit =
-        result.error === API_ERROR.INVALID_INPUT &&
-        "fieldErrors" in result &&
-        "content" in result.fieldErrors;
-      set({ lastError: limit ? "limit" : "save" });
-      return false;
-    }
-    const current = get();
-    if (
-      !saveRequestedDuringFlight &&
-      current.selectedId === codeId &&
-      current.content === snapshot.content &&
-      current.language === snapshot.language
-    ) {
-      set({ dirty: false, lastError: null });
-    }
-    return true;
-  },
-
-  async flushOnLeave() {
-    if (!get().dirty) {
-      return true;
-    }
-    return get().saveNow();
-  },
-
-  async runInteractive() {
-    if (!isRunnableLanguage(get().language)) {
-      set({ runNotice: "unsupported" });
-      return;
-    }
-    const codeId = get().selectedId;
-    if (!codeId) {
-      return;
-    }
-    // 覆盖式重跑:运行阶段再次发起必须终止旧会话并开新会话(BR-09);
-    // 先终止落记录再关闭订阅,订阅取消不使终止失效
-    const previousSessionId = get().interactiveSessionId;
-    if (previousSessionId) {
-      await postRunTerminate({ sessionId: previousSessionId });
-      closeStream();
-    }
-    const snapshot = {
-      codeId,
-      language: get().language,
-      content: get().content,
-    };
-    const result = await startInteractiveRun(snapshot);
-    if (!result.ok) {
+      const result = await postRunInput({ sessionId, text });
+      if (!result.ok) {
+        if (
+          result.error === API_ERROR.INVALID_INPUT &&
+          "fieldErrors" in result
+        ) {
+          return { ok: false, fieldErrors: result.fieldErrors };
+        }
+        return { ok: false, retryable: true };
+      }
       set({
-        runError: true,
-        interactiveStatus: "idle",
-        interactiveSessionId: null,
-        transcript: [],
+        transcript: [...get().transcript, { kind: "input", text }],
       });
-      return;
-    }
-    set({
-      interactiveSessionId: result.data.sessionId,
-      interactiveStatus: "running",
-      transcript: [],
-      runError: false,
-      runNotice: null,
-    });
-    unsubscribeStream = openRunStream(result.data.sessionId, {
-      onEvent: handleStreamEvent,
-      onError: () => {
-        closeStream();
+      return { ok: true };
+    },
+
+    async terminateInteractive(): Promise<boolean> {
+      const sessionId = get().interactiveSessionId;
+      if (!sessionId || get().interactiveStatus === "exited") {
+        return false;
+      }
+      const result = await postRunTerminate({ sessionId });
+      closeStream();
+      if (!result.ok) {
         set({
           runError: true,
           interactiveStatus: "exited",
           interactiveSessionId: null,
         });
-      },
-    });
-  },
-
-  async submitInteractiveInput(text): Promise<InteractiveInputOutcome> {
-    if (text.length > CLASSROOM_INTERACTIVE_INPUT_MAX) {
-      return {
-        ok: false,
-        fieldErrors: { text: "classroom.error.inputTooLong" },
-      };
-    }
-    const sessionId = get().interactiveSessionId;
-    if (!sessionId || get().interactiveStatus === "exited") {
-      return { ok: false, retryable: true };
-    }
-    const result = await postRunInput({ sessionId, text });
-    if (!result.ok) {
-      if (result.error === API_ERROR.INVALID_INPUT && "fieldErrors" in result) {
-        return { ok: false, fieldErrors: result.fieldErrors };
+        return false;
       }
-      return { ok: false, retryable: true };
-    }
-    set({
-      transcript: [...get().transcript, { kind: "input", text }],
-    });
-    return { ok: true };
-  },
-
-  async terminateInteractive(): Promise<boolean> {
-    const sessionId = get().interactiveSessionId;
-    if (!sessionId || get().interactiveStatus === "exited") {
-      return false;
-    }
-    const result = await postRunTerminate({ sessionId });
-    closeStream();
-    if (!result.ok) {
-      set({
-        runError: true,
-        interactiveStatus: "exited",
-        interactiveSessionId: null,
-      });
-      return false;
-    }
-    set({ interactiveStatus: "exited", interactiveSessionId: null });
-    return true;
-  },
+      set({ interactiveStatus: "exited", interactiveSessionId: null });
+      return true;
+    },
   };
 });

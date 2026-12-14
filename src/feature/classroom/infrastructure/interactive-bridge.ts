@@ -21,8 +21,7 @@ import {
 
 /** 会话发起出参:成功回会话标识,连接失败折算不可用。 */
 export type InteractiveStartOutcome =
-  | { ok: true; sessionId: string }
-  | { ok: false };
+  { ok: true; sessionId: string } | { ok: false };
 
 /** 空闲提示调度注入点:等待提示的空闲间隙判定由注入方控阀。 */
 export type InteractiveIdleScheduler = (fire: () => void) => void;
@@ -150,16 +149,11 @@ function mapExitStatus(
 
 /** 会话墙钟耗时:run 阶段起点到当前时刻;未进入 run 阶段记 0。 */
 function elapsedMs(session: InteractiveSession): number {
-  return session.runStartedAt === null
-    ? 0
-    : Date.now() - session.runStartedAt;
+  return session.runStartedAt === null ? 0 : Date.now() - session.runStartedAt;
 }
 
 /** 引擎下行消息泵:stage/data/exit/error 映射为流事件,握手消息不入词汇。 */
-function handlePistonMessage(
-  session: InteractiveSession,
-  raw: string,
-): void {
+function handlePistonMessage(session: InteractiveSession, raw: string): void {
   let message: {
     type?: string;
     stage?: string;

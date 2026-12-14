@@ -76,7 +76,9 @@ test.describe("AXY-42 课堂交互运行", () => {
     await page.getByTestId("draft-run-button").click();
 
     // 等待输入:呈现级提示由桥接事件流推导(空闲间隙)
-    await expect(page.getByTestId("run-awaiting")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("run-awaiting")).toBeVisible({
+      timeout: 10_000,
+    });
     await page.getByTestId("run-interactive-input").fill("小明");
     await page.getByTestId("run-interactive-submit").click();
 
@@ -122,9 +124,7 @@ test.describe("AXY-42 课堂交互运行", () => {
     guard.expectClean();
   });
 
-  test("运行阶段重跑:终止旧会话,交错呈现重置且新输出呈现", async ({
-    page,
-  }) => {
+  test("运行阶段重跑:终止旧会话,交错呈现重置且新输出呈现", async ({ page }) => {
     const guard = attachIssueCollector(page);
     await registerAndOpenClassroom(page);
     await createCodeWithContent(page, "重跑份", "input()");
