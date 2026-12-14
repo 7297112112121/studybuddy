@@ -15,14 +15,22 @@ import {
   removePlanEntryRequest,
   renamePlanRequest,
 } from "@/feature/plan/requests";
-import { API_ROUTES, apiPlan, apiPlanEntries, apiPlanEntry } from "@/config/routes";
+import {
+  API_ROUTES,
+  apiPlan,
+  apiPlanEntries,
+  apiPlanEntry,
+} from "@/config/routes";
 
 function stubContractFetch(): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn(async (): Promise<Response> => {
-    return new Response(JSON.stringify({ ok: false, error: "INTERNAL_ERROR" }), {
-      status: 500,
-      headers: { "content-type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ ok: false, error: "INTERNAL_ERROR" }),
+      {
+        status: 500,
+        headers: { "content-type": "application/json" },
+      },
+    );
   });
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;

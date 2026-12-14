@@ -14,7 +14,13 @@ describe("plan 表定义", () => {
   it("表名为 plan，列集恰为 5 列（snake_case 烘焙）", () => {
     expect(config.name).toBe("plan");
     const names = config.columns.map((c) => c.name).sort();
-    expect(names).toEqual(["created_at", "id", "name", "updated_at", "user_id"]);
+    expect(names).toEqual([
+      "created_at",
+      "id",
+      "name",
+      "updated_at",
+      "user_id",
+    ]);
   });
 
   it("可空性：id/userId/name/createdAt/updatedAt notNull", () => {

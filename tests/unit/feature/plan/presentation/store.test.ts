@@ -34,7 +34,10 @@ function errorResponse(error: string): Response {
 }
 
 /** 手工控阀的响应:json() 返回未决 promise,测试按序放行以构造乱序到达。 */
-function deferredBody(): { json: () => Promise<unknown>; resolve: (body: unknown) => void } {
+function deferredBody(): {
+  json: () => Promise<unknown>;
+  resolve: (body: unknown) => void;
+} {
   let resolve!: (body: unknown) => void;
   const json = new Promise<unknown>((res) => {
     resolve = res;
@@ -189,7 +192,10 @@ describe("plan store:失败落态", () => {
   it("load 成功 → 先行失败态归位 false", async () => {
     usePlanStore.setState({ loadError: true });
     fetchMock.mockResolvedValue(
-      contractResponse({ plan: { id: "p1", name: "高数一轮", range: null }, entries: [] }),
+      contractResponse({
+        plan: { id: "p1", name: "高数一轮", range: null },
+        entries: [],
+      }),
     );
     await usePlanStore.getState().load("p1");
     expect(usePlanStore.getState().loadError).toBe(false);
@@ -217,7 +223,9 @@ describe("plan store:读域竞态守卫", () => {
     stale.resolve({ ok: true, data: [{ id: "stale", name: "过期" }] });
     await p1;
 
-    expect(usePlanStore.getState().plans).toEqual([{ id: "fresh", name: "最新" }]);
+    expect(usePlanStore.getState().plans).toEqual([
+      { id: "fresh", name: "最新" },
+    ]);
   });
 
   it("load:前序响应后到,不覆盖新读域与锚点", async () => {
@@ -250,7 +258,9 @@ describe("plan store:写路径失效编排", () => {
     fetchMock.mockResolvedValue(contractResponse({ id: "p1", name: "新计划" }));
     await usePlanStore.getState().createPlan({ name: "新计划" });
     const reloads = fetchMock.mock.calls.filter(
-      (c) => String(c[0]) === API_ROUTES.plans && (c[1] as RequestInit)?.method === undefined,
+      (c) =>
+        String(c[0]) === API_ROUTES.plans &&
+        (c[1] as RequestInit)?.method === undefined,
     );
     expect(reloads.length).toBeGreaterThan(0);
 
@@ -272,7 +282,10 @@ describe("plan store:写路径失效编排", () => {
       }
       if (url.endsWith("/entries")) {
         return Promise.resolve(
-          contractResponse({ plan: { id: "p1", name: "改名", range: null }, entries: [] }),
+          contractResponse({
+            plan: { id: "p1", name: "改名", range: null },
+            entries: [],
+          }),
         );
       }
       return Promise.resolve({ json: async () => ({ ok: true }) });
@@ -296,13 +309,17 @@ describe("plan store:写路径失效编排", () => {
     fetchMock.mockResolvedValue({ json: async () => ({ ok: true }) });
     await usePlanStore.getState().removePlanEntry("p1", "e1");
     expect(
-      fetchMock.mock.calls.some((c) => String(c[0]) === "/api/plans/p1/entries/e1"),
+      fetchMock.mock.calls.some(
+        (c) => String(c[0]) === "/api/plans/p1/entries/e1",
+      ),
     ).toBe(true);
 
     fetchMock.mockClear();
     fetchMock.mockResolvedValue(errorResponse("INTERNAL_ERROR"));
     await usePlanStore.getState().removePlanEntry("p1", "e1");
-    const afterFail = fetchMock.mock.calls.filter((c) => String(c[0]) !== "/api/plans/p1/entries/e1");
+    const afterFail = fetchMock.mock.calls.filter(
+      (c) => String(c[0]) !== "/api/plans/p1/entries/e1",
+    );
     expect(afterFail).toHaveLength(0);
   });
 
@@ -361,7 +378,16 @@ describe("plan store:收纳候选装载态", () => {
     await p2;
     stale.resolve({
       ok: true,
-      data: [{ id: "stale-e", date: "2026-12-14", title: "过期", content: null, startTime: null, endTime: null }],
+      data: [
+        {
+          id: "stale-e",
+          date: "2026-12-14",
+          title: "过期",
+          content: null,
+          startTime: null,
+          endTime: null,
+        },
+      ],
     });
     await p1;
 

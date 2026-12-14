@@ -94,7 +94,10 @@ describe("createPlan:BR-1 名称落库映射", () => {
     expect(valuesMock).toHaveBeenCalledWith(
       expect.objectContaining({ userId: USER, name: "高数一轮" }),
     );
-    expect(returningMock).toHaveBeenCalledWith({ id: plan.id, name: plan.name });
+    expect(returningMock).toHaveBeenCalledWith({
+      id: plan.id,
+      name: plan.name,
+    });
     expect(view).toEqual({ id: "p1", name: "高数一轮" });
   });
 });
