@@ -223,3 +223,193 @@ describe("store 交互运行编排", () => {
     expect(API_ERROR).toBeDefined();
   });
 });
+
+describe("store 交互运行编排:事件分流边界", () => {
+  it("等待提示:运行中收 waitingHint → awaiting(等待输入态)", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    const source = await lastSource();
+
+    source.emit({ type: "waitingHint" });
+
+    expect(useClassroomStore.getState().interactiveStatus).toBe("awaiting");
+  });
+
+  it("等待提示在非运行中状态不迁移(收束后不再产出提示)", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    const source = await lastSource();
+    source.emit({ type: "waitingHint" });
+    expect(useClassroomStore.getState().interactiveStatus).toBe("awaiting");
+
+    source.emit({ type: "waitingHint" });
+    expect(useClassroomStore.getState().interactiveStatus).toBe("awaiting");
+  });
+
+  it("等待输入态收到输出批次 → 状态回运行中,呈现条目继续累积", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    const source = await lastSource();
+    source.emit({ type: "waitingHint" });
+
+    source.emit({ type: "output", stream: "stdout", chunk: "继续输出" });
+
+    const state = useClassroomStore.getState();
+    expect(state.interactiveStatus).toBe("running");
+    expect(state.transcript.at(-1)).toEqual({
+      kind: "output",
+      text: "继续输出",
+    });
+  });
+
+  it("stderr 批次呈现为 error 条目(stdout/stderr 呈现可区分)", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    const source = await lastSource();
+
+    source.emit({ type: "output", stream: "stderr", chunk: "boom" });
+
+    expect(useClassroomStore.getState().transcript.at(-1)).toEqual({
+      kind: "error",
+      text: "boom",
+    });
+  });
+
+  it("stage 元数据事件不改变状态与呈现", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    const source = await lastSource();
+
+    source.emit({ type: "stage", stage: "compile" });
+
+    const state = useClassroomStore.getState();
+    expect(state.interactiveStatus).toBe("running");
+    expect(state.transcript).toEqual([]);
+  });
+
+  it("exit 事件携带失败消息与耗时落位终态结果", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    const source = await lastSource();
+
+    source.emit({
+      type: "exit",
+      status: "failed",
+      message: "bridge_connection_closed",
+      durationMs: 77,
+    });
+
+    expect(useClassroomStore.getState().runResult).toMatchObject({
+      status: "failed",
+      message: "bridge_connection_closed",
+      durationMs: 77,
+    });
+  });
+
+  it("error 事件收口:runError 与会话退场并关闭订阅", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    const source = await lastSource();
+
+    source.emit({ type: "error", message: "engine_rejected" });
+
+    const state = useClassroomStore.getState();
+    expect(state.runError).toBe(true);
+    expect(state.interactiveStatus).toBe("exited");
+    expect(state.interactiveSessionId).toBeNull();
+    expect(source.closed).toBe(true);
+  });
+});
+
+describe("store 交互运行编排:提交与终止边界", () => {
+  it("会话退场后输入提交 → 拒绝且可重试,不发请求", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    await useClassroomStore.getState().terminateInteractive();
+    const callsBefore = postUrls.length;
+
+    const outcome = await useClassroomStore
+      .getState()
+      .submitInteractiveInput("x");
+
+    expect(outcome).toMatchObject({ ok: false, retryable: true });
+    expect(postUrls.length).toBe(callsBefore);
+  });
+
+  it("会话退场后终止 → false 且不发终止请求", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    await useClassroomStore.getState().terminateInteractive();
+    const termCalls = postUrls.filter((url) =>
+      url.endsWith("/run/terminate"),
+    ).length;
+
+    const stopped = await useClassroomStore.getState().terminateInteractive();
+
+    expect(stopped).toBe(false);
+    expect(
+      postUrls.filter((url) => url.endsWith("/run/terminate")),
+    ).toHaveLength(termCalls);
+  });
+
+  it("输入提交服务端字段错误 → fieldErrors 原样返回(可改后重试)", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    fetchRoutes.runInput = {
+      ok: false,
+      error: API_ERROR.INVALID_INPUT,
+      fieldErrors: { text: "classroom.error.inputTooLong" },
+    };
+
+    const outcome = await useClassroomStore
+      .getState()
+      .submitInteractiveInput("x");
+
+    expect(outcome).toMatchObject({
+      ok: false,
+      fieldErrors: { text: "classroom.error.inputTooLong" },
+    });
+  });
+
+  it("输入提交技术失败 → retryable 标记(不误归字段错误)", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    fetchRoutes.runInput = { ok: false, error: API_ERROR.SAVE_FAILED };
+
+    const outcome = await useClassroomStore
+      .getState()
+      .submitInteractiveInput("x");
+
+    expect(outcome).toMatchObject({ ok: false, retryable: true });
+  });
+
+  it("终止请求失败 → runError 落位、会话退场、返回 false", async () => {
+    primeStore();
+    await useClassroomStore.getState().runInteractive();
+    fetchRoutes.runTerminate = { ok: false, error: API_ERROR.SAVE_FAILED };
+    const source = await lastSource();
+
+    const stopped = await useClassroomStore.getState().terminateInteractive();
+
+    expect(stopped).toBe(false);
+    const state = useClassroomStore.getState();
+    expect(state.runError).toBe(true);
+    expect(state.interactiveStatus).toBe("exited");
+    expect(state.interactiveSessionId).toBeNull();
+    expect(source.closed).toBe(true);
+  });
+
+  it("发起会话请求失败 → runError 落位、状态回 idle、不建立订阅", async () => {
+    primeStore();
+    fetchRoutes.runStart = { ok: false, error: API_ERROR.SAVE_FAILED };
+
+    await useClassroomStore.getState().runInteractive();
+
+    const state = useClassroomStore.getState();
+    expect(state.runError).toBe(true);
+    expect(state.interactiveStatus).toBe("idle");
+    expect(state.interactiveSessionId).toBeNull();
+    expect(state.transcript).toEqual([]);
+    expect(FakeEventSource.instances).toHaveLength(0);
+  });
+});

@@ -49,6 +49,11 @@ class FakePistonSocket {
     this.emit("message", { data: JSON.stringify(payload) });
   }
 
+  /** 非 JSON 原始下行(引擎异常帧):不经 stringify 直达。 */
+  rawMessage(text: string): void {
+    this.emit("message", { data: text });
+  }
+
   fail(): void {
     this.emit("error", new Error("connect_failed"));
   }
@@ -255,7 +260,7 @@ describe("交互运行桥接:引擎消息映射边界", () => {
 
   it("非 JSON 消息与未知类型消息静默忽略", async () => {
     const { sessionId, socket } = await startOpenedSession("print(1)");
-    socket.handlers.get("message")?.forEach((h) => h({ data: "not-json{{" }));
+    socket.rawMessage("not-json{{");
     socket.message({ type: "mystery" });
     socket.message({ type: "data", stream: "stdout", data: "1" });
 
@@ -315,7 +320,7 @@ describe("交互运行桥接:终态推导与收束", () => {
   it("套接字断开且未收 exit:折算 failed 终态并清理注册表", async () => {
     const { sessionId, socket } = await startOpenedSession("print(1)");
     const collecting = takeEvents(sessionId, 1);
-    socket.handlers.get("close")?.forEach((h) => h({}));
+    socket.close();
 
     const events = await collecting;
     expect(events[0]).toMatchObject({
@@ -330,7 +335,7 @@ describe("交互运行桥接:终态推导与收束", () => {
     const { sessionId, socket } = await startOpenedSession("input()");
     const collecting = takeEvents(sessionId, 1);
     await terminateSession(sessionId);
-    socket.handlers.get("close")?.forEach((h) => h({}));
+    socket.close();
 
     const events = await collecting;
     expect(events[0]).toMatchObject({ type: "exit", status: "terminated" });

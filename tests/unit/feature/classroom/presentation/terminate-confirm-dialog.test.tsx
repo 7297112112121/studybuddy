@@ -56,4 +56,24 @@ describe("TerminateConfirmDialog 终止处置弹窗", () => {
 
     expect(screen.queryByTestId("terminate-confirm")).toBeNull();
   });
+
+  it("文案:标题、说明与两枚动作经 i18n 真源逐字呈现", () => {
+    renderDialog();
+
+    expect(screen.getByText("有正在运行的交互程序")).toBeInTheDocument();
+    expect(
+      screen.getByText("离开会终止当前交互运行并记录为已终止,是否继续?"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("终止并离开")).toBeInTheDocument();
+    expect(screen.getByText("留在此页")).toBeInTheDocument();
+  });
+
+  it("ESC 关闭弹窗:经 onOpenChange 走 onCancel 停留语义,不经确认回调", async () => {
+    const { onConfirm, onCancel } = renderDialog();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
 });
