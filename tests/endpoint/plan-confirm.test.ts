@@ -212,9 +212,12 @@ describe("AI 计划删除确认链路(tests/endpoint/plan/confirm)", () => {
       "confirmed",
     );
 
-    const deleteResponse = await deletePlanDELETE(deletePlanRequest(planId, requestId), {
-      params: Promise.resolve({ id: planId }),
-    });
+    const deleteResponse = await deletePlanDELETE(
+      deletePlanRequest(planId, requestId),
+      {
+        params: Promise.resolve({ id: planId }),
+      },
+    );
     expect(deleteResponse.status).toBe(200);
 
     // 双断言:计划消失;日程仍存且归属清空
@@ -232,9 +235,12 @@ describe("AI 计划删除确认链路(tests/endpoint/plan/confirm)", () => {
     const requestId = await createConfirmRequest(userId, planId);
 
     signIn(userId);
-    const deleteResponse = await deletePlanDELETE(deletePlanRequest(planId, requestId), {
-      params: Promise.resolve({ id: planId }),
-    });
+    const deleteResponse = await deletePlanDELETE(
+      deletePlanRequest(planId, requestId),
+      {
+        params: Promise.resolve({ id: planId }),
+      },
+    );
     expect(deleteResponse.status).toBe(409);
     expect(await deleteResponse.json()).toMatchObject({
       ok: false,

@@ -46,7 +46,9 @@ export async function DELETE(
   const query = planDeleteQuerySchema.safeParse(
     Object.fromEntries(new URL(request.url).searchParams),
   );
-  const confirmRequestId = query.success ? query.data.confirmRequestId : undefined;
+  const confirmRequestId = query.success
+    ? query.data.confirmRequestId
+    : undefined;
   const result = await withSessionApiContract(
     request,
     undefined,

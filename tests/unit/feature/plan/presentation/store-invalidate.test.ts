@@ -59,7 +59,9 @@ function okEntries(data: PlanEntriesView): ApiResult<PlanEntriesView> {
   return { ok: true, data };
 }
 
-function okCandidates(data: CalendarEntryView[]): ApiResult<CalendarEntryView[]> {
+function okCandidates(
+  data: CalendarEntryView[],
+): ApiResult<CalendarEntryView[]> {
   return { ok: true, data };
 }
 
@@ -96,7 +98,9 @@ describe("invalidateAll:跨模块多读域失效(S-01~S-05)", () => {
     expect(fetchUnplannedMock).toHaveBeenCalledTimes(1);
     expect(usePlanStore.getState().plans).toEqual(plansFixture);
     expect(usePlanStore.getState().planEntries).toEqual(entriesFixture);
-    expect(usePlanStore.getState().collectCandidates).toEqual(candidatesFixture);
+    expect(usePlanStore.getState().collectCandidates).toEqual(
+      candidatesFixture,
+    );
   });
 
   it("初始态(无 scope、候选未装载)→ 恰取一次(仅计划集合)", async () => {

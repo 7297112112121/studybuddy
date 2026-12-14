@@ -102,7 +102,11 @@ describe("createChatUiMessageStream 计划事件映射", () => {
       {
         type: "data-plan-delete-confirm",
         id: "req-1",
-        data: { requestId: "req-1", planId: "plan-1", planName: "三周复习计划" },
+        data: {
+          requestId: "req-1",
+          planId: "plan-1",
+          planName: "三周复习计划",
+        },
       },
     ]);
   });

@@ -73,7 +73,9 @@ test.describe("AI 计划增删改同屏旅程", () => {
     await openPlanView(page);
 
     // 前置:计划集合为空(空态引导),创建后同屏出现胶囊
-    await expect(page.getByText("还没有计划,创建第一个计划开始整理日程")).toBeVisible();
+    await expect(
+      page.getByText("还没有计划,创建第一个计划开始整理日程"),
+    ).toBeVisible();
 
     await send(page, `帮我建个${PLAN_NAME}`);
 
@@ -237,7 +239,10 @@ test.describe("AI 计划增删改同屏旅程", () => {
 
     // 卡片删除按钮收窄到 AI 侧栏:计划切换器的删除{name} 图标按钮同名
     // (降级根因:重名 aria-label,根因注释留痕)
-    await page.getByTestId("ai-rail").getByRole("button", { name: "删除" }).click();
+    await page
+      .getByTestId("ai-rail")
+      .getByRole("button", { name: "删除" })
+      .click();
 
     await expect(page.getByText("已删除这个计划,日程已保留")).toBeVisible();
     await expect(page.getByRole("tab", { name: PLAN_NAME })).toHaveCount(0);

@@ -171,10 +171,15 @@ export const usePlanStore = create<PlanState>()((set, get) => ({
     const candidatesLoaded = state.collectCandidates !== null;
     const [entriesResult] = await Promise.all([
       scope !== null ? state.load(scope) : Promise.resolve(undefined),
-      candidatesLoaded ? state.loadCollectCandidates() : Promise.resolve(undefined),
+      candidatesLoaded
+        ? state.loadCollectCandidates()
+        : Promise.resolve(undefined),
     ]);
     const failed = [plansResult, entriesResult].some(
-      (result) => result !== undefined && !result.ok && result.error !== API_ERROR.UNAUTHORIZED,
+      (result) =>
+        result !== undefined &&
+        !result.ok &&
+        result.error !== API_ERROR.UNAUTHORIZED,
     );
     if (failed) set({ loadError: true });
   },
