@@ -25,6 +25,12 @@ export const AI_ERROR = {
   // AI 删除日程携带确认请求 id 但该请求尚未经用户确认(未经确认不删除
   // ——BR-3 防线)
   CALENDAR_CONFIRM_REQUIRED: "AI_CALENDAR_CONFIRM_REQUIRED",
+  // AI 删除计划携带确认请求 id 但确认标记不存在或已过期(当轮有效,
+  // 刷新后卡片呈失效态——BR-6 防线,词汇对齐日历域)
+  PLAN_CONFIRM_MISSING: "AI_PLAN_CONFIRM_MISSING",
+  // AI 删除计划携带确认请求 id 但该请求尚未经用户确认(未经确认不删除
+  // ——BR-5 防线)
+  PLAN_CONFIRM_REQUIRED: "AI_PLAN_CONFIRM_REQUIRED",
 } as const;
 
 export type AiErrorCode = (typeof AI_ERROR)[keyof typeof AI_ERROR];
@@ -41,4 +47,6 @@ export const AI_ERROR_STATUS: Record<AiErrorCode, number> = {
   [AI_ERROR.TOOL_GROUP_PARTIAL]: 409,
   [AI_ERROR.CALENDAR_CONFIRM_MISSING]: 404,
   [AI_ERROR.CALENDAR_CONFIRM_REQUIRED]: 409,
+  [AI_ERROR.PLAN_CONFIRM_MISSING]: 404,
+  [AI_ERROR.PLAN_CONFIRM_REQUIRED]: 409,
 };

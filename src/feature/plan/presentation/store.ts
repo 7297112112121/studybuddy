@@ -59,6 +59,9 @@ type PlanState = {
   removePlanEntry: (planId: string, entryId: string) => Promise<ApiResult>;
   /** 加载收纳候选读域(本人无计划日程)。 */
   loadCollectCandidates: () => Promise<void>;
+  /** 跨模块失效入口(AI 变更事件消费方调用):计划集合恒重取;线性视图
+   *  按 scope 锚点取;收纳候选仅已装载时取(AXY-41 同屏即时更新)。 */
+  invalidateAll: () => Promise<void>;
 };
 
 export const usePlanStore = create<PlanState>()((set, get) => ({
@@ -140,4 +143,6 @@ export const usePlanStore = create<PlanState>()((set, get) => ({
     set({ collectLoading: false });
     if (data.ok) set({ collectCandidates: data.data });
   },
+  // TODO(AXY-41): 多读域并行重取编排归实现波次(骨架:签名定型不取数)
+  invalidateAll: async () => {},
 }));
