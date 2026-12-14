@@ -11,16 +11,17 @@ import { calendarEntry } from "@/db/schema";
 import { assertDeleteConfirmed } from "@/feature/calendar/application/usecases/confirm";
 import { formatHhmm } from "@/feature/calendar/application/usecases/queries";
 import type {
-  CalendarEntryInput,
+  CalendarEntryCreateInput,
+  CalendarEntryUpdateInput,
   CalendarEntryView,
 } from "@/feature/calendar/validation";
 
 /** 作用:单行 INSERT 写入一条日历条目并读回条目视图(AI 创建工具需
  *  entryId 组装变更事件;页面通道不消费该载荷);DB 异常向上抛,由端点
- *  归一流归一。 */
+ *  归一流归一。计划内新建经可选 planId/orderValue 直接落归属与定序。 */
 export async function createEntry(
   userId: string,
-  input: CalendarEntryInput,
+  input: CalendarEntryCreateInput,
 ): Promise<CalendarEntryView> {
   const rows = await db
     .insert(calendarEntry)
@@ -31,6 +32,8 @@ export async function createEntry(
       content: input.content,
       startTime: input.startTime,
       endTime: input.endTime,
+      planId: input.planId,
+      orderValue: input.orderValue,
     })
     .returning({
       id: calendarEntry.id,
@@ -51,11 +54,12 @@ export async function createEntry(
   };
 }
 
-/** 单行 UPDATE,条件为 id 与 user_id 同时匹配;条目不存在或不属于该用户时抛未找到(NOT_FOUND)。 */
+/** 单行 UPDATE,条件为 id 与 user_id 同时匹配;条目不存在或不属于该用户时抛未找到(NOT_FOUND)。
+ *  更新通道仅承载条目自身字段与定序值,不承载归属换绑(归属变更唯一经收纳/移出端点)。 */
 export async function updateEntry(
   userId: string,
   entryId: string,
-  input: CalendarEntryInput,
+  input: CalendarEntryUpdateInput,
 ): Promise<void> {
   const rows = await db
     .update(calendarEntry)
@@ -65,6 +69,7 @@ export async function updateEntry(
       content: input.content,
       startTime: input.startTime,
       endTime: input.endTime,
+      orderValue: input.orderValue,
       updatedAt: new Date(),
     })
     .where(and(eq(calendarEntry.id, entryId), eq(calendarEntry.userId, userId)))

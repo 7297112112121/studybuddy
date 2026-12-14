@@ -1,0 +1,42 @@
+{
+  "switcher": {
+    "create": "新建计划",
+    "rename": "重命名{name}",
+    "renameLabel": "重命名计划",
+    "renameConfirm": "确认重命名",
+    "renameCancel": "取消",
+    "delete": "删除{name}",
+    "deleteTitle": "确认删除计划",
+    "deleteBody": "删除计划后日程不会被删除,日程将保留并回到无计划状态。",
+    "deleteConfirm": "确认删除",
+    "emptyHint": "还没有计划,创建第一个计划开始整理日程",
+    "emptyCreate": "创建第一个计划",
+    "createLabel": "新建计划名称",
+    "createConfirm": "确认创建"
+  },
+  "entryCard": {
+    "unsetTime": "未定时间",
+    "remove": "移出计划"
+  },
+  "collect": {
+    "title": "收纳日程",
+    "close": "关闭",
+    "cancel": "取消",
+    "confirm": "收纳",
+    "loading": "正在加载候选日程…",
+    "empty": "没有可收纳的日程"
+  },
+  "view": {
+    "loading": "正在加载计划…",
+    "loadFailed": "计划加载失败,请重试",
+    "retry": "重试",
+    "rangeLabel": "{start} ~ {end}",
+    "newEntry": "新建日程",
+    "openCollect": "收纳日程",
+    "emptyHint": "计划内还没有日程,先新建日程或从无计划日程中收纳"
+  },
+  "error": {
+    "nameRequired": "计划名称不能为空",
+    "nameTooLong": "计划名称不能超过 50 字"
+  }
+}

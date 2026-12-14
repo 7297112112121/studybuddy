@@ -45,7 +45,7 @@ const validBase = {
 describe("calendarEntry 表定义", () => {
   const config = getTableConfig(calendarEntry);
 
-  it("表名为 calendar_entry，列集恰为 9 列（snake_case 烘焙）", () => {
+  it("表名为 calendar_entry，列集恰为 11 列（snake_case 烘焙，AXY-40 增 plan_id/order_value）", () => {
     expect(config.name).toBe("calendar_entry");
     const names = config.columns.map((c) => c.name).sort();
     expect(names).toEqual([
@@ -54,6 +54,8 @@ describe("calendarEntry 表定义", () => {
       "end_time",
       "entry_date",
       "id",
+      "order_value",
+      "plan_id",
       "start_time",
       "title",
       "updated_at",
@@ -81,6 +83,23 @@ describe("calendarEntry 表定义", () => {
       "name" in c ? c.name : (c as { column: { name: string } }).column.name,
     );
     expect(idxCols).toEqual(["user_id", "entry_date"]);
+  });
+
+  it("索引 calendar_entry_user_plan 为 (user_id, plan_id) 双列（AXY-40）", () => {
+    const idx = config.indexes.find(
+      (i) => i.config.name === "calendar_entry_user_plan",
+    );
+    expect(idx).toBeDefined();
+    const idxCols = idx!.config.columns.map((c) =>
+      "name" in c ? c.name : (c as { column: { name: string } }).column.name,
+    );
+    expect(idxCols).toEqual(["user_id", "plan_id"]);
+  });
+
+  it("时间戳列均为 timestamptz（withTimezone）", () => {
+    const byName = Object.fromEntries(config.columns.map((c) => [c.name, c]));
+    expect(byName["created_at"]?.getSQLType()).toBe("timestamp with time zone");
+    expect(byName["updated_at"]?.getSQLType()).toBe("timestamp with time zone");
   });
 
   it("无 DB 级 FK（跨模块引用按 barrel 裁决不建外键）", () => {

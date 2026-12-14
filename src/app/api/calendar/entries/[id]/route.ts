@@ -10,12 +10,13 @@ import {
 } from "@/feature/calendar/application/usecases/service";
 import {
   calendarEntryDeleteQuerySchema,
-  calendarEntryInputSchema,
+  calendarEntryUpdateInputSchema,
 } from "@/feature/calendar/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** 更新指定条目;条目不存在或不属于该用户按未找到(NOT_FOUND)归一。 */
+/** 更新指定条目;条目不存在或不属于该用户按未找到(NOT_FOUND)归一。
+ *  更新通道仅承载条目自身字段与定序值,不承载归属变更。 */
 export async function PUT(
   request: Request,
   context: RouteContext,
@@ -30,7 +31,7 @@ export async function PUT(
   const result = await withSessionApiContract(
     request,
     body,
-    calendarEntryInputSchema,
+    calendarEntryUpdateInputSchema,
     (userId, input) => updateEntry(userId, id, input),
   );
   return respondWith(result);

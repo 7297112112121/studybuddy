@@ -103,7 +103,27 @@ export const calendarEntryInputSchema = z
 
 export type CalendarEntryInput = z.infer<typeof calendarEntryInputSchema>;
 
-/** 条目集合查询参数契约:周锚点(week)或月度(view=month&month),读端点入参单一来源。 */
+/** 条目新增入参(计划内新建同口径):基础条目字段 + 可选归属(直接落归属)
+ *  + 可选定序值。归属变更运行期唯一经收纳/移出端点,本 schema 不承载换绑
+ *  (堵住 PUT 通道绕过归属约束换绑)。 */
+export const calendarEntryCreateInputSchema = calendarEntryInputSchema.extend({
+  planId: z.uuid({ message: "calendar.error.invalidPlan" }).optional(),
+  orderValue: z.number().int().nullable().optional(),
+});
+export type CalendarEntryCreateInput = z.infer<
+  typeof calendarEntryCreateInputSchema
+>;
+
+/** 条目更新入参:仅定序值可选(无时间日程在计划内的顺序;归属不变更)。 */
+export const calendarEntryUpdateInputSchema = calendarEntryInputSchema.extend({
+  orderValue: z.number().int().nullable().optional(),
+});
+export type CalendarEntryUpdateInput = z.infer<
+  typeof calendarEntryUpdateInputSchema
+>;
+
+/** 条目集合查询参数契约:周锚点(week)、月度(view=month&month)或收纳候选
+ *  (scope=unplanned,本人无计划日程集合),读端点入参单一来源。 */
 export const calendarEntriesQuerySchema = z.union([
   z.object({ week: z.string().refine(isValidWeekStart) }),
   z.object({
@@ -113,6 +133,7 @@ export const calendarEntriesQuerySchema = z.union([
       .refine((value) => parseYearMonth(value) !== null)
       .transform((value) => parseYearMonth(value)!),
   }),
+  z.object({ scope: z.literal("unplanned") }),
 ]);
 
 export type CalendarEntriesQuery = z.infer<typeof calendarEntriesQuerySchema>;
