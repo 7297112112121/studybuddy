@@ -87,6 +87,30 @@ describe("sortPlanEntries:BR-8 无时间日程排序", () => {
     expect(sorted.map((e) => e.id)).toEqual(["o1", "null-o"]);
   });
 
+  it("同日期双缺序值(null,null) → 相互视为同级,保持原序", () => {
+    const sorted = sortPlanEntries([
+      entry("na", "2026-12-14", null, null),
+      entry("nb", "2026-12-14", null, null),
+    ]);
+    expect(sorted.map((e) => e.id)).toEqual(["na", "nb"]);
+  });
+
+  it("同日期无时间日程序值相等 → 保持原序", () => {
+    const sorted = sortPlanEntries([
+      entry("o1a", "2026-12-14", null, 1),
+      entry("o1b", "2026-12-14", null, 1),
+    ]);
+    expect(sorted.map((e) => e.id)).toEqual(["o1a", "o1b"]);
+  });
+
+  it("有时间日程同日期同开始时间 → 相互视为同级,保持原序", () => {
+    const sorted = sortPlanEntries([
+      entry("ta", "2026-12-14", { start: "08:00", end: "09:00" }),
+      entry("tb", "2026-12-14", { start: "08:00", end: "09:00" }),
+    ]);
+    expect(sorted.map((e) => e.id)).toEqual(["ta", "tb"]);
+  });
+
   it.each([
     ["空集合", [] as PlanEntryView[], [] as string[]],
     ["单条", [entry("a", "2026-12-14", null)], ["a"]],
