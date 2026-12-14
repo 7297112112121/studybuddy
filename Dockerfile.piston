@@ -1,0 +1,5 @@
+# Piston 语言包内置镜像(构建入口:scripts/build-piston-image.sh,compose 仅消费)
+# 基础镜像 digest 与原 compose 钉版一致;语言包为外挂包卷导出的 ppman 安装态
+# (pkg.tar.gz 安装缓存已剥离),整体拷入即免运行时安装与包源依赖
+FROM ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
+COPY packages/ /piston/packages/

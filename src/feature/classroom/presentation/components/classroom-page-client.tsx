@@ -9,7 +9,7 @@
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { createAutoSaveController } from "@/feature/classroom/presentation/auto-save";
@@ -19,6 +19,7 @@ import { DraftEditor } from "@/feature/classroom/presentation/components/draft-e
 import { DraftEmptyHint } from "@/feature/classroom/presentation/components/draft-empty-hint";
 import { DraftToolbar } from "@/feature/classroom/presentation/components/draft-toolbar";
 import { RunOutputPanel } from "@/feature/classroom/presentation/components/run-output-panel";
+import { TerminateConfirmDialog } from "@/feature/classroom/presentation/components/terminate-confirm-dialog";
 import { useClassroomStore } from "@/feature/classroom/presentation/store";
 
 /** 静默保存防抖档位。 */
@@ -30,7 +31,6 @@ export default function ClassroomPageClient() {
   const content = useClassroomStore((s) => s.content);
   const language = useClassroomStore((s) => s.language);
   const saving = useClassroomStore((s) => s.saving);
-  const running = useClassroomStore((s) => s.runStatus === "running");
   const runResult = useClassroomStore((s) => s.runResult);
   const runError = useClassroomStore((s) => s.runError);
   const runNotice = useClassroomStore((s) => s.runNotice);
@@ -41,7 +41,28 @@ export default function ClassroomPageClient() {
   const selectedId = useClassroomStore((s) => s.selectedId);
   const hydrate = useClassroomStore((s) => s.hydrate);
   const flushOnLeave = useClassroomStore((s) => s.flushOnLeave);
+  const interactiveStatus = useClassroomStore((s) => s.interactiveStatus);
+  const transcript = useClassroomStore((s) => s.transcript);
+  const hasActiveSession = useClassroomStore(
+    (s) => s.interactiveSessionId !== null && s.interactiveStatus !== "exited",
+  );
   const [createOpen, setCreateOpen] = useState(false);
+  const [terminateOpen, setTerminateOpen] = useState(false);
+  const pendingLeaveRef = useRef<(() => void) | null>(null);
+
+  // 离开前终止提醒(C-08):进行中交互运行时切换/离开先弹窗,确认终止后
+  // 继续,取消停留;无会话直通
+  const requestLeave = useCallback(
+    (proceed: () => void) => {
+      if (!hasActiveSession) {
+        proceed();
+        return;
+      }
+      pendingLeaveRef.current = proceed;
+      flushSync(() => setTerminateOpen(true));
+    },
+    [hasActiveSession],
+  );
 
   // 静默保存控制器:防抖主通道仅脏时触发;创建无副作用,useMemo 单例持有;
   // 模块单例动作经 getState 取用,不闭包订阅态
@@ -77,16 +98,18 @@ export default function ClassroomPageClient() {
       if (!href?.startsWith("/")) return;
       event.preventDefault();
       event.stopPropagation();
-      void (async () => {
-        const ok = await flushOnLeave();
-        if (ok) {
-          router.push(href as Route);
-        }
-      })();
+      requestLeave(() => {
+        void (async () => {
+          const ok = await flushOnLeave();
+          if (ok) {
+            router.push(href as Route);
+          }
+        })();
+      });
     };
     document.addEventListener("click", onCaptureClick, true);
     return () => document.removeEventListener("click", onCaptureClick, true);
-  }, [router, flushOnLeave]);
+  }, [router, flushOnLeave, requestLeave]);
 
   if (!loaded) {
     return (
@@ -126,7 +149,9 @@ export default function ClassroomPageClient() {
           codes={codes}
           selectedId={selectedId}
           onSelect={(codeId) => {
-            void useClassroomStore.getState().selectCode(codeId);
+            requestLeave(() => {
+              void useClassroomStore.getState().selectCode(codeId);
+            });
           }}
         />
       </aside>
@@ -134,13 +159,14 @@ export default function ClassroomPageClient() {
         <DraftToolbar
           language={language}
           saving={saving}
-          running={running}
+          // 运行阶段保持可点以承载覆盖式重跑(BR-09);运行中反馈由输出面板承载
+          running={false}
           lastError={lastError}
           onLanguageChange={(next) => {
             void useClassroomStore.getState().setLanguage(next);
           }}
           onSave={() => void useClassroomStore.getState().saveNow()}
-          onRun={() => void useClassroomStore.getState().runCode()}
+          onRun={() => void useClassroomStore.getState().runInteractive()}
         />
         <DraftEditor
           value={content}
@@ -151,10 +177,22 @@ export default function ClassroomPageClient() {
           }}
         />
         <RunOutputPanel
-          status={running ? "running" : "idle"}
+          status={
+            interactiveStatus === "running" || interactiveStatus === "awaiting"
+              ? interactiveStatus
+              : (runResult?.status ?? "idle")
+          }
           result={runResult}
           runError={runError}
           runNotice={runNotice}
+          transcript={transcript}
+          awaitingHint={interactiveStatus === "awaiting"}
+          inputEnabled={
+            interactiveStatus === "running" || interactiveStatus === "awaiting"
+          }
+          onSubmitInput={(text) => {
+            void useClassroomStore.getState().submitInteractiveInput(text);
+          }}
         />
         {codes.length === 0 ? <DraftEmptyHint /> : null}
       </div>
@@ -162,6 +200,21 @@ export default function ClassroomPageClient() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         onSubmit={(name) => useClassroomStore.getState().createCode(name)}
+      />
+      <TerminateConfirmDialog
+        open={terminateOpen}
+        onConfirm={() => {
+          setTerminateOpen(false);
+          void (async () => {
+            await useClassroomStore.getState().terminateInteractive();
+            pendingLeaveRef.current?.();
+            pendingLeaveRef.current = null;
+          })();
+        }}
+        onCancel={() => {
+          setTerminateOpen(false);
+          pendingLeaveRef.current = null;
+        }}
       />
     </main>
   );

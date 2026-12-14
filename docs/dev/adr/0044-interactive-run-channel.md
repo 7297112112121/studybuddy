@@ -25,7 +25,7 @@ description: 交互式运行下行经 SSE、上行经 POST,Next 服务端经 /ap
 
 1. 前端↔Next:下行经 SSE 流(输出批次/阶段变化/等待提示/终态事件),上行经普通 POST(输入提交、覆盖式重跑的终止指令);新建运行域独立流端点,不改造 ADR-0030 chat SSE 通道本体。
 2. Next↔Piston:Next 服务端为 WebSocket 客户端连接 `/api/v2/connect`,桥接层持有连接、转发 `data`/`signal`、回收 `exit` 驱动终态落库;WS 客户端用 Node 内建 WebSocket,零 npm 依赖(前置:部署面 Node≥22,核对入部署清单)。
-3. 交互会话 `init` 参数:`compile_timeout`/`run_timeout` 设大额兜底(具体值设计期定),`run_cpu_time=10000` 承载 10 秒累计执行上限——等待输入不计 CPU 时长,引擎侧直接满足 AC-5,BR-03 由引擎条款承载;`run_memory_limit` 沿用 ADR-0043 限额。
+3. 交互会话 `init` 参数:`compile_timeout=10000` 与 `run_timeout=60000` 为兜底,`run_cpu_time=10000` 承载 10 秒累计执行上限——等待输入不计 CPU 时长,引擎侧直接满足 AC-5,BR-03 由引擎条款承载;`run_memory_limit` 沿用 ADR-0043 限额。引擎限额配置值即单次请求上限,部署面须经 Piston 容器环境变量对齐:`PISTON_RUN_TIMEOUT=60000`、`PISTON_RUN_CPU_TIME=10000`、`PISTON_COMPILE_TIMEOUT=10000`(开发面见 compose.dev.yaml,生产部署清单同步)。
 4. 等待输入为呈现级判定:桥接层基于执行环境事件流(run 阶段存续且暂无输出流)推导,经 SSE 下发提示;前端不自持推断;输入提交窗口=运行阶段全程(stdin 管道排队保证送达时序),等待提示不构成任何提交或重跑门控。
 5. 三路否决:前端直连 Piston、Next 起 WebSocket 服务端、Next 自管子进程执行(理由见备选方案)。
 
@@ -63,3 +63,9 @@ description: 交互式运行下行经 SSE、上行经 POST,Next 服务端经 /ap
 ### 风险
 - 钉版 digest 镜像对 `/api/v2/connect` 的实际可用性须经冒烟核实(镜像基于 master 链源,协议以上游 readme 为准);冒烟不过时回本 ADR 走备选评审。
 - 桥接断线/重连语义与事件补偿设计期定,覆盖式重跑与终止指令的竞态单点化(AXY-42 proposal TR-06)。
+
+### 已知限制(2026-12-14 实测核实)
+
+- **signal 通道上游缺陷**:Piston 上游(v2.js `emit('signal')` 与 job.js `on('kill')` 事件名不配对,master 链源同病)`signal` 消息不生效,经该通道无法即时回收会话进程。
+- **终止语义折衷**:用户终止=桥接立即关闭 WS 并落"已终止"记录(用户层即时收口);底层进程由引擎墙钟兜底延迟回收(最长 60 秒,`PISTON_RUN_TIMEOUT`),期间会话标识已作废、输入与流订阅不再受理。
+- **WS 关闭不清理 job**:桥接侧 WS 断开不触发引擎侧 job 清理,并发占用以 `max_concurrent_jobs` 上限兜底;上游修复 signal 通道后终止语义可回归 SIGKILL 即时回收,届时同步修订。

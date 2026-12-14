@@ -104,7 +104,10 @@ export function RunOutputPanel({
           data-testid="run-status-message"
           className="text-sm text-destructive"
         >
-          {t("timeout")}
+          {/* CPU 上限与墙钟兜底两路径同 status=timeout,秒数按实际耗时插值 */}
+          {t("timeout", {
+            seconds: Math.max(1, Math.round(result.durationMs / 1000)),
+          })}
         </p>
       ) : null}
       {result?.status === "terminated" ? (

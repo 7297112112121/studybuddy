@@ -1,0 +1,40 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "224830f1-8cb7-47b4-a3b3-8619234844ee",
+  "prevIds": [
+    "950d5738-351c-4e6e-8225-87271259fa6c",
+    "09a4cbda-d6a2-40b7-8057-bd0300505ec6"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "classroom_run_status"
+      ],
+      "writes": [
+        "s|enum|public.classroom_run_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"classroom_run_status\"]",
+      "set": {
+        "values": [
+          "completed",
+          "timeout",
+          "failed",
+          "terminated"
+        ]
+      }
+    }
+  ]
+}

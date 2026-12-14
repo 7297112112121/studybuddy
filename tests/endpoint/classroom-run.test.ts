@@ -1,34 +1,32 @@
 /**
- * /api/classroom/run 端点接口测试:直接调用 route handler(Request →
- * Response),真实 Postgres(compose.dev.yaml)。getCurrentSession 与
- * Piston 执行器桩接(逐例重置;Piston 容器非本轨真依赖,执行三臂经桩注
- * 入)。断言以 body 判别联合收口;落库/淘汰以裸读 classroom_run_record
- * 表为期望来源;覆盖:成功落库、未保存内容按载荷执行、滚动淘汰、跨用户
- * 越权、未登录拦截、入参超限。
+ * /api/classroom/run 端点接口测试(单入口统一通道):直接调用 route
+ * handler(Request → Response),真实 Postgres(compose.dev.yaml)。
+ * getCurrentSession 与桥接适配器桩接(逐例重置;Piston 容器非本轨真依赖,
+ * 发起结果经桩注入)。断言以 body 判别联合收口;覆盖:发起成功、跨用户
+ * 越权、未登录拦截、入参超限、桥接不可用折算。
  */
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getCurrentSessionMock, executeOnPistonMock } = vi.hoisted(() => ({
+const { getCurrentSessionMock, bridgeStartMock } = vi.hoisted(() => ({
   getCurrentSessionMock: vi.fn(),
-  executeOnPistonMock: vi.fn(),
+  bridgeStartMock: vi.fn(),
 }));
 
 vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
 }));
 
-vi.mock("@/feature/classroom/infrastructure/piston-client", () => ({
-  executeOnPiston: executeOnPistonMock,
-  PISTON_SERVICE_UNAVAILABLE: "service_unavailable",
+vi.mock("@/feature/classroom/infrastructure/interactive-bridge", () => ({
+  startInteractiveRun: bridgeStartMock,
 }));
 
 import { POST } from "@/app/api/classroom/run/route";
 import { db } from "@/config/db";
 import { API_ROUTES } from "@/config/routes";
-import { classroomRunViewSchema } from "@/feature/classroom/validation";
+import { classroomRunStartViewSchema } from "@/feature/classroom/validation";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
-import { classroomCode, classroomRunRecord, user } from "@/db/schema";
+import { classroomCode, user } from "@/db/schema";
 
 const RUN_URL = `http://localhost${API_ROUTES.classroomRun}`;
 
@@ -38,14 +36,8 @@ afterAll(async () => {
 
 beforeEach(() => {
   getCurrentSessionMock.mockReset();
-  executeOnPistonMock.mockReset();
-  executeOnPistonMock.mockResolvedValue({
-    status: "completed",
-    stdout: "1",
-    stderr: null,
-    durationMs: 120,
-    message: null,
-  });
+  bridgeStartMock.mockReset();
+  bridgeStartMock.mockResolvedValue({ ok: true, sessionId: "sess-1" });
 });
 
 /** 会话桩:返回登录态(userId 由测试指定)。 */
@@ -84,14 +76,6 @@ async function makeCode(ownerId: string, codeId?: string): Promise<string> {
   return id;
 }
 
-/** 裸读运行记录(期望来源,不经被测查询层)。 */
-async function bareRunRows(codeId: string) {
-  return db
-    .select()
-    .from(classroomRunRecord)
-    .where(eq(classroomRunRecord.codeId, codeId));
-}
-
 function post(body: unknown): Request {
   return new Request(RUN_URL, {
     method: "POST",
@@ -101,94 +85,26 @@ function post(body: unknown): Request {
 }
 
 describe("POST /api/classroom/run", () => {
-  it("登录用户运行名下代码:执行按载荷内容发起(无需先保存),结果落库且响应过契约", async () => {
+  it("登录用户发起名下代码运行:内容快照与归属元数据交桥接,响应过会话标识契约", async () => {
     const ownerId = await makeUser("ok");
     const codeId = await makeCode(ownerId);
     signIn(ownerId);
-    executeOnPistonMock.mockResolvedValue({
-      status: "completed",
-      stdout: "1\n2",
-      stderr: null,
-      durationMs: 120,
-      message: null,
-    });
 
     const response = await POST(
       post({ codeId, language: "python", content: "print(1)" }),
     );
     const body = await response.json();
 
-    expect(executeOnPistonMock).toHaveBeenCalledWith({
-      language: "python",
-      content: "print(1)",
-    });
+    expect(bridgeStartMock).toHaveBeenCalledWith(
+      { language: "python", content: "print(1)" },
+      { meta: { ownerId, codeId } },
+    );
     expect(body.ok).toBe(true);
-    expect(body.data.status).toBe("completed");
-    expect(classroomRunViewSchema.safeParse(body.data).success).toBe(true);
-    const rows = await bareRunRows(codeId);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({
-      codeId,
-      language: "python",
-      status: "completed",
-      stdout: "1\n2",
-      durationMs: 120,
-    });
+    expect(classroomRunStartViewSchema.safeParse(body.data).success).toBe(true);
+    expect(body.data.sessionId).toBe("sess-1");
   });
 
-  it("超时臂:引擎 TO 映射已超时记录落库", async () => {
-    const ownerId = await makeUser("timeout");
-    const codeId = await makeCode(ownerId);
-    signIn(ownerId);
-    executeOnPistonMock.mockResolvedValue({
-      status: "timeout",
-      stdout: null,
-      stderr: null,
-      durationMs: 10000,
-      message: "Execution timed out",
-    });
-
-    const response = await POST(
-      post({ codeId, language: "python", content: "while True: pass" }),
-    );
-    const body = await response.json();
-
-    expect(body.data.status).toBe("timeout");
-    const rows = await bareRunRows(codeId);
-    expect(rows[0].status).toBe("timeout");
-  });
-
-  it("滚动淘汰:第 11 次运行后最早一条被删,保留恰为 10 条", async () => {
-    const ownerId = await makeUser("keep");
-    const codeId = await makeCode(ownerId);
-    signIn(ownerId);
-    for (let index = 0; index < 10; index += 1) {
-      await db.insert(classroomRunRecord).values({
-        codeId,
-        language: "python",
-        status: "completed",
-        stdout: null,
-        stderr: null,
-        durationMs: index,
-        createdAt: new Date(
-          new Date("2026-12-01T00:00:00.000Z").getTime() + index * 1000,
-        ),
-      });
-    }
-
-    await POST(post({ codeId, language: "python", content: "print(1)" }));
-
-    const rows = await bareRunRows(codeId);
-    expect(rows).toHaveLength(10);
-    const createdAtList = rows
-      .map((row) => row.createdAt.getTime())
-      .sort((a, b) => a - b);
-    expect(createdAtList[0]).toBe(
-      new Date("2026-12-01T00:00:01.000Z").getTime(),
-    );
-  });
-
-  it("跨用户运行他人代码:归一未找到(NOT_FOUND),库内无新记录且原数据未动", async () => {
+  it("跨用户发起他人代码运行:归一未找到(NOT_FOUND),不触达桥接", async () => {
     const ownerId = await makeUser("owner");
     const intruderId = await makeUser("intruder");
     const codeId = await makeCode(ownerId);
@@ -201,8 +117,7 @@ describe("POST /api/classroom/run", () => {
 
     expect(body.ok).toBe(false);
     expect(body.error).toBe("NOT_FOUND");
-    const rows = await bareRunRows(codeId);
-    expect(rows).toHaveLength(0);
+    expect(bridgeStartMock).not.toHaveBeenCalled();
     const saved = await db
       .select()
       .from(classroomCode)
@@ -213,7 +128,7 @@ describe("POST /api/classroom/run", () => {
     expect(saved[0].content).toBe("print('saved')");
   });
 
-  it("未登录:归一未授权(UNAUTHORIZED),不发起执行", async () => {
+  it("未登录:归一未授权(UNAUTHORIZED),不触达桥接", async () => {
     getCurrentSessionMock.mockResolvedValue(null);
 
     const response = await POST(
@@ -223,10 +138,10 @@ describe("POST /api/classroom/run", () => {
 
     expect(body.ok).toBe(false);
     expect(body.error).toBe("UNAUTHORIZED");
-    expect(executeOnPistonMock).not.toHaveBeenCalled();
+    expect(bridgeStartMock).not.toHaveBeenCalled();
   });
 
-  it("内容超 64KB:归一输入无效(INVALID_INPUT)并携字段级错误,不发起执行", async () => {
+  it("内容超 64KB:归一输入无效(INVALID_INPUT)并携字段级错误,不触达桥接", async () => {
     const ownerId = await makeUser("limit");
     const codeId = await makeCode(ownerId);
     signIn(ownerId);
@@ -238,6 +153,21 @@ describe("POST /api/classroom/run", () => {
 
     expect(body.ok).toBe(false);
     expect(body.error).toBe("INVALID_INPUT");
-    expect(executeOnPistonMock).not.toHaveBeenCalled();
+    expect(bridgeStartMock).not.toHaveBeenCalled();
+  });
+
+  it("桥接不可用:发起折算技术失败兜底码,不回会话标识", async () => {
+    const ownerId = await makeUser("unavailable");
+    const codeId = await makeCode(ownerId);
+    signIn(ownerId);
+    bridgeStartMock.mockResolvedValue({ ok: false });
+
+    const response = await POST(
+      post({ codeId, language: "python", content: "print(1)" }),
+    );
+    const body = await response.json();
+
+    expect(body.ok).toBe(false);
+    expect(body.data).toBeUndefined();
   });
 });

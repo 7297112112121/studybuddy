@@ -1,12 +1,12 @@
 /**
- * 课堂代码运行端点:会话守卫、入参复验与错误翻译均在契约切面内完成;
- * 载荷为运行结果视图(终态一次写入)。
+ * 课堂代码运行端点(D-11 单入口统一通道):会话守卫、入参复验与错误翻译
+ * 均在契约切面内完成;载荷为交互会话标识视图,下行事件经流端点 SSE 下发。
  */
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
-import { runClassroomCode } from "@/feature/classroom/application/usecases/run";
+import { startInteractiveRunSession } from "@/feature/classroom/application/usecases/interactive-run";
 import { classroomRunInputSchema } from "@/feature/classroom/validation";
 
-/** 课堂代码运行端点(POST):载荷为运行结果视图。 */
+/** 课堂代码运行端点(POST):载荷为交互会话标识视图。 */
 export async function POST(request: Request): Promise<Response> {
   let body: unknown = null;
   try {
@@ -18,7 +18,7 @@ export async function POST(request: Request): Promise<Response> {
     request,
     body,
     classroomRunInputSchema,
-    (userId, input) => runClassroomCode(userId, input),
+    (userId, input) => startInteractiveRunSession(userId, input),
   );
   return respondWith(result);
 }

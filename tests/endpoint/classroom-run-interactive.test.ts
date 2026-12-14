@@ -136,6 +136,7 @@ describe("POST /api/classroom/run/terminate", () => {
     signIn(ownerId);
     bridgeTerminateMock.mockResolvedValueOnce({
       ok: true,
+      ownerId,
       codeId,
       language: "python",
     });
@@ -159,9 +160,49 @@ describe("POST /api/classroom/run/terminate", () => {
     });
   });
 
+  it("终止落库滚动淘汰:保留条数超出上限时最旧记录被删", async () => {
+    const ownerId = await makeUser("evict");
+    const codeId = await makeCode(ownerId);
+    signIn(ownerId);
+    for (let index = 0; index < 10; index += 1) {
+      await db.insert(classroomRunRecord).values({
+        codeId,
+        language: "python",
+        status: "completed",
+        stdout: null,
+        stderr: null,
+        durationMs: index,
+        createdAt: new Date(
+          new Date("2026-12-01T00:00:00.000Z").getTime() + index * 1000,
+        ),
+      });
+    }
+    bridgeTerminateMock.mockResolvedValueOnce({
+      ok: true,
+      ownerId,
+      codeId,
+      language: "python",
+    });
+
+    await postTerminate(post(TERMINATE_URL, { sessionId: SESSION_ID }));
+
+    const rows = await db
+      .select()
+      .from(classroomRunRecord)
+      .where(eq(classroomRunRecord.codeId, codeId));
+    expect(rows).toHaveLength(10);
+    const createdAtList = rows
+      .map((row) => row.createdAt.getTime())
+      .sort((a, b) => a - b);
+    expect(createdAtList[0]).toBe(
+      new Date("2026-12-01T00:00:01.000Z").getTime(),
+    );
+  });
+
   it("终止他人会话:拒绝且不落任何记录(越权拒绝+库内回读)", async () => {
     const ownerId = await makeUser("owner");
     const intruder = await makeUser("intruder");
+    const codeId = await makeCode(ownerId);
     signIn(intruder);
     bridgeTerminateMock.mockResolvedValueOnce({
       ok: false,
@@ -174,7 +215,11 @@ describe("POST /api/classroom/run/terminate", () => {
     const body = await response.json();
 
     expect(body.ok).toBe(false);
-    const rows = await db.select().from(classroomRunRecord);
+    // 回读按归属 code 作用域收口(共享 PG 并行隔离,既有接口测试同惯例)
+    const rows = await db
+      .select()
+      .from(classroomRunRecord)
+      .where(eq(classroomRunRecord.codeId, codeId));
     expect(rows).toHaveLength(0);
   });
 });

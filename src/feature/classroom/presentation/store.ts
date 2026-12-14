@@ -15,14 +15,21 @@ import {
   createClassroomCode as createClassroomCodeRequest,
   fetchClassroomCode,
   fetchClassroomCodes,
+  openRunStream,
+  postRunInput,
+  postRunTerminate,
   putClassroomCode,
   putLastOpenedCode,
-  runClassroomCode,
+  startInteractiveRun,
 } from "@/feature/classroom/requests";
-import { isRunnableLanguage } from "@/feature/classroom/validation";
+import {
+  CLASSROOM_INTERACTIVE_INPUT_MAX,
+  isRunnableLanguage,
+} from "@/feature/classroom/validation";
 import type {
   ClassroomCodeListItem,
   ClassroomLanguage,
+  ClassroomRunStreamEvent,
   ClassroomRunView,
   ClassroomTranscriptItem,
 } from "@/feature/classroom/validation";
@@ -59,8 +66,6 @@ type ClassroomState = {
   saving: boolean;
   /** 保存侧轻量错误标记语义(非弹窗)。 */
   lastError: ClassroomSaveError;
-  /** 运行态词汇:idle 可发起,running 进行中(同份单飞拦截依据)。 */
-  runStatus: "idle" | "running";
   /** 最近一次运行终态结果:null 即尚无结果。 */
   runResult: ClassroomRunView | null;
   /** 运行技术失败轻标记(非弹窗)。 */
@@ -87,9 +92,7 @@ type ClassroomState = {
   saveNow: () => Promise<boolean>;
   /** 离开 flush 编排:应用内离开/切换前调用,返回是否保存成功(失败不离开)。 */
   flushOnLeave: () => Promise<boolean>;
-  /** 运行编排:语言可运行判定→快照固化当前内容发起→终态写回;运行中重复发起拦截,失败轻标记。 */
-  runCode: () => Promise<void>;
-  /** 交互运行编排:快照固化发起会话→订阅下行流→事件驱动交错呈现与终态;运行阶段重复发起=覆盖式重跑。 */
+  /** 交互运行编排(单入口统一通道):快照固化发起会话→订阅下行流→事件驱动交错呈现与终态;运行阶段重复发起=覆盖式重跑。 */
   runInteractive: () => Promise<void>;
   /** 输入提交编排:超限本地拒发不送达,送达会话进程;outcome 分流同新建。 */
   submitInteractiveInput: (text: string) => Promise<InteractiveInputOutcome>;
@@ -100,7 +103,68 @@ type ClassroomState = {
 /** in-flight 期间有保存请求到达(合并丢弃)标记:完成时据此保留脏标记。 */
 let saveRequestedDuringFlight = false;
 
-export const useClassroomStore = create<ClassroomState>()((set, get) => ({
+/** 交互流退订句柄:模块级瞬态,会话替换/终态/终止时关闭(幂等)。 */
+let unsubscribeStream: (() => void) | null = null;
+
+function closeStream(): void {
+  const unsubscribe = unsubscribeStream;
+  unsubscribeStream = null;
+  unsubscribe?.();
+}
+
+export const useClassroomStore = create<ClassroomState>()((set, get) => {
+  /** 下行流事件分流:输出/等待提示驱动交错呈现与状态迁移,exit/error 收口退订。 */
+  function handleStreamEvent(event: ClassroomRunStreamEvent): void {
+    switch (event.type) {
+      case "stage":
+        return;
+      case "output": {
+        const wasAwaiting = get().interactiveStatus === "awaiting";
+        set({
+          transcript: [
+            ...get().transcript,
+            {
+              kind: event.stream === "stderr" ? "error" : "output",
+              text: event.chunk,
+            },
+          ],
+          ...(wasAwaiting ? { interactiveStatus: "running" } : {}),
+        });
+        return;
+      }
+      case "waitingHint":
+        if (get().interactiveStatus === "running") {
+          set({ interactiveStatus: "awaiting" });
+        }
+        return;
+      case "exit":
+        closeStream();
+        set({
+          interactiveStatus: "exited",
+          interactiveSessionId: null,
+          runResult: {
+            runId: "",
+            status: event.status,
+            stdout: null,
+            stderr: null,
+            durationMs: event.durationMs,
+            truncated: false,
+            message: event.message,
+          },
+        });
+        return;
+      case "error":
+        closeStream();
+        set({
+          runError: true,
+          interactiveStatus: "exited",
+          interactiveSessionId: null,
+        });
+        return;
+    }
+  }
+
+  return {
   loaded: false,
   loadError: false,
   codes: [],
@@ -110,7 +174,6 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
   dirty: false,
   saving: false,
   lastError: null,
-  runStatus: "idle",
   runResult: null,
   runError: false,
   runNotice: null,
@@ -256,10 +319,7 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
     return get().saveNow();
   },
 
-  async runCode() {
-    if (get().runStatus === "running") {
-      return;
-    }
+  async runInteractive() {
     if (!isRunnableLanguage(get().language)) {
       set({ runNotice: "unsupported" });
       return;
@@ -268,33 +328,89 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
     if (!codeId) {
       return;
     }
+    // 覆盖式重跑:运行阶段再次发起必须终止旧会话并开新会话(BR-09);
+    // 先终止落记录再关闭订阅,订阅取消不使终止失效
+    const previousSessionId = get().interactiveSessionId;
+    if (previousSessionId) {
+      await postRunTerminate({ sessionId: previousSessionId });
+      closeStream();
+    }
     const snapshot = {
       codeId,
       language: get().language,
       content: get().content,
     };
-    set({ runStatus: "running", runError: false, runNotice: null });
-    const result = await runClassroomCode(snapshot);
-    set({ runStatus: "idle" });
+    const result = await startInteractiveRun(snapshot);
     if (!result.ok) {
-      set({ runError: true });
+      set({
+        runError: true,
+        interactiveStatus: "idle",
+        interactiveSessionId: null,
+        transcript: [],
+      });
       return;
     }
-    set({ runResult: result.data });
+    set({
+      interactiveSessionId: result.data.sessionId,
+      interactiveStatus: "running",
+      transcript: [],
+      runError: false,
+      runNotice: null,
+    });
+    unsubscribeStream = openRunStream(result.data.sessionId, {
+      onEvent: handleStreamEvent,
+      onError: () => {
+        closeStream();
+        set({
+          runError: true,
+          interactiveStatus: "exited",
+          interactiveSessionId: null,
+        });
+      },
+    });
   },
 
-  async runInteractive() {
-    // TODO 实现占位:发起/订阅/覆盖式重跑编排随实现波次落盘
-    throw new Error("NOT_IMPLEMENTED");
-  },
-
-  async submitInteractiveInput(): Promise<InteractiveInputOutcome> {
-    // TODO 实现占位:超限本地拒发与送达编排随实现波次落盘
-    throw new Error("NOT_IMPLEMENTED");
+  async submitInteractiveInput(text): Promise<InteractiveInputOutcome> {
+    if (text.length > CLASSROOM_INTERACTIVE_INPUT_MAX) {
+      return {
+        ok: false,
+        fieldErrors: { text: "classroom.error.inputTooLong" },
+      };
+    }
+    const sessionId = get().interactiveSessionId;
+    if (!sessionId || get().interactiveStatus === "exited") {
+      return { ok: false, retryable: true };
+    }
+    const result = await postRunInput({ sessionId, text });
+    if (!result.ok) {
+      if (result.error === API_ERROR.INVALID_INPUT && "fieldErrors" in result) {
+        return { ok: false, fieldErrors: result.fieldErrors };
+      }
+      return { ok: false, retryable: true };
+    }
+    set({
+      transcript: [...get().transcript, { kind: "input", text }],
+    });
+    return { ok: true };
   },
 
   async terminateInteractive(): Promise<boolean> {
-    // TODO 实现占位:终止处置编排随实现波次落盘
-    throw new Error("NOT_IMPLEMENTED");
+    const sessionId = get().interactiveSessionId;
+    if (!sessionId || get().interactiveStatus === "exited") {
+      return false;
+    }
+    const result = await postRunTerminate({ sessionId });
+    closeStream();
+    if (!result.ok) {
+      set({
+        runError: true,
+        interactiveStatus: "exited",
+        interactiveSessionId: null,
+      });
+      return false;
+    }
+    set({ interactiveStatus: "exited", interactiveSessionId: null });
+    return true;
   },
-}));
+  };
+});

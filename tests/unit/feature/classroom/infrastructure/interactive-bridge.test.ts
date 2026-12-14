@@ -1,7 +1,7 @@
 /**
  * 交互运行桥接适配器单测:会话发起(init 参数锁定)、输出批次事件、等待
- * 提示推导(注入式空闲调度控阀)、输入送达(stdin 管道排队)、终止信号、
- * 连接失败折算。Piston WebSocket 经 vi.stubGlobal 桩接(被测面真实跨越
+ * 提示推导(注入式空闲调度控阀)、输入送达(stdin 管道排队)、终止会话
+ * (关闭套接字即终止)、连接失败折算。Piston WebSocket 经 vi.stubGlobal 桩接(被测面真实跨越
  * 相邻依赖);空闲调度经注入函数手工控阀,禁真实时延。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -18,6 +18,7 @@ import {
 class FakePistonSocket {
   static instances: FakePistonSocket[] = [];
   sent: string[] = [];
+  closed = false;
   private handlers = new Map<string, ((ev: unknown) => void)[]>();
 
   constructor(public url: string) {
@@ -35,6 +36,7 @@ class FakePistonSocket {
   }
 
   close(): void {
+    this.closed = true;
     this.emit("close", {});
   }
 
@@ -117,7 +119,7 @@ describe("交互运行桥接适配器", () => {
       language: "python",
       run_cpu_time: 10000,
       run_timeout: 60000,
-      compile_timeout: 60000,
+      compile_timeout: 10000,
     });
   });
 
@@ -167,7 +169,7 @@ describe("交互运行桥接适配器", () => {
     expect(events[1]).toMatchObject({ type: "waitingHint" });
   });
 
-  it("输入送达:submitInput 发送 stdin data 消息,空串允许(等价回车)", async () => {
+  it("输入送达:submitInput 发送 stdin data 消息,空串等价回车(行语义补换行)", async () => {
     const { sessionId, socket } = await startOpenedSession("input()");
 
     const delivered = await submitInput(sessionId, "");
@@ -176,18 +178,15 @@ describe("交互运行桥接适配器", () => {
     const dataMessage = socket.sentMessages().find(
       (message) => (message as { type: string }).type === "data",
     ) as { stream: string; data: string } | undefined;
-    expect(dataMessage).toMatchObject({ stream: "stdin", data: "" });
+    expect(dataMessage).toMatchObject({ stream: "stdin", data: "\n" });
   });
 
-  it("终止信号:terminateSession 发送 SIGKILL signal 消息", async () => {
+  it("终止会话:terminateSession 关闭桥接套接字即终止(signal 通道上游缺陷,进程由引擎墙钟兜底回收)", async () => {
     const { sessionId, socket } = await startOpenedSession("input()");
 
     const terminated = await terminateSession(sessionId);
 
     expect(terminated).toBe(true);
-    const signalMessage = socket.sentMessages().find(
-      (message) => (message as { type: string }).type === "signal",
-    ) as { signal: string } | undefined;
-    expect(signalMessage).toMatchObject({ signal: "SIGKILL" });
+    expect(socket.closed).toBe(true);
   });
 });

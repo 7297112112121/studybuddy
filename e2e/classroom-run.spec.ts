@@ -1,24 +1,25 @@
 /**
- * 我的课堂代码运行 e2e(AXY-38 运行关键旅程):真依赖自托管 Piston
- * (ADR-0043,仅内网)。环境门控:beforeAll 探活 PISTON_URL 且 python
- * 运行时就位,失败即整组跳过并登记;可达则真跑。覆盖:运行成功 stdout、
- * 运行态单飞(慢响应窗口经 route 拦截于服务端侧放大,请求仍达真
- * Piston)、语法错误走 stderr 归完成态、超 10 秒终止呈超时文案、快照
- * 执行(内容未落库仍可运行)。收尾负断言三来源经 helpers/console。
+ * 我的课堂交互运行 e2e(AXY-42 交互关键旅程,D-11 单入口统一通道):
+ * 真依赖自托管 Piston(ADR-0043/0044,仅内网)。环境门控:beforeAll 探活
+ * PISTON_URL 且 python 运行时就位,失败即整组跳过并登记;可达则真跑。
+ * 覆盖:运行成功输出经交错呈现(stdout 批次)、运行中输入提交与输出继续、
+ * 结束后输入入口停用、语法错误走 stderr 条目、超 10 秒 CPU 上限呈超时、
+ * 运行阶段重跑=终止旧会话并重置呈现、切换弹窗终止处置。收尾负断言三来
+ * 源经 helpers/console。
  */
 import { expect, test, type Page } from "@playwright/test";
 
 import {
   createCode,
   editorContent,
-  isCodePut,
   registerAndOpenClassroom,
 } from "./helpers/classroom";
 import { attachIssueCollector } from "./helpers/console";
 
 const PISTON_URL = process.env.PISTON_URL ?? "http://127.0.0.1:2000";
-/** 运行端点(URL 结尾锚,避免误伤同前缀路径)。 */
-const RUN_ENDPOINT = /\/api\/classroom\/run$/;
+
+// 交互旅程含多次 10 秒级容忍窗(等待提示/CPU 上限),整体预算提到 60s
+test.setTimeout(60_000);
 
 test.beforeAll(async () => {
   let ready = false;
@@ -33,7 +34,7 @@ test.beforeAll(async () => {
   }
   test.skip(
     !ready,
-    `自托管 Piston(${PISTON_URL})不可达或缺 python 运行时,运行关键旅程跳过并登记`,
+    `自托管 Piston(${PISTON_URL})不可达或缺 python 运行时,交互关键旅程跳过并登记`,
   );
 });
 
@@ -47,96 +48,130 @@ async function createCodeWithContent(
   await editorContent(page).fill(content);
 }
 
-test.describe("AXY-38 课堂代码运行", () => {
-  test("Python 代码运行 → 输出面板呈 stdout,无技术失败标记", async ({
-    page,
-  }) => {
+test.describe("AXY-42 课堂交互运行", () => {
+  test("运行成功:输出批次经交错呈现,无技术失败标记", async ({ page }) => {
     const guard = attachIssueCollector(page);
     await registerAndOpenClassroom(page);
-    await createCodeWithContent(page, "运行份", 'print("hello axy38")');
+    await createCodeWithContent(page, "交互份", 'print("hello axy42")');
 
     await page.getByTestId("draft-run-button").click();
 
     await expect(page.getByTestId("run-output-panel")).toBeVisible();
-    await expect(page.getByTestId("run-stdout")).toContainText("hello axy38");
+    await expect(page.getByTestId("run-transcript")).toContainText(
+      "hello axy42",
+    );
     await expect(page.getByTestId("run-error-marker")).toHaveCount(0);
     await expect(page.getByTestId("draft-error-marker")).toHaveCount(0);
     guard.expectClean();
   });
 
-  test("运行期间按钮呈运行态并禁用,完成后恢复并呈结果", async ({ page }) => {
+  test("运行中输入提交:回显与后续输出继续,结束后输入入口停用", async ({
+    page,
+  }) => {
     const guard = attachIssueCollector(page);
     await registerAndOpenClassroom(page);
-    await createCodeWithContent(page, "单飞份", 'print("single flight")');
+    // 单行程序避开 CodeMirror fill 的换行折行;读入一行并原样带回输出
+    await createCodeWithContent(page, "输入份", 'print("hi", input())');
 
-    // 慢响应窗口:人为延迟只在 route 拦截的服务端侧,请求仍达真 Piston
-    await page.route(RUN_ENDPOINT, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      await route.fulfill({ response: await route.fetch() });
+    await page.getByTestId("draft-run-button").click();
+
+    // 等待输入:呈现级提示由桥接事件流推导(空闲间隙)
+    await expect(page.getByTestId("run-awaiting")).toBeVisible({ timeout: 10_000 });
+    await page.getByTestId("run-interactive-input").fill("小明");
+    await page.getByTestId("run-interactive-submit").click();
+
+    await expect(page.getByTestId("transcript-input")).toContainText("小明");
+    await expect(page.getByTestId("run-transcript")).toContainText("hi 小明");
+
+    // 程序结束:输入入口停用
+    await expect(page.getByTestId("run-interactive-input")).toHaveCount(0, {
+      timeout: 10_000,
     });
-
-    const runButton = page.getByTestId("draft-run-button");
-    await runButton.click();
-    await expect(runButton).toHaveText("运行中");
-    await expect(runButton).toBeDisabled();
-    await expect(page.getByTestId("run-output-panel")).toContainText("运行中…");
-
-    await expect(page.getByTestId("run-stdout")).toContainText("single flight");
-    await expect(runButton).toHaveText("运行");
-    await expect(runButton).toBeEnabled();
     guard.expectClean();
   });
 
-  test("语法错误代码 → stderr 呈报错且归完成态,无技术失败标记", async ({
-    page,
-  }) => {
+  test("语法错误代码 → stderr 条目呈报错,无技术失败标记", async ({ page }) => {
     const guard = attachIssueCollector(page);
     await registerAndOpenClassroom(page);
     await createCodeWithContent(page, "报错份", "print(");
 
     await page.getByTestId("draft-run-button").click();
 
-    await expect(page.getByTestId("run-stderr")).toContainText("SyntaxError");
-    await expect(page.getByTestId("run-status-message")).toHaveCount(0);
+    // stderr 分块送达呈多条目,容器级断言收口
+    await expect(page.getByTestId("run-transcript")).toContainText(
+      "SyntaxError",
+      { timeout: 10_000 },
+    );
     await expect(page.getByTestId("run-error-marker")).toHaveCount(0);
     guard.expectClean();
   });
 
-  test("死循环超 10 秒 → 终态呈运行超时文案,无输出残留", async ({ page }) => {
+  test("死循环超 10 秒 CPU 上限 → 终态呈运行超时文案", async ({ page }) => {
     const guard = attachIssueCollector(page);
     await registerAndOpenClassroom(page);
     await createCodeWithContent(page, "超时份", "while True:\n    pass");
 
     await page.getByTestId("draft-run-button").click();
 
-    // Piston 真实击杀在 10 秒,断言等待窗须大于运行时长(默认 5s 不够)
+    // run_cpu_time=10000 承载 10 秒累计执行上限(ADR-0044),引擎 SIGKILL 后
+    // exit 事件归超时;断言等待窗须大于运行时长
     await expect(page.getByTestId("run-status-message")).toContainText(
       "运行超时",
-      { timeout: 15_000 },
+      { timeout: 20_000 },
     );
-    await expect(page.getByTestId("run-stdout")).toHaveCount(0);
-    await expect(page.getByTestId("run-stderr")).toHaveCount(0);
     guard.expectClean();
   });
 
-  test("快照执行:内容未保存(无 PUT)仍按编辑器当前内容运行", async ({
+  test("运行阶段重跑:终止旧会话,交错呈现重置且新输出呈现", async ({
     page,
   }) => {
     const guard = attachIssueCollector(page);
     await registerAndOpenClassroom(page);
-    await createCode(page, "快照份");
+    await createCodeWithContent(page, "重跑份", "input()");
 
-    let putCount = 0;
-    page.on("request", (req) => {
-      if (isCodePut(req.url()) && req.method() === "PUT") {
-        putCount += 1;
-      }
+    await page.getByTestId("draft-run-button").click();
+    await expect(page.getByTestId("run-awaiting")).toBeVisible({
+      timeout: 10_000,
     });
 
-    await editorContent(page).fill('print("snapshot")');
+    // 覆盖式重跑(BR-09):改写内容再次发起,旧会话终止、新会话承载
+    await editorContent(page).fill('print("second run")');
     await page.getByTestId("draft-run-button").click();
-    await expect(page.getByTestId("run-stdout")).toContainText("snapshot");
-    expect(putCount).toBe(0);
+
+    await expect(page.getByTestId("run-awaiting")).toHaveCount(0);
+    await expect(page.getByTestId("run-transcript")).toContainText(
+      "second run",
+      { timeout: 10_000 },
+    );
+    guard.expectClean();
+  });
+
+  test("运行阶段切换代码份:弹窗提醒终止处置,确认后终止并完成切换", async ({
+    page,
+  }) => {
+    const guard = attachIssueCollector(page);
+    await registerAndOpenClassroom(page);
+    await createCodeWithContent(page, "甲份", "input()");
+    await createCode(page, "乙份");
+
+    // 回到甲份并发起交互运行
+    await page.getByRole("option", { name: "甲份" }).click();
+    await editorContent(page).fill("input()");
+    await page.getByTestId("draft-run-button").click();
+    await expect(page.getByTestId("run-awaiting")).toBeVisible({
+      timeout: 10_000,
+    });
+
+    // 运行阶段切换(C-08):弹窗提醒,确认终止并继续
+    await page.getByRole("option", { name: "乙份" }).click();
+    await expect(page.getByTestId("terminate-confirm")).toBeVisible();
+    await page.getByTestId("terminate-confirm").click();
+
+    // 切换完成且终止落已终止记录,呈现已终止文案
+    await expect(page.getByTestId("run-status-message")).toContainText(
+      "运行已终止",
+      { timeout: 10_000 },
+    );
     guard.expectClean();
   });
 });

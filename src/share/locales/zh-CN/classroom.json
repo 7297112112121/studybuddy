@@ -14,7 +14,7 @@
     "running": "运行中…",
     "awaiting": "等待输入…",
     "awaitingHint": "程序可能在等待你的输入,可直接在下方输入并回车",
-    "timeout": "运行超时(超过 10 秒),已自动终止",
+    "timeout": "运行超时(超过 {seconds} 秒),已自动终止",
     "failed": "运行失败:",
     "truncated": "输出超过 64KB,已截断",
     "runError": "运行失败,请重试",

@@ -13,7 +13,6 @@ import {
   classroomRunStartViewSchema,
   classroomRunStreamEventSchema,
   classroomRunTerminateViewSchema,
-  classroomRunViewSchema,
   type ClassroomCodeListView,
   type ClassroomCodeView,
   type ClassroomRunInput,
@@ -22,7 +21,6 @@ import {
   type ClassroomRunStreamEvent,
   type ClassroomRunTerminateInput,
   type ClassroomRunTerminateView,
-  type ClassroomRunView,
   type CreateClassroomCodeInput,
   type LastOpenedCodeInput,
   type SaveClassroomCodeInput,
@@ -92,22 +90,7 @@ export function putLastOpenedCode(
   });
 }
 
-/** 运行端点:载荷为运行结果视图(终态一次写入);技术失败由契约切面归一兜底码。 */
-export function runClassroomCode(
-  input: ClassroomRunInput,
-): Promise<ApiResult<ClassroomRunView, ApiErrorCode>> {
-  return requestContractResult<ClassroomRunView>(
-    API_ROUTES.classroomRun,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-    },
-    classroomRunViewSchema,
-  );
-}
-
-/** 交互会话发起端点:载荷为会话标识视图;运行端点契约随通道统一由此承接。 */
+/** 交互会话发起端点(单入口统一通道):载荷为会话标识视图。 */
 export function startInteractiveRun(
   input: ClassroomRunInput,
 ): Promise<ApiResult<ClassroomRunStartView, ApiErrorCode>> {
