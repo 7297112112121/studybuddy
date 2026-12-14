@@ -20,6 +20,15 @@ from tool.server_calendar import (
     create_calendar_query_tool,
     create_calendar_update_tool,
 )
+from tool.server_plan import (
+    create_plan_collect_tool,
+    create_plan_create_entry_tool,
+    create_plan_create_tool,
+    create_plan_delete_tool,
+    create_plan_query_tool,
+    create_plan_remove_tool,
+    create_plan_rename_tool,
+)
 
 
 @dataclass(frozen=True)
@@ -37,4 +46,14 @@ INTERNAL_TOOL_REGISTRY: dict[str, InternalToolSpec] = {
     "calendar_create": InternalToolSpec(factory=create_calendar_create_tool),
     "calendar_update": InternalToolSpec(factory=create_calendar_update_tool),
     "calendar_delete": InternalToolSpec(factory=create_calendar_delete_tool),
+    # 七个计划 key 同属"计划CRUD"工具组(同上,整体启停真源在平台库)
+    "plan_query": InternalToolSpec(factory=create_plan_query_tool),
+    "plan_create": InternalToolSpec(factory=create_plan_create_tool),
+    "plan_create_entry": InternalToolSpec(
+        factory=create_plan_create_entry_tool
+    ),
+    "plan_collect": InternalToolSpec(factory=create_plan_collect_tool),
+    "plan_rename": InternalToolSpec(factory=create_plan_rename_tool),
+    "plan_remove": InternalToolSpec(factory=create_plan_remove_tool),
+    "plan_delete": InternalToolSpec(factory=create_plan_delete_tool),
 }

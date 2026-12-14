@@ -10,6 +10,7 @@ import { db } from "@/config/db";
 import { API_ERROR, ApiError } from "@/config/error";
 import { calendarEntry, plan } from "@/db/schema";
 import { derivePlanRange, sortPlanEntries } from "@/feature/plan/domain/linear";
+import { assertPlanDeleteConfirmed } from "@/feature/plan/application/usecases/confirm";
 import type {
   PlanCreateInput,
   PlanEntriesView,
@@ -52,7 +53,13 @@ export async function renamePlan(
 export async function deletePlan(
   userId: string,
   planId: string,
+  options?: { confirmRequestId?: string },
 ): Promise<void> {
+  // AI 通道门控:携确认请求 id 时强制校验确认标记,未经确认不删除
+  // (BR-5/BR-6);页面表单通道不携带,既有二次确认口径不变。
+  if (options?.confirmRequestId) {
+    await assertPlanDeleteConfirmed(userId, options.confirmRequestId);
+  }
   await db.transaction(async (tx) => {
     const deleted = await tx
       .delete(plan)

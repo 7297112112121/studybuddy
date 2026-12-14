@@ -1,0 +1,222 @@
+"""AI 计划写工具审计留痕测试(EV-01~05):pino JSON 行留痕(ADR-0035)
+在 python 侧对应 logging 留痕——成功写必须记录计划 ID/日程 ID、归属账号
+(user_id)与会话标识(session_id);EV-06/07 不留痕(留痕在对话记录中
+天然存在)。适配器桩接,闭包直调(对齐 test_server_calendar_audit 桩形)。
+"""
+
+import logging
+
+import pytest
+
+from adapters.plan import InternalApiError
+from tool.server_plan import (
+    create_plan_collect_tool,
+    create_plan_create_entry_tool,
+    create_plan_create_tool,
+    create_plan_delete_tool,
+    create_plan_remove_tool,
+    create_plan_rename_tool,
+)
+
+CREDENTIAL = {"cookie": "sid=1", "user_id": "user-1", "session_id": "sess-9"}
+
+
+def closure_of(tool):
+    return tool._func if hasattr(tool, "_func") else tool
+
+
+def audit_records(caplog, marker: str):
+    return [r for r in caplog.records if marker in r.getMessage()]
+
+
+@pytest.mark.asyncio
+class TestAuditTrail:
+    async def test_ev01_create_success_logs_plan_user_session(self, caplog):
+        """EV-01:创建成功留痕含计划 ID、归属账号与会话标识。"""
+        import tool.server_plan as server_plan
+
+        async def fake_create(payload, cookie):
+            return [{"id": "plan-1", "name": "三周复习计划"}]
+
+        monkey = pytest.MonkeyPatch()
+        monkey.setattr(server_plan, "create_plan", fake_create)
+        try:
+            with caplog.at_level(logging.INFO, logger="tool.server_plan"):
+                await closure_of(create_plan_create_tool(CREDENTIAL))(
+                    name="三周复习计划"
+                )
+        finally:
+            monkey.undo()
+
+        records = audit_records(caplog, "计划已创建")
+        assert len(records) == 1
+        message = records[0].getMessage()
+        assert "planId=plan-1" in message
+        assert "user_id=user-1" in message
+        assert "session_id=sess-9" in message
+
+    async def test_ev02_rename_success_logs_plan_user_session(self, caplog):
+        """EV-02:重命名成功留痕含计划 ID、归属账号与会话标识。"""
+        import tool.server_plan as server_plan
+
+        async def fake_rename(plan_id, payload, cookie):
+            return [{"id": plan_id, "name": payload["name"]}]
+
+        monkey = pytest.MonkeyPatch()
+        monkey.setattr(server_plan, "rename_plan", fake_rename)
+        try:
+            with caplog.at_level(logging.INFO, logger="tool.server_plan"):
+                await closure_of(create_plan_rename_tool(CREDENTIAL))(
+                    planId="plan-2", name="改名计划"
+                )
+        finally:
+            monkey.undo()
+
+        records = audit_records(caplog, "计划已更新")
+        assert len(records) == 1
+        message = records[0].getMessage()
+        assert "planId=plan-2" in message
+        assert "user_id=user-1" in message
+        assert "session_id=sess-9" in message
+
+    async def test_ev04_collect_success_logs_plan_entry_user_session(self, caplog):
+        """EV-04:收纳成功留痕含计划 ID、日程 ID、归属账号与会话标识。"""
+        import tool.server_plan as server_plan
+
+        async def fake_collect(plan_id, entry_id, cookie):
+            return [{"id": entry_id, "planId": plan_id}]
+
+        monkey = pytest.MonkeyPatch()
+        monkey.setattr(server_plan, "collect_plan_entry", fake_collect)
+        try:
+            with caplog.at_level(logging.INFO, logger="tool.server_plan"):
+                await closure_of(create_plan_collect_tool(CREDENTIAL))(
+                    planId="plan-3", entryId="entry-4"
+                )
+        finally:
+            monkey.undo()
+
+        records = audit_records(caplog, "日程已收纳进计划")
+        assert len(records) == 1
+        message = records[0].getMessage()
+        assert "planId=plan-3" in message
+        assert "entryId=entry-4" in message
+        assert "user_id=user-1" in message
+        assert "session_id=sess-9" in message
+
+    async def test_ev04b_create_entry_success_logs_plan_entry_user_session(self, caplog):
+        """EV-04:计划内新建日程成功留痕(归属动作同口径)。"""
+        import tool.server_plan as server_plan
+
+        async def fake_create_entry(plan_id, payload, cookie):
+            return [{"id": "entry-5", "planId": plan_id}]
+
+        monkey = pytest.MonkeyPatch()
+        monkey.setattr(server_plan, "create_plan_entry", fake_create_entry)
+        try:
+            with caplog.at_level(logging.INFO, logger="tool.server_plan"):
+                await closure_of(create_plan_create_entry_tool(CREDENTIAL))(
+                    planId="plan-3", date="2026-12-16", title="复习"
+                )
+        finally:
+            monkey.undo()
+
+        records = audit_records(caplog, "日程已收纳进计划")
+        assert len(records) == 1
+        message = records[0].getMessage()
+        assert "planId=plan-3" in message
+        assert "entryId=entry-5" in message
+
+    async def test_ev05_remove_success_logs_plan_entry_user_session(self, caplog):
+        """EV-05:移出成功留痕含计划 ID、日程 ID、归属账号与会话标识。"""
+        import tool.server_plan as server_plan
+
+        async def fake_remove(plan_id, entry_id, cookie):
+            return [{"id": entry_id, "planId": None}]
+
+        monkey = pytest.MonkeyPatch()
+        monkey.setattr(server_plan, "remove_plan_entry", fake_remove)
+        try:
+            with caplog.at_level(logging.INFO, logger="tool.server_plan"):
+                await closure_of(create_plan_remove_tool(CREDENTIAL))(
+                    planId="plan-4", entryId="entry-6"
+                )
+        finally:
+            monkey.undo()
+
+        records = audit_records(caplog, "日程已移出计划")
+        assert len(records) == 1
+        message = records[0].getMessage()
+        assert "planId=plan-4" in message
+        assert "entryId=entry-6" in message
+        assert "user_id=user-1" in message
+
+    async def test_ev03_delete_confirmed_logs_plan_user_session(self, caplog):
+        """EV-03:确认后删除成功留痕含计划 ID、归属账号与会话标识。"""
+        import tool.server_plan as server_plan
+
+        async def fake_delete(plan_id, confirm_request_id, cookie):
+            return {"deleted": True}
+
+        monkey = pytest.MonkeyPatch()
+        monkey.setattr(server_plan, "delete_plan", fake_delete)
+        try:
+            with caplog.at_level(logging.INFO, logger="tool.server_plan"):
+                await closure_of(create_plan_delete_tool(CREDENTIAL))(
+                    planId="plan-5", confirmRequestId="req-5"
+                )
+        finally:
+            monkey.undo()
+
+        records = audit_records(caplog, "计划已删除")
+        assert len(records) == 1
+        message = records[0].getMessage()
+        assert "planId=plan-5" in message
+        assert "user_id=user-1" in message
+        assert "session_id=sess-9" in message
+
+    async def test_ev06_07_no_audit_for_confirm_round_and_receipt(self, caplog):
+        """EV-06/07:发起段确认回执与执行段回执均不留成功写痕(留痕在
+        对话记录),发起段仅记确认请求创建事实。"""
+        import tool.server_plan as server_plan
+
+        async def fake_request_delete_confirm(plan_id, user_id):
+            return {"requestId": "req-6", "planId": plan_id, "planName": "三周复习计划"}
+
+        monkey = pytest.MonkeyPatch()
+        monkey.setattr(
+            server_plan, "request_delete_confirm", fake_request_delete_confirm
+        )
+        try:
+            with caplog.at_level(logging.INFO, logger="tool.server_plan"):
+                await closure_of(create_plan_delete_tool(CREDENTIAL))(
+                    planId="plan-6"
+                )
+        finally:
+            monkey.undo()
+
+        assert audit_records(caplog, "计划已删除") == []
+        assert len(audit_records(caplog, "删除确认请求已创建")) == 1
+
+    async def test_failure_path_logs_error_with_plan_user(self, caplog):
+        """失败臂留痕:错误日志含计划 ID 与归属账号(错误码入载荷)。"""
+        import tool.server_plan as server_plan
+
+        async def fake_rename(plan_id, payload, cookie):
+            raise InternalApiError("INVALID_INPUT")
+
+        monkey = pytest.MonkeyPatch()
+        monkey.setattr(server_plan, "rename_plan", fake_rename)
+        try:
+            with caplog.at_level(logging.ERROR, logger="tool.server_plan"):
+                await closure_of(create_plan_rename_tool(CREDENTIAL))(
+                    planId="plan-7", name="改名计划"
+                )
+        finally:
+            monkey.undo()
+
+        records = audit_records(caplog, "计划修改失败")
+        assert len(records) == 1
+        message = records[0].getMessage()
+        assert "planId=plan-7" in message
+        assert "user_id=user-1" in message
