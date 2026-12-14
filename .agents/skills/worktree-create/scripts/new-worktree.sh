@@ -6,6 +6,10 @@
 #   bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-33 calendar-export   → feat/AXY-33-calendar-export
 #   bash .agents/skills/worktree-create/scripts/new-worktree.sh docs:foo-bar             → docs/foo-bar(纯文档树,不分端口/库)
 #   bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:foo-bar            → chore/foo-bar(通用前缀,同 feat 分配端口/库)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh fix:foo-bar              → fix/foo-bar(同 feat 分配端口/库;需 bug_fix 裁决结论)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh refactor:foo-bar         → refactor/foo-bar(同 feat 分配端口/库;需 code_refactor 裁决结论)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh perf:foo-bar             → perf/foo-bar(同 feat 分配端口/库)
+# 前缀白名单:chore/fix/refactor/perf,其余前缀报错退出。
 # 前置:仅允许在主工作树执行;业务树需 compose.dev.yaml infra 已启动(npm run dev:infra)。
 set -euo pipefail
 
@@ -21,7 +25,7 @@ cd "$toplevel"
 common_dir=$(git rev-parse --git-common-dir 2>/dev/null) || die "不在 git 仓库内"
 [[ "$common_dir" == ".git" ]] || die "请在主工作树(主目录)执行本脚本,端口/库名记录归主目录所有"
 
-[[ $# -ge 1 ]] || die "用法:bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-N <slug> | docs:<slug> | <prefix>:<slug>"
+[[ $# -ge 1 ]] || die "用法:bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-N <slug> | docs:<slug> | chore:|fix:|refactor:|perf:<slug>"
 
 if [[ "$1" == docs:* ]]; then
   slug="${1#docs:}"
@@ -32,6 +36,7 @@ if [[ "$1" == docs:* ]]; then
 elif [[ "$1" == *:* ]]; then
   prefix="${1%%:*}"; name="${1#*:}"
   [[ "$prefix" =~ ^[a-z][a-z0-9-]*$ ]] || die "非法前缀:$prefix(限小写字母/数字/连字符)"
+  [[ "$prefix" =~ ^(chore|fix|refactor|perf)$ ]] || die "非法前缀:$prefix(白名单:chore/fix/refactor/perf)"
   [[ -n "$name" ]] || die "分支名不得为空:<prefix>:<slug>"
   branch="$prefix/$name"
   wt_name="studybuddy-wt-$prefix-$name"
@@ -42,7 +47,7 @@ elif [[ $# -eq 2 ]]; then
   wt_name="studybuddy-wt-${axy}"
   is_docs=0
 else
-  die "用法:bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-N <slug> | docs:<slug> | <prefix>:<slug>"
+  die "用法:bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-N <slug> | docs:<slug> | chore:|fix:|refactor:|perf:<slug>"
 fi
 wt_path="../$wt_name"
 
