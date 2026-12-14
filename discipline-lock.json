@@ -97,7 +97,7 @@
     },
     "分支状态看板": {
       "path": "docs/分支状态看板.md",
-      "sha256": "06a9eff46c29f23b030537f3508b5578c8c38da6a71cdab6a4e7d794df570410",
+      "sha256": null,
       "dependents": [
         "worktree-create",
         "worktree-pr"
@@ -112,11 +112,11 @@
     },
     "纪律绑定管理": {
       "path": "docs/dev/纪律绑定管理.md",
-      "sha256": "9a0067c3983245ef0a1666073907a363b6caa2c9e886c78970eebbf7b634c5fc",
+      "sha256": "cb4c0e2c4601b0af812fc2386e0a829923201394d997b565afc0897e67630293",
       "dependents": [
         "skill_create"
       ]
     }
   },
-  "generatedAt": "2026-12-14T13:02:06.200Z"
+  "generatedAt": "2026-12-14T13:50:09.079Z"
 }

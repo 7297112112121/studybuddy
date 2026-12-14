@@ -148,13 +148,16 @@ if (registryOk) {
 }
 
 // ---------- 检查 5:锁定文件一致性 ----------
+// 翻转型小 PR 高频改动的文件不参与完整性哈希(如分支状态看板),否则每次看板翻转都会打红在途分支 CI;
+// 该类文件仍保留 id 解析与存在性检查。
+const HASH_EXCLUDE = new Set(["docs/分支状态看板.md"]);
 const lockPath = join(repoRoot, LOCK);
 if (registryOk) {
   const expected = { lockVersion: 1, entries: {} };
   for (const [id, path] of ids) {
     expected.entries[id] = {
       path,
-      sha256: sha256(join(repoRoot, path)),
+      sha256: HASH_EXCLUDE.has(path) ? null : sha256(join(repoRoot, path)),
       dependents: (dependents.get(id) ?? []).sort(),
     };
   }
