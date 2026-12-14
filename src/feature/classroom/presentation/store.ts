@@ -17,7 +17,9 @@ import {
   fetchClassroomCodes,
   putClassroomCode,
   putLastOpenedCode,
+  runClassroomCode,
 } from "@/feature/classroom/requests";
+import { isRunnableLanguage } from "@/feature/classroom/validation";
 import type {
   ClassroomCodeListItem,
   ClassroomLanguage,
@@ -234,7 +236,25 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
   },
 
   async runCode() {
-    // 骨架占位:可运行判定→快照固化→发起→终态写回与轻标记归实施计划承接
-    throw new Error("尚未实现");
+    if (get().runStatus === "running") {
+      return;
+    }
+    if (!isRunnableLanguage(get().language)) {
+      set({ runNotice: "unsupported" });
+      return;
+    }
+    const codeId = get().selectedId;
+    if (!codeId) {
+      return;
+    }
+    const snapshot = { codeId, language: get().language, content: get().content };
+    set({ runStatus: "running", runError: false, runNotice: null });
+    const result = await runClassroomCode(snapshot);
+    set({ runStatus: "idle" });
+    if (!result.ok) {
+      set({ runError: true });
+      return;
+    }
+    set({ runResult: result.data });
   },
 }));

@@ -67,12 +67,11 @@ type FetchRoutes = {
 
 let fetchRoutes: FetchRoutes;
 
-const fetchMock = vi.fn<
-  (
-    url: unknown,
-    init?: RequestInit,
-  ) => Promise<{ json: () => Promise<unknown> }>
->(async (url, init) => {
+/** 基础桩实现(每例前恢复,防 mockImplementation 泄漏跨例串桩)。 */
+async function classroomFetchStub(
+  url: unknown,
+  init?: RequestInit,
+): Promise<{ json: () => Promise<unknown> }> {
   const urlText = String(url);
   if (urlText.includes("/api/classroom/run")) {
     const provided = fetchRoutes.run;
@@ -128,10 +127,13 @@ const fetchMock = vi.fn<
     };
   })();
   return { json: async () => body };
-});
+}
+
+const fetchMock = vi.fn(classroomFetchStub);
 
 beforeEach(() => {
   fetchRoutes = {};
+  fetchMock.mockImplementation(classroomFetchStub);
   vi.stubGlobal("fetch", fetchMock);
   useClassroomStore.setState(useClassroomStore.getInitialState(), true);
 });
@@ -516,7 +518,7 @@ describe("课堂代码 store 运行编排", () => {
 
   it("运行发起:按发起时刻内容快照固化请求,运行中态在场,终态写回结果且不中断编辑", async () => {
     const gate = deferredGate();
-    fetchRoutes.run = { json: gate.json };
+    fetchRoutes.run = { json: () => gate.json };
     const pending = useClassroomStore.getState().runCode();
 
     expect(useClassroomStore.getState().runStatus).toBe("running");
@@ -536,7 +538,7 @@ describe("课堂代码 store 运行编排", () => {
 
   it("运行中重复发起:不发第二个运行请求(同份单飞)", async () => {
     const gate = deferredGate();
-    fetchRoutes.run = { json: gate.json };
+    fetchRoutes.run = { json: () => gate.json };
     const first = useClassroomStore.getState().runCode();
     await useClassroomStore.getState().runCode();
     gate.resolve({ ok: true, data: runView("completed") });
