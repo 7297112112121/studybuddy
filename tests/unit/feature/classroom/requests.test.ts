@@ -66,10 +66,10 @@ describe("课堂代码写端点请求组装", () => {
   it.each([
     [
       "新建课堂代码",
-      () => createClassroomCode({ name: "排序练习", language: "python" }),
+      () => createClassroomCode({ name: "排序练习" }),
       "POST",
       API_ROUTES.classroomCodes,
-      { name: "排序练习", language: "python" },
+      { name: "排序练习" },
     ],
     [
       "按份保存",
@@ -84,10 +84,10 @@ describe("课堂代码写端点请求组装", () => {
     ],
     [
       "指针写入",
-      () => putLastOpenedCode({ lastOpenedCodeId: "c-1" }),
+      () => putLastOpenedCode({ codeId: "c-1" }),
       "PUT",
       API_ROUTES.classroomCodeLastOpened,
-      { lastOpenedCodeId: "c-1" },
+      { codeId: "c-1" },
     ],
     [
       "交互会话发起",
