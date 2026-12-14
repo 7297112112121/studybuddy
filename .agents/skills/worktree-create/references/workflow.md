@@ -2,7 +2,7 @@
 
 ## 1. 读看板查占用/冲突
 
-- `git fetch origin` 后读分支状态看板(路径按 AGENTS.md「纪律绑定」解析,跨本地合作:以远端最新为准);本故事若有待准入行,确认它是启动门放行的下一行(行序中最先满足「依赖的上游行已准出」);
+- `git fetch origin` 后读分支状态看板(`docs/分支状态看板.md`,跨本地合作:以远端最新为准);本故事若有待准入行,确认它是启动门放行的下一行(行序中最先满足「依赖的上游行已准出」);
 - 建故事树时另核:本故事 story.md 状态行已批准(未批准即停——story 澄清与落盘先行于建树,见 product_story 分支衔接);
 - `git worktree list` 核对:目标分支未被任何树占用、树名(studybuddy-wt-*)不与既有树重名;
 - DoD:产出「无冲突」结论,列出将占用的分支名/树名/预计端口段。
@@ -19,14 +19,12 @@
 git checkout master && git pull --ff-only
 git checkout -b chore/board-<slug>
 # 本故事已有待准入行:回填分支列并把状态改为进行中;无预登记行:表尾追加一行 | <分支> | 进行中 | <负责人> |
-git add <分支状态看板路径> && git commit -m "docs: 分支状态看板准入 <slug>"
+git add docs/分支状态看板.md && git commit -m "docs: 分支状态看板准入 <slug>"
 git push -u origin chore/board-<slug>
 gh pr create --base master --title "docs: 分支状态看板准入 <slug>" --body "<登记行>"
 gh pr checks --watch && gh pr merge --squash --delete-branch
 git checkout master && git pull --ff-only
 ```
-
-`<分支状态看板路径>` 运行时按 AGENTS.md「纪律绑定」「分支状态看板」条目解析(命令示例中的占位符,禁止在技能内写死路径)。
 
 PR 提交报错按 worktree-pr 的错误对照表处置;登记 PR 同样走 squash merge。
 
@@ -52,6 +50,6 @@ bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:<name>   # cho
 
 ## 6. 交接摘要与汇报
 
-先写交接摘要 `<树根>/HANDOFF.md`(不入库、随树回收;字段清单见 AGENTS.md「多窗口并行纪律」交接摘要条):树路径/分支/端口库名、故事编号名称与 story/proposal 路径、澄清期已批准裁决、当前阶段与下一步(启动技能)、属主窗口职责与纪律绑定提示、看板行状态。
+先写交接摘要 `<树根>/HANDOFF.md`(不入库、随树回收;字段清单见 AGENTS.md「多窗口并行纪律」交接摘要条):树路径/分支/端口库名、故事编号名称与 story/proposal 路径、澄清期已批准裁决、当前阶段与下一步(启动技能)、属主窗口职责与纪律依赖提示、看板行状态。
 
 汇报:树路径、分支、Next/agent 端口、业务库与框架库名、Redis db、.env 五项核对结果、npm ci 结果;提醒新树首次调试前手工改 .vscode/launch.json 的 --port,并提醒开发者开属主窗口(新会话起手必读 HANDOFF.md)。
