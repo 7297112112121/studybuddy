@@ -31,7 +31,8 @@ export function RunOutputPanel({
 }: RunOutputPanelProps) {
   const t = useTranslations("classroom.runPanel");
 
-  const idle = status === "idle" && result === null && !runError && runNotice === null;
+  const idle =
+    status === "idle" && result === null && !runError && runNotice === null;
   if (idle) {
     return null;
   }
@@ -60,12 +61,18 @@ export function RunOutputPanel({
         <p className="text-sm text-muted-foreground">{t("running")}</p>
       ) : null}
       {result?.status === "timeout" ? (
-        <p data-testid="run-status-message" className="text-sm text-destructive">
+        <p
+          data-testid="run-status-message"
+          className="text-sm text-destructive"
+        >
           {t("timeout")}
         </p>
       ) : null}
       {result?.status === "failed" ? (
-        <p data-testid="run-status-message" className="text-sm text-destructive">
+        <p
+          data-testid="run-status-message"
+          className="text-sm text-destructive"
+        >
           {`${t("failed")}${result.message ?? ""}`}
         </p>
       ) : null}
@@ -86,7 +93,10 @@ export function RunOutputPanel({
         </pre>
       ) : null}
       {result?.truncated ? (
-        <p data-testid="run-truncated" className="mt-2 text-xs text-muted-foreground">
+        <p
+          data-testid="run-truncated"
+          className="mt-2 text-xs text-muted-foreground"
+        >
           {t("truncated")}
         </p>
       ) : null}

@@ -52,16 +52,13 @@ vi.mock("@/config/db", () => ({
   },
 }));
 
-vi.mock(
-  "@/feature/classroom/infrastructure/piston-client",
-  () => ({
-    executeOnPiston: vi.fn((input: unknown) => {
-      pistonState.receivedInput = input;
-      return Promise.resolve(pistonState.outcome);
-    }),
-    PISTON_SERVICE_UNAVAILABLE: "service_unavailable",
+vi.mock("@/feature/classroom/infrastructure/piston-client", () => ({
+  executeOnPiston: vi.fn((input: unknown) => {
+    pistonState.receivedInput = input;
+    return Promise.resolve(pistonState.outcome);
   }),
-);
+  PISTON_SERVICE_UNAVAILABLE: "service_unavailable",
+}));
 
 /** 名下代码行造数(归属校验命中)。 */
 function codeRow(overrides?: Record<string, unknown>) {
@@ -195,7 +192,9 @@ describe("runClassroomCode 运行用例", () => {
       Array.from({ length: 11 }, (_, index) =>
         runRow(
           `r-${index}`,
-          new Date(new Date("2026-12-02T00:00:00.000Z").getTime() + index * 1000),
+          new Date(
+            new Date("2026-12-02T00:00:00.000Z").getTime() + index * 1000,
+          ),
         ),
       ),
     );
@@ -216,7 +215,9 @@ describe("runClassroomCode 运行用例", () => {
       Array.from({ length: 5 }, (_, index) =>
         runRow(
           `r-${index}`,
-          new Date(new Date("2026-12-02T00:00:00.000Z").getTime() + index * 1000),
+          new Date(
+            new Date("2026-12-02T00:00:00.000Z").getTime() + index * 1000,
+          ),
         ),
       ),
     );

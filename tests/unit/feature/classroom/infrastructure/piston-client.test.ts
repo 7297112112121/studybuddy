@@ -37,7 +37,14 @@ describe("executeOnPiston 请求组装", () => {
   it("POST 执行端点:语言与内容快照进载荷,超时与内存限额同源注入", async () => {
     stubbedFetch.mockResolvedValueOnce(
       pistonResponse({
-        run: { stdout: "1", stderr: "", code: 0, signal: null, status: null, wall_time: 120 },
+        run: {
+          stdout: "1",
+          stderr: "",
+          code: 0,
+          signal: null,
+          status: null,
+          wall_time: 120,
+        },
       }),
     );
 

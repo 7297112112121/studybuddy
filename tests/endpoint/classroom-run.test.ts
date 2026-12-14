@@ -124,9 +124,7 @@ describe("POST /api/classroom/run", () => {
     });
     expect(body.ok).toBe(true);
     expect(body.data.status).toBe("completed");
-    expect(
-      classroomRunViewSchema.safeParse(body.data).success,
-    ).toBe(true);
+    expect(classroomRunViewSchema.safeParse(body.data).success).toBe(true);
     const rows = await bareRunRows(codeId);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
@@ -172,7 +170,9 @@ describe("POST /api/classroom/run", () => {
         stdout: null,
         stderr: null,
         durationMs: index,
-        createdAt: new Date(new Date("2026-12-01T00:00:00.000Z").getTime() + index * 1000),
+        createdAt: new Date(
+          new Date("2026-12-01T00:00:00.000Z").getTime() + index * 1000,
+        ),
       });
     }
 
@@ -180,9 +180,9 @@ describe("POST /api/classroom/run", () => {
 
     const rows = await bareRunRows(codeId);
     expect(rows).toHaveLength(10);
-    const createdAtList = rows.map((row) => row.createdAt.getTime()).sort(
-      (a, b) => a - b,
-    );
+    const createdAtList = rows
+      .map((row) => row.createdAt.getTime())
+      .sort((a, b) => a - b);
     expect(createdAtList[0]).toBe(
       new Date("2026-12-01T00:00:01.000Z").getTime(),
     );
@@ -206,7 +206,9 @@ describe("POST /api/classroom/run", () => {
     const saved = await db
       .select()
       .from(classroomCode)
-      .where(and(eq(classroomCode.id, codeId), eq(classroomCode.userId, ownerId)));
+      .where(
+        and(eq(classroomCode.id, codeId), eq(classroomCode.userId, ownerId)),
+      );
     expect(saved).toHaveLength(1);
     expect(saved[0].content).toBe("print('saved')");
   });

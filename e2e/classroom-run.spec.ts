@@ -79,9 +79,7 @@ test.describe("AXY-38 课堂代码运行", () => {
     await runButton.click();
     await expect(runButton).toHaveText("运行中");
     await expect(runButton).toBeDisabled();
-    await expect(page.getByTestId("run-output-panel")).toContainText(
-      "运行中…",
-    );
+    await expect(page.getByTestId("run-output-panel")).toContainText("运行中…");
 
     await expect(page.getByTestId("run-stdout")).toContainText("single flight");
     await expect(runButton).toHaveText("运行");

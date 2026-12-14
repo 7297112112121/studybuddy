@@ -49,7 +49,9 @@ export async function runClassroomCode(
   const owned = await db
     .select({ id: classroomCode.id })
     .from(classroomCode)
-    .where(and(eq(classroomCode.id, input.codeId), eq(classroomCode.userId, userId)))
+    .where(
+      and(eq(classroomCode.id, input.codeId), eq(classroomCode.userId, userId)),
+    )
     .limit(1);
   if (!owned[0]) {
     throw new ApiError(API_ERROR.NOT_FOUND);

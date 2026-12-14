@@ -247,7 +247,11 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
     if (!codeId) {
       return;
     }
-    const snapshot = { codeId, language: get().language, content: get().content };
+    const snapshot = {
+      codeId,
+      language: get().language,
+      content: get().content,
+    };
     set({ runStatus: "running", runError: false, runNotice: null });
     const result = await runClassroomCode(snapshot);
     set({ runStatus: "idle" });

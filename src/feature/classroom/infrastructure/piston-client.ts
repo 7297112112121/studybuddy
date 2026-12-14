@@ -62,9 +62,7 @@ function unavailableOutcome(): PistonRunOutcome {
  * 响应映射:RE/SG 归完成(程序报错属执行成功,报错走 stderr)、TO 归超时
  * (编译与运行两阶段同口径)、引擎内部错误归失败;时长取终末阶段墙钟耗时。
  */
-function mapPistonResponse(
-  body: PistonExecuteResponse,
-): PistonRunOutcome {
+function mapPistonResponse(body: PistonExecuteResponse): PistonRunOutcome {
   const stages = [body.compile, body.run].filter(
     (stage): stage is PistonStage => Boolean(stage),
   );
@@ -120,7 +118,9 @@ export async function executeOnPiston(input: {
       body: JSON.stringify({
         language: input.language,
         version: "*",
-        files: [{ name: MAIN_FILE_NAMES[input.language], content: input.content }],
+        files: [
+          { name: MAIN_FILE_NAMES[input.language], content: input.content },
+        ],
         compile_timeout: CLASSROOM_RUN_TIMEOUT_MS,
         run_timeout: CLASSROOM_RUN_TIMEOUT_MS,
         compile_memory_limit: PISTON_RUN_MEMORY_LIMIT,

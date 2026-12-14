@@ -99,7 +99,10 @@ describe("RunOutputPanel 运行输出面板", () => {
   });
 
   it("截断标注:输出超限呈现截断说明", () => {
-    renderPanel({ status: "completed", result: runResult({ truncated: true }) });
+    renderPanel({
+      status: "completed",
+      result: runResult({ truncated: true }),
+    });
 
     expect(screen.getByTestId("run-truncated").textContent).toBe(
       "输出超过 64KB,已截断",
