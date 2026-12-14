@@ -10,6 +10,7 @@ import { API_ERROR } from "@/config/error";
 import type {
   ClassroomCodeListItem,
   ClassroomCodeView,
+  ClassroomLanguage,
 } from "@/feature/classroom/validation";
 import { useClassroomStore } from "@/feature/classroom/presentation/store";
 
@@ -60,18 +61,40 @@ function deferredGate() {
 type FetchRoutes = {
   list?: unknown;
   create?: unknown;
+  run?: unknown;
   codeViews?: Record<string, unknown>;
 };
 
 let fetchRoutes: FetchRoutes;
 
-const fetchMock = vi.fn<
-  (
-    url: unknown,
-    init?: RequestInit,
-  ) => Promise<{ json: () => Promise<unknown> }>
->(async (url, init) => {
+/** 基础桩实现(每例前恢复,防 mockImplementation 泄漏跨例串桩)。 */
+async function classroomFetchStub(
+  url: unknown,
+  init?: RequestInit,
+): Promise<{ json: () => Promise<unknown> }> {
   const urlText = String(url);
+  if (urlText.includes("/api/classroom/run")) {
+    const provided = fetchRoutes.run;
+    if (provided === undefined) {
+      return {
+        json: async () => ({
+          ok: true,
+          data: {
+            runId: "r1",
+            status: "completed",
+            stdout: "1",
+            stderr: null,
+            durationMs: 120,
+            truncated: false,
+            message: null,
+          },
+        }),
+      };
+    }
+    return "json" in (provided as object)
+      ? (provided as { json: () => Promise<unknown> })
+      : { json: async () => provided };
+  }
   if (init?.method === "POST") {
     const provided = fetchRoutes.create;
     if (provided === undefined) {
@@ -104,22 +127,15 @@ const fetchMock = vi.fn<
     };
   })();
   return { json: async () => body };
-});
+}
+
+const fetchMock = vi.fn(classroomFetchStub);
 
 beforeEach(() => {
   fetchRoutes = {};
+  fetchMock.mockImplementation(classroomFetchStub);
   vi.stubGlobal("fetch", fetchMock);
-  useClassroomStore.setState({
-    loaded: false,
-    loadError: false,
-    codes: [],
-    selectedId: null,
-    content: "",
-    language: "python",
-    dirty: false,
-    saving: false,
-    lastError: null,
-  });
+  useClassroomStore.setState(useClassroomStore.getInitialState(), true);
 });
 
 afterEach(() => {
@@ -463,5 +479,107 @@ describe("课堂代码 store 编辑与静默保存编排", () => {
     expect(await useClassroomStore.getState().flushOnLeave()).toBe(false);
     expect(useClassroomStore.getState().content).toBe("leave-fail");
     expect(useClassroomStore.getState().dirty).toBe(true);
+  });
+});
+
+/** 取运行 POST 请求体(快照固化期望锚)。 */
+function runBodies(): Array<{
+  codeId: string;
+  language: string;
+  content: string;
+}> {
+  return fetchMock.mock.calls
+    .filter(([url]) => String(url).includes("/api/classroom/run"))
+    .map(([, init]) => JSON.parse((init as RequestInit).body as string));
+}
+
+function runView(status: string) {
+  return {
+    runId: "r1",
+    status,
+    stdout: status === "completed" ? "1" : null,
+    stderr: null,
+    durationMs: 120,
+    truncated: false,
+    message: null,
+  };
+}
+
+describe("课堂代码 store 运行编排", () => {
+  beforeEach(() => {
+    useClassroomStore.setState({
+      loaded: true,
+      codes: [listItem("c1", "排序练习")],
+      selectedId: "c1",
+      content: "print(1)",
+      language: "python",
+    });
+  });
+
+  it("运行发起:按发起时刻内容快照固化请求,运行中态在场,终态写回结果且不中断编辑", async () => {
+    const gate = deferredGate();
+    fetchRoutes.run = { json: () => gate.json };
+    const pending = useClassroomStore.getState().runCode();
+
+    expect(useClassroomStore.getState().runStatus).toBe("running");
+
+    useClassroomStore.getState().setContent("print(2)");
+    gate.resolve({ ok: true, data: runView("completed") });
+    await pending;
+
+    expect(runBodies()).toEqual([
+      { codeId: "c1", language: "python", content: "print(1)" },
+    ]);
+    expect(useClassroomStore.getState().runStatus).toBe("idle");
+    expect(useClassroomStore.getState().runResult?.status).toBe("completed");
+    expect(useClassroomStore.getState().runResult?.stdout).toBe("1");
+    expect(useClassroomStore.getState().content).toBe("print(2)");
+  });
+
+  it("运行中重复发起:不发第二个运行请求(同份单飞)", async () => {
+    const gate = deferredGate();
+    fetchRoutes.run = { json: () => gate.json };
+    const first = useClassroomStore.getState().runCode();
+    await useClassroomStore.getState().runCode();
+    gate.resolve({ ok: true, data: runView("completed") });
+    await first;
+
+    expect(runBodies()).toHaveLength(1);
+  });
+
+  it("业务失败臂:失败视图写回结果供失败原因呈现,轻标记不置位", async () => {
+    fetchRoutes.run = { ok: true, data: runView("failed") };
+    await useClassroomStore.getState().runCode();
+
+    expect(useClassroomStore.getState().runResult?.status).toBe("failed");
+    expect(useClassroomStore.getState().runError).toBe(false);
+  });
+
+  it("技术失败(兜底码):轻标记置位,运行态回落空闲,结果不写", async () => {
+    fetchMock.mockImplementationOnce(async () =>
+      errorBody(API_ERROR.SAVE_FAILED),
+    );
+    await useClassroomStore.getState().runCode();
+
+    expect(useClassroomStore.getState().runStatus).toBe("idle");
+    expect(useClassroomStore.getState().runError).toBe(true);
+    expect(useClassroomStore.getState().runResult).toBeNull();
+  });
+
+  it("语言不在可运行集合:不发请求,置说明提示,运行态保持空闲", async () => {
+    useClassroomStore.setState({ language: "ruby" as ClassroomLanguage });
+    await useClassroomStore.getState().runCode();
+
+    expect(runBodies()).toHaveLength(0);
+    expect(useClassroomStore.getState().runNotice).toBe("unsupported");
+    expect(useClassroomStore.getState().runStatus).toBe("idle");
+  });
+
+  it("再次发起成功:清除旧轻标记与说明提示", async () => {
+    useClassroomStore.setState({ runError: true, runNotice: "unsupported" });
+    await useClassroomStore.getState().runCode();
+
+    expect(useClassroomStore.getState().runError).toBe(false);
+    expect(useClassroomStore.getState().runNotice).toBeNull();
   });
 });

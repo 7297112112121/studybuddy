@@ -6,51 +6,21 @@
  * console)。CodeMirror 内部 DOM 无产品语义锚,取 .cm-content 库渲染契约
  * 定位(降级根因:编辑区内容由库节点承载)。
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import {
   E2E_PASSWORD,
   fillLoginForm,
-  registerViaUI,
   signOut,
   uniqueUsername,
 } from "./helpers/auth";
+import {
+  createCode,
+  editorContent,
+  isCodePut,
+  registerAndOpenClassroom,
+} from "./helpers/classroom";
 import { attachIssueCollector } from "./helpers/console";
-
-/** 编辑区内容(CodeMirror 内容节点,库渲染契约锚)。 */
-function editorContent(page: Page) {
-  return page.getByTestId("draft-editor").locator(".cm-content");
-}
-
-/** 保存/切语言目标端点:排除 last-opened 指针端点(同为 PUT)。 */
-function isCodePut(url: string): boolean {
-  return /\/api\/classroom\/codes\/(?!last-opened)/.test(url);
-}
-
-/** 注册并直达我的课堂(账户名显式传入,供换设备例同号登录复用)。 */
-async function registerAndOpenClassroom(
-  page: Page,
-  username: string = uniqueUsername(),
-): Promise<void> {
-  await registerViaUI(page, username, E2E_PASSWORD);
-  await page.goto("/classroom");
-  await expect(page).toHaveURL(/\/classroom$/);
-  await expect(page.getByTestId("draft-editor")).toBeVisible();
-}
-
-/** 经对话框新建一份代码并断言列表选中与空态退场。 */
-async function createCode(page: Page, name: string): Promise<void> {
-  await page.getByTestId("create-code-open").click();
-  await expect(page.getByTestId("create-code-dialog")).toBeVisible();
-  await page.getByTestId("create-code-name-input").fill(name);
-  await page.getByTestId("create-code-confirm").click();
-  await expect(page.getByTestId("create-code-dialog")).toBeHidden();
-
-  const option = page.getByRole("option", { name });
-  await expect(option).toBeVisible();
-  await expect(option).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByTestId("draft-empty-hint")).toHaveCount(0);
-}
 
 test.describe("AXY-37 我的课堂多份代码", () => {
   test("未登录直达 /classroom → 重定向 /login,响应不含编辑器内容", async ({

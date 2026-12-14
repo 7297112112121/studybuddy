@@ -18,6 +18,7 @@ import { CreateCodeDialog } from "@/feature/classroom/presentation/components/cr
 import { DraftEditor } from "@/feature/classroom/presentation/components/draft-editor";
 import { DraftEmptyHint } from "@/feature/classroom/presentation/components/draft-empty-hint";
 import { DraftToolbar } from "@/feature/classroom/presentation/components/draft-toolbar";
+import { RunOutputPanel } from "@/feature/classroom/presentation/components/run-output-panel";
 import { useClassroomStore } from "@/feature/classroom/presentation/store";
 
 /** 静默保存防抖档位。 */
@@ -29,6 +30,10 @@ export default function ClassroomPageClient() {
   const content = useClassroomStore((s) => s.content);
   const language = useClassroomStore((s) => s.language);
   const saving = useClassroomStore((s) => s.saving);
+  const running = useClassroomStore((s) => s.runStatus === "running");
+  const runResult = useClassroomStore((s) => s.runResult);
+  const runError = useClassroomStore((s) => s.runError);
+  const runNotice = useClassroomStore((s) => s.runNotice);
   const lastError = useClassroomStore((s) => s.lastError);
   const loaded = useClassroomStore((s) => s.loaded);
   const loadError = useClassroomStore((s) => s.loadError);
@@ -129,11 +134,13 @@ export default function ClassroomPageClient() {
         <DraftToolbar
           language={language}
           saving={saving}
+          running={running}
           lastError={lastError}
           onLanguageChange={(next) => {
             void useClassroomStore.getState().setLanguage(next);
           }}
           onSave={() => void useClassroomStore.getState().saveNow()}
+          onRun={() => void useClassroomStore.getState().runCode()}
         />
         <DraftEditor
           value={content}
@@ -142,6 +149,12 @@ export default function ClassroomPageClient() {
             useClassroomStore.getState().setContent(next);
             autoSaveController.notifyEdit();
           }}
+        />
+        <RunOutputPanel
+          status={running ? "running" : "idle"}
+          result={runResult}
+          runError={runError}
+          runNotice={runNotice}
         />
         {codes.length === 0 ? <DraftEmptyHint /> : null}
       </div>

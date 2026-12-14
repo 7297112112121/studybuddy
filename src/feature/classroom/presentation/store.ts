@@ -17,10 +17,13 @@ import {
   fetchClassroomCodes,
   putClassroomCode,
   putLastOpenedCode,
+  runClassroomCode,
 } from "@/feature/classroom/requests";
+import { isRunnableLanguage } from "@/feature/classroom/validation";
 import type {
   ClassroomCodeListItem,
   ClassroomLanguage,
+  ClassroomRunView,
 } from "@/feature/classroom/validation";
 
 /** 保存侧轻量错误标记语义:save=保存失败(可重试),limit=超 64KB 上限。 */
@@ -50,6 +53,14 @@ type ClassroomState = {
   saving: boolean;
   /** 保存侧轻量错误标记语义(非弹窗)。 */
   lastError: ClassroomSaveError;
+  /** 运行态词汇:idle 可发起,running 进行中(同份单飞拦截依据)。 */
+  runStatus: "idle" | "running";
+  /** 最近一次运行终态结果:null 即尚无结果。 */
+  runResult: ClassroomRunView | null;
+  /** 运行技术失败轻标记(非弹窗)。 */
+  runError: boolean;
+  /** 运行说明提示词汇:unsupported 即语言不在可运行集合,null 无。 */
+  runNotice: "unsupported" | null;
   /** 恢复编排:读列表+指针,选定打开份(指针回落第一份)并载入其内容与语言。 */
   hydrate: () => Promise<void>;
   /** 新建编排:请求新建,成功追加列表并自动打开(空内容、默认语言)且写指针;失败按 outcome 分流。 */
@@ -64,6 +75,8 @@ type ClassroomState = {
   saveNow: () => Promise<boolean>;
   /** 离开 flush 编排:应用内离开/切换前调用,返回是否保存成功(失败不离开)。 */
   flushOnLeave: () => Promise<boolean>;
+  /** 运行编排:语言可运行判定→快照固化当前内容发起→终态写回;运行中重复发起拦截,失败轻标记。 */
+  runCode: () => Promise<void>;
 };
 
 /** in-flight 期间有保存请求到达(合并丢弃)标记:完成时据此保留脏标记。 */
@@ -79,6 +92,10 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
   dirty: false,
   saving: false,
   lastError: null,
+  runStatus: "idle",
+  runResult: null,
+  runError: false,
+  runNotice: null,
 
   async hydrate() {
     const list = await fetchClassroomCodes();
@@ -216,5 +233,32 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => ({
       return true;
     }
     return get().saveNow();
+  },
+
+  async runCode() {
+    if (get().runStatus === "running") {
+      return;
+    }
+    if (!isRunnableLanguage(get().language)) {
+      set({ runNotice: "unsupported" });
+      return;
+    }
+    const codeId = get().selectedId;
+    if (!codeId) {
+      return;
+    }
+    const snapshot = {
+      codeId,
+      language: get().language,
+      content: get().content,
+    };
+    set({ runStatus: "running", runError: false, runNotice: null });
+    const result = await runClassroomCode(snapshot);
+    set({ runStatus: "idle" });
+    if (!result.ok) {
+      set({ runError: true });
+      return;
+    }
+    set({ runResult: result.data });
   },
 }));

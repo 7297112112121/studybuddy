@@ -30,5 +30,18 @@ services:
       timeout: 5s
       retries: 10
 
+  piston:
+    # 代码执行引擎(ADR-0043):Isolate 沙箱,privileged 必需;仅本地开发,
+    # 端口只绑回环;上游仅发布 latest,以 digest 钉版;语言运行时包经容器内
+    # CLI 安装(piston ppman install),安装结果随容器卷留存
+    image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
+    container_name: studybuddy-piston
+    privileged: true
+    ports:
+      - "127.0.0.1:2000:2000"
+    volumes:
+      - studybuddy-piston-packages:/piston/packages
+
 volumes:
   studybuddy-pgdata:
+  studybuddy-piston-packages:

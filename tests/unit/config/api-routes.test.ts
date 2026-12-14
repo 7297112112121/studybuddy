@@ -35,6 +35,7 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       chatAgents: "/api/chat/agents",
       classroomCodes: "/api/classroom/codes",
       classroomCodeLastOpened: "/api/classroom/codes/last-opened",
+      classroomRun: "/api/classroom/run",
       chatMessages: "/api/chat/messages",
       chatSessions: "/api/chat/sessions",
       internalAgentOwners: "/api/internal/agent-owners",

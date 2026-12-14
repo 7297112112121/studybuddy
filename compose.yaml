@@ -23,6 +23,8 @@ services:
     environment:
       HOSTNAME: 0.0.0.0
       PORT: "3000"
+      # 代码执行引擎地址（ADR-0043）：compose 内网服务名直连
+      PISTON_URL: http://piston:2000
     # 只在 compose 内网暴露，公网入口唯一是 caddy（ADR-0016）
     expose:
       - "3000"
@@ -89,6 +91,22 @@ services:
       resources:
         limits:
           memory: 128m
+
+  piston:
+    # 代码执行引擎（ADR-0043）：Isolate 沙箱 privileged 必需，仅 compose 内网
+    # 暴露；上游仅发布 latest，以 digest 钉版；语言运行时包经容器内 CLI 安装
+    # （piston ppman install，部署动作）；执行经 API 参数强制超时与内存限额
+    image: ghcr.io/engineer-man/piston@sha256:2f66b7456189c4d713aa986d98eccd0b6ee16d26c7ec5f21b30e942756fd127a
+    restart: unless-stopped
+    privileged: true
+    expose:
+      - "2000"
+    volumes:
+      - piston_packages:/piston/packages
+    deploy:
+      resources:
+        limits:
+          memory: 1g
 
   # 一次性迁移服务：deploy.sh 在 up 之前 compose run --rm 执行；
   # profile tools 使其不随 up -d 启动。镜像即 app 镜像（内含迁移件，

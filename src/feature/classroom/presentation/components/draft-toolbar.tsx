@@ -16,12 +16,16 @@ interface DraftToolbarProps {
   language: ClassroomLanguage;
   /** in-flight 保存标记:保存中按钮禁用。 */
   saving: boolean;
+  /** 运行进行中标记:运行期间禁用重复发起(同份单飞)。 */
+  running: boolean;
   /** 轻量错误标记语义:save/limit 呈现 role=alert 标记,null 无。 */
   lastError: "save" | "limit" | null;
   /** 语言切换回调(携带所选档位)。 */
   onLanguageChange: (language: ClassroomLanguage) => void;
   /** 手动保存回调(绕过防抖即时触发)。 */
   onSave: () => void;
+  /** 运行回调(按当前编辑器内容快照发起)。 */
+  onRun: () => void;
 }
 
 /** 档位展示词汇:语言包官方名,非 i18n 词汇(语言名自标识)。 */
@@ -35,9 +39,11 @@ const LANGUAGE_LABELS: Record<ClassroomLanguage, string> = {
 export function DraftToolbar({
   language,
   saving,
+  running,
   lastError,
   onLanguageChange,
   onSave,
+  onRun,
 }: DraftToolbarProps) {
   const t = useTranslations("classroom.toolbar");
 
@@ -75,6 +81,15 @@ export function DraftToolbar({
         ))}
       </div>
       <div className="ml-auto flex items-center gap-3">
+        <button
+          type="button"
+          data-testid="draft-run-button"
+          onClick={onRun}
+          disabled={running}
+          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {running ? t("running") : t("run")}
+        </button>
         {lastError ? (
           <span
             data-testid="draft-error-marker"
