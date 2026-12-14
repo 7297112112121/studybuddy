@@ -46,6 +46,7 @@ sidebar_position: 1
 | [0041](0041-agent-service-redis-message-bus) | 2026-12-11 | agent-service 事件总线：RedisMessageBus（统一 REDIS_URL；新增 redis 依赖；自研/InMemory 否决） | 已接受 |
 | [0042](0042-codemirror-6-editor) | 2026-12-12 | 代码编辑器：CodeMirror 6（minimalSetup 显式装配；不引 React 包装器） | 已接受 |
 | [0043](0043-piston-code-execution) | 2026-12-13 | 代码执行环境：自托管 Piston（四档语言全支持；Isolate 沙箱 privileged 容器仅内网；禁公共执行 API） | 已接受 |
+| [0044](0044-interactive-run-channel) | 2026-12-14 | 交互式运行通道：SSE 下行+POST 上行，Next 经 /api/v2/connect WebSocket 桥接 Piston（Node 内建 WS 客户端零依赖；run_cpu_time 承载累计执行上限；等待输入为呈现级判定） | 已接受 |
 
 ## 现行技术栈速查
 
@@ -84,3 +85,4 @@ sidebar_position: 1
 | [0040](agent-service-pytest) | pytest + pytest-asyncio | python 侧单测唯一经 pytest，async 用例 auto 模式；dev 组依赖不入运行镜像；桩面=adapters 取数与框架构件，registry 为真值表；不引第二框架与覆盖率集成 | 改测试框架、加覆盖率工具或新增 python 测试目录时 |
 | [0042](0042-codemirror-6-editor) | CodeMirror 6 | minimalSetup + 显式扩展限定功能面（自动缩进/高亮/软换行），不启用 autocomplete/closeBrackets/折叠；不引 React 包装器，自写容器持有 EditorView 生命周期；版本钉 minor，跨 minor 升级先核对 breaking change | 写编辑器扩展、调装配面或升级 CodeMirror 时 |
 | [0043](0043-piston-code-execution) | 自托管 Piston | 执行唯一经 Piston HTTP API（run_timeout=10s、run_memory_limit 显式设定）；四档全支持；compose 独立服务 privileged 仅内网；镜像钉 tag；禁公共执行 API；WebSocket 交互端点归 AXY-42 另立 ADR | 写执行链路、调超时/限额、部署 Piston 或升级其镜像时 |
+| [0044](0044-interactive-run-channel) | SSE+POST 交互通道 | 交互运行下行唯一经运行域 SSE 流、上行经 POST；Next↔Piston 桥接唯一经 /api/v2/connect WS（Node 内建客户端，部署面 Node≥22）；run_cpu_time=10s 承载累计执行上限；等待输入为桥接层呈现级判定，不构成提交/重跑门控；不改 chat SSE 通道本体 | 写交互运行链路、调桥接/会话参数或流端点时 |

@@ -1,0 +1,1 @@
+ALTER TYPE "classroom_run_status" ADD VALUE 'terminated';

@@ -72,6 +72,8 @@ interface BaseState {
   codes: Array<{ id: string; name: string }>;
   selectedId: string | null;
   dirty: boolean;
+  interactiveSessionId: string | null;
+  interactiveStatus: string;
   hydrate: ReturnType<typeof vi.fn>;
   setContent: ReturnType<typeof vi.fn>;
   setLanguage: ReturnType<typeof vi.fn>;
@@ -92,6 +94,8 @@ function baseState(overrides?: Partial<BaseState>): Record<string, unknown> {
     codes: [{ id: "c1", name: "排序练习" }],
     selectedId: "c1",
     dirty: true,
+    interactiveSessionId: null,
+    interactiveStatus: "idle",
     hydrate: vi.fn().mockResolvedValue(undefined),
     setContent: vi.fn(),
     setLanguage: vi.fn().mockResolvedValue(undefined),

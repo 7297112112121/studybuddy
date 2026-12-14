@@ -12,11 +12,16 @@
   "runPanel": {
     "label": "运行输出",
     "running": "运行中…",
-    "timeout": "运行超时(超过 10 秒),已自动终止",
+    "awaiting": "等待输入…",
+    "awaitingHint": "程序可能在等待你的输入,可直接在下方输入并回车",
+    "timeout": "运行超时(超过 {seconds} 秒),已自动终止",
     "failed": "运行失败:",
     "truncated": "输出超过 64KB,已截断",
     "runError": "运行失败,请重试",
-    "unsupported": "当前语言不支持运行"
+    "unsupported": "当前语言不支持运行",
+    "terminated": "运行已终止",
+    "inputLabel": "程序输入",
+    "inputSubmit": "发送"
   },
   "list": {
     "label": "代码列表",
@@ -30,10 +35,17 @@
     "cancel": "取消",
     "errorRetryable": "创建失败,请重试"
   },
+  "terminateDialog": {
+    "title": "有正在运行的交互程序",
+    "description": "离开会终止当前交互运行并记录为已终止,是否继续?",
+    "confirm": "终止并离开",
+    "cancel": "留在此页"
+  },
   "error": {
     "nameRequired": "名称不能为空",
     "nameTooLong": "名称不能超过 50 个字符",
-    "nameDuplicate": "已存在同名代码"
+    "nameDuplicate": "已存在同名代码",
+    "inputTooLong": "单次输入不能超过 2000 个字符"
   },
   "empty": {
     "hint": "写下你的第一行代码,保存后在任何设备都能继续"

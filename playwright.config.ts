@@ -42,6 +42,9 @@ export default defineConfig({
       PORT: e2ePort,
       BETTER_AUTH_URL: `http://localhost:${e2ePort}`,
       E2E_RATE_LIMIT: "off",
+      // 运行域真依赖(ADR-0043/0044,仅内网):与 spec 探活门控同源默认,
+      // Piston 不可达时用例整组跳过,server 侧桥接发起同址可达
+      PISTON_URL: process.env.PISTON_URL ?? "http://127.0.0.1:2000",
     },
   },
 });
