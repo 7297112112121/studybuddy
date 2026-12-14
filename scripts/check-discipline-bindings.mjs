@@ -35,7 +35,10 @@ function* walkMd(dir) {
 if (existsSync(join(repoRoot, SKILLS_DIR))) {
   for (const file of walkMd(join(repoRoot, SKILLS_DIR))) {
     if (!/(^|\/)SKILL\.md$/.test(file.split(/[/\\]/).join("/"))) continue;
-    const rel = file.slice(repoRoot.length + 1).split(/[/\\]/).join("/");
+    const rel = file
+      .slice(repoRoot.length + 1)
+      .split(/[/\\]/)
+      .join("/");
     const fm = readFileSync(file, "utf8").match(/^---\r?\n([\s\S]*?)\r?\n---/);
     if (!fm) continue;
     const lines = fm[1].split(/\r?\n/);
@@ -47,7 +50,9 @@ if (existsSync(join(repoRoot, SKILLS_DIR))) {
         const name = item[1].replace(/[「」*]/g, "").trim();
         if (!name) continue;
         if (!rulesFiles.has(name))
-          errors.push(`${rel}: discipline 声明的规则文件实际不存在:${RULES_DIR}/${name}`);
+          errors.push(
+            `${rel}: discipline 声明的规则文件实际不存在:${RULES_DIR}/${name}`,
+          );
       }
       break;
     }
