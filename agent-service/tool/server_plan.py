@@ -1,12 +1,15 @@
 """服务端计划工具：查询与写（创建/计划内新建/收纳/重命名/移出/删除
-两段式，AXY-41）。设计骨架——工厂与闭包签名定型（入参即 LLM 工具
-schema），实现归实现波次；实现期在 tool/registry.py 登记 7 个 key。
+两段式，AXY-41）。形态逐字对齐 tool/server_calendar.py（日程CRUD 同构）：
+凭据经会话闭包注入；写成功回执变更摘要 JSON 入 ToolChunk.content（文本）
++ 事件载荷入 ToolChunk.metadata（plan_events.PLAN_CHANGED_EVENT 键）交
+事件桥中间件发布；删除两段式永不裸删（BR-5）。
 
-词汇与形态对齐 tool/server_calendar.py（日程CRUD 同构）：凭据经会话
-闭包注入；写成功回执变更摘要 JSON 入 ToolChunk.metadata 交事件桥发布
-（plan_events.PlanEventBridgeMiddleware）；删除两段式永不裸删（BR-5）。
+删除确认卡片载荷经 metadata（PLAN_DELETE_CONFIRM_EVENT 键）发布，值形
+对齐 Next 侧 src/share/ai/plan-events.ts 契约（{requestId, planId,
+planName}）；变更载荷 {action, planId, entryId(可空)}。
 """
 
+import json
 import logging
 
 from agentscope.message import TextBlock, ToolResultState
@@ -46,7 +49,39 @@ def create_plan_query_tool(credential: dict[str, str]) -> FunctionTool:
             kind: 查询类别，"plans" | "entries" | "unplanned"。
             planId: 目标计划 id（kind=entries 时必填）。
         """
-        raise NotImplementedError("TODO(AXY-41): 实现归实现波次")
+        if kind not in ("plans", "entries", "unplanned") or (
+            kind == "entries" and not planId
+        ):
+            return ToolChunk(
+                content=[TextBlock(text="计划查询失败：入参非法。")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        try:
+            if kind == "plans":
+                data = await list_plans(credential.get("cookie", ""))
+            elif kind == "entries":
+                data = await get_plan_entries(planId, credential.get("cookie", ""))
+            else:
+                data = await list_unplanned_entries(credential.get("cookie", ""))
+        except InternalApiError as error:
+            logger.error(
+                "计划查询失败 kind=%s planId=%s user_id=%s code=%s",
+                kind,
+                planId,
+                credential.get("user_id", ""),
+                error.code,
+            )
+            return ToolChunk(
+                content=[TextBlock(text=f"计划查询失败：{error.code}")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        return ToolChunk(
+            content=[TextBlock(text=json.dumps(data, ensure_ascii=False))],
+            state=ToolResultState.RUNNING,
+            is_last=True,
+        )
 
     return FunctionTool(
         plan_query,
@@ -67,7 +102,65 @@ def create_plan_create_tool(credential: dict[str, str]) -> FunctionTool:
         Args:
             name: 计划名称（必填，不超过 50 字）。
         """
-        raise NotImplementedError("TODO(AXY-41): 实现归实现波次")
+        try:
+            plans = await create_plan(
+                {"name": name},
+                credential.get("cookie", ""),
+            )
+        except ValueError:
+            return ToolChunk(
+                content=[TextBlock(text="计划创建失败：入参非法。")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        except InternalApiError as error:
+            logger.error(
+                "计划创建失败 user_id=%s code=%s name=%s",
+                credential.get("user_id", ""),
+                error.code,
+                name,
+            )
+            return ToolChunk(
+                content=[TextBlock(text=f"计划创建失败：{error.code}")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        plan_id = ""
+        if plans and isinstance(plans[0], dict):
+            plan_id = str(plans[0].get("id", ""))
+        if not plan_id:
+            return ToolChunk(
+                content=[TextBlock(text="计划创建失败：LOAD_FAILED")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        logger.info(
+            "计划已创建 planId=%s user_id=%s session_id=%s name=%s",
+            plan_id,
+            credential.get("user_id", ""),
+            credential.get("session_id", ""),
+            name,
+        )
+        return ToolChunk(
+            content=[
+                TextBlock(
+                    text=json.dumps(
+                        {"action": "created", "planId": plan_id, "entryId": None},
+                        ensure_ascii=False,
+                    )
+                ),
+            ],
+            # 事件载荷经 metadata 交由计划事件桥中间件发布(会话事件流)
+            metadata={
+                PLAN_CHANGED_EVENT: {
+                    "action": "created",
+                    "planId": plan_id,
+                    "entryId": None,
+                },
+            },
+            state=ToolResultState.RUNNING,
+            is_last=True,
+        )
 
     return FunctionTool(plan_create_tool)
 
@@ -92,7 +185,78 @@ def create_plan_create_entry_tool(credential: dict[str, str]) -> FunctionTool:
             startTime: 开始时间 "HH:MM"，可空。
             endTime: 结束时间 "HH:MM"，可空且须晚于开始。
         """
-        raise NotImplementedError("TODO(AXY-41): 实现归实现波次")
+        try:
+            entries = await create_plan_entry(
+                planId,
+                {
+                    "date": date,
+                    "title": title,
+                    "content": None,
+                    "startTime": startTime,
+                    "endTime": endTime,
+                },
+                credential.get("cookie", ""),
+            )
+        except ValueError:
+            return ToolChunk(
+                content=[TextBlock(text="日程收纳失败：入参非法。")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        except InternalApiError as error:
+            logger.error(
+                "日程收纳失败 planId=%s user_id=%s code=%s title=%s",
+                planId,
+                credential.get("user_id", ""),
+                error.code,
+                title,
+            )
+            return ToolChunk(
+                content=[TextBlock(text=f"日程收纳失败：{error.code}")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        entry_id = ""
+        if entries and isinstance(entries[0], dict):
+            entry_id = str(entries[0].get("id", ""))
+        if not entry_id:
+            return ToolChunk(
+                content=[TextBlock(text="日程收纳失败：LOAD_FAILED")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        logger.info(
+            "日程已收纳进计划 planId=%s entryId=%s user_id=%s session_id=%s date=%s",
+            planId,
+            entry_id,
+            credential.get("user_id", ""),
+            credential.get("session_id", ""),
+            date,
+        )
+        return ToolChunk(
+            content=[
+                TextBlock(
+                    text=json.dumps(
+                        {
+                            "action": "collected",
+                            "planId": planId,
+                            "entryId": entry_id,
+                        },
+                        ensure_ascii=False,
+                    )
+                ),
+            ],
+            # 事件载荷经 metadata 交由计划事件桥中间件发布(会话事件流)
+            metadata={
+                PLAN_CHANGED_EVENT: {
+                    "action": "collected",
+                    "planId": planId,
+                    "entryId": entry_id,
+                },
+            },
+            state=ToolResultState.RUNNING,
+            is_last=True,
+        )
 
     return FunctionTool(plan_create_entry_tool)
 
@@ -107,7 +271,60 @@ def create_plan_collect_tool(credential: dict[str, str]) -> FunctionTool:
             planId: 目标计划 id。
             entryId: 目标日程 id（须为本人无计划日程）。
         """
-        raise NotImplementedError("TODO(AXY-41): 实现归实现波次")
+        try:
+            await collect_plan_entry(
+                planId, entryId, credential.get("cookie", "")
+            )
+        except ValueError:
+            return ToolChunk(
+                content=[TextBlock(text="日程收纳失败：入参非法。")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        except InternalApiError as error:
+            logger.error(
+                "日程收纳失败 planId=%s entryId=%s user_id=%s code=%s",
+                planId,
+                entryId,
+                credential.get("user_id", ""),
+                error.code,
+            )
+            return ToolChunk(
+                content=[TextBlock(text=f"日程收纳失败：{error.code}")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        logger.info(
+            "日程已收纳进计划 planId=%s entryId=%s user_id=%s session_id=%s",
+            planId,
+            entryId,
+            credential.get("user_id", ""),
+            credential.get("session_id", ""),
+        )
+        return ToolChunk(
+            content=[
+                TextBlock(
+                    text=json.dumps(
+                        {
+                            "action": "collected",
+                            "planId": planId,
+                            "entryId": entryId,
+                        },
+                        ensure_ascii=False,
+                    )
+                ),
+            ],
+            # 事件载荷经 metadata 交由计划事件桥中间件发布(会话事件流)
+            metadata={
+                PLAN_CHANGED_EVENT: {
+                    "action": "collected",
+                    "planId": planId,
+                    "entryId": entryId,
+                },
+            },
+            state=ToolResultState.RUNNING,
+            is_last=True,
+        )
 
     return FunctionTool(plan_collect_tool)
 
@@ -122,7 +339,58 @@ def create_plan_rename_tool(credential: dict[str, str]) -> FunctionTool:
             planId: 目标计划 id。
             name: 新计划名称（必填，不超过 50 字）。
         """
-        raise NotImplementedError("TODO(AXY-41): 实现归实现波次")
+        try:
+            await rename_plan(
+                planId,
+                {"name": name},
+                credential.get("cookie", ""),
+            )
+        except ValueError:
+            return ToolChunk(
+                content=[TextBlock(text="计划修改失败：入参非法。")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        except InternalApiError as error:
+            logger.error(
+                "计划修改失败 planId=%s user_id=%s code=%s name=%s",
+                planId,
+                credential.get("user_id", ""),
+                error.code,
+                name,
+            )
+            return ToolChunk(
+                content=[TextBlock(text=f"计划修改失败：{error.code}")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        logger.info(
+            "计划已更新 planId=%s user_id=%s session_id=%s name=%s",
+            planId,
+            credential.get("user_id", ""),
+            credential.get("session_id", ""),
+            name,
+        )
+        return ToolChunk(
+            content=[
+                TextBlock(
+                    text=json.dumps(
+                        {"action": "updated", "planId": planId, "entryId": None},
+                        ensure_ascii=False,
+                    )
+                ),
+            ],
+            # 事件载荷经 metadata 交由计划事件桥中间件发布(会话事件流)
+            metadata={
+                PLAN_CHANGED_EVENT: {
+                    "action": "updated",
+                    "planId": planId,
+                    "entryId": None,
+                },
+            },
+            state=ToolResultState.RUNNING,
+            is_last=True,
+        )
 
     return FunctionTool(plan_rename_tool)
 
@@ -137,7 +405,60 @@ def create_plan_remove_tool(credential: dict[str, str]) -> FunctionTool:
             planId: 目标计划 id。
             entryId: 目标日程 id。
         """
-        raise NotImplementedError("TODO(AXY-41): 实现归实现波次")
+        try:
+            await remove_plan_entry(
+                planId, entryId, credential.get("cookie", "")
+            )
+        except ValueError:
+            return ToolChunk(
+                content=[TextBlock(text="日程移出失败：入参非法。")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        except InternalApiError as error:
+            logger.error(
+                "日程移出失败 planId=%s entryId=%s user_id=%s code=%s",
+                planId,
+                entryId,
+                credential.get("user_id", ""),
+                error.code,
+            )
+            return ToolChunk(
+                content=[TextBlock(text=f"日程移出失败：{error.code}")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        logger.info(
+            "日程已移出计划 planId=%s entryId=%s user_id=%s session_id=%s",
+            planId,
+            entryId,
+            credential.get("user_id", ""),
+            credential.get("session_id", ""),
+        )
+        return ToolChunk(
+            content=[
+                TextBlock(
+                    text=json.dumps(
+                        {
+                            "action": "removed",
+                            "planId": planId,
+                            "entryId": entryId,
+                        },
+                        ensure_ascii=False,
+                    )
+                ),
+            ],
+            # 事件载荷经 metadata 交由计划事件桥中间件发布(会话事件流)
+            metadata={
+                PLAN_CHANGED_EVENT: {
+                    "action": "removed",
+                    "planId": planId,
+                    "entryId": entryId,
+                },
+            },
+            state=ToolResultState.RUNNING,
+            is_last=True,
+        )
 
     return FunctionTool(plan_remove_tool)
 
@@ -157,6 +478,109 @@ def create_plan_delete_tool(credential: dict[str, str]) -> FunctionTool:
             confirmRequestId: 确认请求 id（发起段返回；未经用户确认不得
                 携带执行段语义）。
         """
-        raise NotImplementedError("TODO(AXY-41): 实现归实现波次")
+        if not confirmRequestId:
+            # 发起段：建确认请求等待用户确认,不调删除端点（BR-5 永不裸删）。
+            try:
+                receipt = await request_delete_confirm(
+                    planId, credential.get("user_id", "")
+                )
+            except ValueError:
+                return ToolChunk(
+                    content=[TextBlock(text="计划删除失败：入参非法。")],
+                    state=ToolResultState.ERROR,
+                    is_last=True,
+                )
+            except InternalApiError as error:
+                logger.error(
+                    "删除确认请求创建失败 planId=%s user_id=%s code=%s",
+                    planId,
+                    credential.get("user_id", ""),
+                    error.code,
+                )
+                return ToolChunk(
+                    content=[TextBlock(text=f"计划删除失败：{error.code}")],
+                    state=ToolResultState.ERROR,
+                    is_last=True,
+                )
+            if isinstance(receipt, list):
+                receipt = receipt[0] if receipt else {}
+            request_id = str(receipt.get("requestId", ""))
+            plan_name = str(receipt.get("planName", ""))
+            logger.info(
+                "删除确认请求已创建 requestId=%s planId=%s user_id=%s",
+                request_id,
+                planId,
+                credential.get("user_id", ""),
+            )
+            return ToolChunk(
+                content=[
+                    TextBlock(
+                        text=(
+                            f"删除确认请求已创建（requestId：{request_id}），"
+                            "等待用户确认；用户确认后请携 confirmRequestId "
+                            "再次调用以执行删除。"
+                        )
+                    ),
+                ],
+                # 确认卡片载荷经 metadata 交由计划事件桥中间件发布
+                metadata={
+                    PLAN_DELETE_CONFIRM_EVENT: {
+                        "requestId": request_id,
+                        "planId": planId,
+                        "planName": plan_name,
+                    },
+                },
+                state=ToolResultState.RUNNING,
+                is_last=True,
+            )
+        # 执行段：携确认请求 id 调删除端点。
+        try:
+            await delete_plan(
+                planId, confirmRequestId, credential.get("cookie", "")
+            )
+        except ValueError:
+            return ToolChunk(
+                content=[TextBlock(text="计划删除失败：入参非法。")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        except InternalApiError as error:
+            logger.error(
+                "计划删除失败 planId=%s user_id=%s code=%s",
+                planId,
+                credential.get("user_id", ""),
+                error.code,
+            )
+            return ToolChunk(
+                content=[TextBlock(text=f"计划删除失败：{error.code}")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        logger.info(
+            "计划已删除 planId=%s user_id=%s session_id=%s",
+            planId,
+            credential.get("user_id", ""),
+            credential.get("session_id", ""),
+        )
+        return ToolChunk(
+            content=[
+                TextBlock(
+                    text=json.dumps(
+                        {"action": "deleted", "planId": planId, "entryId": None},
+                        ensure_ascii=False,
+                    )
+                ),
+            ],
+            # 事件载荷经 metadata 交由计划事件桥中间件发布(会话事件流)
+            metadata={
+                PLAN_CHANGED_EVENT: {
+                    "action": "deleted",
+                    "planId": planId,
+                    "entryId": None,
+                },
+            },
+            state=ToolResultState.RUNNING,
+            is_last=True,
+        )
 
     return FunctionTool(plan_delete_tool)

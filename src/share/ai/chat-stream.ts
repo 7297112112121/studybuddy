@@ -14,6 +14,14 @@ import {
   calendarChangedDataSchema,
   calendarDeleteConfirmDataSchema,
 } from "@/share/ai/calendar-events";
+import {
+  PLAN_CHANGED_EVENT,
+  PLAN_CHANGED_PART,
+  PLAN_DELETE_CONFIRM_EVENT,
+  PLAN_DELETE_CONFIRM_PART,
+  planChangedDataSchema,
+  planDeleteConfirmDataSchema,
+} from "@/share/ai/plan-events";
 
 const AI_REPLY_FAILED = "AI_REPLY_FAILED";
 
@@ -85,6 +93,32 @@ function convertEvent(event: AgentEvent): UIMessageChunk[] {
           ? [
               {
                 type: CALENDAR_DELETE_CONFIRM_PART,
+                id: confirm.data.requestId,
+                data: confirm.data,
+              } as UIMessageChunk,
+            ]
+          : [];
+      }
+      // 计划域变更与确认卡片同日历域口径(AXY-41):变更 transient 仅
+      // onData 现场消费;确认卡片留存对话流,刷新后呈失效态
+      if (event.name === PLAN_CHANGED_EVENT) {
+        const changed = planChangedDataSchema.safeParse(event.value);
+        return changed.success
+          ? [
+              {
+                type: PLAN_CHANGED_PART,
+                data: changed.data,
+                transient: true,
+              } as UIMessageChunk,
+            ]
+          : [];
+      }
+      if (event.name === PLAN_DELETE_CONFIRM_EVENT) {
+        const confirm = planDeleteConfirmDataSchema.safeParse(event.value);
+        return confirm.success
+          ? [
+              {
+                type: PLAN_DELETE_CONFIRM_PART,
                 id: confirm.data.requestId,
                 data: confirm.data,
               } as UIMessageChunk,

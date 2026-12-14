@@ -120,4 +120,16 @@ describe("invalidateAll:跨模块多读域失效(S-01~S-05)", () => {
     expect(usePlanStore.getState().loadError).toBe(true);
     expect(usePlanStore.getState().planEntries).toEqual(entriesFixture);
   });
+
+  it("scope 锚点已消失(AI 删除当前计划,小修正 2026-12-14)→ 与写路径同口径清空线性视图读域,不再取已删计划 entries", async () => {
+    await usePlanStore.getState().load("plan-gone");
+    fetchPlansMock.mockClear();
+    fetchPlanEntriesMock.mockClear();
+
+    await usePlanStore.getState().invalidateAll();
+
+    expect(usePlanStore.getState().scope).toBeNull();
+    expect(usePlanStore.getState().planEntries).toBeNull();
+    expect(fetchPlanEntriesMock).not.toHaveBeenCalled();
+  });
 });

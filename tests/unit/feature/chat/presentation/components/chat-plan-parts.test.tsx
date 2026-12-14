@@ -50,6 +50,16 @@ const planStore = vi.hoisted(() => {
   };
 });
 
+const calendarStore = vi.hoisted(() => {
+  const invalidateAll = vi.fn();
+  return {
+    invalidateAll,
+    useCalendarStore: {
+      getState: () => ({ invalidateAll }),
+    },
+  };
+});
+
 const contractAspect = vi.hoisted(() => ({
   useApiFailureHandler: vi.fn(),
 }));
@@ -72,6 +82,8 @@ vi.mock("@/feature/calendar/requests", () => ({
 }));
 
 vi.mock("@/feature/plan/presentation/store", () => planStore);
+
+vi.mock("@/feature/calendar/presentation/store", () => calendarStore);
 
 vi.mock("@/share/api/contract", () => ({
   useApiFailureHandler: contractAspect.useApiFailureHandler,
@@ -98,6 +110,7 @@ afterEach(() => {
   chatApi.fetchChatMessages.mockReset();
   calendarApi.confirmCalendarDelete.mockReset();
   planStore.invalidateAll.mockReset();
+  calendarStore.invalidateAll.mockReset();
   contractAspect.useApiFailureHandler.mockReset();
   contractAspect.useApiFailureHandler.mockReturnValue(handleApiFailure);
 });

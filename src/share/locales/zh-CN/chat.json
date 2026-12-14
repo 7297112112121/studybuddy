@@ -37,5 +37,11 @@
     "confirmedNotice": "我确认删除这条日程",
     "cancelNotice": "先不删除这条日程",
     "expired": "该确认请求已失效,请重新发起删除"
+  },
+  "confirmCardPlan": {
+    "title": "删除这个计划?",
+    "nameLabel": "计划名称",
+    "confirmedNotice": "我确认删除这个计划",
+    "cancelNotice": "先不删除这个计划"
   }
 }

@@ -43,10 +43,12 @@ type PlanState = {
   collectCandidates: CalendarEntryView[] | null;
   /** 收纳候选装载中。 */
   collectLoading: boolean;
-  /** 加载名下计划集合,替换 plans 读域。 */
-  loadPlans: () => Promise<void>;
-  /** 加载指定计划线性视图载荷,替换 planEntries 读域并记录锚点。 */
-  load: (planId: string) => Promise<void>;
+  /** 加载名下计划集合,替换 plans 读域;返回取数结果供跨模块失效编排聚合。 */
+  loadPlans: () => Promise<Awaited<ReturnType<typeof fetchPlans>> | undefined>;
+  /** 加载指定计划线性视图载荷,替换 planEntries 读域并记录锚点;返回取数结果。 */
+  load: (
+    planId: string,
+  ) => Promise<Awaited<ReturnType<typeof fetchPlanEntries>> | undefined>;
   /** 写路径:新建计划,成功后重取计划集合。 */
   createPlan: (input: PlanCreateInput) => Promise<ApiResult>;
   /** 写路径:重命名计划,成功后重取计划集合与线性视图读域。 */
@@ -74,23 +76,25 @@ export const usePlanStore = create<PlanState>()((set, get) => ({
   loadPlans: async () => {
     const seq = ++plansLoadSeq;
     const data = await fetchPlans();
-    if (seq !== plansLoadSeq) return;
+    if (seq !== plansLoadSeq) return undefined;
     if (data.ok) {
       set({ plans: data.data, loadError: false });
     } else if (data.error !== API_ERROR.UNAUTHORIZED) {
       set({ loadError: true });
     }
+    return data;
   },
   load: async (planId) => {
     const seq = ++entriesLoadSeq;
     set({ scope: planId });
     const data = await fetchPlanEntries(planId);
-    if (seq !== entriesLoadSeq) return;
+    if (seq !== entriesLoadSeq) return undefined;
     if (data.ok) {
       set({ planEntries: data.data, loadError: false });
     } else if (data.error !== API_ERROR.UNAUTHORIZED) {
       set({ loadError: true });
     }
+    return data;
   },
   createPlan: async (input) => {
     const result = await createPlanRequest(input);
@@ -143,6 +147,35 @@ export const usePlanStore = create<PlanState>()((set, get) => ({
     set({ collectLoading: false });
     if (data.ok) set({ collectCandidates: data.data });
   },
-  // TODO(AXY-41): 多读域并行重取编排归实现波次(骨架:签名定型不取数)
-  invalidateAll: async () => {},
+  // 跨模块失效入口(AI 变更事件消费方调用):计划集合恒重取;线性视图
+  // 按 scope 锚点取(重取前先做 scope 存在性守卫);收纳候选仅已装载时
+  // 取;任一 loadError 承载域(计划集合/线性视图)失败即置真,读域不清
+  // 空(并发成功臂不得冲掉失败态,与写路径失效同口径但对外公开)。
+  invalidateAll: async () => {
+    const state = get();
+    const plansResult = await state.loadPlans();
+    // scope 存在性守卫(开发者裁定小修正,2026-12-14):AI 删除当前查看
+    // 的计划时,事件路径此前仍对已删计划发起 entries 重取(404 缺陷面)。
+    // plans 重取后校验锚点仍在集合内,已消失则与写路径 deletePlan 同口
+    // 径清空线性视图读域;plans 取失败无法校验,保守按旧锚点取。
+    let scope = get().scope;
+    if (
+      scope !== null &&
+      plansResult !== undefined &&
+      plansResult.ok &&
+      !plansResult.data.some((plan) => plan.id === scope)
+    ) {
+      set({ planEntries: null, scope: null });
+      scope = null;
+    }
+    const candidatesLoaded = state.collectCandidates !== null;
+    const [entriesResult] = await Promise.all([
+      scope !== null ? state.load(scope) : Promise.resolve(undefined),
+      candidatesLoaded ? state.loadCollectCandidates() : Promise.resolve(undefined),
+    ]);
+    const failed = [plansResult, entriesResult].some(
+      (result) => result !== undefined && !result.ok && result.error !== API_ERROR.UNAUTHORIZED,
+    );
+    if (failed) set({ loadError: true });
+  },
 }));
