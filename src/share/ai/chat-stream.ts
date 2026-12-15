@@ -15,6 +15,14 @@ import {
   calendarDeleteConfirmDataSchema,
 } from "@/share/ai/calendar-events";
 import {
+  CLASSROOM_CHANGED_EVENT,
+  CLASSROOM_CHANGED_PART,
+  CLASSROOM_DELETE_CONFIRM_EVENT,
+  CLASSROOM_DELETE_CONFIRM_PART,
+  classroomChangedDataSchema,
+  classroomDeleteConfirmDataSchema,
+} from "@/share/ai/classroom-events";
+import {
   PLAN_CHANGED_EVENT,
   PLAN_CHANGED_PART,
   PLAN_DELETE_CONFIRM_EVENT,
@@ -119,6 +127,32 @@ function convertEvent(event: AgentEvent): UIMessageChunk[] {
           ? [
               {
                 type: PLAN_DELETE_CONFIRM_PART,
+                id: confirm.data.requestId,
+                data: confirm.data,
+              } as UIMessageChunk,
+            ]
+          : [];
+      }
+      // 课堂代码域变更与确认卡片同日历/计划域口径(AXY-39):变更
+      // transient 仅 onData 现场消费;确认卡片留存对话流,刷新后呈失效态
+      if (event.name === CLASSROOM_CHANGED_EVENT) {
+        const changed = classroomChangedDataSchema.safeParse(event.value);
+        return changed.success
+          ? [
+              {
+                type: CLASSROOM_CHANGED_PART,
+                data: changed.data,
+                transient: true,
+              } as UIMessageChunk,
+            ]
+          : [];
+      }
+      if (event.name === CLASSROOM_DELETE_CONFIRM_EVENT) {
+        const confirm = classroomDeleteConfirmDataSchema.safeParse(event.value);
+        return confirm.success
+          ? [
+              {
+                type: CLASSROOM_DELETE_CONFIRM_PART,
                 id: confirm.data.requestId,
                 data: confirm.data,
               } as UIMessageChunk,

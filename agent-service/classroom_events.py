@@ -10,7 +10,9 @@ src/share/ai/classroom-events.ts 契约逐字对齐（硬约束，改动须两�
 bus 由应用装配文件以模块级 REDIS_BUS 闭包注入工厂——与传入 create_app
 的为同一实例。
 
-设计骨架：常量与键集合为契约落盘；on_acting 实现归实现波次。
+发布组合全公共面（开发者裁定，同 plan_events）：以公共 MessageBusKeys
++ 总线 log_append/publish 复刻等价语义——replay 日志追加（限长）+ 带
+_entry_id 实时扇出。
 """
 
 import logging
@@ -94,9 +96,38 @@ class ClassroomEventBridgeMiddleware(MiddlewareBase):
         事件键逐个构造 CustomEvent 经 _publish_session_event 发出；发布
         失败仅留痕不阻断工具回执（对话可用性优先）。
 
-        设计骨架：实现归实现波次。
+        Args:
+            agent (`Agent`):
+                执行中的 Agent 实例（桥不读状态，仅透传）。
+            input_kwargs (`dict`):
+                含 tool_call（ToolCallBlock）的工具执行入参。
+            next_handler (`Callable[..., AsyncGenerator]`):
+                下游中间件或核心工具执行逻辑。
+
+        Yields:
+            内层产出原样（ToolChunk | ToolResponse 等），不变形。
         """
-        # TODO(AXY-39 实现波次)：对齐 plan_events.on_acting——透传产出，
-        # 逐个发布 metadata 中的课堂代码事件键
-        raise NotImplementedError("AXY-39 实现波次")
-        yield  # pragma: no cover —— 使本函数成为异步生成器
+        async for item in next_handler(**input_kwargs):
+            if isinstance(item, ToolChunk):
+                for name, value in _classroom_events_of(item.metadata):
+                    try:
+                        await _publish_session_event(
+                            self._bus,
+                            self._session_id,
+                            CustomEvent(name=name, value=value).model_dump(
+                                mode="json",
+                            ),
+                        )
+                        logger.info(
+                            "课堂代码事件已发布 name=%s session_id=%s value=%s",
+                            name,
+                            self._session_id,
+                            value,
+                        )
+                    except Exception:  # pylint: disable=broad-except
+                        logger.exception(
+                            "课堂代码事件发布失败 name=%s session_id=%s",
+                            name,
+                            self._session_id,
+                        )
+            yield item
