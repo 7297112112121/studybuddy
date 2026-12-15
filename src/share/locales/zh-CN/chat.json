@@ -43,5 +43,11 @@
     "nameLabel": "计划名称",
     "confirmedNotice": "我确认删除这个计划",
     "cancelNotice": "先不删除这个计划"
+  },
+  "confirmCardClassroom": {
+    "title": "删除这份代码?",
+    "nameLabel": "代码名称",
+    "confirmedNotice": "我确认删除这份代码",
+    "cancelNotice": "先不删除这份代码"
   }
 }

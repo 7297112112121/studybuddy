@@ -20,6 +20,14 @@ from tool.server_calendar import (
     create_calendar_query_tool,
     create_calendar_update_tool,
 )
+from tool.server_classroom import (
+    create_classroom_create_tool,
+    create_classroom_delete_tool,
+    create_classroom_query_tool,
+    create_classroom_rename_tool,
+    create_classroom_set_language_tool,
+    create_classroom_update_tool,
+)
 from tool.server_plan import (
     create_plan_collect_tool,
     create_plan_create_entry_tool,
@@ -56,4 +64,23 @@ INTERNAL_TOOL_REGISTRY: dict[str, InternalToolSpec] = {
     "plan_rename": InternalToolSpec(factory=create_plan_rename_tool),
     "plan_remove": InternalToolSpec(factory=create_plan_remove_tool),
     "plan_delete": InternalToolSpec(factory=create_plan_delete_tool),
+    # 六个课堂代码 key 同属"课堂代码CRUD"工具组(同上,整体启停真源在平台库)
+    "classroom_query": InternalToolSpec(
+        factory=create_classroom_query_tool
+    ),
+    "classroom_create": InternalToolSpec(
+        factory=create_classroom_create_tool
+    ),
+    "classroom_update": InternalToolSpec(
+        factory=create_classroom_update_tool
+    ),
+    "classroom_set_language": InternalToolSpec(
+        factory=create_classroom_set_language_tool
+    ),
+    "classroom_rename": InternalToolSpec(
+        factory=create_classroom_rename_tool
+    ),
+    "classroom_delete": InternalToolSpec(
+        factory=create_classroom_delete_tool
+    ),
 }

@@ -33,6 +33,7 @@ import type {
   ClassroomRunView,
   ClassroomTranscriptItem,
 } from "@/feature/classroom/validation";
+import type { ClassroomChangedData } from "@/share/ai/classroom-events";
 
 /** 保存侧轻量错误标记语义:save=保存失败(可重试),limit=超 64KB 上限。 */
 export type ClassroomSaveError = "save" | "limit" | null;
@@ -98,6 +99,15 @@ type ClassroomState = {
   submitInteractiveInput: (text: string) => Promise<InteractiveInputOutcome>;
   /** 终止处置编排:终止会话并落已终止记录;覆盖式重跑与离开弹窗共用。 */
   terminateInteractive: () => Promise<boolean>;
+  /** AI 事件整域失效入口(D-12):重取列表与选中份内容,选中份保持。 */
+  invalidateAll: () => Promise<void>;
+  /** AI 课堂变更事件编排:created 重取+自动打开+指针写(BR-11);deleted
+   *  重取+回落第一份(U-2-2a);updated 即时呈现;dirty 不覆盖编辑器
+   *  (U-2-3a)。 */
+  onClassroomChanged: (data: ClassroomChangedData) => Promise<void>;
+  /** 对话轮 flush 钩子(BR-10,U-2-1a):dirty 时按选中份快照静默保存;
+   *  失败静默内化不阻塞对话轮(best-effort,TR-04)。 */
+  flushForAiRound: () => Promise<void>;
 };
 
 /** in-flight 期间有保存请求到达(合并丢弃)标记:完成时据此保留脏标记。 */
@@ -417,6 +427,21 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => {
       }
       set({ interactiveStatus: "exited", interactiveSessionId: null });
       return true;
+    },
+
+    async invalidateAll() {
+      // TODO(AXY-39 实现波次):重取列表与选中份内容,选中份保持;失败静默
+    },
+
+    async onClassroomChanged(data) {
+      void data;
+      // TODO(AXY-39 实现波次):created 重取+自动打开+指针写;deleted 重取+
+      // 回落第一份;updated 刷新选中份内容;dirty 保护不覆盖编辑器(U-2-3a)
+    },
+
+    async flushForAiRound() {
+      // TODO(AXY-39 实现波次):dirty 时按选中份快照静默保存;失败静默内化
+      // 不阻塞对话轮(BR-10/TR-04)
     },
   };
 });

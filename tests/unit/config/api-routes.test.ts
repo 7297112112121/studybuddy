@@ -16,6 +16,7 @@ import {
   apiAdminToolAffectedAgents,
   apiAdminToolState,
   apiCalendarEntry,
+  apiClassroomCodeName,
   apiPlan,
   apiPlanEntries,
   apiPlanEntry,
@@ -44,6 +45,8 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       internalAgentOwners: "/api/internal/agent-owners",
       internalCalendarConfirmRequests:
         "/api/internal/calendar/confirm-requests",
+      internalClassroomConfirmRequests:
+        "/api/internal/classroom/confirm-requests",
       internalPlanConfirmRequests: "/api/internal/plan/confirm-requests",
       internalPlatformCredentials: "/api/internal/platform-credentials",
       internalToolAssembly: "/api/internal/tool-assembly",
@@ -56,6 +59,13 @@ describe("动态段端点构造(encodeURIComponent 编码单点)", () => {
   it("apiCalendarEntry 编码条目 id 落入日历条目动态段", () => {
     expect(apiCalendarEntry("abc")).toBe("/api/calendar/entries/abc");
     expect(apiCalendarEntry("e/1")).toBe("/api/calendar/entries/e%2F1");
+  });
+
+  it("apiClassroomCodeName 编码代码 id 落入课堂代码名称动态段(AXY-39 D-09)", () => {
+    expect(apiClassroomCodeName("abc")).toBe("/api/classroom/codes/abc/name");
+    expect(apiClassroomCodeName("c/1")).toBe(
+      "/api/classroom/codes/c%2F1/name",
+    );
   });
 
   it("apiPlan 编码计划 id 落入计划动态段", () => {

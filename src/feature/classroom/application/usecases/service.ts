@@ -14,8 +14,10 @@ import {
 } from "@/feature/classroom/error";
 
 import type {
+  ClassroomCodeListItem,
   ClassroomCodeView,
   CreateClassroomCodeInput,
+  RenameClassroomCodeInput,
   SaveClassroomCodeInput,
 } from "@/feature/classroom/validation";
 
@@ -140,4 +142,38 @@ export async function updateLastOpenedCode(
     throw new ApiError(API_ERROR.NOT_FOUND);
   }
   await upsertLastOpened(userId, codeId);
+}
+
+/**
+ * 作用:重命名课堂代码(AI 通道,AXY-39 D-09);名称唯一冲突归一唯一冲突
+ * 域码,未命中或非本人按未找到(NOT_FOUND)归一。设计骨架,实现归实现波次。
+ */
+export async function renameClassroomCode(
+  userId: string,
+  codeId: string,
+  input: RenameClassroomCodeInput,
+): Promise<ClassroomCodeListItem> {
+  void userId;
+  void codeId;
+  void input;
+  // TODO(AXY-39 实现波次):归属校验→名称唯一预检+库唯一约束兜底→更新名称与 updatedAt→返回列表项形态视图
+  throw new Error("NOT_IMPLEMENTED: AXY-39 实现波次");
+}
+
+/**
+ * 作用:删除课堂代码(AI 通道执行段,AXY-39):永不裸删(BR-5,确认标记
+ * 未确认 CLASSROOM_CONFIRM_REQUIRED/缺失过期 CLASSROOM_CONFIRM_MISSING);
+ * 运行记录级联同事务删除(D-15);未命中或非本人归一未找到(NOT_FOUND)。
+ * 设计骨架,实现归实现波次。
+ */
+export async function deleteClassroomCode(
+  userId: string,
+  codeId: string,
+  confirmRequestId: string,
+): Promise<null> {
+  void userId;
+  void codeId;
+  void confirmRequestId;
+  // TODO(AXY-39 实现波次):确认标记校验→事务内清指针+删代码+级联删运行记录(restrict FK 承载)
+  throw new Error("NOT_IMPLEMENTED: AXY-39 实现波次");
 }
