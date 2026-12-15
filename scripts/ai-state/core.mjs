@@ -24,7 +24,17 @@ export const EVENT_FIELDS = [
 ];
 
 // 任务标识:TYPE-N,全类型进事件流(AXY=feat 故事;FIX/REF/PERF/CHORE/DOC/SKILL/CI/UI 对应同名分支类型;dependabot 不编号不进事件流)
-export const ID_PREFIXES = ["AXY", "FIX", "REF", "PERF", "CHORE", "DOC", "SKILL", "CI", "UI"];
+export const ID_PREFIXES = [
+  "AXY",
+  "FIX",
+  "REF",
+  "PERF",
+  "CHORE",
+  "DOC",
+  "SKILL",
+  "CI",
+  "UI",
+];
 export const TASK_ID_RE = /^(AXY|FIX|REF|PERF|CHORE|DOC|SKILL|CI|UI)-\d+$/;
 // 月分片文件名:events/YYYY-MM.jsonl
 export const SHARD_FILE_RE = /^events\/\d{4}-\d{2}\.jsonl$/;
@@ -93,13 +103,15 @@ export function sortedEvents(events) {
 // 编号分配真源:重放取该类型前缀现有最大编号 +1(建树前分配,登记由状态机防重兜底)
 export function nextTaskId(events, prefix) {
   if (!ID_PREFIXES.includes(prefix)) {
-    throw new Error(
-      `非法编号前缀 ${prefix}(可用:${ID_PREFIXES.join("/")})`,
-    );
+    throw new Error(`非法编号前缀 ${prefix}(可用:${ID_PREFIXES.join("/")})`);
   }
   const re = new RegExp(`^${prefix}-(\\d+)$`);
   const max = events.reduce(
-    (m, e) => Math.max(m, re.test(e.task_id) ? Number(e.task_id.slice(prefix.length + 1)) : 0),
+    (m, e) =>
+      Math.max(
+        m,
+        re.test(e.task_id) ? Number(e.task_id.slice(prefix.length + 1)) : 0,
+      ),
     0,
   );
   return `${prefix}-${max + 1}`;

@@ -87,7 +87,9 @@ assert.deepEqual(
   traceFix.map((e) => e.to_state),
   ["pending", "admitted", "exited"],
 );
-console.log("PASS 2  单任务轨迹完整重放(pending->admitted->exited,含 FIX 前缀)");
+console.log(
+  "PASS 2  单任务轨迹完整重放(pending->admitted->exited,含 FIX 前缀)",
+);
 
 // 3. 乱序输入折叠不变;seq 全局单调;编号真源 max+1 与语法防线
 assert.deepEqual(
@@ -101,10 +103,17 @@ assert.equal(nextTaskId(events, "DOC"), "DOC-3");
 assert.equal(nextTaskId([], "CI"), "CI-1");
 assert.throws(() => nextTaskId(events, "FEATURE"), /非法编号前缀/);
 assert.throws(
-  () => buildEvent({ task_id: "FEATURE-1", type: "task_registered" }, 1, "2026-12-15T08:00:00.000Z"),
+  () =>
+    buildEvent(
+      { task_id: "FEATURE-1", type: "task_registered" },
+      1,
+      "2026-12-15T08:00:00.000Z",
+    ),
   /TYPE-N/,
 );
-console.log("PASS 3  乱序折叠结果不变,seq 单调递增,next-id 重放 max+1,TYPE-N 语法防线");
+console.log(
+  "PASS 3  乱序折叠结果不变,seq 单调递增,next-id 重放 max+1,TYPE-N 语法防线",
+);
 
 // 4. 非法翻转被拒:跳态(pending 直跳 exited / 已退出再 admitted)、重复登记
 assert.throws(() =>
