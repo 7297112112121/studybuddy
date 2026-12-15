@@ -2,14 +2,14 @@
 
 ## 1. 读看板查占用/冲突
 
-- `git fetch origin` 后读分支状态看板(`docs/分支状态看板.md`,跨本地合作:以远端最新为准);本故事若有待准入行,确认它是启动门放行的下一行(行序中最先满足「依赖的上游行已准出」);
-- 建故事树时另核:本故事 story.md 状态行已批准(未批准即停——story 澄清与落盘先行于建树,见 product_story 分支衔接);
+- `git fetch origin` 后读分支状态看板(`docs/分支状态看板.md`,跨本地合作:以远端最新为准);feat 树若有待准入行,确认它是启动门放行的下一行(行序中最先满足「依赖的上游行已准出」);
+- 按[研发流程纪律](../../../rules/研发流程纪律.md)分支流程映射表核对本分支类型的流程路线与准入依据:feat 凭 story 批准(未批准即停——story 澄清与落盘先行于建树,见 product_story 分支衔接),fix/refactor 凭对应类型技能(bug_fix/code_refactor)裁决结论,其余类型按映射表对应场景核对,不在映射内的停止执行并请示开发者;
 - `git worktree list` 核对:目标分支未被任何树占用、树名(studybuddy-wt-*)不与既有树重名;
 - DoD:产出「无冲突」结论,列出将占用的分支名/树名/预计端口段。
 
 ## 2. 开发者确认
 
-向开发者报齐:分支名(feat/AXY-N-<slug> | docs:<slug> | chore:<name> 等通用前缀)、一句话工作内容、负责人、预计端口/库名;确认通过才进入步骤 3。
+向开发者报齐:分支名(feat/AXY-N-<slug> | docs:<slug> | chore/skill/ci/ui/fix/refactor/perf:<name> 等通用前缀)、流程路线核对结论(映射表对应行)、一句话工作内容、负责人、预计端口/库名;确认通过才进入步骤 3。
 
 ## 3. 看板准入登记(独立小 PR)
 
@@ -38,7 +38,7 @@ PR 提交报错按 worktree-pr 的错误对照表处置;登记 PR 同样走 squa
 ```bash
 bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-N <slug>   # feat/AXY-N-<slug>,分配端口/库
 bash .agents/skills/worktree-create/scripts/new-worktree.sh docs:<slug>    # docs/<slug>,纯文档树,不分端口/库
-bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:<name>   # chore/<name> 等通用前缀,同 feat 分配端口/库
+bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:<name>   # chore/<name> 等通用前缀,分配端口/库
 ```
 
 - 脚本自动完成:基于最新 master 建分支与树 → 分配端口/库名/Redis db → 写 .env 五项 → 登记 .worktree-ports;

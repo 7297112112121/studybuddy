@@ -1,7 +1,7 @@
 # worktree-pr 删除自检清单
 
 - [ ] 树内(或主树)工作区干净,改动已全部提交
-- [ ] 流程动作完工(proposal/design 批准或实现收口),无未完工衔接
+- [ ] 流程走到结束标志(按研发流程纪律映射表核对,如 feat proposal/design 批准、chore ADR 落盘、skill 技能CRUD 完成),无未完工衔接
 - [ ] PR 已 squash merge,`gh pr view` state=MERGED
 - [ ] 独立树:remove-worktree.sh 回收完成——树移除、.worktree-ports 记录行释放
 - [ ] 独立树:双库已删(studybuddy_w<N>/studybuddy_agent_w<N>);跳过删库须经开发者同意

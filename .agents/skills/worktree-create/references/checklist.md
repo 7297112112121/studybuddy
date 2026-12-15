@@ -2,6 +2,7 @@
 
 - [ ] 主树执行(`git rev-parse --git-common-dir` 输出 `.git`)
 - [ ] 看板与 `git worktree list` 无同名树/同名分支冲突
+- [ ] 分支类型与流程路线已按研发流程纪律映射表核对,准入依据齐备
 - [ ] 分支名、一句话内容、负责人经开发者确认
 - [ ] 看板已登记(独立小 PR 已合并,origin/master 含本行)
 - [ ] 本地 master 已与 origin/master 拉齐
