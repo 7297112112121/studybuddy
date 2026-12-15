@@ -38,6 +38,13 @@ const chatTransport = vi.hoisted(() => ({
   DefaultChatTransport: vi.fn(),
 }));
 
+const classroomStoreMock = vi.hoisted(() => ({
+  getState: vi.fn(() => ({
+    flushForAiRound: vi.fn().mockResolvedValue(undefined),
+    onClassroomChanged: vi.fn(),
+  })),
+}));
+
 const contractAspect = vi.hoisted(() => ({
   useApiFailureHandler: vi.fn(),
 }));
@@ -52,6 +59,10 @@ vi.mock("ai", () => ({
 
 vi.mock("@/feature/chat/requests", () => ({
   fetchChatMessages: chatApi.fetchChatMessages,
+}));
+
+vi.mock("@/feature/classroom/presentation/store", () => ({
+  useClassroomStore: classroomStoreMock,
 }));
 
 vi.mock("@/share/api/contract", () => ({
@@ -166,12 +177,19 @@ describe("ChatThread 聊天线程", () => {
       target: { value: "帮我看看今天怎么安排" },
     });
     fireEvent.click(screen.getByRole("button", { name: "发送" }));
+    // send 现为 async(先 flushForAiRound 再上抛):等一拍微任务再断言
+    await Promise.resolve();
 
     expect(chatState.sendMessage).toHaveBeenCalledWith(
       { text: "帮我看看今天怎么安排" },
       { body: { agentId: "agt-1", sessionId: "s-1" } },
     );
-    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+    // setValue("") 在 await 后的续体里执行,React 刷新需经 waitFor(act)落地
+    await waitFor(() =>
+      expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
+        "",
+      ),
+    );
   });
 
   it("失败态呈现重试行,点重试回调 regenerate", async () => {
@@ -307,6 +325,8 @@ describe("ChatThread 聊天线程", () => {
       target: { value: "  帮我看看今天怎么安排  " },
     });
     fireEvent.click(screen.getByRole("button", { name: "发送" }));
+    // send 现为 async(先 flushForAiRound 再上抛):等一拍微任务再断言
+    await Promise.resolve();
 
     expect(chatState.sendMessage).toHaveBeenCalledWith(
       { text: "帮我看看今天怎么安排" },
