@@ -5,10 +5,13 @@
 //   node scripts/ai-state/replay.mjs state               # 全部任务当前状态
 //   node scripts/ai-state/replay.mjs pending             # 待准入(pending)任务,按登记先后
 //   node scripts/ai-state/replay.mjs trace <task_id>     # 单任务完整状态轨迹(JSONL)
-//   通用: --branch ai-state --remote origin [--json]
+//   node scripts/ai-state/replay.mjs next-id <TYPE>      # 该类型下一个编号(重放 max+1)
+//   通用: --branch ai-state --remote origin [--json] [--type <TYPE>](state/pending 按类型过滤,防一次性大规模输出)
 import { execFileSync } from "node:child_process";
 import {
   foldState,
+  ID_PREFIXES,
+  nextTaskId,
   parseEventsFile,
   pendingTasks,
   SHARD_FILE_RE,
@@ -63,16 +66,33 @@ function main() {
     const i = argv.indexOf(`--${name}`);
     return i >= 0 ? argv[i + 1] : def;
   };
-  if (!["state", "pending", "trace"].includes(command)) {
+  if (!["state", "pending", "trace", "next-id"].includes(command)) {
     console.error(
-      "用法:node scripts/ai-state/replay.mjs state|pending|trace <task_id> [--json]",
+      "用法:node scripts/ai-state/replay.mjs state|pending|trace <task_id>|next-id <TYPE> [--json] [--type <TYPE>]",
     );
     process.exit(2);
   }
-  const { events } = loadStream(
+  let { events } = loadStream(
     opt("remote", "origin"),
     opt("branch", process.env.AI_STATE_BRANCH || "ai-state"),
   );
+  const typeFilter = opt("type", "");
+  if (typeFilter) {
+    if (!ID_PREFIXES.includes(typeFilter)) {
+      console.error(`非法 --type ${typeFilter}(可用:${ID_PREFIXES.join("/")})`);
+      process.exit(2);
+    }
+    events = events.filter((e) => e.task_id.startsWith(`${typeFilter}-`));
+  }
+  if (command === "next-id") {
+    try {
+      console.log(nextTaskId(events, positional[1] ?? ""));
+    } catch (e) {
+      console.error(e.message);
+      process.exit(2);
+    }
+    return;
+  }
   if (command === "state") {
     const state = Object.fromEntries(
       [...foldState(events).entries()].sort(([a], [b]) => a.localeCompare(b)),

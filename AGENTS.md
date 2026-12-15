@@ -30,7 +30,7 @@ npm run dev:infra        # 启动本地基础设施(compose.dev.yaml:PostgreSQL 
 ## Git 与版本约定
 
 - **提交信息**:`Conventional Commits`(如 `feat:`、`fix:`、`chore:`;仓库现有提交使用中文描述)。
-- **分支模型**:GitHub Flow,分支即流程载体——创建分支表示流程开始,提交 PR 表示流程结束;分支类型与流程路线映射见[研发流程纪律](.agents/rules/研发流程纪律.md);分支创建统一经分支门禁技能 worktree-create、合并收束统一经 worktree-pr;feat 故事批准后经 worktree-create 建 `feat/AXY-<N>-<slug>` 树(启动门放行),proposal、design 与实现(TDD)在同一棵树同一分支上依次进行,proposal 不单独收束合并,随故事完工经 PR 一次性合并回 `master`,互不依赖的故事可多树并行;
+- **分支模型**:GitHub Flow,分支即流程载体——创建分支表示流程开始,提交 PR 表示流程结束;分支类型与流程路线映射见[研发流程纪律](.agents/rules/研发流程纪律.md);分支创建统一经分支门禁技能 worktree-create、合并收束统一经 worktree-pr;feat 故事批准后经 worktree-create 建 `feat/AXY-<N>-<slug>` 树(启动门放行),proposal、design 与实现(TDD)在同一棵树同一分支上依次进行,proposal 不单独收束合并,随故事完工经 PR 一次性合并回 `master`,互不依赖的故事可多树并行;非 feat 类型分支名 `<type>/<ID>-<slug>`(编号缩写表与分配方式见研发流程纪律:其余类型经 replay.mjs next-id 重放 max+1 分配),全编号类型任务进 ai-state 事件流(dependabot 除外);
 - **版本管理**:语义化版本(SemVer),当前版本 `0.1.0`(见 `package.json`)。
 - **输出语言**:面向用户的回复与提交说明使用中文。
 

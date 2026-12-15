@@ -12,6 +12,7 @@ import {
   eventLine,
   foldState,
   nextSeq,
+  nextTaskId,
   parseEventsFile,
   pendingTasks,
   shardFor,
@@ -19,7 +20,7 @@ import {
   validateTransition,
 } from "./core.mjs";
 
-// 构造 999 个全生命周期任务 + 1 个 pending,共 2998 条事件
+// 构造 999 个全生命周期 AXY 任务 + FIX/DOC 全生命周期任务 + 1 个 pending
 function buildFixture() {
   const events = [];
   let seq = 0;
@@ -44,6 +45,23 @@ function buildFixture() {
       actor: "exit-ci",
     });
   }
+  // 多前缀(FIX/DOC)全生命周期:验证 TYPE-N 全类型可进事件流
+  for (const task_id of ["FIX-1", "DOC-2"]) {
+    add({ task_id, type: "task_registered", actor: "register-ci" });
+    add({
+      task_id,
+      type: "admitted",
+      commit_sha: "b".repeat(40),
+      evidence_hash: "d".repeat(64),
+      actor: "admit-ci",
+    });
+    add({
+      task_id,
+      type: "exited",
+      commit_sha: "c".repeat(40),
+      actor: "exit-ci",
+    });
+  }
   add({ task_id: "AXY-2000", type: "task_registered", actor: "register-ci" });
   return events;
 }
@@ -64,15 +82,38 @@ assert.deepEqual(
   ["pending", "admitted", "exited"],
 );
 assert.equal(trace[1].commit_sha, `f500`.padEnd(41, "0"));
-console.log("PASS 2  单任务轨迹完整重放(pending->admitted->exited)");
+const traceFix = traceEvents(events, "FIX-1");
+assert.deepEqual(
+  traceFix.map((e) => e.to_state),
+  ["pending", "admitted", "exited"],
+);
+console.log(
+  "PASS 2  单任务轨迹完整重放(pending->admitted->exited,含 FIX 前缀)",
+);
 
-// 3. 乱序输入折叠不变;seq 全局单调
+// 3. 乱序输入折叠不变;seq 全局单调;编号真源 max+1 与语法防线
 assert.deepEqual(
   [...foldState([...events].reverse()).entries()].sort(),
   [...foldState(events).entries()].sort(),
 );
-assert.equal(nextSeq(events), 2999);
-console.log("PASS 3  乱序折叠结果不变,seq 单调递增");
+assert.equal(nextSeq(events), 3005);
+assert.equal(nextTaskId(events, "AXY"), "AXY-2001");
+assert.equal(nextTaskId(events, "FIX"), "FIX-2");
+assert.equal(nextTaskId(events, "DOC"), "DOC-3");
+assert.equal(nextTaskId([], "CI"), "CI-1");
+assert.throws(() => nextTaskId(events, "FEATURE"), /非法编号前缀/);
+assert.throws(
+  () =>
+    buildEvent(
+      { task_id: "FEATURE-1", type: "task_registered" },
+      1,
+      "2026-12-15T08:00:00.000Z",
+    ),
+  /TYPE-N/,
+);
+console.log(
+  "PASS 3  乱序折叠结果不变,seq 单调递增,next-id 重放 max+1,TYPE-N 语法防线",
+);
 
 // 4. 非法翻转被拒:跳态(pending 直跳 exited / 已退出再 admitted)、重复登记
 assert.throws(() =>

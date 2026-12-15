@@ -18,7 +18,7 @@ description: 当一个工作树(或主树上的一条分支)的阶段性工作�
 3. **合并方式固定为 squash merge**:保持 master「一 PR 一提交」惯例(提交说明中文 + `(#<PR编号>)` 后缀)。
 4. **未确认 PR 已合并不得删任何分支**:删除前必须以 `gh pr view` 确认 state 为 `MERGED`;squash 合并后本地分支对 git 而言「未合并」,删除须用 `-D`——此为预期行为,不是事故。
 5. **禁止改写 master 历史**:禁止对 master force push / reset / rebase;工作分支自身 rebase 后仅允许 `git push --force-with-lease`。
-6. **故事任务未准出不算收束完**:squash merge 后 ai-state-exit workflow 自动追加 exited 事件——「合并即准出」;事件缺失时排查并重跑该 workflow,禁止手工编辑事件文件。
+6. **编号任务未准出不算收束完**:squash merge 后 ai-state-exit workflow 自动追加 exited 事件(分支名解析 TYPE-N)——「合并即准出」;事件缺失时排查并重跑该 workflow,禁止手工编辑事件文件;dependabot 等无编号分支不产生事件,照常收束。
 7. **不盲目重试**:命令报错且不在错误对照表内时,原样呈报用户,不得反复重试。
 
 ## 工作流(七步)

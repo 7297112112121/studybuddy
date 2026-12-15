@@ -4,7 +4,7 @@
 // commit-tree → force-with-lease CAS 推送),不触碰任何工作树。
 // 并发:调用方 workflow 统一入 ai-state-write concurrency 串行队列;CAS 失败兜底重试。
 // 用法:
-//   node scripts/ai-state/append-event.mjs --type task_registered --task-id AXY-42 \
+//   node scripts/ai-state/append-event.mjs --type task_registered --task-id AXY-42(或 FIX-1 等 TYPE-N)\
 //     [--stage 阶段说明] [--commit-sha <sha>] [--evidence-hash <hash>] [--actor <name>]
 //   [--dry-run] [--branch ai-state] [--remote origin] [--retry 5]
 import { execFileSync } from "node:child_process";
@@ -33,7 +33,7 @@ function parseArgs(argv) {
   }
   if (!args.type)
     throw new Error("缺少 --type(task_registered|admitted|exited)");
-  if (!args.taskId) throw new Error("缺少 --task-id(AXY-N)");
+  if (!args.taskId) throw new Error("缺少 --task-id(TYPE-N,如 AXY-42/FIX-1)");
   return args;
 }
 

@@ -13,22 +13,24 @@ AI 开发准入/准出状态翻转的唯一记录载体（ADR-0045），替代�
 - 唯一写入者:CI/门禁。人工与 AI 只读,禁止直接编辑事件文件。
 - 事件 10 字段:`seq, task_id, type, from_state, to_state, stage, commit_sha, evidence_hash, ts, actor`。
 - 状态机:`task_registered` null→pending、`admitted` pending→admitted、`exited` admitted→exited。
-- task_id 仅收 AXY-N;chore/docs/fix/refactor/perf 分支不进事件流。
+- task_id 收 TYPE-N(AXY/FIX/REF/PERF/CHORE/DOC/SKILL/CI/UI,编号缩写表见研发流程纪律),全类型任务进事件流;dependabot 无编号不进。
+- 编号分配:feat 用故事池 AXY-N,其余经 `replay.mjs next-id <TYPE>` 重放 max+1,建树前分配;分支名 `<type>/<ID>-<slug>`。
 
 ## 触发方式
 
 | 事件 | 触发 | 执行者 |
 | --- | --- | --- |
-| task_registered | 新任务准入建树后:`gh workflow run ai-state-register.yml -f task_id=AXY-N` | 主会话(经 worktree-create 步骤 3) |
+| task_registered | 新任务准入建树后:`gh workflow run ai-state-register.yml -f task_id=<TYPE-N>` | 主会话(经 worktree-create 步骤 3) |
 | admitted | PR 门禁(CI)通过,自动 | ai-state-admit workflow(workflow_run 监听 CI) |
-| exited | squash merge 进 master,自动 | ai-state-exit workflow(解析 (#N) 反查分支 AXY-N) |
+| exited | squash merge 进 master,自动 | ai-state-exit workflow(解析 (#N) 反查分支 TYPE-N) |
 
 ## 读取(重放,不引入投影文件)
 
 ```bash
-node scripts/ai-state/replay.mjs pending        # 待准入任务,按登记先后
-node scripts/ai-state/replay.mjs state          # 全部任务当前状态
-node scripts/ai-state/replay.mjs trace AXY-42   # 单任务完整轨迹
+node scripts/ai-state/replay.mjs pending                  # 待准入任务,按登记先后
+node scripts/ai-state/replay.mjs state --type FIX         # 按类型过滤当前状态
+node scripts/ai-state/replay.mjs trace AXY-42             # 单任务完整轨迹
+node scripts/ai-state/replay.mjs next-id FIX              # FIX 类型下一个编号(重放 max+1)
 ```
 
 标准读取流程:`git fetch origin ai-state` → 按 seq 重放 → 对每个 task_id 取最后一条事件的 `to_state` → 筛 pending → 按 task_id 回事件流取详情。

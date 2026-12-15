@@ -3,8 +3,9 @@
 - [ ] 主树执行(`git rev-parse --git-common-dir` 输出 `.git`)
 - [ ] 事件流与 `git worktree list` 无同名树/同名分支冲突
 - [ ] 分支类型与流程路线已按研发流程纪律映射表核对,准入依据齐备
+- [ ] 任务编号已分配(feat 用故事池 AXY-N,其余经 replay.mjs next-id)且分支名以对应 ID 开头
 - [ ] 分支名、一句话内容、负责人经开发者确认
-- [ ] 故事分支已登记 task_registered(事件流 trace 含该事件;非故事分支不适用)
+- [ ] 编号任务分支已登记 task_registered(事件流 trace 含该事件;dependabot 不适用)
 - [ ] 本地 master 已与 origin/master 拉齐
 - [ ] 脚本输出端口/库名,与 .worktree-ports 新增记录行一致
 - [ ] 新树 .env 五项与本树端口/库名一致:BETTER_AUTH_URL、DATABASE_URL、AGENT_STORAGE_URL、AGENT_SERVICE_URL、REDIS_URL
