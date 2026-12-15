@@ -1,6 +1,6 @@
 # ai-state 事件流 exited 登记:代码 squash merge 进 master 后自动追加事件。
-# squash commit message 的 (#N) 尾注反查 PR → 分支名解析 AXY-N 作为 task_id;
-# 非 AXY 分支(chore/docs/fix/refactor/perf)解析不到即跳过,不产生事件(用户裁决)。
+# squash commit message 的 (#N) 尾注反查 PR → 分支名解析 TYPE-N 作为 task_id;
+# 无编号分支(dependabot 等)解析不到即跳过,不产生事件。
 name: AI state exit
 
 on:
@@ -34,9 +34,9 @@ jobs:
             || { echo "skip=true 非 squash merge(无 #N 尾注),跳过登记"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
           branch="$(gh pr view "$pr_number" --json headRefName --jq '.headRefName')" \
             || { echo "skip=true PR #$pr_number 查询失败,跳过登记"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
-          echo "$branch" | grep -Eq 'AXY-[0-9]+' \
-            || { echo "skip=true 分支 $branch 无 AXY-N,跳过登记"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
-          task_id="$(echo "$branch" | grep -oE 'AXY-[0-9]+' | head -1)"
+          echo "$branch" | grep -Eq '(AXY|FIX|REF|PERF|CHORE|DOC|SKILL|CI|UI)-[0-9]+' \
+            || { echo "skip=true 分支 $branch 无编号任务标识,跳过登记"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          task_id="$(echo "$branch" | grep -oE '(AXY|FIX|REF|PERF|CHORE|DOC|SKILL|CI|UI)-[0-9]+' | head -1)"
           {
             echo "task_id=$task_id"
             echo "commit_sha=$COMMIT_SHA"

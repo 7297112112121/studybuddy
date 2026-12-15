@@ -5,7 +5,7 @@
 - 独立工作树形态:`git worktree list` 确认树存在;`git -C <树路径> status --short` 干净(不干净走硬门禁 1);
 - 主树分支形态(无独立树):主树 `git status --short` 干净、当前分支非 master;
 - `gh auth status` 可用;远程为 origin(基分支固定 master);
-- 重放 ai-state 事件流(`node scripts/ai-state/replay.mjs trace <AXY-N>`):确认本工作任务在册且当前为 admitted(不在册先按 worktree-create 步骤 3 补登记;非 AXY 分支不进事件流,跳过本项);
+- 重放 ai-state 事件流(`node scripts/ai-state/replay.mjs trace <TYPE-N>`):确认本编号任务在册且当前为 admitted(不在册先按 worktree-create 步骤 3 补登记;dependabot 等无编号分支不进事件流,跳过本项);
 - DoD:形态判定完成(独立树 / 主树分支),检查全过。
 
 ## 2. 推送并提交 PR
@@ -65,10 +65,10 @@ git branch -D <branch>   # -D 是预期,见硬门禁 3
 
 ## 6. 事件流准出核对
 
-squash merge 后 ai-state-exit workflow 自动追加 exited 事件(解析 (#N) 反查分支 AXY-N,非 AXY 分支跳过):
+squash merge 后 ai-state-exit workflow 自动追加 exited 事件(解析 (#N) 反查分支 TYPE-N,无编号分支跳过):
 
 ```bash
-node scripts/ai-state/replay.mjs trace <AXY-N>
+node scripts/ai-state/replay.mjs trace <TYPE-N>
 ```
 
 - DoD:trace 终态为 exited;缺失时排查 ai-state-exit 运行记录并重跑,禁止手工编辑事件文件。

@@ -30,6 +30,10 @@ description: append-only JSONL 事件流,CI 唯一写入者
 8. 分支状态看板退役,准入/准出改走事件流;分支占用仍与 `git worktree list` 双查。
 9. 修订 ADR-0022 边界:ai-state 三个 workflow 持 `contents: write`,仅用于事件流分支推进,不接触任何机密。
 
+## 修订
+
+- 2026-12-16:决策 6 修订——task_id 从 AXY-N 扩为 TYPE-N(AXY/FIX/REF/PERF/CHORE/DOC/SKILL/CI/UI,与分支类型一一对应;dependabot 不编号不进事件流),全类型任务进事件流;非 feat 类型编号经 `replay.mjs next-id <TYPE>` 重放 max+1 分配(建树前),分支名 `<type>/<ID>-<slug>`;register/exit/admit 的分支解析与校验同步放宽,解析不到编号即跳过。
+
 ## 备选方案
 
 ### 保留看板 + 事件流并存

@@ -2,16 +2,16 @@
 # worktree 一站式创建:分支/目录/Next 与 agent-service 端口/PG 与框架库库名/Redis db 索引/.env 五项分配。
 # 端口逻辑:自建端口池(Next 3100-3109,agent-service 8100-8109)→ 剔除记录文件中已被
 # 其他工作树登记的端口 → netstat 实测本机占用再剔除 → 取首个空闲;全占用报「端口列表耗尽」。
-# 用法(仅主树可调用,其他树调用报错退出):
+# 用法(仅主树可调用,其他树调用报错退出;分支名须以对应类型 ID 开头,编号经 replay.mjs next-id <TYPE> 分配):
 #   bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-33 calendar-export   → feat/AXY-33-calendar-export
-#   bash .agents/skills/worktree-create/scripts/new-worktree.sh docs:foo-bar             → docs/foo-bar(纯文档树,不分端口/库)
-#   bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:foo-bar            → chore/foo-bar(通用前缀,分配端口/库)
-#   bash .agents/skills/worktree-create/scripts/new-worktree.sh skill:foo-bar            → skill/foo-bar(分配端口/库)
-#   bash .agents/skills/worktree-create/scripts/new-worktree.sh ci:foo-bar               → ci/foo-bar(分配端口/库)
-#   bash .agents/skills/worktree-create/scripts/new-worktree.sh ui:foo-bar               → ui/foo-bar(分配端口/库)
-#   bash .agents/skills/worktree-create/scripts/new-worktree.sh fix:foo-bar              → fix/foo-bar(分配端口/库;需 bug_fix 裁决结论)
-#   bash .agents/skills/worktree-create/scripts/new-worktree.sh refactor:foo-bar         → refactor/foo-bar(分配端口/库;需 code_refactor 裁决结论)
-#   bash .agents/skills/worktree-create/scripts/new-worktree.sh perf:foo-bar             → perf/foo-bar(分配端口/库)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh docs:DOC-1-foo           → docs/DOC-1-foo(纯文档树,不分端口/库)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:CHORE-1-foo        → chore/CHORE-1-foo(分配端口/库)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh skill:SKILL-1-foo        → skill/SKILL-1-foo(分配端口/库)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh ci:CI-1-foo              → ci/CI-1-foo(分配端口/库)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh ui:UI-1-foo              → ui/UI-1-foo(分配端口/库)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh fix:FIX-1-foo            → fix/FIX-1-foo(分配端口/库;需 bug_fix 裁决结论)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh refactor:REF-1-foo       → refactor/REF-1-foo(分配端口/库;需 code_refactor 裁决结论)
+#   bash .agents/skills/worktree-create/scripts/new-worktree.sh perf:PERF-1-foo          → perf/PERF-1-foo(分配端口/库)
 # 前缀白名单:chore/fix/refactor/perf/skill/ci/ui,其余前缀报错退出;dependabot 为机器人自动分支,不经本脚本建树。
 # 各类型准入依据按研发流程纪律(.agents/rules/研发流程纪律.md)分支流程映射表核对。
 # 前置:仅允许在主工作树执行;业务树需 compose.dev.yaml infra 已启动(npm run dev:infra)。
@@ -42,11 +42,16 @@ elif [[ "$1" == *:* ]]; then
   [[ "$prefix" =~ ^[a-z][a-z0-9-]*$ ]] || die "非法前缀:$prefix(限小写字母/数字/连字符)"
   [[ "$prefix" =~ ^(chore|fix|refactor|perf|skill|ci|ui)$ ]] || die "非法前缀:$prefix(白名单:chore/fix/refactor/perf/skill/ci/ui;dependabot 不经本脚本建树)"
   [[ -n "$name" ]] || die "分支名不得为空:<prefix>:<slug>"
+  # 分支名须以对应类型 ID 开头(编号经 replay.mjs next-id 分配,TYPE-N 与类型一一对应)
+  declare -A id_of=([docs]=DOC [chore]=CHORE [fix]=FIX [refactor]=REF [perf]=PERF [skill]=SKILL [ci]=CI [ui]=UI)
+  [[ "$name" =~ ^${id_of[$prefix]}-[0-9]+(-[^[:space:]]+)?$ ]] \
+    || die "分支名须以 ${id_of[$prefix]}-<编号>-<slug> 开头(编号经 node scripts/ai-state/replay.mjs next-id ${id_of[$prefix]} 分配):$name"
   branch="$prefix/$name"
   wt_name="studybuddy-wt-$prefix-$name"
   is_docs=0
 elif [[ $# -eq 2 ]]; then
   axy="$1"; slug="$2"
+  [[ "$axy" =~ ^AXY-[0-9]+$ ]] || die "故事任务标识须形如 AXY-N(编号来自故事池预登记):$axy"
   branch="feat/${axy}-${slug}"
   wt_name="studybuddy-wt-${axy}"
   is_docs=0

@@ -23,8 +23,9 @@ export const EVENT_FIELDS = [
   "actor",
 ];
 
-// 任务标识:AXY-N(用户裁决:非 AXY 分支不进事件流)
-export const TASK_ID_RE = /^AXY-\d+$/;
+// 任务标识:TYPE-N,全类型进事件流(AXY=feat 故事;FIX/REF/PERF/CHORE/DOC/SKILL/CI/UI 对应同名分支类型;dependabot 不编号不进事件流)
+export const ID_PREFIXES = ["AXY", "FIX", "REF", "PERF", "CHORE", "DOC", "SKILL", "CI", "UI"];
+export const TASK_ID_RE = /^(AXY|FIX|REF|PERF|CHORE|DOC|SKILL|CI|UI)-\d+$/;
 // 月分片文件名:events/YYYY-MM.jsonl
 export const SHARD_FILE_RE = /^events\/\d{4}-\d{2}\.jsonl$/;
 
@@ -67,7 +68,7 @@ function normalizeEvent(file, lineNo, obj) {
   }
   if (!TASK_ID_RE.test(obj.task_id)) {
     throw new Error(
-      `事件流损坏:${file}:${lineNo} task_id 必须形如 AXY-N:${obj.task_id}`,
+      `事件流损坏:${file}:${lineNo} task_id 必须形如 TYPE-N(${ID_PREFIXES.join("/")}):${obj.task_id}`,
     );
   }
   if (!Number.isInteger(obj.seq) || obj.seq < 1) {
@@ -87,6 +88,21 @@ export function nextSeq(events) {
 // 按 seq 排序副本(写入时天然有序,重放防御乱序读取)
 export function sortedEvents(events) {
   return [...events].sort((a, b) => a.seq - b.seq);
+}
+
+// 编号分配真源:重放取该类型前缀现有最大编号 +1(建树前分配,登记由状态机防重兜底)
+export function nextTaskId(events, prefix) {
+  if (!ID_PREFIXES.includes(prefix)) {
+    throw new Error(
+      `非法编号前缀 ${prefix}(可用:${ID_PREFIXES.join("/")})`,
+    );
+  }
+  const re = new RegExp(`^${prefix}-(\\d+)$`);
+  const max = events.reduce(
+    (m, e) => Math.max(m, re.test(e.task_id) ? Number(e.task_id.slice(prefix.length + 1)) : 0),
+    0,
+  );
+  return `${prefix}-${max + 1}`;
 }
 
 // 折叠当前状态:对每个 task_id 取按 seq 顺序最后一条事件的 to_state
@@ -136,7 +152,9 @@ export function shardFor(ts) {
 // 规范化新事件:固定 10 字段顺序,缺省字段补空串
 export function buildEvent(input, seq, ts) {
   if (!TASK_ID_RE.test(input.task_id)) {
-    throw new Error(`task_id 必须形如 AXY-N:${input.task_id}`);
+    throw new Error(
+      `task_id 必须形如 TYPE-N(${ID_PREFIXES.join("/")}):${input.task_id}`,
+    );
   }
   const spec = EVENT_TYPES[input.type];
   if (!spec) throw new Error(`未知事件类型 ${input.type}`);
