@@ -47,6 +47,7 @@ sidebar_position: 1
 | [0042](0042-codemirror-6-editor) | 2026-12-12 | 代码编辑器：CodeMirror 6（minimalSetup 显式装配；不引 React 包装器） | 已接受 |
 | [0043](0043-piston-code-execution) | 2026-12-13 | 代码执行环境：自托管 Piston（四档语言全支持；Isolate 沙箱 privileged 容器仅内网；禁公共执行 API） | 已接受 |
 | [0044](0044-interactive-run-channel) | 2026-12-14 | 交互式运行通道：SSE 下行+POST 上行，Next 经 /api/v2/connect WebSocket 桥接 Piston（Node 内建 WS 客户端零依赖；run_cpu_time 承载累计执行上限；等待输入为呈现级判定） | 已接受 |
+| [0045](0045-ai-state-event-stream) | 2026-12-15 | AI 开发状态事件流：ai-state 孤儿分支 append-only JSONL（CI 唯一写入者；重放即读；替代分支状态看板；修订 0022 写权限边界） | 已接受 |
 
 ## 现行技术栈速查
 

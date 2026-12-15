@@ -1,0 +1,65 @@
+# ai-state 事件流 admitted 登记:PR 门禁(CI)通过后由本 workflow 追加事件。
+# 经 workflow_run 监听 CI 而不挂在 ci.yml 里——workflow_run 上下文持有写权限
+# 且 fork PR 安全;fork PR(gh pr view 查不到)与无 AXY-N 的分支跳过不记。
+# 记录字段:commit_sha=PR 头提交,evidence_hash=CI run 标识摘要(审计回溯指针)。
+name: AI state admit
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: ai-state-write
+  cancel-in-progress: false
+
+jobs:
+  admit:
+    name: Append admitted
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve PR head and task_id
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          pr_json="$(gh pr view "$BRANCH" --json number,headRefOid 2>/dev/null)" \
+            || { echo "skip=true 同仓 PR 未找到($BRANCH,可能为 fork PR),跳过登记"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          pr_number="$(echo "$pr_json" | jq -r '.number')"
+          head_sha="$(echo "$pr_json" | jq -r '.headRefOid')"
+          echo "$BRANCH" | grep -Eq 'AXY-[0-9]+' \
+            || { echo "skip=true 分支无 AXY-N 任务标识,跳过登记"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          task_id="$(echo "$BRANCH" | grep -oE 'AXY-[0-9]+' | head -1)"
+          evidence_hash="$(printf 'workflow_run:%s:%s:success' "$RUN_ID" "$HEAD_SHA" | sha256sum | cut -d' ' -f1)"
+          {
+            echo "task_id=$task_id"
+            echo "head_sha=$head_sha"
+            echo "evidence_hash=$evidence_hash"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Append admitted event
+        if: steps.resolve.outputs.skip != 'true'
+        env:
+          TASK_ID: ${{ steps.resolve.outputs.task_id }}
+          HEAD_SHA: ${{ steps.resolve.outputs.head_sha }}
+          EVIDENCE_HASH: ${{ steps.resolve.outputs.evidence_hash }}
+        run: |
+          node scripts/ai-state/append-event.mjs \
+            --type admitted \
+            --task-id "$TASK_ID" \
+            --commit-sha "$HEAD_SHA" \
+            --evidence-hash "$EVIDENCE_HASH" \
+            --actor ci

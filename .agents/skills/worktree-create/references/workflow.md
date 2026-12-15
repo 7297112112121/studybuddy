@@ -1,34 +1,30 @@
 # worktree-create 工作流细则
 
-## 1. 读看板查占用/冲突
+## 1. 重放事件流查占用/冲突
 
-- `git fetch origin` 后读分支状态看板(`docs/分支状态看板.md`,跨本地合作:以远端最新为准);feat 树若有待准入行,确认它是启动门放行的下一行(行序中最先满足「依赖的上游行已准出」);
+- `git fetch origin` 后重放 ai-state 事件流(`node scripts/ai-state/replay.mjs pending` 与 `state`,跨本地合作:以远端最新为准);feat 树若有待准入(pending)任务,确认它是启动门放行的下一行(依赖真源是 docs/product/index.md 依赖列,最先满足「依赖的上游行已准出」);
 - 按[研发流程纪律](../../../rules/研发流程纪律.md)分支流程映射表核对本分支类型的流程路线与准入依据:feat 凭 story 批准(未批准即停——story 澄清与落盘先行于建树,见 product_story 分支衔接),fix/refactor 凭对应类型技能(bug_fix/code_refactor)裁决结论,其余类型按映射表对应场景核对,不在映射内的停止执行并请示开发者;
 - `git worktree list` 核对:目标分支未被任何树占用、树名(studybuddy-wt-*)不与既有树重名;
 - DoD:产出「无冲突」结论,列出将占用的分支名/树名/预计端口段。
 
 ## 2. 开发者确认
 
-向开发者报齐:分支名(feat/AXY-N-<slug> | docs:<slug> | chore/skill/ci/ui/fix/refactor/perf:<name> 等通用前缀)、流程路线核对结论(映射表对应行)、一句话工作内容、负责人、预计端口/库名;确认通过才进入步骤 3。
+向开发者报齐:分支名(feat/AXY-N-<slug> | docs:<slug> | chore/skill/ci/ui/fix/refactor/perf:<name> 等通用前缀)、流程路线核对结论(映射表对应行)、一句话工作内容、负责人、预计端口/库名;故事类凭事件流 pending 任务准入,非故事类按映射表核对准入依据;确认通过才进入步骤 3。
 
-## 3. 看板准入登记(独立小 PR)
+## 3. 事件登记(task_registered,仅 AXY 故事分支)
 
 仅在主树执行(其他树无权创建,开发者同意也不行);主树工作区不干净时提示先提交/stash。
 
 ```bash
-git checkout master && git pull --ff-only
-git checkout -b chore/board-<slug>
-# 本故事已有待准入行:回填分支列并把状态改为进行中;无预登记行:表尾追加一行 | <分支> | 进行中 | <负责人> |
-git add docs/分支状态看板.md && git commit -m "docs: 分支状态看板准入 <slug>"
-git push -u origin chore/board-<slug>
-gh pr create --base master --title "docs: 分支状态看板准入 <slug>" --body "<登记行>"
-gh pr checks --watch && gh pr merge --squash --delete-branch
-git checkout master && git pull --ff-only
+gh workflow run ai-state-register.yml -f task_id=<AXY-N> -f actor=<登记人>
+# 写入由 CI 串行追加,轮询核对:
+gh run list --workflow=ai-state-register.yml -L 1
+node scripts/ai-state/replay.mjs trace <AXY-N>
 ```
 
-PR 提交报错按 worktree-pr 的错误对照表处置;登记 PR 同样走 squash merge。
+workflow 运行失败按 worktree-pr 的错误对照表思路处置(重跑 workflow,禁手工编辑事件文件)。
 
-- DoD:origin/master 的看板包含本行。
+- DoD:`replay.mjs trace <AXY-N>` 含 task_registered 事件。
 
 ## 4. 建分支建树
 
@@ -50,6 +46,6 @@ bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:<name>   # cho
 
 ## 6. 交接摘要与汇报
 
-先写交接摘要 `<树根>/HANDOFF.md`(不入库、随树回收;字段清单见 AGENTS.md「多窗口并行纪律」交接摘要条):树路径/分支/端口库名、故事编号名称与 story/proposal 路径、澄清期已批准裁决、当前阶段与下一步(启动技能)、属主窗口职责与纪律依赖提示、看板行状态。
+先写交接摘要 `<树根>/HANDOFF.md`(不入库、随树回收;字段清单见 AGENTS.md「多窗口并行纪律」交接摘要条):树路径/分支/端口库名、故事编号名称与 story/proposal 路径、澄清期已批准裁决、当前阶段与下一步(启动技能)、属主窗口职责与纪律依赖提示、事件流状态。
 
 汇报:树路径、分支、Next/agent 端口、业务库与框架库名、Redis db、.env 五项核对结果、npm ci 结果;提醒新树首次调试前手工改 .vscode/launch.json 的 --port,并提醒开发者开属主窗口(新会话起手必读 HANDOFF.md)。

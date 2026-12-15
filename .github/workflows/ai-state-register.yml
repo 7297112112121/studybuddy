@@ -1,0 +1,49 @@
+# ai-state 事件流 task_registered 登记:CI 唯一写入者的手动登记入口。
+# 新任务(AXY-N)准入建树后由主会话经 gh workflow run 登记,事件由 CI 追加,
+# 人工/AI 不直接编辑事件文件;非 AXY 分支(chore/docs/fix 等)不进事件流。
+# 写入串行:与其他 ai-state workflow 共享 ai-state-write concurrency 队列。
+name: AI state register
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_id:
+        description: "任务标识(形如 AXY-42)"
+        required: true
+        type: string
+      actor:
+        description: "登记人(缺省取触发账号)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-state-write
+  cancel-in-progress: false
+
+jobs:
+  register:
+    name: Append task_registered
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate task_id
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+        run: |
+          echo "$TASK_ID" | grep -Eq '^AXY-[0-9]+$' \
+            || { echo "task_id 必须形如 AXY-N,实际: $TASK_ID"; exit 1; }
+
+      - name: Append task_registered event
+        env:
+          TASK_ID: ${{ inputs.task_id }}
+          ACTOR: ${{ inputs.actor }}
+        run: |
+          node scripts/ai-state/append-event.mjs \
+            --type task_registered \
+            --task-id "$TASK_ID" \
+            --actor "${ACTOR:-${{ github.actor }}}"
