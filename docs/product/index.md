@@ -28,3 +28,4 @@ sidebar_position: 10
 | AXY-44 | 已批准 | P1 | AXY-43 | 2026-12-16 | [story](./AXY-44-ai-question-bank/story) | — | — |
 | AXY-45 | 已批准 | P1 | AXY-44 | 2026-12-16 | [story](./AXY-45-objective-practice/story) | — | — |
 | AXY-46 | 已批准 | P1 | AXY-44 | 2026-12-16 | [story](./AXY-46-subjective-practice/story) | — | — |
+| AXY-47 | 已批准 | P1 | AXY-45 | 2026-12-16 | [story](./AXY-47-wrong-answer-stats/story) | — | — |
