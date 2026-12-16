@@ -32,9 +32,7 @@ describe("AppBackground(tests/unit/components/AppBackground)", () => {
     const { container } = render(<AppBackground />);
 
     expect(DEFAULT_BACKGROUND_CANDIDATE).toBe("stars");
-    expect(
-      container.querySelector("[data-testid='stars-sky']"),
-    ).not.toBeNull();
+    expect(container.querySelector("[data-testid='stars-sky']")).not.toBeNull();
     expect(container.querySelectorAll("[data-star-layer]")).toHaveLength(3);
   });
 

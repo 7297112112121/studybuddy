@@ -19,7 +19,9 @@ type AppBackgroundProps = {
   candidate?: BackgroundCandidate;
 };
 
-export default function AppBackground({ candidate = DEFAULT_BACKGROUND_CANDIDATE }: AppBackgroundProps) {
+export default function AppBackground({
+  candidate = DEFAULT_BACKGROUND_CANDIDATE,
+}: AppBackgroundProps) {
   if (candidate === "aurora") {
     return <AuroraBackground />;
   }
