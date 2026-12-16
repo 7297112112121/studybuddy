@@ -28,3 +28,4 @@
 {"seq":28,"task_id":"AXY-49","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-16T12:20:01.927Z","actor":"7297112112121"}
 {"seq":29,"task_id":"DOC-7","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-16T13:03:23.217Z","actor":"7297112112121"}
 {"seq":30,"task_id":"DOC-7","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"7e2433835341f76e0a4d7da0e55770f6da44e1cb","evidence_hash":"bad5b9f2d6901d519b3ea58cf0cea24dff84c69c3efb44d1c60af139cbff9eda","ts":"2026-12-16T13:08:45.545Z","actor":"ci"}
+{"seq":31,"task_id":"DOC-7","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"cdab39ac821bf0af6105bc0391d07a2913598e6f","evidence_hash":"","ts":"2026-12-16T13:09:06.345Z","actor":"ci"}
