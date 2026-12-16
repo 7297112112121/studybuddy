@@ -1,6 +1,6 @@
 ---
 name: component-upgrade
-description: 当开发者要对一个已存在的组件条目进行升级、改造或衍生时使用——复制该组件为副本,在副本上修改,完成后作为新组件保存,原条目保持只读;触发语如「把 month-calendar 升级一下,加个年份切换」「基于 event-card 出个带封面的变体」「这个组件改改另存一个」;触发词包括组件升级、组件变体、改造、另存为新组件。从零新建组件时改用 component-draft(有参考截图/URL 或一句话组件用途均可);本技能的基底固定为 studybuddyui/components/ 下已存在条目。修改策略未经开发者选定不动副本,原条目任何文件不得修改,组件未经审阅确认不得归档。
+description: 当开发者要对 studybuddyui/components/ 已存在条目升级、改造或衍生时使用——复制为副本修改,完成后另存为新组件,原条目保持只读。触发语如「把 XX 组件升级一下」「基于 XX 出个变体」「改改另存一个」。从零新建用 component-draft。
 discipline:
   - 组件设计方法.md
 ---

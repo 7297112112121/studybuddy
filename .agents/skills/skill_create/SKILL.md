@@ -1,6 +1,6 @@
 ---
 name: skill_create
-description: 当开发者要求创建新的本地技能(SKILL)时使用——把业务需求转化为结构清晰、约束严格、符合渐进式披露规范的技能包(SKILL.md + references/ + templates/);触发语如「写个技能」「新建一个 SKILL」「把这段流程做成技能」「出一个技能包」。升级既有技能不在本技能范围;新建/修改技能引入 rules 规则时必须按本技能硬门禁声明 discipline 字段。
+description: 当开发者要求创建新的本地技能(SKILL)时使用——把业务需求转化为符合渐进式披露规范的技能包(SKILL.md + references/ + templates/)。触发语如「写个技能」「新建一个 SKILL」「把这段流程做成技能」。升级既有技能不在本技能范围;引入 rules 规则时必须声明 discipline 字段。
 ---
 
 # 技能创建(skill_create)

@@ -1,6 +1,6 @@
 ---
 name: layout-remove
-description: 当开发者要求删除、移除、下线 studybuddy UI 草稿工作区(studybuddyui/)里的布局条目时使用——如「删掉 chat-page-layout」「把日程页那几个布局都删了」「这个布局不要了」;触发词包括删除布局、移除布局、清理布局。范围仅限 studybuddyui/(layouts/<条目> 目录与 src/App.tsx 注册),禁止删除 components/、backgrounds/、技能文件、docs、主项目任何文件;仅删除开发者明确指定的条目,未指定时列出现有条目供挑选,删除执行前必须经开发者确认。新建布局用 layout-draft,升级布局用 layout-upgrade。
+description: 当开发者要求删除、下线 studybuddyui/ 草稿工作区里的布局条目时使用;范围仅限 layouts/ 条目与注册,删除执行前必须经开发者确认。触发语如「删掉 XX 布局」「这个布局不要了」。新建用 layout-draft,升级用 layout-upgrade,删除组件条目用 component-remove。
 ---
 
 # 删除布局草稿(layout-remove)

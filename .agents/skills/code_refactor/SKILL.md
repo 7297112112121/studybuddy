@@ -1,6 +1,6 @@
 ---
 name: code_refactor
-description: 当开发者要求重构、结构改善、去重、拆分而不改变外部行为时使用——覆盖行为不变界定、基线全绿验证、refactor 半径判定、worktree-create 准入裁决、小步重构与行为等价验证全流程。触发语如「重构这段」「拆一下这个模块」「收拢重复逻辑」「结构优化一下」。行为/契约变更、技术选型归 product_proposal 与 ADR 流程;分支建树归 worktree-create;合并收束归 worktree-pr,均不在本技能范围。
+description: 当开发者要求重构、拆分、去重等结构改善且不改变外部行为时使用。触发语如「重构这段」「拆一下这个模块」「收拢重复逻辑」。行为/契约变更、技术选型归 product_proposal 与 ADR 流程;分支建树归 worktree-create,合并收束归 worktree-pr,均不在本技能范围。
 discipline:
   - 编码排版纪律.md
   - 单元测试纪律.md
