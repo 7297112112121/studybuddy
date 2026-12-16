@@ -26,12 +26,12 @@ description: 分支门禁技能(创建侧)——为故事/任务创建独立工�
 
 | 步骤 | 一句话 | 细则 |
 | --- | --- | --- |
-| 1 | 重放 ai-state 事件流与 worktree list,查占用与冲突 | [references/workflow.md](references/workflow.md) |
-| 2 | 按映射表核对流程路线与准入依据,分配任务编号(feat 用故事池 AXY-N,其余经 replay.mjs next-id <TYPE>),向开发者确认分支名 | 同上 |
-| 3 | 拉齐本地 master,跑 new-worktree.sh 建分支建树,建后 push 分支触发 create 自动登记 | 同上 |
-| 4 | 登记核对:核对 create 事件自动登记,漏触发经 workflow_dispatch 补偿 | 同上 |
+| 1 | 重放 ai-state 事件流与 worktree list,查占用与冲突 | [references/steps/step-1.md](references/steps/step-1.md) |
+| 2 | 按映射表核对流程路线与准入依据,分配任务编号(feat 用故事池 AXY-N,其余经 replay.mjs next-id <TYPE>),向开发者确认分支名 | [references/steps/step-2.md](references/steps/step-2.md) |
+| 3 | 拉齐本地 master,跑 new-worktree.sh 建分支建树,建后 push 分支触发 create 自动登记 | [references/steps/step-3.md](references/steps/step-3.md) |
+| 4 | 登记核对:核对 create 事件自动登记,漏触发经 workflow_dispatch 补偿 | [references/steps/step-4.md](references/steps/step-4.md) |
 | 5 | 逐项核对创建自检清单 | [references/checklist.md](references/checklist.md) |
-| 6 | 写交接摘要 HANDOFF.md 并汇报树路径/分支/端口/库名,提醒开发者开属主窗口 | — |
+| 6 | 写交接摘要 HANDOFF.md 并汇报树路径/分支/端口/库名,提醒开发者开属主窗口 | [references/steps/step-6.md](references/steps/step-6.md) |
 
 ## 合理化对照表
 

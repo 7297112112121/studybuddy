@@ -24,11 +24,11 @@ description: 当开发者要求创建新的本地技能(SKILL)时使用——把
 
 | 步骤 | 一句话 | 细则 |
 | --- | --- | --- |
-| 1 | 复述需求与边界,等待开发者确认 | [references/workflow.md](references/workflow.md) |
-| 2 | 技能目录规划,输出技能包文件树与 discipline 声明清单,候选经确认 | 同上 |
-| 3 | 编写 SKILL.md 主控文件 | 同上 |
-| 4 | 编写 references/ 细化规范与 templates/ 落盘模版 | 同上 |
-| 5 | 自检清单核对后交付 | 同上 |
+| 1 | 复述需求与边界,等待开发者确认 | [references/steps/step-1.md](references/steps/step-1.md) |
+| 2 | 技能目录规划,输出技能包文件树与 discipline 声明清单,候选经确认 | [references/steps/step-2.md](references/steps/step-2.md) |
+| 3 | 编写 SKILL.md 主控文件(骨架模板) | [references/steps/step-3.md](references/steps/step-3.md) |
+| 4 | 编写 references/ 细化规范(含 steps/ 拆分约定)与 templates/ 落盘模版 | [references/steps/step-4.md](references/steps/step-4.md) |
+| 5 | 自检清单核对后交付 | [references/steps/step-5.md](references/steps/step-5.md) |
 
 ## 关联技能
 

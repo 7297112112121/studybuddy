@@ -25,13 +25,13 @@ description: 分支门禁技能(收束侧)——阶段性工作完成、需要�
 
 | 步骤 | 一句话 | 细则 |
 | --- | --- | --- |
-| 1 | 前置检查(树内干净、gh 可用、事件流任务在册) | [references/workflow.md](references/workflow.md) |
-| 2 | 推送前本地预检;推送并提交 PR | 同上 |
-| 3 | 处理 PR 提交错误(对照表) | 同上 |
-| 4 | squash merge;remove-worktree.sh 回收;删本地分支切回 master | 同上 |
+| 1 | 前置检查(树内干净、gh 可用、事件流任务在册) | [references/steps/step-1.md](references/steps/step-1.md) |
+| 2 | 推送前本地预检;推送并提交 PR | [references/steps/step-2.md](references/steps/step-2.md) |
+| 3 | 处理 PR 提交错误(对照表) | [references/steps/step-3.md](references/steps/step-3.md) |
+| 4 | squash merge;remove-worktree.sh 回收;删本地分支切回 master | [references/steps/step-4.md](references/steps/step-4.md) |
 | 5 | 逐项核对删除自检清单 | [references/checklist.md](references/checklist.md) |
-| 6 | 事件流准出核对:exited 事件已自动追加 | 同 workflow.md |
-| 7 | 收尾验证与报告 | — |
+| 6 | 事件流准出核对:exited 事件已自动追加 | [references/steps/step-6.md](references/steps/step-6.md) |
+| 7 | 收尾验证与报告 | [references/steps/step-7.md](references/steps/step-7.md) |
 
 ## 合理化对照表
 
