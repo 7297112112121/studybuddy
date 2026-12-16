@@ -206,3 +206,48 @@ export const classroomTranscriptItemSchema = z.object({
 export type ClassroomTranscriptItem = z.infer<
   typeof classroomTranscriptItemSchema
 >;
+
+/**
+ * 课堂代码 AI 助手契约(AXY-39,形态对齐 plan/validation.ts 确认契约):
+ * 重命名/删除为 AI 通道新出口(页面无此通道,INV-C);确认标记落 Redis
+ * (TTL 当轮有效),机制复用计划域确认先例;删除永不裸删(BR-5),执行段
+ * 必须携带确认请求 id。
+ */
+
+/** 重命名入参契约:名称规则复用新建同一真源(BR-2);出参复用列表项形态
+ *  (id/name/language/updatedAt)。 */
+export const renameClassroomCodeInputSchema = z.object({
+  name: classroomCodeNameSchema,
+});
+
+export type RenameClassroomCodeInput = z.infer<
+  typeof renameClassroomCodeInputSchema
+>;
+
+/** 内网确认请求创建入参(python 经 service-token 发起;userId 为会话用户
+ *  显式透传,同计划域确认请求口径)。 */
+export const classroomConfirmRequestCreateSchema = z.object({
+  codeId: z.string().min(1), // 目标代码 id,不存在或非本人归一 NOT_FOUND
+  userId: z.string().min(1), // 会话用户 id(归属校验与 Redis 键隔离)
+});
+export type ClassroomConfirmRequestCreate = z.infer<
+  typeof classroomConfirmRequestCreateSchema
+>;
+
+/** 确认请求创建出参(requestId 供确认标记与删除执行两段关联)。 */
+export const classroomConfirmRequestViewSchema = z.object({
+  requestId: z.string().min(1),
+  codeId: z.string().min(1),
+  codeName: z.string().min(1),
+});
+export type ClassroomConfirmRequestView = z.infer<
+  typeof classroomConfirmRequestViewSchema
+>;
+
+/** DELETE /api/classroom/codes/{codeId} 查询参数:AI 执行段必须携带确认
+ *  请求 id(永不裸删,BR-5);课堂页面无删除通道,缺参一律拒绝(与计划域
+ *  页面直删的 optional 口径不同——INV-C)。 */
+export const classroomDeleteQuerySchema = z.object({
+  confirmRequestId: z.string().min(1),
+});
+export type ClassroomDeleteQuery = z.infer<typeof classroomDeleteQuerySchema>;

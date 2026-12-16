@@ -7,15 +7,18 @@ import { and, eq } from "drizzle-orm";
 
 import { ApiError, API_ERROR } from "@/config/error";
 import { db } from "@/config/db";
-import { classroomCode, classroomState } from "@/db/schema";
+import { classroomCode, classroomRunRecord, classroomState } from "@/db/schema";
 import {
   CLASSROOM_CODE_NAME_DUPLICATE,
   PG_UNIQUE_VIOLATION_CODE,
 } from "@/feature/classroom/error";
+import { assertClassroomDeleteConfirmed } from "@/feature/classroom/application/usecases/confirm";
 
 import type {
+  ClassroomCodeListItem,
   ClassroomCodeView,
   CreateClassroomCodeInput,
+  RenameClassroomCodeInput,
   SaveClassroomCodeInput,
 } from "@/feature/classroom/validation";
 
@@ -140,4 +143,96 @@ export async function updateLastOpenedCode(
     throw new ApiError(API_ERROR.NOT_FOUND);
   }
   await upsertLastOpened(userId, codeId);
+}
+
+/**
+ * 作用:重命名课堂代码(AI 通道,AXY-39 D-09);名称唯一冲突归一唯一冲突
+ * 域码,未命中或非本人按未找到(NOT_FOUND)归一。设计骨架,实现归实现波次。
+ */
+/**
+ * 作用:重命名课堂代码(AI 通道,AXY-39 D-09);名称唯一预检+库唯一约束
+ * 兜底(唯一冲突归一域码);未命中或非本人按未找到(NOT_FOUND)归一。
+ */
+export async function renameClassroomCode(
+  userId: string,
+  codeId: string,
+  input: RenameClassroomCodeInput,
+): Promise<ClassroomCodeListItem> {
+  // 名称唯一预检:与名下其他份(排除目标份自身)精确比较
+  const existing = await db
+    .select({ id: classroomCode.id })
+    .from(classroomCode)
+    .where(
+      and(eq(classroomCode.userId, userId), eq(classroomCode.name, input.name)),
+    )
+    .limit(1);
+  if (existing[0] && existing[0].id !== codeId) {
+    throw new ApiError(CLASSROOM_CODE_NAME_DUPLICATE);
+  }
+  let updated: (typeof classroomCode.$inferSelect)[] = [];
+  try {
+    updated = await db
+      .update(classroomCode)
+      .set({ name: input.name, updatedAt: new Date() })
+      .where(
+        and(eq(classroomCode.id, codeId), eq(classroomCode.userId, userId)),
+      )
+      .returning();
+  } catch (error) {
+    // 库唯一约束兜底(并发新建/重命名穿透预检,TR-01 同款)
+    if (isNameUniqueViolation(error)) {
+      throw new ApiError(CLASSROOM_CODE_NAME_DUPLICATE);
+    }
+    throw error;
+  }
+  if (updated.length === 0) {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  const row = updated[0]!;
+  return {
+    id: row.id,
+    name: row.name,
+    language: row.language,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/**
+ * 作用:删除课堂代码(AI 通道执行段,AXY-39):永不裸删(BR-5,确认标记
+ * 未确认 CLASSROOM_CONFIRM_REQUIRED/缺失过期 CLASSROOM_CONFIRM_MISSING);
+ * 事务内清上次打开指针+删运行记录+删代码(restrict FK 由本事务承载,
+ * D-15 级联同事务无双态);未命中或非本人归一未找到(NOT_FOUND)且零写
+ * 副作用(事务回滚)。
+ */
+export async function deleteClassroomCode(
+  userId: string,
+  codeId: string,
+  confirmRequestId: string,
+): Promise<null> {
+  // 永不裸删:执行段必须携经确认的确认请求 id(BR-5/BR-6)
+  await assertClassroomDeleteConfirmed(userId, confirmRequestId);
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(classroomRunRecord)
+      .where(eq(classroomRunRecord.codeId, codeId));
+    await tx
+      .update(classroomState)
+      .set({ lastOpenedCodeId: null, updatedAt: new Date() })
+      .where(
+        and(
+          eq(classroomState.userId, userId),
+          eq(classroomState.lastOpenedCodeId, codeId),
+        ),
+      );
+    const deleted = await tx
+      .delete(classroomCode)
+      .where(
+        and(eq(classroomCode.id, codeId), eq(classroomCode.userId, userId)),
+      )
+      .returning({ id: classroomCode.id });
+    if (deleted.length === 0) {
+      throw new ApiError(API_ERROR.NOT_FOUND);
+    }
+  });
+  return null;
 }

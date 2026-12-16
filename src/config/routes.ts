@@ -26,6 +26,11 @@ export function apiClassroomCode(codeId: string): Route {
   return `/api/classroom/codes/${encodeURIComponent(codeId)}` as Route;
 }
 
+/** 课堂代码名称端点(动态段 [codeId]):AI 重命名单点构造(AXY-39 D-09)。 */
+export function apiClassroomCodeName(codeId: string): Route {
+  return `/api/classroom/codes/${encodeURIComponent(codeId)}/name` as Route;
+}
+
 /** 统一接口静态端点路径:拼写漂移即编译错。 */
 export const API_ROUTES = {
   adminAgents: "/api/admin/agents",
@@ -47,6 +52,7 @@ export const API_ROUTES = {
   chatSessions: "/api/chat/sessions",
   internalAgentOwners: "/api/internal/agent-owners",
   internalCalendarConfirmRequests: "/api/internal/calendar/confirm-requests",
+  internalClassroomConfirmRequests: "/api/internal/classroom/confirm-requests",
   internalPlanConfirmRequests: "/api/internal/plan/confirm-requests",
   internalPlatformCredentials: "/api/internal/platform-credentials",
   internalToolAssembly: "/api/internal/tool-assembly",

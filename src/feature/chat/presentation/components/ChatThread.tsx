@@ -22,9 +22,16 @@ import {
   PLAN_DELETE_CONFIRM_PART,
   type PlanDeleteConfirmData,
 } from "@/share/ai/plan-events";
+import {
+  CLASSROOM_CHANGED_PART,
+  CLASSROOM_DELETE_CONFIRM_PART,
+  type ClassroomChangedData,
+  type ClassroomDeleteConfirmData,
+} from "@/share/ai/classroom-events";
 import { confirmCalendarDelete } from "@/feature/calendar/requests";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import { usePlanStore } from "@/feature/plan/presentation/store";
+import { useClassroomStore } from "@/feature/classroom/presentation/store";
 import { fetchChatMessages } from "@/feature/chat/requests";
 import { useApiFailureHandler } from "@/share/api/contract";
 import { CHAT_TEXT_MAX } from "@/feature/chat/validation";
@@ -75,6 +82,14 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
           const data = part.data as { entryId?: string | null } | undefined;
           if (data?.entryId) {
             void useCalendarStore.getState().invalidateAll();
+          }
+        }
+        // 课堂代码变更事件(transient,AXY-39):同屏课堂视图整域重取;
+        // created 自动打开与 deleted 回落编排内化 classroom store
+        if (part.type === CLASSROOM_CHANGED_PART) {
+          const data = part.data as ClassroomChangedData | undefined;
+          if (data) {
+            void useClassroomStore.getState().onClassroomChanged(data);
           }
         }
       },
@@ -149,9 +164,12 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
 
   const busy = status === "submitted" || status === "streaming";
   const lastMessageId = messages.at(-1)?.id;
-  const send = () => {
+  const send = async () => {
     const text = value.trim();
     if (text.length === 0 || busy) return;
+    // 课堂代码未保存修改先静默入库(BR-10,U-2-1a):best-effort,失败由
+    // store 内化不阻塞对话轮(TR-04);AI 读写基于入库最新内容
+    await useClassroomStore.getState().flushForAiRound();
     void sendMessage(
       { text },
       { body: { agentId: target.agentId, sessionId: target.sessionId } },
@@ -210,6 +228,12 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
                 (part) => part.type === PLAN_DELETE_CONFIRM_PART,
               ) as { data?: unknown } | undefined
             )?.data as PlanDeleteConfirmData | undefined;
+            // 课堂代码删除确认卡片部件(AXY-39,同形态复用)
+            const classroomConfirmData = (
+              message.parts.find(
+                (part) => part.type === CLASSROOM_DELETE_CONFIRM_PART,
+              ) as { data?: unknown } | undefined
+            )?.data as ClassroomDeleteConfirmData | undefined;
             const isFailed =
               !isUser && error != null && message.id === lastMessageId;
             const isStreamingLast =
@@ -303,6 +327,35 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
                       handleCancelDelete(
                         planConfirmData.requestId,
                         t("confirmCardPlan.cancelNotice"),
+                      )
+                    }
+                  />
+                )}
+                {/* 课堂代码删除确认卡片(AXY-39,同形态复用):代码名只读呈现,
+                    确认标记复用 confirm-delete 域无关端点 */}
+                {!isFailed && classroomConfirmData !== undefined && (
+                  <RoleConfirmCard
+                    title={t("confirmCardClassroom.title")}
+                    variant="destructive"
+                    nameLabel={t("confirmCardClassroom.nameLabel")}
+                    nameValue={classroomConfirmData.codeName}
+                    nameMaxLength={50}
+                    contentLabel={t("confirmCard.contentLabel")}
+                    contentValue=""
+                    actionError={confirmActionError}
+                    submitting={confirmSubmitting}
+                    confirmText={t("confirmCard.confirm")}
+                    cancelText={t("confirmCard.cancel")}
+                    onConfirm={() =>
+                      handleConfirmDelete(
+                        classroomConfirmData.requestId,
+                        t("confirmCardClassroom.confirmedNotice"),
+                      )
+                    }
+                    onCancel={() =>
+                      handleCancelDelete(
+                        classroomConfirmData.requestId,
+                        t("confirmCardClassroom.cancelNotice"),
                       )
                     }
                   />

@@ -31,6 +31,12 @@ export const AI_ERROR = {
   // AI 删除计划携带确认请求 id 但该请求尚未经用户确认(未经确认不删除
   // ——BR-5 防线)
   PLAN_CONFIRM_REQUIRED: "AI_PLAN_CONFIRM_REQUIRED",
+  // AI 删除课堂代码携带确认请求 id 但确认标记不存在或已过期(当轮有效,
+  // 刷新后卡片呈失效态——AXY-39 BR-6 防线,词汇对齐计划域)
+  CLASSROOM_CONFIRM_MISSING: "AI_CLASSROOM_CONFIRM_MISSING",
+  // AI 删除课堂代码携带确认请求 id 但该请求尚未经用户确认(未经确认不
+  // 删除——AXY-39 BR-5 防线,词汇对齐计划域)
+  CLASSROOM_CONFIRM_REQUIRED: "AI_CLASSROOM_CONFIRM_REQUIRED",
 } as const;
 
 export type AiErrorCode = (typeof AI_ERROR)[keyof typeof AI_ERROR];
@@ -49,4 +55,6 @@ export const AI_ERROR_STATUS: Record<AiErrorCode, number> = {
   [AI_ERROR.CALENDAR_CONFIRM_REQUIRED]: 409,
   [AI_ERROR.PLAN_CONFIRM_MISSING]: 404,
   [AI_ERROR.PLAN_CONFIRM_REQUIRED]: 409,
+  [AI_ERROR.CLASSROOM_CONFIRM_MISSING]: 404,
+  [AI_ERROR.CLASSROOM_CONFIRM_REQUIRED]: 409,
 };
