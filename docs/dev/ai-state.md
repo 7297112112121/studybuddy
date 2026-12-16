@@ -20,7 +20,7 @@ AI 开发准入/准出状态翻转的唯一记录载体（ADR-0045），替代�
 
 | 事件 | 触发 | 执行者 |
 | --- | --- | --- |
-| task_registered | 新任务准入建树后:`gh workflow run ai-state-register.yml -f task_id=<TYPE-N>` | 主会话(经 worktree-create 步骤 3) |
+| task_registered | 编号分支远端 push(on: create)自动登记;漏触发兜底:`gh workflow run ai-state-register.yml -f task_id=<TYPE-N>` | CI(主会话经 worktree-create 步骤 4 核对) |
 | admitted | PR 门禁(CI)通过,自动 | ai-state-admit workflow(workflow_run 监听 CI) |
 | exited | squash merge 进 master,自动 | ai-state-exit workflow(解析 (#N) 反查分支 TYPE-N) |
 

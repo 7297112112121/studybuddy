@@ -12,22 +12,7 @@
 编号分配:feat 用故事池 AXY-N;其余类型经 `node scripts/ai-state/replay.mjs next-id <TYPE>` 重放取 max+1(TYPE ∈ FIX/REF/PERF/CHORE/DOC/SKILL/CI/UI,见研发流程纪律编号表)。
 向开发者报齐:分支名(feat/AXY-N-<slug> | docs/DOC-N-<slug> | chore/skill/ci/ui/fix/refactor/perf:<TYPE>-N-<name>)、流程路线核对结论(映射表对应行)、一句话工作内容、负责人、预计端口/库名;故事类凭事件流 pending 任务准入,非故事类按映射表核对准入依据;确认通过才进入步骤 3。
 
-## 3. 事件登记(task_registered,全编号类型)
-
-仅在主树执行(其他树无权创建,开发者同意也不行);主树工作区不干净时提示先提交/stash。
-
-```bash
-gh workflow run ai-state-register.yml -f task_id=<TYPE-N> -f actor=<登记人>
-# 写入由 CI 串行追加,轮询核对:
-gh run list --workflow=ai-state-register.yml -L 1
-node scripts/ai-state/replay.mjs trace <TYPE-N>
-```
-
-workflow 运行失败按 worktree-pr 的错误对照表思路处置(重跑 workflow,禁手工编辑事件文件)。
-
-- DoD:`replay.mjs trace <TYPE-N>` 含 task_registered 事件。
-
-## 4. 建分支建树
+## 3. 建分支建树
 
 - 先拉齐本地 master:主树停在非 master 分支时 `git fetch origin master:master`;主树在 master 则 `git pull --ff-only`;
 - 跑脚本(分支创建即在此完成,禁止另行 checkout 建支):
@@ -39,7 +24,32 @@ bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:CHORE-N-<name>
 ```
 
 - 脚本自动完成:基于最新 master 建分支与树 → 分配端口/库名/Redis db → 写 .env 五项 → 登记 .worktree-ports;
-- DoD:脚本输出树路径/端口/库名,无报错。
+- 建树后 push 分支,远端新分支触发 create 事件自动登记 task_registered:
+
+```bash
+git push -u origin <branch>
+```
+
+- DoD:脚本输出树路径/端口/库名,无报错;分支已推送远端。
+
+## 4. 登记核对(task_registered,全编号类型)
+
+create 事件自动登记(ai-state-register workflow 从分支名解析 task_id,--if-absent 幂等),核对:
+
+```bash
+node scripts/ai-state/replay.mjs trace <TYPE-N>
+```
+
+漏触发才手动补偿(workflow_dispatch 兜底;与自动登记竞态时后到者跳过):
+
+```bash
+gh workflow run ai-state-register.yml -f task_id=<TYPE-N>
+gh run list --workflow=ai-state-register.yml -L 1
+```
+
+workflow 运行失败按 worktree-pr 的错误对照表思路处置(重跑 workflow,禁手工编辑事件文件)。
+
+- DoD:`replay.mjs trace <TYPE-N>` 含 task_registered 事件。
 
 ## 5. 创建自检清单
 

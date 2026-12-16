@@ -1,10 +1,12 @@
-# ai-state 事件流 task_registered 登记:CI 唯一写入者的手动登记入口。
-# 新任务(TYPE-N,全类型)准入建树后由主会话经 gh workflow run 登记,事件由 CI 追加,
+# ai-state 事件流 task_registered 登记:CI 唯一写入者。
+# 自动登记:编号任务分支远端 push(on: create)时追加事件,分支名解析 task_id;
+# workflow_dispatch 兜底保留(漏触发手动补偿);--if-absent 幂等,重复登记跳过。
 # 人工/AI 不直接编辑事件文件;无编号分支(dependabot 等)不进事件流。
 # 写入串行:与其他 ai-state workflow 共享 ai-state-write concurrency 队列。
 name: AI state register
 
 on:
+  create:
   workflow_dispatch:
     inputs:
       task_id:
@@ -27,23 +29,53 @@ jobs:
   register:
     name: Append task_registered
     runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.ref_type == 'branch' && github.ref_name != 'master' &&
+        !startsWith(github.ref_name, 'dependabot/'))
     steps:
+      # 固定 master:register 语法须先合并进 master(docs/dev/ai-state.md 运维约束)
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+
+      # dispatch 取输入;create 从分支名解析 task_id,无编号跳过
+      - name: Resolve task_id
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TASK_ID: ${{ inputs.task_id }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "task_id=$INPUT_TASK_ID" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          task_id="$(printf '%s' "$REF_NAME" | grep -oE '(AXY|FIX|REF|PERF|CHORE|DOC|SKILL|CI|UI)-[0-9]+' | head -1 || true)"
+          if [ -z "$task_id" ]; then
+            echo "skip=true 分支 $REF_NAME 无编号任务标识,跳过登记"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "task_id=$task_id" >> "$GITHUB_OUTPUT"
 
       - name: Validate task_id
+        if: steps.resolve.outputs.skip != 'true'
         env:
-          TASK_ID: ${{ inputs.task_id }}
+          TASK_ID: ${{ steps.resolve.outputs.task_id }}
         run: |
           echo "$TASK_ID" | grep -Eq '^(AXY|FIX|REF|PERF|CHORE|DOC|SKILL|CI|UI)-[0-9]+$' \
             || { echo "task_id 必须形如 TYPE-N(AXY/FIX/REF/PERF/CHORE/DOC/SKILL/CI/UI),实际: $TASK_ID"; exit 1; }
 
       - name: Append task_registered event
+        if: steps.resolve.outputs.skip != 'true'
         env:
-          TASK_ID: ${{ inputs.task_id }}
+          TASK_ID: ${{ steps.resolve.outputs.task_id }}
           ACTOR: ${{ inputs.actor }}
         run: |
           node scripts/ai-state/append-event.mjs \
             --type task_registered \
             --task-id "$TASK_ID" \
-            --actor "${ACTOR:-${{ github.actor }}}"
+            --actor "${ACTOR:-${{ github.actor }}}" \
+            --if-absent
