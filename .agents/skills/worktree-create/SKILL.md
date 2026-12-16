@@ -1,6 +1,6 @@
 ---
 name: worktree-create
-description: 当开发者要为一条故事/任务创建独立工作树(git worktree)时使用——本技能是分支门禁技能,不属于任何流程,作为全局门禁统一收口分支创建。触发语如「建个工作树」「为新故事开工作区」「建 AXY-N 的树」「开个 docs 分支的树」「建 chore/skill/ci/ui/fix/refactor/perf 分支的树」。覆盖动作:分支创建统一收口(经本技能 scripts/new-worktree.sh 建全类型前缀分支与树,端口/库名/Redis 分配)、创建自检清单核对、ai-state 登记核对(create 事件自动登记,漏触发经 workflow_dispatch 补偿)。各类型准入依据按研发流程纪律(.agents/rules/研发流程纪律.md)分支流程映射表核对。仅在主工作树(主目录)执行,其他树无权执行创建;分支已被其他工作树占用时不应触发。分支合并与工作树清理归 worktree-pr,不在本技能范围。
+description: 分支门禁技能(创建侧)——为故事/任务创建独立工作树与分支时使用,统一收口分支创建、端口/库名/Redis 分配与 ai-state 登记。触发语如「建个工作树」「建 AXY-N 的树」「开个 docs 分支的树」「建 chore/fix/refactor 等分支的树」。仅在主工作树执行;各类型准入按研发流程纪律映射表核对;分支已被占用时不应触发;合并收束归 worktree-pr。
 ---
 
 # 工作树创建(worktree-create)
