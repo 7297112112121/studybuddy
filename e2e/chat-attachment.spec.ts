@@ -7,7 +7,12 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 
-import { E2E_PASSWORD, fillLoginForm, registerViaUI, uniqueUsername } from "./helpers/auth";
+import {
+  E2E_PASSWORD,
+  fillLoginForm,
+  registerViaUI,
+  uniqueUsername,
+} from "./helpers/auth";
 import { stubChatBackend } from "./helpers/chat";
 import { attachIssueCollector } from "./helpers/console";
 
@@ -58,14 +63,20 @@ test.describe("对话传文档旅程", () => {
     await openChatOnFixedWeek(page);
 
     await attachFiles(page, [
-      { name: "notes.md", mimeType: "text/markdown", buffer: Buffer.from(MD_MARKDOWN) },
+      {
+        name: "notes.md",
+        mimeType: "text/markdown",
+        buffer: Buffer.from(MD_MARKDOWN),
+      },
     ]);
     await expect(pendingChip(page, "notes.md")).toBeVisible();
 
     await page.getByPlaceholder("输入消息").fill("请根据这份文件帮我出题");
     await page.getByRole("button", { name: "发送" }).click();
 
-    await expect(page.getByText("已收到文件,我来帮你出几道复习题")).toBeVisible();
+    await expect(
+      page.getByText("已收到文件,我来帮你出几道复习题"),
+    ).toBeVisible();
     // 发送后输入区 chip 清空,附件名随用户气泡留存
     await expect(pendingChip(page, "notes.md")).toHaveCount(0);
     await expect(page.getByText("notes.md", { exact: true })).toBeVisible();
@@ -94,7 +105,11 @@ test.describe("对话传文档旅程", () => {
     await openChatOnFixedWeek(page);
 
     await attachFiles(page, [
-      { name: "notes.md", mimeType: "text/markdown", buffer: Buffer.from(MD_MARKDOWN) },
+      {
+        name: "notes.md",
+        mimeType: "text/markdown",
+        buffer: Buffer.from(MD_MARKDOWN),
+      },
       { name: "paper.doc", mimeType: "application/msword", buffer: DOC_BINARY },
     ]);
     await page.getByPlaceholder("输入消息").fill("请根据这份文件帮我出题");
@@ -115,7 +130,11 @@ test.describe("对话传文档旅程", () => {
     await expect(pendingChip(page, "paper.doc")).toHaveCount(0);
 
     await attachFiles(page, [
-      { name: "notes2.md", mimeType: "text/markdown", buffer: Buffer.from(MD_MARKDOWN) },
+      {
+        name: "notes2.md",
+        mimeType: "text/markdown",
+        buffer: Buffer.from(MD_MARKDOWN),
+      },
     ]);
     await expect(pendingChip(page, "notes2.md")).toBeVisible();
     await page.getByPlaceholder("输入消息").fill("换个文件再试一次");
@@ -154,11 +173,9 @@ test.describe("对话传文档旅程", () => {
     ];
 
     const collector = attachIssueCollector(page);
-    await stubChatBackend(
-      page,
-      async () => ({ text: "", chunks: [] }),
-      { history },
-    );
+    await stubChatBackend(page, async () => ({ text: "", chunks: [] }), {
+      history,
+    });
     const username = await openChatOnFixedWeek(page);
     await expect(page.getByText("已收到文件,题目稍后生成")).toBeVisible();
     await expect(failedAlert(page, "paper.doc")).toBeVisible();
@@ -169,11 +186,9 @@ test.describe("对话传文档旅程", () => {
     const context2 = await browser.newContext();
     const page2 = await context2.newPage();
     const collector2 = attachIssueCollector(page2);
-    await stubChatBackend(
-      page2,
-      async () => ({ text: "", chunks: [] }),
-      { history },
-    );
+    await stubChatBackend(page2, async () => ({ text: "", chunks: [] }), {
+      history,
+    });
     await page2.goto("/login");
     await fillLoginForm(page2, username);
     await page2.getByRole("button", { name: "登录", exact: true }).click();

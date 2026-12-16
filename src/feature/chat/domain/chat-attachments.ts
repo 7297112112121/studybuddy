@@ -6,7 +6,10 @@
 import mammoth from "mammoth";
 import WordExtractor from "word-extractor";
 
-import { parseAttachmentExtension, type ChatAttachmentInput } from "@/feature/chat/validation";
+import {
+  parseAttachmentExtension,
+  type ChatAttachmentInput,
+} from "@/feature/chat/validation";
 
 const BASE64_MARKER = ";base64,";
 

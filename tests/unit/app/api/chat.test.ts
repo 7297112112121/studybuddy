@@ -51,6 +51,14 @@ vi.mock("@/share/ai/chat-stream", () => ({
   createChatUiMessageStream: vi.fn(),
 }));
 vi.mock("ai", () => ({
+  createUIMessageStream: vi.fn(({ execute }) => {
+    void execute({ writer: { write: vi.fn(), merge: vi.fn() } });
+    return new ReadableStream({
+      start(controller) {
+        controller.close();
+      },
+    });
+  }),
   createUIMessageStreamResponse: vi.fn(({ stream }) => new Response(stream)),
 }));
 
@@ -351,7 +359,13 @@ describe("POST /api/chat 触发流式端点", () => {
 
     expect(getSessionEventCursor).toHaveBeenCalledWith("agt-1", "s-1", "c=1");
     expect(triggerChat).toHaveBeenCalledWith(
-      { agentId: "agt-1", sessionId: "s-1", text: "你好", senderName: "user" },
+      {
+        agentId: "agt-1",
+        sessionId: "s-1",
+        text: "你好",
+        attachments: [],
+        senderName: "user",
+      },
       "c=1",
     );
     expect(subscribeSessionStream).toHaveBeenCalledWith("agt-1", "s-1", "c=1", {
