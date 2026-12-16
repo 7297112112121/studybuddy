@@ -28,7 +28,10 @@ import {
   type ClassroomChangedData,
   type ClassroomDeleteConfirmData,
 } from "@/share/ai/classroom-events";
-import { CHAT_ATTACHMENT_STATUS_PART } from "@/share/ai/chat-attachment-events";
+import {
+  CHAT_ATTACHMENT_STATUS_PART,
+  chatAttachmentStatusDataSchema,
+} from "@/share/ai/chat-attachment-events";
 import { confirmCalendarDelete } from "@/feature/calendar/requests";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import { usePlanStore } from "@/feature/plan/presentation/store";
@@ -37,7 +40,12 @@ import { fetchChatMessages } from "@/feature/chat/requests";
 import { useApiFailureHandler } from "@/share/api/contract";
 import {
   CHAT_ATTACHMENT_ALLOWED_EXTENSIONS,
+  CHAT_ATTACHMENT_MAX_BYTES,
+  CHAT_ATTACHMENT_MAX_COUNT,
+  CHAT_ATTACHMENT_MEDIA_TYPES,
   CHAT_TEXT_MAX,
+  attachmentDataUrlByteSize,
+  parseAttachmentExtension,
   type ChatMessageView,
 } from "@/feature/chat/validation";
 
@@ -77,15 +85,30 @@ function toUiMessages(views: ChatMessageView[]): UIMessage[] {
 }
 
 /** 取消息内附件部件的展示信息(文件名与状态,状态缺省视为可引用)。 */
-function attachmentPartsOf(
-  message: UIMessage,
-): Array<{ filename: string; status?: string }> {
+function attachmentPartsOf(message: UIMessage): Array<{
+  filename: string;
+  status?: string;
+  mediaType: string;
+  url: string;
+}> {
   return message.parts
     .filter((part) => part.type === "file")
     .map((part) => ({
       filename: (part as { filename?: string }).filename ?? "",
       status: (part as { status?: string }).status,
+      mediaType: (part as { mediaType?: string }).mediaType ?? "",
+      url: (part as { url?: string }).url ?? "",
     }));
+}
+
+/** 读文件为 data URL(选择装配的转换步)。 */
+function readFileDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 }
 
 export default function ChatThread({ target }: { target: ChatTarget }) {
@@ -141,7 +164,34 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
         // 附件失败状态(transient):对应附件部件标记失败态,失败提示
         // 与移除重试入口随消息气泡呈现
         if (part.type === CHAT_ATTACHMENT_STATUS_PART) {
-          // TODO: 失败标记装配(实现期):校验载荷后逐附件标记失败态
+          const status = chatAttachmentStatusDataSchema.safeParse(part.data);
+          if (!status.success) return;
+          setMessages((prev) => {
+            let lastUserIndex = -1;
+            for (let i = prev.length - 1; i >= 0; i--) {
+              if (prev[i]!.role === "user") {
+                lastUserIndex = i;
+                break;
+              }
+            }
+            if (lastUserIndex < 0) return prev;
+            const message = prev[lastUserIndex]!;
+            let fileIndex = -1;
+            const parts = message.parts.map((p) => {
+              if (p.type !== "file") return p;
+              fileIndex += 1;
+              const hit = status.data.failed.some(
+                (entry) =>
+                  entry.index === fileIndex &&
+                  entry.filename ===
+                    ((p as { filename?: string }).filename ?? ""),
+              );
+              return hit ? ({ ...p, status: "failed" } as typeof p) : p;
+            });
+            const next = [...prev];
+            next[lastUserIndex] = { ...message, parts };
+            return next;
+          });
         }
       },
     });
@@ -213,20 +263,72 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
     );
   };
 
-  /** 附件选择装配:逐文件校验(扩展名/数量/大小/空文件),合格者转
-   *  dataUrl 入 chip;违反呈现对应文案且不装配。 */
+  /** 附件选择装配:逐文件校验(扩展名/数量/空文件/大小),合格者转
+   *  dataUrl 入 chip,mediaType 由扩展名映射同源;违反呈现对应文案且
+   *  不装配该文件,其余合格文件照常装配。 */
   const handleFilesSelected = (files: FileList) => {
-    // TODO: 校验与装配(实现期):File → dataUrl 转换后入 pendingAttachments
+    void (async () => {
+      setAttachmentError(null);
+      const accepted: PendingAttachment[] = [];
+      let rejection: string | null = null;
+      for (const file of Array.from(files)) {
+        const extension = parseAttachmentExtension(file.name);
+        if (extension === null) {
+          rejection = t("error.attachmentExtension");
+          continue;
+        }
+        if (
+          pendingAttachments.length + accepted.length >=
+          CHAT_ATTACHMENT_MAX_COUNT
+        ) {
+          rejection = t("error.attachmentTooMany");
+          continue;
+        }
+        if (file.size === 0) {
+          rejection = t("error.attachmentEmpty");
+          continue;
+        }
+        if (file.size > CHAT_ATTACHMENT_MAX_BYTES) {
+          rejection = t("error.attachmentTooLarge");
+          continue;
+        }
+        accepted.push({
+          filename: file.name,
+          size: file.size,
+          mediaType: CHAT_ATTACHMENT_MEDIA_TYPES[extension],
+          dataUrl: await readFileDataUrl(file),
+        });
+      }
+      if (rejection !== null) setAttachmentError(rejection);
+      if (accepted.length > 0) {
+        setPendingAttachments((prev) => [...prev, ...accepted]);
+      }
+    })();
   };
 
   /** 已选附件移除:从 chip 列表移除对应序号。 */
   const handleRemoveAttachment = (index: number) => {
-    // TODO: 实现(实现期)
+    setAttachmentError(null);
+    setPendingAttachments((prev) => prev.filter((_, i) => i !== index));
   };
 
-  /** 失败附件移除重试:清除失败标记并重附原文件,整条重发由用户操作。 */
-  const handleRemoveRetry = () => {
-    // TODO: 实现(实现期)
+  /** 失败附件移除重试:原消息失败标记保留,预填该消息可读附件供重附
+   *  重发整条消息。 */
+  const handleRemoveRetry = (messageId: string) => {
+    const message = messages.find((item) => item.id === messageId);
+    if (!message) return;
+    setPendingAttachments(
+      attachmentPartsOf(message)
+        .filter((attachment) => attachment.status !== "failed")
+        .filter((attachment) => attachment.url !== "")
+        .map((attachment) => ({
+          filename: attachment.filename,
+          size: attachmentDataUrlByteSize(attachment.url),
+          mediaType: attachment.mediaType,
+          dataUrl: attachment.url,
+        })),
+    );
+    setAttachmentError(null);
   };
 
   const busy = status === "submitted" || status === "streaming";
@@ -237,13 +339,18 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
     // 课堂代码未保存修改先静默入库(BR-10,U-2-1a):best-effort,失败由
     // store 内化不阻塞对话轮(TR-04);AI 读写基于入库最新内容
     await useClassroomStore.getState().flushForAiRound();
-    void sendMessage(
-      // TODO: 附件随 files 参数传递(pendingAttachments → FileUIPart,实现期)
-      { text },
-      { body: { agentId: target.agentId, sessionId: target.sessionId } },
-    );
+    const files = pendingAttachments.map((attachment) => ({
+      type: "file" as const,
+      mediaType: attachment.mediaType,
+      filename: attachment.filename,
+      url: attachment.dataUrl,
+    }));
+    void sendMessage(files.length > 0 ? { text, files } : { text }, {
+      body: { agentId: target.agentId, sessionId: target.sessionId },
+    });
     setValue("");
     setPendingAttachments([]);
+    setAttachmentError(null);
   };
 
   return (
@@ -347,7 +454,7 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
                           className="mb-1 flex items-center gap-1 rounded-md bg-primary-foreground/15 px-2 py-0.5 text-xs"
                         >
                           <span aria-hidden>📎</span>
-                          {attachment.filename}
+                          <span>{attachment.filename}</span>
                         </span>
                       ))}
                     {isUser ? text : <ChatMarkdown text={text} />}
@@ -366,7 +473,7 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
                       filename={attachment.filename}
                       message={t("attachment.failed")}
                       retryLabel={t("attachment.removeRetry")}
-                      onRemoveRetry={handleRemoveRetry}
+                      onRemoveRetry={() => handleRemoveRetry(message.id)}
                     />
                   ))}
                 {/* 删除确认卡片(AC-3):目标标题只读呈现,未经确认不删除 */}

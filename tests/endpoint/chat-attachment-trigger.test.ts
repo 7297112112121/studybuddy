@@ -201,4 +201,34 @@ describe("POST /api/chat 合法附件装配", () => {
       "c=1",
     );
   });
+
+  it("失败装配:响应流写入附件状态瞬态部件(仅失败项,携消息内序号)", async () => {
+    const response = await postJson(
+      triggerBody([
+        {
+          filename: "讲义.md",
+          url: `data:text/markdown;base64,${toBase64("# 第一章")}`,
+        },
+        {
+          filename: "讲义.docx",
+          mediaType:
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          url: `data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,${btoa("PK")}`,
+        },
+      ]),
+    );
+    expect(response.status).toBe(200);
+    const chunks = (await response.text())
+      .split("\n")
+      .filter((line) => line.startsWith("data: "))
+      .map((line) => line.slice("data: ".length))
+      .filter((payload) => payload.trim() !== "[DONE]")
+      .map((payload) => JSON.parse(payload));
+    const statusChunk = chunks.find(
+      (chunk) => chunk.type === "data-attachment-status",
+    );
+    expect(statusChunk).toMatchObject({
+      data: { failed: [{ filename: "讲义.docx", index: 1 }] },
+    });
+  });
 });

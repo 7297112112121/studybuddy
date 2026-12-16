@@ -3,13 +3,14 @@
  * python 聊天并订阅其会话事件流,AgentEvent 经加工层转 UI message 流
  * 式响应;失败臂仍为统一接口 JSON 判别,由前端失败态呈现。
  */
-import { createUIMessageStreamResponse } from "ai";
+import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 
 import {
   getSessionEventCursor,
   subscribeSessionStream,
   triggerChat,
 } from "@/share/ai/agent-client";
+import { CHAT_ATTACHMENT_STATUS_PART } from "@/share/ai/chat-attachment-events";
 import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
 import { extractAttachmentText } from "@/feature/chat/domain/chat-attachments";
@@ -27,12 +28,13 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     body = null;
   }
+  let resolvedAttachments: ChatResolvedAttachment[] = [];
   const result = await withSessionApiContract(
     request,
     body,
     chatTriggerSchema,
     async (_userId, input) => {
-      const attachments = await resolveAttachments(input.attachments);
+      resolvedAttachments = await resolveAttachments(input.attachments);
       // Msg 发送者名试点固定为 user,个性化署名归后续轮;重放位点取自
       // 触发前的持久化 checkpoint,订阅只重放本轮事件,上一轮残帧(已
       // 结束 run 的重放缓冲)全部位于位点之前被滤除
@@ -41,7 +43,10 @@ export async function POST(request: Request): Promise<Response> {
         input.sessionId,
         cookie,
       );
-      await triggerChat({ ...input, attachments, senderName: "user" }, cookie);
+      await triggerChat(
+        { ...input, attachments: resolvedAttachments, senderName: "user" },
+        cookie,
+      );
       return subscribeSessionStream(input.agentId, input.sessionId, cookie, {
         signal: request.signal,
         after: eventCursor,
@@ -52,7 +57,26 @@ export async function POST(request: Request): Promise<Response> {
     return respondWith(result);
   }
   return createUIMessageStreamResponse({
-    stream: createChatUiMessageStream(result.data),
+    stream: createUIMessageStream({
+      execute: async ({ writer }) => {
+        // 附件状态瞬态部件先行下发:解析失败的附件按消息内序号通知前端
+        // 即时标记(不入消息历史,持久状态随框架库元数据还原)
+        const failed = resolvedAttachments
+          .map((attachment, index) => ({ attachment, index }))
+          .filter(({ attachment }) => attachment.status === "failed")
+          .map(({ attachment, index }) => ({
+            filename: attachment.filename,
+            index,
+          }));
+        if (failed.length > 0) {
+          writer.write({
+            type: CHAT_ATTACHMENT_STATUS_PART,
+            data: { failed },
+          });
+        }
+        writer.merge(createChatUiMessageStream(result.data));
+      },
+    }),
   });
 }
 

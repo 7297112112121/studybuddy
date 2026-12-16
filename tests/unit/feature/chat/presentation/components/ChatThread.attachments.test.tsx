@@ -88,9 +88,15 @@ vi.mock("@/share/api/contract", () => ({
 
 afterEach(cleanup);
 
-function renderThread() {
-  chatState.messages = [];
-  chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+function renderThread(
+  history?: unknown[],
+  initialMessages?: typeof chatState.messages,
+) {
+  chatState.messages = initialMessages ?? [];
+  chatApi.fetchChatMessages.mockResolvedValue({
+    ok: true,
+    data: history ?? [],
+  });
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={{ chat: chatMessages }}>
       <ChatThread target={{ agentId: "agt-1", sessionId: "s-1" }} />
@@ -149,6 +155,9 @@ describe("ChatThread 附件输入区", () => {
   it("发送:sendMessage 携文本与附件 files,chip 清空", async () => {
     renderThread();
     await selectFiles([{ name: "讲义.md", type: "text/markdown" }]);
+    await waitFor(() => {
+      expect(screen.getByText("讲义.md")).toBeDefined();
+    });
     const textarea = screen.getByPlaceholderText("输入消息");
     fireEvent.change(textarea, { target: { value: "总结一下" } });
     fireEvent.click(screen.getByRole("button", { name: "发送" }));
@@ -170,20 +179,16 @@ describe("ChatThread 附件输入区", () => {
 
 describe("ChatThread 附件呈现与失败态", () => {
   it("历史载入:用户气泡呈现附件文件名", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({
-      ok: true,
-      data: [
-        {
-          id: "m-1",
-          role: "user",
-          parts: [
-            { type: "file", mediaType: "text/markdown", filename: "讲义.md" },
-            { type: "text", text: "总结一下" },
-          ],
-        },
-      ],
-    });
-    const { rerender } = renderThread();
+    const { rerender } = renderThread([
+      {
+        id: "m-1",
+        role: "user",
+        parts: [
+          { type: "file", mediaType: "text/markdown", filename: "讲义.md" },
+          { type: "text", text: "总结一下" },
+        ],
+      },
+    ]);
     await waitFor(() => {
       expect(chatState.setMessages).toHaveBeenCalled();
     });
@@ -194,21 +199,22 @@ describe("ChatThread 附件呈现与失败态", () => {
   });
 
   it("附件失败状态事件:呈现失败文案与移除重试", async () => {
-    chatState.messages = [
-      {
-        id: "m-1",
-        role: "user",
-        parts: [
-          {
-            type: "file",
-            mediaType: "application/msword",
-            filename: "讲义.docx",
-          },
-          { type: "text", text: "总结一下" },
-        ],
-      },
-    ];
-    const { rerender } = renderThread();
+    const sentMessage = {
+      id: "m-1",
+      role: "user",
+      parts: [
+        {
+          type: "file",
+          mediaType: "application/msword",
+          filename: "讲义.docx",
+        },
+        { type: "text", text: "总结一下" },
+      ],
+    };
+    const { rerender } = renderThread([sentMessage], [sentMessage]);
+    await waitFor(() => {
+      expect(screen.getByText("讲义.docx")).toBeDefined();
+    });
     chatState.onData?.({
       type: CHAT_ATTACHMENT_STATUS_PART,
       data: { failed: [{ filename: "讲义.docx", index: 0 }] },
