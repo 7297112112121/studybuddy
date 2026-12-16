@@ -157,7 +157,8 @@ jobs:
           key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install dependencies
-        run: npm ci --no-audit --prefer-offline
+        # --loglevel=error 静音 npm warn(ERESOLVE/install-scripts),真实错误不受影响
+        run: npm ci --no-audit --prefer-offline --loglevel=error
 
       - name: Save node_modules cache
         if: steps.node-modules.outputs.cache-hit != 'true'
@@ -328,7 +329,8 @@ jobs:
           key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install dependencies
-        run: npm ci --no-audit --prefer-offline
+        # --loglevel=error 静音 npm warn(ERESOLVE/install-scripts),真实错误不受影响
+        run: npm ci --no-audit --prefer-offline --loglevel=error
 
       - name: Save node_modules cache
         if: steps.node-modules.outputs.cache-hit != 'true'

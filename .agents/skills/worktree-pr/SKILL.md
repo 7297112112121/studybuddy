@@ -26,7 +26,7 @@ description: 分支门禁技能(收束侧)——阶段性工作完成、需要�
 | 步骤 | 一句话 | 细则 |
 | --- | --- | --- |
 | 1 | 前置检查(树内干净、gh 可用、事件流任务在册) | [references/workflow.md](references/workflow.md) |
-| 2 | 推送并提交 PR | 同上 |
+| 2 | 推送前本地预检;推送并提交 PR | 同上 |
 | 3 | 处理 PR 提交错误(对照表) | 同上 |
 | 4 | squash merge;remove-worktree.sh 回收;删本地分支切回 master | 同上 |
 | 5 | 逐项核对删除自检清单 | [references/checklist.md](references/checklist.md) |
