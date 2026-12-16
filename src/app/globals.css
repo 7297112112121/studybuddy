@@ -66,7 +66,7 @@
 }
 
 :root {
-  /* 品牌色板(aurora 组):全局品牌色,语义导读见 docs/dev/色彩搭配记录.md。
+  /* 品牌色板(aurora 组):全局品牌色,语义导读以本组注释与消费处为准。
      深空暗色主题(ADR-0027)的底色与语义色均从本组派生;ink 为深空底,
      aqua 为主色,aqua-bright 供渐变高光,magenta/indigo 及 deep 端供装饰
      光斑,不进入组件默认态。全部纯色,控件禁渐变(设计裁决)。 */
@@ -182,6 +182,8 @@
   background-color: oklch(1 0 0 / 35%);
 }
 
+/* 共享渐变底(AXY-48 背景候选统一视觉语言,BR-02):星点/极光两候选
+   根容器同挂本底,差异仅限候选装饰层本体。 */
 .stars-sky {
   background: radial-gradient(
     ellipse at 50% 115%,
