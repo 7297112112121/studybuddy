@@ -1,7 +1,17 @@
 {
   "error": {
     "textRequired": "消息不能为空",
-    "textTooLong": "最多 2000 字,精简一点再发吧"
+    "textTooLong": "最多 2000 字,精简一点再发吧",
+    "attachmentExtension": "只支持 word、Markdown 和 txt 文件",
+    "attachmentTooMany": "一次最多发 10 个文件",
+    "attachmentTooLarge": "单个文件不能超过 10KB",
+    "attachmentEmpty": "这个文件是空的,换个有内容的文件吧"
+  },
+  "attachment": {
+    "add": "添加文件",
+    "remove": "移除",
+    "failed": "这个文件无法读取,移除后重新附上再发送",
+    "removeRetry": "移除重试"
   },
   "agent": {
     "label": "学习伙伴",

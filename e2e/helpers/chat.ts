@@ -49,6 +49,11 @@ export type TurnResult = { text: string; chunks: unknown[] };
 
 export type CallResult = { status: number; body: unknown };
 
+export type StubChatBackendOptions = {
+  /** 历史读域桩回放的 UI message 列表(缺省空历史)。 */
+  history?: unknown[];
+};
+
 /**
  * python 侧模拟端:agent/会话/历史读域桩 + /api/chat SSE 回放;onTurn
  * 收到末条用户文本与 call(真端点调用,cookie 透传保持本人会话、服务
@@ -60,6 +65,7 @@ export async function stubChatBackend(
     userText: string,
     call: (path: string, init?: RequestInit) => Promise<CallResult>,
   ) => Promise<TurnResult>,
+  options: StubChatBackendOptions = {},
 ): Promise<void> {
   const token = serviceToken();
   const json = (status: number, payload: unknown) => ({
@@ -89,7 +95,7 @@ export async function stubChatBackend(
     ),
   );
   await page.route("**/api/chat/messages**", (route) =>
-    route.fulfill(json(200, { ok: true, data: [] })),
+    route.fulfill(json(200, { ok: true, data: options.history ?? [] })),
   );
 
   await page.route("**/api/chat", async (route) => {
