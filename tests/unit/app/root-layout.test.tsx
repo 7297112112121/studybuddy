@@ -7,7 +7,7 @@
  * 返回元素树 props 而非 DOM。
  * 对齐锁定:metadata/类词汇字面值改动即有意变更,须同步本测试。
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -23,6 +23,15 @@ const fontMocks = vi.hoisted(() => ({
 }));
 const messagesStub = vi.hoisted(() => ({
   auth: { welcome: "欢迎回来" },
+}));
+
+const appBackgroundMock = vi.hoisted(() => ({
+  lastProps: null as Record<string, unknown> | null,
+}));
+
+const siteBackgroundMocks = vi.hoisted(() => ({
+  getSiteBackgroundConfig: vi.fn(),
+  resolveSiteBackgroundConfig: vi.fn(),
 }));
 
 vi.mock("next/font/google", () => ({
@@ -46,8 +55,19 @@ vi.mock("next-intl", () => ({
   ),
 }));
 vi.mock("@/components/AppBackground", () => ({
-  default: () => <div data-testid="app-background" />,
+  default: (props: Record<string, unknown>) => {
+    appBackgroundMock.lastProps = props;
+    return <div data-testid="app-background" />;
+  },
 }));
+vi.mock(
+  "@/feature/site-background/application/usecases/queries",
+  () => siteBackgroundMocks,
+);
+vi.mock(
+  "@/feature/site-background/domain/site-background",
+  () => siteBackgroundMocks,
+);
 
 import RootLayout, { metadata } from "@/app/layout";
 
@@ -56,6 +76,20 @@ type HtmlProps = {
   className?: string;
   children: ReactElement<{ className?: string; children: ReactNode[] }>;
 };
+
+beforeEach(() => {
+  siteBackgroundMocks.getSiteBackgroundConfig.mockReset();
+  siteBackgroundMocks.resolveSiteBackgroundConfig.mockReset();
+  appBackgroundMock.lastProps = null;
+  siteBackgroundMocks.getSiteBackgroundConfig.mockResolvedValue({
+    candidate: "aurora",
+    animationEnabled: true,
+  });
+  siteBackgroundMocks.resolveSiteBackgroundConfig.mockReturnValue({
+    candidate: "stars",
+    animationEnabled: false,
+  });
+});
 
 afterEach(() => {
   cleanup();
@@ -97,5 +131,35 @@ describe("root-layout(tests/unit/app/root-layout)", () => {
         .querySelector("[data-testid='intl-provider']")
         ?.querySelector("[data-testid='page-child']"),
     ).not.toBeNull();
+  });
+
+  it("背景承载按配置取值:候选与动画开关透传 AppBackground", async () => {
+    const view = (await RootLayout({
+      children: <p>正文</p>,
+      params: Promise.resolve({}),
+    })) as ReactElement<HtmlProps>;
+    render(view);
+    expect(appBackgroundMock.lastProps).toEqual({
+      candidate: "aurora",
+      animationEnabled: true,
+    });
+  });
+
+  it("配置读取失败走出厂回退:resolve 以 null 调用并透传回退值", async () => {
+    siteBackgroundMocks.getSiteBackgroundConfig.mockRejectedValue(
+      new Error("读失败"),
+    );
+    const view = (await RootLayout({
+      children: <p>正文</p>,
+      params: Promise.resolve({}),
+    })) as ReactElement<HtmlProps>;
+    render(view);
+    expect(siteBackgroundMocks.resolveSiteBackgroundConfig).toHaveBeenCalledWith(
+      null,
+    );
+    expect(appBackgroundMock.lastProps).toEqual({
+      candidate: "stars",
+      animationEnabled: false,
+    });
   });
 });

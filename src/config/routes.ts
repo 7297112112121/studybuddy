@@ -14,6 +14,7 @@ export const ROUTES = {
   calendar: "/calendar",
   classroom: "/classroom",
   admin: "/admin",
+  adminBackground: "/admin/background",
   adminModelConfigs: "/admin/model-configs",
   adminTools: "/admin/tools",
   adminLogin: "/admin/login",
@@ -34,6 +35,7 @@ export function apiClassroomCodeName(codeId: string): Route {
 /** 统一接口静态端点路径:拼写漂移即编译错。 */
 export const API_ROUTES = {
   adminAgents: "/api/admin/agents",
+  adminBackgroundConfig: "/api/admin/background-config",
   adminCredentialTypes: "/api/admin/credential-types",
   adminDispatchRules: "/api/admin/dispatch-rules",
   adminModelConfigs: "/api/admin/model-configs",

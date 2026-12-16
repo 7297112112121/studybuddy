@@ -74,3 +74,21 @@ describe("AppBackground(tests/unit/components/AppBackground)", () => {
     expect(bake).not.toHaveBeenCalled();
   });
 });
+
+describe("AppBackground 动画开关承载", () => {
+  it("animationEnabled 缺省开:根容器挂 data-animation=on", () => {
+    stubCanvasSuccess();
+    const { container } = render(<AppBackground />);
+
+    expect(container.querySelector("[data-animation='on']")).not.toBeNull();
+  });
+
+  it("animationEnabled=false:根容器挂 data-animation=off 且候选照常挂接", () => {
+    const { container } = render(<AppBackground animationEnabled={false} />);
+
+    expect(container.querySelector("[data-animation='off']")).not.toBeNull();
+    expect(
+      container.querySelector("[data-testid='stars-sky']"),
+    ).not.toBeNull();
+  });
+});
