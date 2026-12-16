@@ -42,12 +42,12 @@ description: 当出现未经结构化的产品想法时使用,将其澄清为用
 
 | # | 步骤 | 一句话 | 细则 |
 | - | ---- | ------ | ---- |
-| 1 | 侦察 | 读 index/相邻故事/intro 盘点既有实现，不重开已决事项；提问与裁决不委派 | [references/workflow.md](references/workflow.md) |
-| 2 | 澄清对话 | 先开放题后选项收敛；只收敛故事陈述与验收标准 | [references/questioning.md](references/questioning.md) |
-| 3 | 切割判定与循环拆解 | 一故事一目标，业务轴拆分，循环到全部过判据，依依赖定排头故事 | [references/workflow.md](references/workflow.md) |
-| 4 | 语言纪律 | 故事只用用户语言，技术词先翻译成用户可感知的界面结果 | 同上 |
-| 5 | 落盘故事 | 模板平铺→取号建目录迁入 + index.md 登记 | 同上 |
-| 6 | DOR 自检与提请批准 | 逐项核对 DOR，缺口不闭合不提请；批准覆盖当前内容 | 同上 + [references/dod.md](references/dod.md) |
+| 1 | 侦察 | 读 index/相邻故事/intro 盘点既有实现，不重开已决事项；提问与裁决不委派 | [references/steps/step-1.md](references/steps/step-1.md) |
+| 2 | 澄清对话 | 先开放题后选项收敛；只收敛故事陈述与验收标准 | [references/steps/step-2.md](references/steps/step-2.md) |
+| 3 | 切割判定与循环拆解 | 一故事一目标，业务轴拆分，循环到全部过判据，依依赖定排头故事 | [references/steps/step-3.md](references/steps/step-3.md) |
+| 4 | 语言纪律 | 故事只用用户语言，技术词先翻译成用户可感知的界面结果 | [references/steps/step-4.md](references/steps/step-4.md) |
+| 5 | 落盘故事 | 模板平铺→取号建目录迁入 + index.md 登记 | [references/steps/step-5.md](references/steps/step-5.md) |
+| 6 | DOR 自检与提请批准 | 逐项核对 DOR，缺口不闭合不提请；批准覆盖当前内容 | [references/steps/step-6.md](references/steps/step-6.md) |
 
 ## 反模式对照表
 
