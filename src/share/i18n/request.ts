@@ -1,6 +1,7 @@
 import { getRequestConfig } from "next-intl/server";
 import admin from "@/share/locales/zh-CN/admin.json";
 import auth from "@/share/locales/zh-CN/auth.json";
+import bank from "@/share/locales/zh-CN/bank.json";
 import calendar from "@/share/locales/zh-CN/calendar.json";
 import chat from "@/share/locales/zh-CN/chat.json";
 import classroom from "@/share/locales/zh-CN/classroom.json";
@@ -23,5 +24,15 @@ import workbench from "@/share/locales/zh-CN/workbench.json";
  */
 export default getRequestConfig(async () => ({
   locale: "zh-CN",
-  messages: { admin, auth, calendar, chat, classroom, plan, shell, workbench },
+  messages: {
+    admin,
+    auth,
+    bank,
+    calendar,
+    chat,
+    classroom,
+    plan,
+    shell,
+    workbench,
+  },
 }));

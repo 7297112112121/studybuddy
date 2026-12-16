@@ -13,6 +13,11 @@ import { DefaultChatTransport, type UIMessage } from "ai";
 import { useTranslations } from "next-intl";
 
 import {
+  QUIZ_CHANGED_PART,
+  QUIZ_FAILED_PART,
+  QUIZ_STARTED_PART,
+} from "@/share/ai/bank-events";
+import {
   CALENDAR_CHANGED_PART,
   CALENDAR_DELETE_CONFIRM_PART,
   type CalendarDeleteConfirmData,
@@ -34,6 +39,7 @@ import {
 } from "@/share/ai/chat-attachment-events";
 import { confirmCalendarDelete } from "@/feature/calendar/requests";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";
+import { useBankStore } from "@/feature/bank/presentation/store";
 import { usePlanStore } from "@/feature/plan/presentation/store";
 import { useClassroomStore } from "@/feature/classroom/presentation/store";
 import { fetchChatMessages } from "@/feature/chat/requests";
@@ -141,6 +147,14 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
         // 日程变更事件(transient):同屏日历整域重取,不入消息历史
         if (part.type === CALENDAR_CHANGED_PART) {
           void useCalendarStore.getState().invalidateAll();
+        }
+        // 出题变更事件(transient):同屏题库整域重取,不入消息历史;
+        // 出题开始/未完成事件在对话内的状态提示呈现归编码阶段接线
+        if (part.type === QUIZ_CHANGED_PART) {
+          void useBankStore.getState().invalidateAll();
+        }
+        if (part.type === QUIZ_STARTED_PART || part.type === QUIZ_FAILED_PART) {
+          // TODO: 对话内「出题中/出题未完成」状态提示
         }
         // 计划变更事件(transient):同屏计划视图整域重取(AXY-41);归属
         // 动作(entryId 非空,收纳/移出/计划内新建)对日历域亦为新条目或

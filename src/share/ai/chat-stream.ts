@@ -7,6 +7,17 @@ import { createUIMessageStream, type UIMessageChunk } from "ai";
 
 import { agentEventSchema, type AgentEvent } from "@/share/ai/agent-events";
 import {
+  QUIZ_CHANGED_EVENT,
+  QUIZ_CHANGED_PART,
+  QUIZ_FAILED_EVENT,
+  QUIZ_FAILED_PART,
+  QUIZ_STARTED_EVENT,
+  QUIZ_STARTED_PART,
+  quizChangedDataSchema,
+  quizFailedDataSchema,
+  quizStartedDataSchema,
+} from "@/share/ai/bank-events";
+import {
   CALENDAR_CHANGED_EVENT,
   CALENDAR_CHANGED_PART,
   CALENDAR_DELETE_CONFIRM_EVENT,
@@ -155,6 +166,44 @@ function convertEvent(event: AgentEvent): UIMessageChunk[] {
                 type: CLASSROOM_DELETE_CONFIRM_PART,
                 id: confirm.data.requestId,
                 data: confirm.data,
+              } as UIMessageChunk,
+            ]
+          : [];
+      }
+      // 出题链路事件均 transient(不入消息历史,仅 onData 现场消费):
+      // 开始/未完成在对话内呈现,变更触发题库整域重取
+      if (event.name === QUIZ_STARTED_EVENT) {
+        const started = quizStartedDataSchema.safeParse(event.value);
+        return started.success
+          ? [
+              {
+                type: QUIZ_STARTED_PART,
+                data: started.data,
+                transient: true,
+              } as UIMessageChunk,
+            ]
+          : [];
+      }
+      if (event.name === QUIZ_CHANGED_EVENT) {
+        const changed = quizChangedDataSchema.safeParse(event.value);
+        return changed.success
+          ? [
+              {
+                type: QUIZ_CHANGED_PART,
+                data: changed.data,
+                transient: true,
+              } as UIMessageChunk,
+            ]
+          : [];
+      }
+      if (event.name === QUIZ_FAILED_EVENT) {
+        const failed = quizFailedDataSchema.safeParse(event.value);
+        return failed.success
+          ? [
+              {
+                type: QUIZ_FAILED_PART,
+                data: failed.data,
+                transient: true,
               } as UIMessageChunk,
             ]
           : [];

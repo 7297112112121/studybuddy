@@ -15,6 +15,7 @@ import { ROUTES } from "@/config/routes";
 const NAV_ITEMS = [
   { href: ROUTES.workbench, labelKey: "workbench" },
   { href: ROUTES.calendar, labelKey: "schedule" },
+  { href: ROUTES.bank, labelKey: "bank" },
   { href: ROUTES.classroom, labelKey: "classroom" },
 ] as const;
 
