@@ -37,17 +37,19 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 
 ## 工作流（9 步，按顺序执行）
 
-| # | 步骤 | 一句话 | 详细规范 |
-| - | ---- | ------ | -------- |
-| 1 | 输入校验与故事复述澄清 | 复述角色/目标/价值，列假设与待澄清问题；**不做可行性结论** | [references/workflow.md](references/workflow.md) |
-| 2 | 现状与影响面复查 | 功能匹配矩阵 + 相关模块/依赖/历史决策/质量基线/事故/技术债，**只写事实** | 同上 |
-| 3 | 范围决策 | 本期要做/不做/延后 + 理由 + 非目标，**只写决策** | 同上 |
-| 4 | 业务建模 | 实体聚合、关系边界、状态机、规则不变量、权限矩阵、领域事件、外部依赖与数据所有权 | [references/modeling-guide.md](references/modeling-guide.md) |
-| 5 | 方案与技术可行性 | 实现路径、迁移、集成、权限模型、可测试性、技术风险；**不做详细架构设计** | workflow.md |
-| 6 | 质量属性评估 | 性能/安全/可靠性/兼容性/可观测性/合规，每项基线/目标/验证方式；安全覆盖注入、越权、审计 | workflow.md |
-| 7 | 验收标准与测试策略 | AC 映射到业务规则、状态转换、领域事件；测试要点、成功指标、监控指标 | workflow.md |
-| 8 | 编写 proposal 草稿并自检 | 按 [templates/proposal.md](templates/proposal.md) 落盘，version 0.x，status draft，逐项自检 | [references/checklist.md](references/checklist.md) |
-| 9 | 评审修订与批准正式化 | 评审→修订→指定审批人批准→version 1.0→触发衔接技能 | workflow.md |
+裁剪只裁步骤内深度、不裁步骤本身（小需求缩检索范围、压建模至最小五项、简质量维度）；模板章节不可删，不适用写「不适用/无」并说明理由；「不做/延后」项不进第 4–7 步分析。
+
+| # | 步骤 | 一句话 | 细则 |
+| - | ---- | ------ | ---- |
+| 1 | 输入校验与故事复述澄清 | 复述角色/目标/价值，列假设与待澄清问题；**不做可行性结论** | [references/steps/step-1.md](references/steps/step-1.md) |
+| 2 | 现状与影响面复查 | 功能匹配矩阵 + 相关模块/依赖/历史决策/质量基线/事故/技术债，**只写事实** | [references/steps/step-2.md](references/steps/step-2.md) |
+| 3 | 范围决策 | 本期要做/不做/延后 + 理由 + 非目标，**只写决策** | [references/steps/step-3.md](references/steps/step-3.md) |
+| 4 | 业务建模 | 实体聚合、关系边界、状态机、规则不变量、权限矩阵、领域事件、外部依赖与数据所有权 | [references/steps/step-4.md](references/steps/step-4.md) + [references/modeling-guide.md](references/modeling-guide.md) |
+| 5 | 方案与技术可行性 | 实现路径、迁移、集成、权限模型、可测试性、技术风险；**不做详细架构设计** | [references/steps/step-5.md](references/steps/step-5.md) |
+| 6 | 质量属性评估 | 性能/安全/可靠性/兼容性/可观测性/合规，每项基线/目标/验证方式；安全覆盖注入、越权、审计 | [references/steps/step-6.md](references/steps/step-6.md) |
+| 7 | 验收标准与测试策略 | AC 映射到业务规则、状态转换、领域事件；测试要点、成功指标、监控指标 | [references/steps/step-7.md](references/steps/step-7.md) |
+| 8 | 编写 proposal 草稿并自检 | 按 [templates/proposal.md](templates/proposal.md) 落盘，version 0.x，status draft，逐项自检 | [references/steps/step-8.md](references/steps/step-8.md) + [references/checklist.md](references/checklist.md) |
+| 9 | 评审修订与批准正式化 | 评审→修订→指定审批人批准→version 1.0→触发衔接技能 | [references/steps/step-9.md](references/steps/step-9.md) |
 
 ## 状态流转
 
@@ -58,7 +60,7 @@ draft ──提请评审──> pending_review ──指定审批人批准──
                           └──退回修改──> draft
 ```
 
-状态流转操作语义见 [references/workflow.md](references/workflow.md)「评审与状态流转规则」。
+状态流转操作语义见 [references/steps/step-9.md](references/steps/step-9.md)「评审与状态流转规则」。
 
 ## 分支衔接
 
@@ -75,7 +77,7 @@ draft ──提请评审──> pending_review ──指定审批人批准──
 
 ## 衔接技能
 
-proposal 获批准（status approved、version 1.0）后，触发 `/product_design`（统一 SDD 设计技能，覆盖前后端）；交接四项（业务约束、质量目标、风险清单、未决项）与触发条件细则见 [references/workflow.md](references/workflow.md)「衔接技能触发条件」。
+proposal 获批准（status approved、version 1.0）后，触发 `/product_design`（统一 SDD 设计技能，覆盖前后端）；交接四项（业务约束、质量目标、风险清单、未决项）与触发条件细则见 [references/steps/step-9.md](references/steps/step-9.md)「衔接技能触发条件」。
 
 被 rejected 的 proposal 修订后从第 8 步重新进入流程；superseded 的 proposal 不再触发衔接技能。
 

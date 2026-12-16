@@ -27,7 +27,7 @@ discipline:
 3. **TDD 纪律**:每任务先红后绿——先跑测试靶确认红,再最小实现,再绿;不允许跳过红直接写实现;不允许为实现变绿而改测试断言语义。
 4. **并行判据**:任务同时满足三条才可同波并行——无共享文件落点、无接口依赖、无同一 schema / 迁移文件变更;拿不准就串行。
 5. **提交与推送归开发者**:收口全绿后汇报,提交 / PR 由开发者决定,分支收束走 worktree-pr 技能,本技能不擅自提交推送。
-6. **运行输出收敛**:跑测试/预检命令一律经窄过滤收敛输出,禁止服务端日志(pino JSON)整段回显进上下文(细则见 [references/workflow.md](references/workflow.md) 步骤 3)。
+6. **运行输出收敛**:跑测试/预检命令一律经窄过滤收敛输出,禁止服务端日志(pino JSON)整段回显进上下文(细则见 [references/steps/step-3.md](references/steps/step-3.md))。
 
 ## 迭代原则
 
@@ -39,11 +39,11 @@ discipline:
 
 | # | 步骤 | 一句话 | 细则 |
 | - | ---- | ------ | ---- |
-| 0 | 前提校验与物料读取 | 功能分支与设计产出物齐备性校验,缺测试空壳/契约即打回 | [references/workflow.md](references/workflow.md) |
-| 1 | 波次编排与计划批准(门) | 《实施计划》映射表即任务池,输出波次表+波次图,批准后放行 | 同上 |
-| 2 | 按波次实现与边界控制 | 逐波 TDD 红→绿,主/子 Agent 分派与冲突熔断,整波全绿才开下一波 | 同上 |
-| 3 | 收口验证 | 集成+E2E+dev 冒烟+静态验证,只跑本特性范围;输出经窄过滤收敛 | 同上 |
-| 4 | 汇报与清理 | 对照波次表汇报,确认后删临时产物,提交/PR 归开发者 | 同上 |
+| 0 | 前提校验与物料读取 | 功能分支与设计产出物齐备性校验,缺测试空壳/契约即打回 | [references/steps/step-0.md](references/steps/step-0.md) |
+| 1 | 波次编排与计划批准(门) | 《实施计划》映射表即任务池,输出波次表+波次图,批准后放行 | [references/steps/step-1.md](references/steps/step-1.md) |
+| 2 | 按波次实现与边界控制 | 逐波 TDD 红→绿,主/子 Agent 分派与冲突熔断,整波全绿才开下一波 | [references/steps/step-2.md](references/steps/step-2.md) |
+| 3 | 收口验证 | 集成+E2E+dev 冒烟+静态验证,只跑本特性范围;输出经窄过滤收敛 | [references/steps/step-3.md](references/steps/step-3.md) |
+| 4 | 汇报与清理 | 对照波次表汇报,确认后删临时产物,提交/PR 归开发者 | [references/steps/step-4.md](references/steps/step-4.md) |
 
 ## 合理化对照表
 
