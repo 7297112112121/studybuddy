@@ -30,8 +30,6 @@ export default function AppBackground({
   const candidateNode =
     candidate === "aurora" ? <AuroraBackground /> : <StarsBackground />;
   return (
-    <div data-animation={animationEnabled ? "on" : "off"}>
-      {candidateNode}
-    </div>
+    <div data-animation={animationEnabled ? "on" : "off"}>{candidateNode}</div>
   );
 }

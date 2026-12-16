@@ -18,7 +18,10 @@ describe("resolveSiteBackgroundConfig 无记录出厂回退", () => {
 describe("resolveSiteBackgroundConfig 行投影", () => {
   it("星点记录投影为视图,动画开", () => {
     expect(
-      resolveSiteBackgroundConfig({ candidate: "stars", animationEnabled: true }),
+      resolveSiteBackgroundConfig({
+        candidate: "stars",
+        animationEnabled: true,
+      }),
     ).toEqual({ candidate: "stars", animationEnabled: true });
   });
 

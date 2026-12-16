@@ -14,7 +14,9 @@ describe("siteBackgroundConfigUpdateSchema 合法输入", () => {
     ["星点候选加动画开", { candidate: "stars", animationEnabled: true }],
     ["极光候选加动画关", { candidate: "aurora", animationEnabled: false }],
   ])("两项整体提交通过(%s)", (_name, input) => {
-    expect(siteBackgroundConfigUpdateSchema.safeParse(input).success).toBe(true);
+    expect(siteBackgroundConfigUpdateSchema.safeParse(input).success).toBe(
+      true,
+    );
   });
 });
 
@@ -26,7 +28,9 @@ describe("siteBackgroundConfigUpdateSchema 非法输入", () => {
     ["开关非布尔(字符串)", { candidate: "stars", animationEnabled: "on" }],
     ["非对象体(数组)", ["stars"]],
   ])("拒绝(%s)", (_name, input) => {
-    expect(siteBackgroundConfigUpdateSchema.safeParse(input).success).toBe(false);
+    expect(siteBackgroundConfigUpdateSchema.safeParse(input).success).toBe(
+      false,
+    );
   });
 });
 

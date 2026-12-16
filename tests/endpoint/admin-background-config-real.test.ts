@@ -28,7 +28,12 @@ const ORIGIN = "http://localhost";
 
 beforeEach(async () => {
   const session: AuthSession = {
-    user: { id: "admin-1", name: "管理员", username: "admin", role: ADMIN_ROLE },
+    user: {
+      id: "admin-1",
+      name: "管理员",
+      username: "admin",
+      role: ADMIN_ROLE,
+    },
     session: { id: "s1", userId: "admin-1", expiresAt: new Date() },
   };
   getCurrentSessionMock.mockResolvedValue(session);

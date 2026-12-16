@@ -14,10 +14,13 @@ import { useSiteBackgroundStore } from "@/feature/site-background/presentation/s
 export default function BackgroundConfigPanel() {
   const t = useTranslations("admin.background");
   const store = useSiteBackgroundStore();
+  // 装载 action 经选择器订阅取稳定引用:整态订阅的对象随每次 set 更换
+  // 身份,直接作 effect 依赖会使装载无限重跑
+  const loadConfig = useSiteBackgroundStore((s) => s.loadConfig);
 
   useEffect(() => {
-    void store.loadConfig();
-  }, [store]);
+    void loadConfig();
+  }, [loadConfig]);
 
   if (store.loading && store.config === null) {
     return <p data-testid="background-loading">{t("loading")}</p>;
@@ -29,11 +32,7 @@ export default function BackgroundConfigPanel() {
   return (
     <section className="flex flex-col gap-6">
       <h2 className="text-lg font-semibold">{t("title")}</h2>
-      <div
-        role="group"
-        aria-label={t("candidateLabel")}
-        className="flex gap-2"
-      >
+      <div role="group" aria-label={t("candidateLabel")} className="flex gap-2">
         {BACKGROUND_CANDIDATES.map((candidate) => (
           <button
             key={candidate}

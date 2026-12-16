@@ -5,7 +5,11 @@
 import { create } from "zustand";
 
 import type { BackgroundCandidate } from "@/config/background";
-import type { ApiErrorCode } from "@/config/error";
+import { type ApiErrorCode, type ApiResult } from "@/config/error";
+import {
+  fetchSiteBackgroundConfig,
+  fetchUpdateSiteBackgroundConfig,
+} from "@/feature/site-background/requests";
 import type { SiteBackgroundConfigView } from "@/feature/site-background/validation";
 
 type SiteBackgroundState = {
@@ -18,19 +22,49 @@ type SiteBackgroundState = {
   updateAnimationEnabled: (enabled: boolean) => Promise<void>;
 };
 
-export const useSiteBackgroundStore = create<SiteBackgroundState>()(() => ({
-  config: null,
-  loading: false,
-  saving: false,
-  error: null,
-  loadConfig: async () => {
-    // TODO: 调 fetchSiteBackgroundConfig 装载 config,失败置 error
-  },
-  updateCandidate: async (_candidate: BackgroundCandidate) => {
-    // TODO: 即改即存——乐观写本地,调 fetchUpdateSiteBackgroundConfig,
-    // 失败回滚上次成功值并置 error
-  },
-  updateAnimationEnabled: async (_enabled: boolean) => {
-    // TODO: 同 updateCandidate 的即改即存语义,仅开关字段不同
-  },
-}));
+export const useSiteBackgroundStore = create<SiteBackgroundState>()((
+  set,
+  get,
+) => {
+  /** 即改即存公共编排:乐观写本地 → 提交 → 失败回滚上次成功值并置错误码。 */
+  const updateConfig = async (
+    candidate: BackgroundCandidate,
+    animationEnabled: boolean,
+  ): Promise<void> => {
+    const previous = get().config;
+    const optimistic: SiteBackgroundConfigView = {
+      candidate,
+      animationEnabled,
+    };
+    set({ saving: true, error: null, config: optimistic });
+    const result: ApiResult<SiteBackgroundConfigView, ApiErrorCode> =
+      await fetchUpdateSiteBackgroundConfig(optimistic);
+    if (result.ok) {
+      set({ config: result.data, saving: false, error: null });
+      return;
+    }
+    set({ config: previous, saving: false, error: result.error });
+  };
+
+  return {
+    config: null,
+    loading: false,
+    saving: false,
+    error: null,
+    loadConfig: async () => {
+      set({ loading: true, error: null });
+      const result = await fetchSiteBackgroundConfig();
+      if (result.ok) {
+        set({ config: result.data, loading: false, error: null });
+        return;
+      }
+      set({ loading: false, error: result.error });
+    },
+    updateCandidate: async (candidate) => {
+      await updateConfig(candidate, get().config?.animationEnabled ?? false);
+    },
+    updateAnimationEnabled: async (enabled) => {
+      await updateConfig(get().config?.candidate ?? "stars", enabled);
+    },
+  };
+});

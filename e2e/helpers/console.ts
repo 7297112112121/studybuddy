@@ -41,6 +41,12 @@ const GLOBAL_WHITELIST: WhitelistEntry[] = [
       "e2e 环境不运行 agent-service,ChatRail 装载失败分支由重试行承接,属预期降级",
   },
   {
+    source: /\/api\/admin\/agents/,
+    status: 500,
+    reason:
+      "e2e 环境不运行 agent-service,管理端 agent 清单装载失败分支承接,属预期降级",
+  },
+  {
     source: /\/api\/chat\/agents/,
     status: 401,
     reason:

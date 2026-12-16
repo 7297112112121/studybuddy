@@ -19,7 +19,10 @@ function stubContractFetch(
   byKey: Record<string, ApiResult<unknown, ApiErrorCode>>,
 ) {
   const fetchMock = vi.fn(
-    async (url: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    async (
+      url: string | URL | Request,
+      init?: RequestInit,
+    ): Promise<Response> => {
       const href = typeof url === "string" ? url : url.toString();
       const key = `${init?.method ?? "GET"} ${href}`;
       return contractBody(byKey[key] ?? byKey[href] ?? { ok: true });
@@ -54,7 +57,10 @@ describe("loadConfig 装载编排", () => {
     await useSiteBackgroundStore.getState().loadConfig();
 
     const state = useSiteBackgroundStore.getState();
-    expect(state.config).toEqual({ candidate: "aurora", animationEnabled: true });
+    expect(state.config).toEqual({
+      candidate: "aurora",
+      animationEnabled: true,
+    });
     expect(state.error).toBeNull();
     expect(state.loading).toBe(false);
   });

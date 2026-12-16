@@ -87,8 +87,6 @@ describe("AppBackground 动画开关承载", () => {
     const { container } = render(<AppBackground animationEnabled={false} />);
 
     expect(container.querySelector("[data-animation='off']")).not.toBeNull();
-    expect(
-      container.querySelector("[data-testid='stars-sky']"),
-    ).not.toBeNull();
+    expect(container.querySelector("[data-testid='stars-sky']")).not.toBeNull();
   });
 });

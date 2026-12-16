@@ -22,7 +22,10 @@ const backgroundStore = vi.hoisted(() => ({
 }));
 
 vi.mock("@/feature/site-background/presentation/store", () => ({
-  useSiteBackgroundStore: () => backgroundStore,
+  // 选择器感知桩:整态订阅回全对象,选择器订阅回所选字段
+  useSiteBackgroundStore: (
+    selector?: (state: typeof backgroundStore) => unknown,
+  ) => (selector ? selector(backgroundStore) : backgroundStore),
 }));
 
 function renderPanel() {
