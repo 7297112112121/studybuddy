@@ -123,7 +123,10 @@ function appendOnce(repoRoot, input, remote, branch) {
   const { oldSha, events } = loadStream(repoRoot, remote, branch);
   const spec = EVENT_TYPES[input.type];
   if (!spec) throw new Error(`未知事件类型 ${input.type}`);
-  if (args.ifAbsent && (foldState(events).get(input.task_id) ?? null) === spec.to) {
+  if (
+    args.ifAbsent &&
+    (foldState(events).get(input.task_id) ?? null) === spec.to
+  ) {
     console.log(`目标状态已达成,跳过:${input.task_id} 当前状态已是 ${spec.to}`);
     process.exit(0);
   }
