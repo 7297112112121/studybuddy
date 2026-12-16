@@ -6,13 +6,21 @@ import { getMessages } from "next-intl/server";
 import AppBackground from "@/components/AppBackground";
 import "./globals.css";
 
+// Stryker disable next-line ObjectLiteral:next/font 编译期静态求值,配置运行时不可达
 const geistSans = Geist({
+  // Stryker disable next-line StringLiteral:同上
   variable: "--font-geist-sans",
+  // Stryker disable next-line ArrayDeclaration:同上
+  // Stryker disable next-line StringLiteral:同上
   subsets: ["latin"],
 });
 
+// Stryker disable next-line ObjectLiteral:同上
 const geistMono = Geist_Mono({
+  // Stryker disable next-line StringLiteral:同上
   variable: "--font-geist-mono",
+  // Stryker disable next-line ArrayDeclaration:同上
+  // Stryker disable next-line StringLiteral:同上
   subsets: ["latin"],
 });
 
