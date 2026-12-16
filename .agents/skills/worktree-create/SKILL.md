@@ -1,6 +1,6 @@
 ---
 name: worktree-create
-description: 当开发者要为一条故事/任务创建独立工作树(git worktree)时使用——本技能是分支门禁技能,不属于任何流程,作为全局门禁统一收口分支创建。触发语如「建个工作树」「为新故事开工作区」「建 AXY-N 的树」「开个 docs 分支的树」「建 chore/skill/ci/ui/fix/refactor/perf 分支的树」。覆盖动作:分支创建统一收口(经本技能 scripts/new-worktree.sh 建全类型前缀分支与树,端口/库名/Redis 分配)、创建自检清单核对、ai-state 事件登记(workflow_dispatch)。各类型准入依据按研发流程纪律(.agents/rules/研发流程纪律.md)分支流程映射表核对。仅在主工作树(主目录)执行,其他树无权执行创建;分支已被其他工作树占用时不应触发。分支合并与工作树清理归 worktree-pr,不在本技能范围。
+description: 当开发者要为一条故事/任务创建独立工作树(git worktree)时使用——本技能是分支门禁技能,不属于任何流程,作为全局门禁统一收口分支创建。触发语如「建个工作树」「为新故事开工作区」「建 AXY-N 的树」「开个 docs 分支的树」「建 chore/skill/ci/ui/fix/refactor/perf 分支的树」。覆盖动作:分支创建统一收口(经本技能 scripts/new-worktree.sh 建全类型前缀分支与树,端口/库名/Redis 分配)、创建自检清单核对、ai-state 登记核对(create 事件自动登记,漏触发经 workflow_dispatch 补偿)。各类型准入依据按研发流程纪律(.agents/rules/研发流程纪律.md)分支流程映射表核对。仅在主工作树(主目录)执行,其他树无权执行创建;分支已被其他工作树占用时不应触发。分支合并与工作树清理归 worktree-pr,不在本技能范围。
 ---
 
 # 工作树创建(worktree-create)
@@ -19,7 +19,7 @@ description: 当开发者要为一条故事/任务创建独立工作树(git work
 2. **分支不被占用才可创建**:分支被工作树占用期间,其他目录禁止 checkout/再建;事件流与 `git worktree list` 双查后才动手。
 3. **分支名与内容未经开发者确认不得建树**:分支名、一句话工作内容、将分配的端口/库名先报开发者确认。
 4. **端口/库名一律走脚本**:禁止手工挑端口、禁止绕过本技能 scripts/new-worktree.sh 手工建业务树(分配记录会失真)。
-5. **编号任务分支未登记不算建完**:树自检通过后必须经 ai-state-register workflow 登记 task_registered(`gh workflow run ai-state-register.yml -f task_id=<TYPE-N>`);全编号类型(AXY/FIX/REF/PERF/CHORE/DOC/SKILL/CI/UI)均登记;dependabot 无编号不登记。
+5. **编号任务分支未登记不算建完**:建树 push 后由 ai-state-register workflow 经 create 事件自动登记 task_registered,自检时 `replay.mjs trace` 核对;漏触发才经 `gh workflow run ai-state-register.yml -f task_id=<TYPE-N>` 手动补偿;全编号类型(AXY/FIX/REF/PERF/CHORE/DOC/SKILL/CI/UI)均登记;dependabot 无编号不登记。
 6. **准入依据按映射表核对**:各分支类型的流程路线与准入依据按[研发流程纪律](../../rules/研发流程纪律.md)分支流程映射表核对——feat 凭 story 批准与启动门放行,fix/refactor 凭对应类型技能(bug_fix/code_refactor)裁决结论(裁决判大半径而产物 docs/bugfix/<slug>.md、docs/refactor/<slug>.md 未落盘,同罪),docs/skill/ci/ui/perf/chore 按映射表对应场景核对,不在映射内的类型停止执行并请示开发者,不得自动补全。
 
 ## 工作流(六步)
@@ -28,8 +28,8 @@ description: 当开发者要为一条故事/任务创建独立工作树(git work
 | --- | --- | --- |
 | 1 | 重放 ai-state 事件流与 worktree list,查占用与冲突 | [references/workflow.md](references/workflow.md) |
 | 2 | 按映射表核对流程路线与准入依据,分配任务编号(feat 用故事池 AXY-N,其余经 replay.mjs next-id <TYPE>),向开发者确认分支名 | 同上 |
-| 3 | 事件登记:经 ai-state-register workflow 登记 task_registered(全编号类型) | 同上 |
-| 4 | 拉齐本地 master,跑 new-worktree.sh 建分支建树 | 同上 |
+| 3 | 拉齐本地 master,跑 new-worktree.sh 建分支建树,建后 push 分支触发 create 自动登记 | 同上 |
+| 4 | 登记核对:核对 create 事件自动登记,漏触发经 workflow_dispatch 补偿 | 同上 |
 | 5 | 逐项核对创建自检清单 | [references/checklist.md](references/checklist.md) |
 | 6 | 写交接摘要 HANDOFF.md 并汇报树路径/分支/端口/库名,提醒开发者开属主窗口 | — |
 

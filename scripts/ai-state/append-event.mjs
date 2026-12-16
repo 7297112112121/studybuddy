@@ -6,14 +6,18 @@
 // 用法:
 //   node scripts/ai-state/append-event.mjs --type task_registered --task-id AXY-42(或 FIX-1 等 TYPE-N)\
 //     [--stage 阶段说明] [--commit-sha <sha>] [--evidence-hash <hash>] [--actor <name>]
-//   [--dry-run] [--branch ai-state] [--remote origin] [--retry 5]
+//   [--dry-run] [--if-absent] [--branch ai-state] [--remote origin] [--retry 5]
+// --if-absent 幂等:目标状态已达成(当前状态 == 该事件类型 to_state)时跳过;
+// 其余非法翻转仍拒。
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   buildEvent,
+  EVENT_TYPES,
   eventLine,
+  foldState,
   nextSeq,
   parseEventsFile,
   SHARD_FILE_RE,
@@ -26,6 +30,7 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--dry-run") args.dryRun = true;
+    else if (a === "--if-absent") args.ifAbsent = true;
     else if (a.startsWith("--")) {
       const key = a.slice(2).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
       args[key] = argv[++i] ?? "";
@@ -116,6 +121,12 @@ function identityArgs(repoRoot) {
 
 function appendOnce(repoRoot, input, remote, branch) {
   const { oldSha, events } = loadStream(repoRoot, remote, branch);
+  const spec = EVENT_TYPES[input.type];
+  if (!spec) throw new Error(`未知事件类型 ${input.type}`);
+  if (args.ifAbsent && (foldState(events).get(input.task_id) ?? null) === spec.to) {
+    console.log(`目标状态已达成,跳过:${input.task_id} 当前状态已是 ${spec.to}`);
+    process.exit(0);
+  }
   validateTransition(events, input);
   const ts = new Date().toISOString();
   const event = buildEvent(input, nextSeq(events), ts);
