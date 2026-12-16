@@ -51,3 +51,4 @@
 {"seq":51,"task_id":"CHORE-3","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-16T15:56:18.914Z","actor":"7297112112121"}
 {"seq":52,"task_id":"CHORE-3","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"97b604418ec1c4ee3a6d07dfb1a8d86ede064cd8","evidence_hash":"d2f582ac434d93ed751d083732134e21bddb5b49e899b59ac66baa3ee8306463","ts":"2026-12-16T15:57:32.363Z","actor":"ci"}
 {"seq":53,"task_id":"CHORE-3","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"cea05e83501a5b2f4f98c1b8a8d873f1f037b87e","evidence_hash":"","ts":"2026-12-16T15:58:09.472Z","actor":"ci"}
+{"seq":54,"task_id":"DOC-9","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-16T17:30:56.788Z","actor":"7297112112121"}
