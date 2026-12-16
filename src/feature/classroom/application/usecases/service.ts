@@ -7,11 +7,7 @@ import { and, eq } from "drizzle-orm";
 
 import { ApiError, API_ERROR } from "@/config/error";
 import { db } from "@/config/db";
-import {
-  classroomCode,
-  classroomRunRecord,
-  classroomState,
-} from "@/db/schema";
+import { classroomCode, classroomRunRecord, classroomState } from "@/db/schema";
 import {
   CLASSROOM_CODE_NAME_DUPLICATE,
   PG_UNIQUE_VIOLATION_CODE,
@@ -178,7 +174,9 @@ export async function renameClassroomCode(
     updated = await db
       .update(classroomCode)
       .set({ name: input.name, updatedAt: new Date() })
-      .where(and(eq(classroomCode.id, codeId), eq(classroomCode.userId, userId)))
+      .where(
+        and(eq(classroomCode.id, codeId), eq(classroomCode.userId, userId)),
+      )
       .returning();
   } catch (error) {
     // 库唯一约束兜底(并发新建/重命名穿透预检,TR-01 同款)
@@ -228,7 +226,9 @@ export async function deleteClassroomCode(
       );
     const deleted = await tx
       .delete(classroomCode)
-      .where(and(eq(classroomCode.id, codeId), eq(classroomCode.userId, userId)))
+      .where(
+        and(eq(classroomCode.id, codeId), eq(classroomCode.userId, userId)),
+      )
       .returning({ id: classroomCode.id });
     if (deleted.length === 0) {
       throw new ApiError(API_ERROR.NOT_FOUND);

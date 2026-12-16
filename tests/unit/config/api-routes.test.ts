@@ -63,9 +63,7 @@ describe("动态段端点构造(encodeURIComponent 编码单点)", () => {
 
   it("apiClassroomCodeName 编码代码 id 落入课堂代码名称动态段(AXY-39 D-09)", () => {
     expect(apiClassroomCodeName("abc")).toBe("/api/classroom/codes/abc/name");
-    expect(apiClassroomCodeName("c/1")).toBe(
-      "/api/classroom/codes/c%2F1/name",
-    );
+    expect(apiClassroomCodeName("c/1")).toBe("/api/classroom/codes/c%2F1/name");
   });
 
   it("apiPlan 编码计划 id 落入计划动态段", () => {

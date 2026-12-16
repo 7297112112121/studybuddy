@@ -26,7 +26,9 @@ import {
 
 describe("课堂代码重命名契约(AXY-39)", () => {
   it("接受含合法名称的重命名入参", () => {
-    const parsed = renameClassroomCodeInputSchema.safeParse({ name: "排序练习" });
+    const parsed = renameClassroomCodeInputSchema.safeParse({
+      name: "排序练习",
+    });
     expect(parsed.success).toBe(true);
     expect(parsed.success && parsed.data.name).toBe("排序练习");
   });
@@ -72,8 +74,12 @@ describe("课堂代码删除确认契约(AXY-39)", () => {
         userId: "u1",
       }).success,
     ).toBe(true);
-    expect(classroomConfirmRequestCreateSchema.safeParse({ codeId: "c1" }).success).toBe(false);
-    expect(classroomConfirmRequestCreateSchema.safeParse({ userId: "u1" }).success).toBe(false);
+    expect(
+      classroomConfirmRequestCreateSchema.safeParse({ codeId: "c1" }).success,
+    ).toBe(false);
+    expect(
+      classroomConfirmRequestCreateSchema.safeParse({ userId: "u1" }).success,
+    ).toBe(false);
   });
 
   it("确认请求出参:requestId/codeId/codeName 最小完备(卡片展示名称)", () => {
@@ -137,9 +143,9 @@ describe("课堂代码 AI 事件契约(AXY-39)", () => {
         codeId: "c1",
       }).success,
     ).toBe(true);
-    expect(classroomChangedDataSchema.safeParse({ action: "renamed" }).success).toBe(
-      false,
-    );
+    expect(
+      classroomChangedDataSchema.safeParse({ action: "renamed" }).success,
+    ).toBe(false);
     expect(
       classroomChangedDataSchema.safeParse({ action: "moved", codeId: "c1" })
         .success,

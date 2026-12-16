@@ -75,14 +75,11 @@ async function createCode(userId: string, name: string): Promise<string> {
 }
 
 function renameRequest(codeId: string, body: unknown): Request {
-  return new Request(
-    `http://localhost${apiClassroomCodeName(codeId)}`,
-    {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    },
-  );
+  return new Request(`http://localhost${apiClassroomCodeName(codeId)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 }
 
 describe("课堂代码重命名端点(tests/endpoint/classroom-rename)", () => {
@@ -100,7 +97,11 @@ describe("课堂代码重命名端点(tests/endpoint/classroom-rename)", () => {
       data: { id: string; name: string; language: string; updatedAt: string };
     };
     expect(body.ok).toBe(true);
-    expect(body.data).toMatchObject({ id: codeId, name: "新名", language: "python" });
+    expect(body.data).toMatchObject({
+      id: codeId,
+      name: "新名",
+      language: "python",
+    });
 
     const rows = await codeRowsOf(userId);
     expect(rows[0]).toMatchObject({ id: codeId, name: "新名" });
@@ -124,8 +125,12 @@ describe("课堂代码重命名端点(tests/endpoint/classroom-rename)", () => {
 
     const rows = await codeRowsOf(userId);
     expect(rows).toHaveLength(2);
-    expect(rows.find((r) => r.id === secondId)).toMatchObject({ name: "乙代码" });
-    expect(rows.find((r) => r.id === firstId)).toMatchObject({ name: "甲代码" });
+    expect(rows.find((r) => r.id === secondId)).toMatchObject({
+      name: "乙代码",
+    });
+    expect(rows.find((r) => r.id === firstId)).toMatchObject({
+      name: "甲代码",
+    });
   });
 
   it("越权:乙重命名甲的代码 → 404 NOT_FOUND,甲代码原数据未动(E-1,BR-1)", async () => {

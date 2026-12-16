@@ -26,10 +26,7 @@ import {
 } from "@/app/api/classroom/codes/[codeId]/route";
 import { POST as createCodePOST } from "@/app/api/classroom/codes/route";
 import { POST as confirmDeletePOST } from "@/app/api/calendar/confirm-delete/route";
-import {
-  API_ROUTES,
-  apiClassroomCode,
-} from "@/config/routes";
+import { API_ROUTES, apiClassroomCode } from "@/config/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { db } from "@/config/db";
 import { redis } from "@/config/redis";

@@ -11,10 +11,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { E2E_PASSWORD, registerViaUI, uniqueUsername } from "./helpers/auth";
 import { stubChatBackend, type CallResult } from "./helpers/chat";
-import {
-  createCode,
-  editorContent,
-} from "./helpers/classroom";
+import { createCode, editorContent } from "./helpers/classroom";
 import { attachIssueCollector } from "./helpers/console";
 
 const AGENT_NAME = "学习伙伴";
@@ -42,10 +39,7 @@ async function send(page: Page, text: string): Promise<void> {
 }
 
 /** 经真列表端点按名称定位代码 id(python 查询工具的等价动作)。 */
-async function findCodeIdByName(
-  call: CallFn,
-  name: string,
-): Promise<string> {
+async function findCodeIdByName(call: CallFn, name: string): Promise<string> {
   const list = await call("/api/classroom/codes");
   const payload = list.body as {
     ok: boolean;
@@ -130,13 +124,10 @@ test.describe("课堂代码 AI 助手同屏旅程", () => {
         const codeId = await findCodeIdByName(call, "目标份");
         const session = await call("/api/auth/get-session");
         const userId = (session.body as { user: { id: string } }).user.id;
-        const confirm = await call(
-          "/api/internal/classroom/confirm-requests",
-          {
-            method: "POST",
-            body: JSON.stringify({ codeId, userId }),
-          },
-        );
+        const confirm = await call("/api/internal/classroom/confirm-requests", {
+          method: "POST",
+          body: JSON.stringify({ codeId, userId }),
+        });
         const payload = confirm.body as {
           ok: boolean;
           data: { requestId: string; codeId: string; codeName: string };
@@ -214,13 +205,10 @@ test.describe("课堂代码 AI 助手同屏旅程", () => {
         const codeId = await findCodeIdByName(call, "保留份");
         const session = await call("/api/auth/get-session");
         const userId = (session.body as { user: { id: string } }).user.id;
-        const confirm = await call(
-          "/api/internal/classroom/confirm-requests",
-          {
-            method: "POST",
-            body: JSON.stringify({ codeId, userId }),
-          },
-        );
+        const confirm = await call("/api/internal/classroom/confirm-requests", {
+          method: "POST",
+          body: JSON.stringify({ codeId, userId }),
+        });
         const payload = confirm.body as {
           ok: boolean;
           data: { requestId: string; codeId: string; codeName: string };

@@ -164,11 +164,7 @@ describe("classroom store AI 事件编排", () => {
   });
 
   it("deleted 事件且选中份被删 → 回落列表第一份(U-2-2a)", async () => {
-    seedSelected(
-      [listItem("a", "甲"), listItem("b", "乙")],
-      "b",
-      "乙内容",
-    );
+    seedSelected([listItem("a", "甲"), listItem("b", "乙")], "b", "乙内容");
     fetchClassroomCodesMock.mockResolvedValue({
       ok: true,
       data: {
