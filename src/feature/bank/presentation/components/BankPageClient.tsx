@@ -2,9 +2,10 @@
 
 /**
  * 题库页组合层:侧树 + 章节概览栏 + 题目列表(布局蓝本 bank-page-layout);
- * 数据经 store 订阅,空态/失败态就地呈现。骨架壳:章节选中、详情展开与
- * 清除确认的交互接线归编码阶段。
+ * 数据经 store 订阅,装载与选中、清除确认、详情展开就地接线;空态/失败态
+ * 就地呈现。
  */
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,10 @@ export default function BankPageClient() {
   const loadError = useBankStore((s) => s.loadError);
   const scope = useBankStore((s) => s.scope);
 
+  useEffect(() => {
+    void useBankStore.getState().loadTree();
+  }, []);
+
   return (
     <div className="flex h-full min-h-0 gap-6 p-6" data-testid="bank-page">
       <aside
@@ -28,7 +33,13 @@ export default function BankPageClient() {
         <p className="text-sm font-medium text-muted-foreground">
           {t("page.navLabel")}
         </p>
-        <BankNavTree tree={tree} />
+        <BankNavTree
+          tree={tree}
+          selectedScope={scope}
+          onChapterSelect={(subject, chapter) =>
+            void useBankStore.getState().loadQuestions(subject, chapter)
+          }
+        />
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6">
         <div
@@ -36,7 +47,9 @@ export default function BankPageClient() {
           data-testid="bank-chapter-bar"
         >
           <span className="text-sm font-medium text-foreground">
-            {t("page.chapterOverview")}
+            {scope
+              ? `${scope.subject} · ${scope.chapter}`
+              : t("page.chapterOverview")}
           </span>
         </div>
         <div className="min-h-0 flex-1" data-testid="bank-question-list">
@@ -65,7 +78,12 @@ export default function BankPageClient() {
               {t("page.emptyChapter")}
             </p>
           ) : (
-            <QuestionList questions={questions} />
+            <QuestionList
+              questions={questions}
+              onRemove={(questionId) =>
+                useBankStore.getState().removeQuestion(questionId)
+              }
+            />
           )}
         </div>
       </div>

@@ -7,9 +7,16 @@
 透传给资源半边。
 """
 
+import json
+import logging
+
+from agentscope.message import TextBlock, ToolResultState
 from agentscope.tool import FunctionTool, ToolChunk
 
 from adapters.bank import create_questions
+from adapters.next_client import InternalApiError
+
+logger = logging.getLogger(__name__)
 
 QUIZ_CHANGED_EVENT = "quiz_changed"
 QUIZ_FAILED_EVENT = "quiz_failed"
@@ -32,8 +39,59 @@ def create_quiz_generate_tool(credential: dict[str, str]) -> FunctionTool:
                 true_false/short_answer）、题干 stem、选项 options、
                 答案 answer、答案要点 keyPoints）。
         """
-        # TODO: 实现归编码阶段（调 create_questions、成功/失败臂回执、
-        # metadata 携事件载荷、审计留痕）
-        raise NotImplementedError("实现归编码阶段")
+        try:
+            result = await create_questions(
+                {"subject": subject, "chapter": chapter, "questions": questions},
+                credential.get("cookie", ""),
+            )
+        except ValueError:
+            return ToolChunk(
+                content=[TextBlock(text="出题入库失败：入参非法。")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        except InternalApiError as error:
+            logger.error(
+                "出题入库失败 user_id=%s code=%s subject=%s chapter=%s",
+                credential.get("user_id", ""),
+                error.code,
+                subject,
+                chapter,
+            )
+            return ToolChunk(
+                content=[TextBlock(text=f"出题入库失败：{error.code}")],
+                metadata={QUIZ_FAILED_EVENT: {"reason": error.code}},
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        count = int(result["insertedCount"])
+        logger.info(
+            "题目已入库 count=%s user_id=%s session_id=%s subject=%s chapter=%s",
+            count,
+            credential.get("user_id", ""),
+            credential.get("session_id", ""),
+            subject,
+            chapter,
+        )
+        return ToolChunk(
+            content=[
+                TextBlock(
+                    text=json.dumps(
+                        {"action": "created", "insertedCount": count},
+                        ensure_ascii=False,
+                    )
+                ),
+            ],
+            # 事件载荷经 metadata 交由题库事件桥中间件发布(会话事件流)
+            metadata={
+                QUIZ_CHANGED_EVENT: {
+                    "subject": subject,
+                    "chapter": chapter,
+                    "count": count,
+                },
+            },
+            state=ToolResultState.RUNNING,
+            is_last=True,
+        )
 
     return FunctionTool(quiz_generate_tool)

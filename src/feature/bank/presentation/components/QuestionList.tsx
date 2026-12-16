@@ -8,13 +8,19 @@ import QuestionItem from "./QuestionItem";
 
 export default function QuestionList({
   questions,
+  onRemove,
 }: {
   questions: BankQuestionView[];
+  onRemove: (questionId: string) => void;
 }) {
   return (
     <ul data-testid="bank-question-items">
       {questions.map((question) => (
-        <QuestionItem key={question.id} question={question} />
+        <QuestionItem
+          key={question.id}
+          question={question}
+          onRemove={onRemove}
+        />
       ))}
     </ul>
   );

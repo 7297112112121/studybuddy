@@ -30,6 +30,10 @@
     "busy": "伙伴回复中…",
     "send": "发送"
   },
+  "quiz": {
+    "running": "正在为「{subject}·{chapter}」出题,完成后会存入题库…",
+    "failed": "出题未完成({reason}),可以再试一次"
+  },
   "message": {
     "failed": "这条没送达,点一下重试",
     "retry": "重试"

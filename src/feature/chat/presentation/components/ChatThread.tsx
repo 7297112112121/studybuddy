@@ -16,6 +16,8 @@ import {
   QUIZ_CHANGED_PART,
   QUIZ_FAILED_PART,
   QUIZ_STARTED_PART,
+  quizFailedDataSchema,
+  quizStartedDataSchema,
 } from "@/share/ai/bank-events";
 import {
   CALENDAR_CHANGED_PART,
@@ -64,6 +66,12 @@ import ChatMarkdown from "./ChatMarkdown";
 import RoleConfirmCard from "./RoleConfirmCard";
 
 type ChatTarget = { agentId: string; sessionId: string };
+
+/** 对话内出题状态提示:开始承载目标科目章节,未完成承载原因。 */
+type QuizNotice =
+  | { kind: "running"; subject: string; chapter: string }
+  | { kind: "failed"; reason: string }
+  | null;
 
 type HistoryState = "loading" | "ready" | "failed";
 
@@ -136,6 +144,7 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
     PendingAttachment[]
   >([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [quizNotice, setQuizNotice] = useState<QuizNotice>(null);
   const handleApiFailure = useApiFailureHandler();
   const historyLoadSeq = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -148,13 +157,28 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
         if (part.type === CALENDAR_CHANGED_PART) {
           void useCalendarStore.getState().invalidateAll();
         }
-        // 出题变更事件(transient):同屏题库整域重取,不入消息历史;
-        // 出题开始/未完成事件在对话内的状态提示呈现归编码阶段接线
+        // 出题变更事件(transient):同屏题库整域重取,不入消息历史
         if (part.type === QUIZ_CHANGED_PART) {
           void useBankStore.getState().invalidateAll();
+          setQuizNotice(null);
         }
-        if (part.type === QUIZ_STARTED_PART || part.type === QUIZ_FAILED_PART) {
-          // TODO: 对话内「出题中/出题未完成」状态提示
+        // 出题开始/未完成(transient):对话内状态提示,完成或再次开始时
+        // 置换;载荷 schema 复验,解析失败静默忽略(提示非关键路径)
+        if (part.type === QUIZ_STARTED_PART) {
+          const data = quizStartedDataSchema.safeParse(part.data);
+          if (data.success) {
+            setQuizNotice({
+              kind: "running",
+              subject: data.data.subject,
+              chapter: data.data.chapter,
+            });
+          }
+        }
+        if (part.type === QUIZ_FAILED_PART) {
+          const data = quizFailedDataSchema.safeParse(part.data);
+          if (data.success) {
+            setQuizNotice({ kind: "failed", reason: data.data.reason });
+          }
         }
         // 计划变更事件(transient):同屏计划视图整域重取(AXY-41);归属
         // 动作(entryId 非空,收纳/移出/计划内新建)对日历域亦为新条目或
@@ -582,6 +606,20 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
         )}
       </div>
       <div className="border-t border-border p-3">
+        {quizNotice && (
+          <p
+            className="px-1 pb-1 text-xs text-muted-foreground"
+            data-testid="chat-quiz-notice"
+            role="status"
+          >
+            {quizNotice.kind === "running"
+              ? t("quiz.running", {
+                  subject: quizNotice.subject,
+                  chapter: quizNotice.chapter,
+                })
+              : t("quiz.failed", { reason: quizNotice.reason })}
+          </p>
+        )}
         <ChatAttachmentChips
           attachments={pendingAttachments}
           onRemove={handleRemoveAttachment}

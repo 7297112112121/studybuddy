@@ -9,6 +9,13 @@
     "retry": "重试",
     "delete": "清除",
     "expand": "展开详情",
+    "confirmTitle": "确认清除这道题?",
+    "confirmBody": "清除后将从题库中移除,不可恢复。",
+    "cancel": "取消",
+    "confirmDelete": "清除",
+    "optionsLabel": "选项",
+    "answerLabel": "答案:",
+    "keyPointsLabel": "答案要点",
     "questionType": {
       "choice": "选择",
       "true_false": "判断",

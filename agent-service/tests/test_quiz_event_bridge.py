@@ -74,7 +74,7 @@ def _quiz_tool_call(arguments: dict):
 
 
 def _published_names(recording_bus: _RecordingBus) -> list[str]:
-    return [payload["name"] for payload in recording_bus.publishes]
+    return [payload["name"] for _key, payload in recording_bus.publishes]
 
 
 async def _run_bridge(items, recording_bus, tool_call=None):
@@ -102,7 +102,7 @@ async def test_b02_started_event_published_on_tool_start(bus):
 
     assert out == [chunk]
     started = [
-        payload for payload in bus.publishes
+        payload for _key, payload in bus.publishes
         if payload["name"] == "quiz_started"
     ]
     assert len(started) == 1

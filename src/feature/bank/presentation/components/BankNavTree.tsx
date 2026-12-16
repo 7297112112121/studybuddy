@@ -1,14 +1,23 @@
 "use client";
 
 /**
- * 题库侧边导航树:科目→章节两级分组;骨架壳——章节选中与列表装载的
- * 交互接线归编码阶段。
+ * 题库侧边导航树:科目→章节两级分组;章节节点点击装载该章题目,当前
+ * 读域章节高亮。
  */
 import { useTranslations } from "next-intl";
 
+import type { BankScope } from "@/feature/bank/presentation/store";
 import type { BankSubjectView } from "@/feature/bank/validation";
 
-export default function BankNavTree({ tree }: { tree: BankSubjectView[] }) {
+export default function BankNavTree({
+  tree,
+  selectedScope,
+  onChapterSelect,
+}: {
+  tree: BankSubjectView[];
+  selectedScope: BankScope | null;
+  onChapterSelect: (subject: string, chapter: string) => void;
+}) {
   const t = useTranslations("bank");
 
   if (tree.length === 0) {
@@ -27,17 +36,31 @@ export default function BankNavTree({ tree }: { tree: BankSubjectView[] }) {
             {subject.subject}
           </p>
           <ul>
-            {subject.chapters.map((chapter) => (
-              <li key={chapter.chapter}>
-                <button
-                  type="button"
-                  className="block w-full rounded-md px-2 py-1 text-left text-sm text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-                  data-testid="bank-chapter-node"
-                >
-                  {chapter.chapter}({chapter.count})
-                </button>
-              </li>
-            ))}
+            {subject.chapters.map((chapter) => {
+              const selected =
+                selectedScope !== null &&
+                selectedScope.subject === subject.subject &&
+                selectedScope.chapter === chapter.chapter;
+              return (
+                <li key={chapter.chapter}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChapterSelect(subject.subject, chapter.chapter)
+                    }
+                    aria-current={selected ? "true" : undefined}
+                    className={`block w-full rounded-md px-2 py-1 text-left text-sm transition-colors ${
+                      selected
+                        ? "bg-muted font-medium text-foreground"
+                        : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                    }`}
+                    data-testid="bank-chapter-node"
+                  >
+                    {chapter.chapter}({chapter.count})
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </li>
       ))}
