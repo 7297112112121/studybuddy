@@ -9,7 +9,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import { DefaultChatTransport, type UIMessage } from "ai";
 import { useTranslations } from "next-intl";
 
 import {
@@ -28,14 +28,24 @@ import {
   type ClassroomChangedData,
   type ClassroomDeleteConfirmData,
 } from "@/share/ai/classroom-events";
+import { CHAT_ATTACHMENT_STATUS_PART } from "@/share/ai/chat-attachment-events";
 import { confirmCalendarDelete } from "@/feature/calendar/requests";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import { usePlanStore } from "@/feature/plan/presentation/store";
 import { useClassroomStore } from "@/feature/classroom/presentation/store";
 import { fetchChatMessages } from "@/feature/chat/requests";
 import { useApiFailureHandler } from "@/share/api/contract";
-import { CHAT_TEXT_MAX } from "@/feature/chat/validation";
+import {
+  CHAT_ATTACHMENT_ALLOWED_EXTENSIONS,
+  CHAT_TEXT_MAX,
+  type ChatMessageView,
+} from "@/feature/chat/validation";
 
+import ChatAttachmentButton from "./ChatAttachmentButton";
+import ChatAttachmentChips, {
+  type PendingAttachment,
+} from "./ChatAttachmentChips";
+import ChatAttachmentFailed from "./ChatAttachmentFailed";
 import ChatMarkdown from "./ChatMarkdown";
 import RoleConfirmCard from "./RoleConfirmCard";
 
@@ -45,6 +55,38 @@ type HistoryState = "loading" | "ready" | "failed";
 
 /** 吸底判定:滚动距底小于该像素视为在底部。 */
 const PINNED_GAP = 40;
+
+/** 历史视图转 UI message:附件部件折算为 FileUIPart(url 空串占位,展示
+    只消费文件名与状态;状态随部件透传供失败态呈现)。 */
+function toUiMessages(views: ChatMessageView[]): UIMessage[] {
+  return views.map((view) => ({
+    id: view.id,
+    role: view.role,
+    parts: view.parts.map((part) =>
+      part.type === "text"
+        ? part
+        : {
+            type: "file" as const,
+            mediaType: part.mediaType,
+            filename: part.filename,
+            url: "",
+            status: part.status,
+          },
+    ),
+  })) as unknown as UIMessage[];
+}
+
+/** 取消息内附件部件的展示信息(文件名与状态,状态缺省视为可引用)。 */
+function attachmentPartsOf(
+  message: UIMessage,
+): Array<{ filename: string; status?: string }> {
+  return message.parts
+    .filter((part) => part.type === "file")
+    .map((part) => ({
+      filename: (part as { filename?: string }).filename ?? "",
+      status: (part as { status?: string }).status,
+    }));
+}
 
 export default function ChatThread({ target }: { target: ChatTarget }) {
   const t = useTranslations("chat");
@@ -61,6 +103,10 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
   const [confirmActionError, setConfirmActionError] = useState<string | null>(
     null,
   );
+  const [pendingAttachments, setPendingAttachments] = useState<
+    PendingAttachment[]
+  >([]);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const handleApiFailure = useApiFailureHandler();
   const historyLoadSeq = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -92,6 +138,11 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
             void useClassroomStore.getState().onClassroomChanged(data);
           }
         }
+        // 附件失败状态(transient):对应附件部件标记失败态,失败提示
+        // 与移除重试入口随消息气泡呈现
+        if (part.type === CHAT_ATTACHMENT_STATUS_PART) {
+          // TODO: 失败标记装配(实现期):校验载荷后逐附件标记失败态
+        }
       },
     });
 
@@ -105,7 +156,7 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
         });
         return;
       }
-      setMessages(result.data);
+      setMessages(toUiMessages(result.data));
       setHistoryState("ready");
     });
   }, [target, setMessages, handleApiFailure]);
@@ -162,6 +213,22 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
     );
   };
 
+  /** 附件选择装配:逐文件校验(扩展名/数量/大小/空文件),合格者转
+   *  dataUrl 入 chip;违反呈现对应文案且不装配。 */
+  const handleFilesSelected = (files: FileList) => {
+    // TODO: 校验与装配(实现期):File → dataUrl 转换后入 pendingAttachments
+  };
+
+  /** 已选附件移除:从 chip 列表移除对应序号。 */
+  const handleRemoveAttachment = (index: number) => {
+    // TODO: 实现(实现期)
+  };
+
+  /** 失败附件移除重试:清除失败标记并重附原文件,整条重发由用户操作。 */
+  const handleRemoveRetry = () => {
+    // TODO: 实现(实现期)
+  };
+
   const busy = status === "submitted" || status === "streaming";
   const lastMessageId = messages.at(-1)?.id;
   const send = async () => {
@@ -171,10 +238,12 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
     // store 内化不阻塞对话轮(TR-04);AI 读写基于入库最新内容
     await useClassroomStore.getState().flushForAiRound();
     void sendMessage(
+      // TODO: 附件随 files 参数传递(pendingAttachments → FileUIPart,实现期)
       { text },
       { body: { agentId: target.agentId, sessionId: target.sessionId } },
     );
     setValue("");
+    setPendingAttachments([]);
   };
 
   return (
@@ -238,6 +307,12 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
               !isUser && error != null && message.id === lastMessageId;
             const isStreamingLast =
               !isUser && !isFailed && busy && message.id === lastMessageId;
+            const attachments = attachmentPartsOf(message);
+            const failedAttachments = isUser
+              ? attachments.filter(
+                  (attachment) => attachment.status === "failed",
+                )
+              : [];
             return (
               <div
                 key={message.id}
@@ -265,6 +340,16 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
                         : "rounded-bl-sm bg-muted text-foreground"
                     }`}
                   >
+                    {isUser &&
+                      attachments.map((attachment, index) => (
+                        <span
+                          key={`${attachment.filename}-${index}`}
+                          className="mb-1 flex items-center gap-1 rounded-md bg-primary-foreground/15 px-2 py-0.5 text-xs"
+                        >
+                          <span aria-hidden>📎</span>
+                          {attachment.filename}
+                        </span>
+                      ))}
                     {isUser ? text : <ChatMarkdown text={text} />}
                     {isStreamingLast && (
                       <span
@@ -274,6 +359,16 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
                     )}
                   </div>
                 )}
+                {!isFailed &&
+                  failedAttachments.map((attachment) => (
+                    <ChatAttachmentFailed
+                      key={attachment.filename}
+                      filename={attachment.filename}
+                      message={t("attachment.failed")}
+                      retryLabel={t("attachment.removeRetry")}
+                      onRemoveRetry={handleRemoveRetry}
+                    />
+                  ))}
                 {/* 删除确认卡片(AC-3):目标标题只读呈现,未经确认不删除 */}
                 {!isFailed && confirmData !== undefined && (
                   <RoleConfirmCard
@@ -366,7 +461,23 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
         )}
       </div>
       <div className="border-t border-border p-3">
+        <ChatAttachmentChips
+          attachments={pendingAttachments}
+          onRemove={handleRemoveAttachment}
+          removeLabel={t("attachment.remove")}
+        />
+        {attachmentError && (
+          <p className="px-1 pt-1 text-xs text-destructive">
+            {attachmentError}
+          </p>
+        )}
         <div className="flex items-end gap-2">
+          <ChatAttachmentButton
+            label={t("attachment.add")}
+            accept={CHAT_ATTACHMENT_ALLOWED_EXTENSIONS.join(",")}
+            disabled={busy}
+            onFilesSelected={handleFilesSelected}
+          />
           <textarea
             rows={2}
             maxLength={CHAT_TEXT_MAX}

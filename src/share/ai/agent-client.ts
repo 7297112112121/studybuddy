@@ -17,8 +17,13 @@ import type {
   AdminAgentView,
   AgentChatConfigView,
 } from "@/feature/admin/validation";
-import type { ChatMessageView } from "@/feature/chat/validation";
-import { CHAT_HISTORY_DEFAULT } from "@/feature/chat/validation";
+import {
+  CHAT_ATTACHMENT_MSG_NAME,
+  CHAT_HISTORY_DEFAULT,
+  chatMsgAttachmentMetasSchema,
+  type ChatMessageView,
+  type ChatResolvedAttachment,
+} from "@/feature/chat/validation";
 
 /** 列 agent:GET /agent/ 响应的消费面(零镜像,只取标识/名称/创建时刻;
     agent 名与展示元数据在 data 嵌套,顶层 id 为资源记录 id,即会话与
@@ -60,18 +65,21 @@ const sessionCursorSchema = z.object({
   event_cursor: z.string().nullable(),
 });
 
-/** 会话历史消息消费面(python Msg 的裁剪形):标识、角色与内容块(只需
-    text 块,其余块放行后滤除),时间与用量等元数据不进消费面。 */
+/** 会话历史消息消费面(python Msg 的裁剪形):标识、角色、消息名与内容
+    块(只需 text 块,其余块放行后滤除),元数据仅承载附件元,时间与用量
+    等其余元数据不进消费面。 */
 const sessionMessagesSchema = z.object({
   messages: z.array(
     z.object({
       id: z.string(),
       role: z.enum(["user", "assistant", "system"]),
+      name: z.string().optional(),
       // 框架 Msg.created_at(AXY-30 补投核对的时间锚,老载荷无此字段容缺)
       created_at: z.string().optional(),
       content: z.array(
         z.object({ type: z.string(), text: z.string().optional() }),
       ),
+      metadata: z.unknown().optional(),
     }),
   ),
 });
@@ -262,6 +270,7 @@ export async function triggerChat(
     sessionId: string;
     text: string;
     senderName: string;
+    attachments: ChatResolvedAttachment[];
   },
   cookie: string,
 ): Promise<ChatTrigger> {
@@ -272,11 +281,29 @@ export async function triggerChat(
       body: JSON.stringify({
         agent_id: input.agentId,
         session_id: input.sessionId,
-        input: {
-          name: input.senderName,
-          role: "user",
-          content: [{ type: "text", text: input.text }],
-        },
+        // 主消息在前,附件消息随后逐条排列(框架逐条保序入 memory 与
+        // 持久化);附件元数据随主消息元数据落库,供历史重放还原
+        input: [
+          {
+            name: input.senderName,
+            role: "user",
+            content: [{ type: "text", text: input.text }],
+            metadata: {
+              attachments: input.attachments.map(
+                ({ filename, mediaType, status }) => ({
+                  filename,
+                  mediaType,
+                  status,
+                }),
+              ),
+            },
+          },
+          ...input.attachments.map((attachment) => ({
+            name: CHAT_ATTACHMENT_MSG_NAME,
+            role: "user",
+            content: [{ type: "text", text: attachmentMsgText(attachment) }],
+          })),
+        ],
       }),
     }),
   );
@@ -285,6 +312,15 @@ export async function triggerChat(
     sessionId: payload.session_id,
     queueItemId: payload.queue_item_id,
   };
+}
+
+/** 附件消息文本:可引用附件带内容,失败附件仅标记身份(模型侧身份靠
+    文本标记,框架部分 formatter 不传消息名)。 */
+function attachmentMsgText(attachment: ChatResolvedAttachment): string {
+  if (attachment.status === "ok" && attachment.text) {
+    return `【附件】${attachment.filename}\n${attachment.text}`;
+  }
+  return `【附件·无法读取】${attachment.filename}`;
 }
 
 /** 取会话事件重放位点(GET /sessions/{id}/messages 的 event_cursor):
@@ -306,8 +342,9 @@ export async function getSessionEventCursor(
 }
 
 /** 取会话历史消息最新一页(GET /sessions/{id}/messages):python Msg
-    裁剪为 UI message 视图——只留 user/assistant 的 text 块,system 与
-    无文本消息(错误空回复)不进视图;chronological 正序直出。 */
+    裁剪为 UI message 视图——只留 user/assistant 的 text 块,附件消息
+    整条滤除、其元数据还原为主消息的 file 部件;system 与无部件消息
+    (错误空回复)不进视图;chronological 正序直出。 */
 export async function listSessionMessages(
   agentId: string,
   sessionId: string,
@@ -325,12 +362,25 @@ export async function listSessionMessages(
   const views: ChatMessageView[] = [];
   for (const message of payload.messages) {
     if (message.role === "system") continue;
-    const parts = message.content
+    if (message.name === CHAT_ATTACHMENT_MSG_NAME) continue;
+    const textParts = message.content
       .filter(
         (block): block is { type: "text"; text: string } =>
           block.type === "text" && (block.text ?? "").length > 0,
       )
       .map((block) => ({ type: "text" as const, text: block.text }));
+    const metaResult = chatMsgAttachmentMetasSchema.safeParse(
+      (message.metadata as { attachments?: unknown } | undefined)?.attachments,
+    );
+    const fileParts = metaResult.success
+      ? metaResult.data.map((meta) => ({
+          type: "file" as const,
+          mediaType: meta.mediaType,
+          filename: meta.filename,
+          status: meta.status,
+        }))
+      : [];
+    const parts = [...fileParts, ...textParts];
     if (parts.length === 0) continue;
     views.push({
       id: message.id,

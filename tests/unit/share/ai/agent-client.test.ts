@@ -128,7 +128,13 @@ describe("triggerChat 触发聊天", () => {
     );
 
     const trigger = await triggerChat(
-      { agentId: "agt-1", sessionId: "s-1", text: "你好", senderName: "小张" },
+      {
+        agentId: "agt-1",
+        sessionId: "s-1",
+        text: "你好",
+        senderName: "小张",
+        attachments: [],
+      },
       "cookie-a=1",
     );
 
@@ -142,11 +148,14 @@ describe("triggerChat 触发聊天", () => {
     ).toEqual({
       agent_id: "agt-1",
       session_id: "s-1",
-      input: {
-        name: "小张",
-        role: "user",
-        content: [{ type: "text", text: "你好" }],
-      },
+      input: [
+        {
+          name: "小张",
+          role: "user",
+          content: [{ type: "text", text: "你好" }],
+          metadata: { attachments: [] },
+        },
+      ],
     });
     expect(trigger).toEqual({
       status: "queued",
@@ -165,6 +174,7 @@ describe("triggerChat 触发聊天", () => {
           sessionId: "s-x",
           text: "你好",
           senderName: "小张",
+          attachments: [],
         },
         "cookie-a=1",
       ),
@@ -186,6 +196,7 @@ describe("triggerChat 触发聊天", () => {
           sessionId: "s-1",
           text: "你好",
           senderName: "小张",
+          attachments: [],
         },
         "cookie-a=1",
       ),

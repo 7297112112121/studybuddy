@@ -12,7 +12,12 @@ import {
 } from "@/share/ai/agent-client";
 import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
-import { chatTriggerSchema } from "@/feature/chat/validation";
+import { extractAttachmentText } from "@/feature/chat/domain/chat-attachments";
+import {
+  chatTriggerSchema,
+  type ChatAttachmentInput,
+  type ChatResolvedAttachment,
+} from "@/feature/chat/validation";
 
 export async function POST(request: Request): Promise<Response> {
   const cookie = request.headers.get("cookie") ?? "";
@@ -27,6 +32,7 @@ export async function POST(request: Request): Promise<Response> {
     body,
     chatTriggerSchema,
     async (_userId, input) => {
+      const attachments = await resolveAttachments(input.attachments);
       // Msg 发送者名试点固定为 user,个性化署名归后续轮;重放位点取自
       // 触发前的持久化 checkpoint,订阅只重放本轮事件,上一轮残帧(已
       // 结束 run 的重放缓冲)全部位于位点之前被滤除
@@ -35,7 +41,7 @@ export async function POST(request: Request): Promise<Response> {
         input.sessionId,
         cookie,
       );
-      await triggerChat({ ...input, senderName: "user" }, cookie);
+      await triggerChat({ ...input, attachments, senderName: "user" }, cookie);
       return subscribeSessionStream(input.agentId, input.sessionId, cookie, {
         signal: request.signal,
         after: eventCursor,
@@ -48,4 +54,21 @@ export async function POST(request: Request): Promise<Response> {
   return createUIMessageStreamResponse({
     stream: createChatUiMessageStream(result.data),
   });
+}
+
+/** 附件解析装配:逐附件解析文本并判定状态(word 解析库经依赖选型
+    ADR 接入前,解析不出文本的附件一律按无法读取处理)。 */
+async function resolveAttachments(
+  attachments: ChatAttachmentInput[],
+): Promise<ChatResolvedAttachment[]> {
+  return Promise.all(
+    attachments.map(async ({ filename, mediaType, dataUrl }) => {
+      const text = await extractAttachmentText({
+        filename,
+        mediaType,
+        dataUrl,
+      });
+      return { filename, mediaType, status: text ? "ok" : "failed", text };
+    }),
+  );
 }

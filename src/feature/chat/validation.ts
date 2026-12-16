@@ -13,33 +13,135 @@ export const CHAT_HISTORY_DEFAULT = 10;
 /** 历史消息单页上限(与 python messages 端点 limit 硬界同源)。 */
 export const CHAT_HISTORY_MAX = 200;
 
-/** transport 线上 UI 消息的消费面(text 部件承载文本,其余部件放行)。 */
+/** 单条消息附件数上限。 */
+export const CHAT_ATTACHMENT_MAX_COUNT = 10;
+
+/** 单个附件大小上限(字节)。 */
+export const CHAT_ATTACHMENT_MAX_BYTES = 10_240;
+
+/** 允许的附件扩展名(提出者格式名 word/md/txt 的落地面)。 */
+export const CHAT_ATTACHMENT_ALLOWED_EXTENSIONS = [
+  ".doc",
+  ".docx",
+  ".md",
+  ".txt",
+] as const;
+
+/** 附件扩展名 → IANA media type 映射(文件选择器 accept 与线上部件同源)。 */
+export const CHAT_ATTACHMENT_MEDIA_TYPES = {
+  ".doc": "application/msword",
+  ".docx":
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".md": "text/markdown",
+  ".txt": "text/plain",
+} as const satisfies Record<
+  (typeof CHAT_ATTACHMENT_ALLOWED_EXTENSIONS)[number],
+  string
+>;
+
+/** 附件消息在线上消息列表中的独立 Msg 名(python 侧按 name 整条区分)。 */
+export const CHAT_ATTACHMENT_MSG_NAME = "attachment";
+
+/** data URL 中 base64 载荷的定位标记。 */
+const BASE64_MARKER = ";base64,";
+
+/** 解析附件扩展名(小写后缀匹配),不在允许清单内返回 null。 */
+export function parseAttachmentExtension(
+  filename: string,
+): (typeof CHAT_ATTACHMENT_ALLOWED_EXTENSIONS)[number] | null {
+  const lower = filename.toLowerCase();
+  const hit = CHAT_ATTACHMENT_ALLOWED_EXTENSIONS.find((ext) =>
+    lower.endsWith(ext),
+  );
+  return hit ?? null;
+}
+
+/** 判定 data URL(base64)载荷的字节长度,服务大小与空文件校验。 */
+export function attachmentDataUrlByteSize(dataUrl: string): number {
+  const markerAt = dataUrl.indexOf(BASE64_MARKER);
+  if (markerAt < 0) return 0;
+  const base64 = dataUrl.slice(markerAt + BASE64_MARKER.length);
+  const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
+  return Math.max(0, Math.floor((base64.length * 3) / 4) - padding);
+}
+
+/** 触发端点线上附件(末条用户消息 file 部件的派生面,解析与状态判定上游完成)。 */
+export const chatAttachmentInputSchema = z.object({
+  filename: z.string().min(1),
+  mediaType: z.string().min(1),
+  dataUrl: z.string().min(1),
+});
+export type ChatAttachmentInput = z.infer<typeof chatAttachmentInputSchema>;
+
+/** 解析后的触发附件 DTO(路由层产出,经触发端点装配为独立附件 Msg)。 */
+export const chatResolvedAttachmentSchema = z.object({
+  filename: z.string().min(1),
+  mediaType: z.string().min(1),
+  status: z.enum(["ok", "failed"]),
+  text: z.string().nullable(),
+});
+export type ChatResolvedAttachment = z.infer<
+  typeof chatResolvedAttachmentSchema
+>;
+
+/** python Msg 元数据中的附件元(read-back,历史重放还原 file 部件)。 */
+export const chatMsgAttachmentMetaSchema = z.object({
+  filename: z.string().min(1),
+  mediaType: z.string().min(1),
+  status: z.enum(["ok", "failed"]),
+});
+export type ChatMsgAttachmentMeta = z.infer<typeof chatMsgAttachmentMetaSchema>;
+export const chatMsgAttachmentMetasSchema = z.array(
+  chatMsgAttachmentMetaSchema,
+);
+
+/** transport 线上 UI 消息的消费面(text 部件承载文本,file 部件承载附件,
+    其余部件放行)。 */
 const chatUiMessageSchema = z.object({
   id: z.string(),
   role: z.string(),
-  parts: z.array(z.object({ type: z.string(), text: z.string().optional() })),
+  parts: z.array(
+    z.object({
+      type: z.string(),
+      text: z.string().optional(),
+      mediaType: z.string().optional(),
+      filename: z.string().optional(),
+      url: z.string().optional(),
+    }),
+  ),
 });
 
 /** 聊天触发入参:目标 agent/会话由会话选择器提供(python 端所有权校验
-    兜底);文本从末条用户消息的 text 部件派生,非空且不越界(UI maxLength
-    同源挡第一道,此处后端兜底)。 */
+    兜底);文本与附件从末条用户消息的 text/file 部件派生,非空且不越界
+    (UI maxLength 与选择时校验同源挡第一道,此处后端兜底)。 */
 export const chatTriggerSchema = z
   .object({
     agentId: z.string().min(1),
     sessionId: z.string().min(1),
     messages: z.array(chatUiMessageSchema).min(1),
   })
-  .transform((value) => ({
-    agentId: value.agentId,
-    sessionId: value.sessionId,
-    text:
-      [...value.messages]
-        .reverse()
-        .find((message) => message.role === "user")
-        ?.parts.filter((part) => part.type === "text")
-        .map((part) => part.text ?? "")
-        .join("") ?? "",
-  }))
+  .transform((value) => {
+    const lastUser = [...value.messages]
+      .reverse()
+      .find((message) => message.role === "user");
+    return {
+      agentId: value.agentId,
+      sessionId: value.sessionId,
+      text:
+        lastUser?.parts
+          .filter((part) => part.type === "text")
+          .map((part) => part.text ?? "")
+          .join("") ?? "",
+      attachments:
+        lastUser?.parts
+          .filter((part) => part.type === "file")
+          .map((part) => ({
+            filename: part.filename ?? "",
+            mediaType: part.mediaType ?? "",
+            dataUrl: part.url ?? "",
+          })) ?? [],
+    };
+  })
   .refine((value) => value.text.length >= 1, {
     path: ["text"],
     message: "chat.error.textRequired", // 消息必填
@@ -47,7 +149,43 @@ export const chatTriggerSchema = z
   .refine((value) => value.text.length <= CHAT_TEXT_MAX, {
     path: ["text"],
     message: "chat.error.textTooLong", // 上限 2000 字
-  });
+  })
+  .refine((value) => value.attachments.length <= CHAT_ATTACHMENT_MAX_COUNT, {
+    path: ["attachments"],
+    message: "chat.error.attachmentTooMany", // 附件数上限
+  })
+  .refine(
+    (value) =>
+      value.attachments.every(
+        (attachment) => parseAttachmentExtension(attachment.filename) !== null,
+      ),
+    {
+      path: ["attachments"],
+      message: "chat.error.attachmentExtension", // 扩展名不在允许清单
+    },
+  )
+  .refine(
+    (value) =>
+      value.attachments.every(
+        (attachment) =>
+          attachmentDataUrlByteSize(attachment.dataUrl) <=
+          CHAT_ATTACHMENT_MAX_BYTES,
+      ),
+    {
+      path: ["attachments"],
+      message: "chat.error.attachmentTooLarge", // 单文件超 10KB
+    },
+  )
+  .refine(
+    (value) =>
+      value.attachments.every(
+        (attachment) => attachmentDataUrlByteSize(attachment.dataUrl) > 0,
+      ),
+    {
+      path: ["attachments"],
+      message: "chat.error.attachmentEmpty", // 空文件按拒绝处理
+    },
+  );
 
 export type ChatTriggerInput = z.infer<typeof chatTriggerSchema>;
 
@@ -93,14 +231,31 @@ export const chatSessionViewSchema = z.object({
 
 export type ChatSessionView = z.infer<typeof chatSessionViewSchema>;
 
-/** 聊天消息视图:会话历史读端点成功载荷(UI message 的 text 部件子形,
-    客户端 setMessages 直用)。 */
+/** 聊天消息视图的文本部件。 */
+export const chatMessageTextPartSchema = z.object({
+  type: z.literal("text"),
+  text: z.string(),
+});
+
+/** 聊天消息视图的附件部件(历史重放还原,展示用,缺省状态视为可引用)。 */
+export const chatMessageFilePartSchema = z.object({
+  type: z.literal("file"),
+  mediaType: z.string().min(1),
+  filename: z.string().min(1),
+  status: z.enum(["ok", "failed"]).optional(),
+});
+export type ChatMessageFilePart = z.infer<typeof chatMessageFilePartSchema>;
+
+/** 聊天消息视图:会话历史读端点成功载荷(UI message 的 text/file 部件
+    子形,客户端 setMessages 直用)。 */
 export const chatMessageViewSchema = z.object({
   id: z.string(),
   role: z.enum(["user", "assistant"]),
   // 框架消息创建时间(AXY-30 补投核对的时间锚,老载荷容缺)
   createdAt: z.string().optional(),
-  parts: z.array(z.object({ type: z.literal("text"), text: z.string() })),
+  parts: z.array(
+    z.union([chatMessageTextPartSchema, chatMessageFilePartSchema]),
+  ),
 });
 
 export type ChatMessageView = z.infer<typeof chatMessageViewSchema>;
