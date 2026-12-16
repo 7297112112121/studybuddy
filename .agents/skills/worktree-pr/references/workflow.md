@@ -33,7 +33,7 @@ PR 标题沿用分支提交的 Conventional Commits 格式;正文最少写清改
 | -------------------------------------------- | ----------------------------------------------------------------------------------- |
 | `no upstream branch` / 提示先推送            | 回到第 2 步先 `git push -u origin <branch>`                                         |
 | `a pull request for branch X already exists` | 复用既有 PR:`gh pr view <branch> --web` 或带编号继续第 4 步,不新建                  |
-| CI 未通过                                    | `gh pr checks` 看失败项,修复后 push(新提交自动进同一 PR),再等绿灯                   |
+| CI 未通过                                    | `gh pr checks` 看失败项;失败日志窄摄取单遍 grep 不落盘:`gh run view --job <失败job> --log-failed \| grep -E '\[warn\]|AssertionError|FAIL \|Tests  |error TS|\[Survived\]|\[NoCoverage\]|mutation score|ELIFECYCLE'`;按结果修复后 push(新提交自动进同一 PR),再等绿灯 |
 | 合并冲突                                     | `git fetch origin && git rebase origin/master`,解决后 `git push --force-with-lease` |
 | 网络 / SSH 失败                              | 本环境可能需代理(如 `HTTPS_PROXY=http://127.0.0.1:7897`)后重试一次                  |
 | 其余未知错误                                 | 原样呈报用户(硬门禁 6)                                                              |
