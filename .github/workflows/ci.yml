@@ -178,7 +178,7 @@ jobs:
 
       - name: Install dependencies
         if: env.CODE == 'true'
-        run: pnpm install --frozen-lockfile --no-audit
+        run: pnpm install --frozen-lockfile
 
       - name: Save node_modules cache
         if: env.CODE == 'true' && steps.node-modules.outputs.cache-hit != 'true'
@@ -368,7 +368,7 @@ jobs:
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --no-audit
+        run: pnpm install --frozen-lockfile
 
       - name: Save node_modules cache
         if: steps.node-modules.outputs.cache-hit != 'true'

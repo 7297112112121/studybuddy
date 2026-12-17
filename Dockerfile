@@ -14,7 +14,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     npm i -g pnpm@12.29.0 && \
-    pnpm install --frozen-lockfile --no-audit --ignore-scripts
+    pnpm install --frozen-lockfile --ignore-scripts
 
 # ---- 阶段 2：构建 ----
 FROM node:26.13-alpine AS build
