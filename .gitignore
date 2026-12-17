@@ -81,5 +81,8 @@ tmp/
 # 主会话跨树协调 HANDOFF 交接块(本地产物,不入库)
 handoff/
 
+# product_retro 复盘报告与候选规则(本地产物,不入库;晋级规则走 SKILL/DOC 分支入库)
+retro/
+
 # Piston 镜像构建上下文(scripts/build-piston-image.sh 本地产物,不入库)
 .piston-build/
