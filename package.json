@@ -2,11 +2,6 @@
   "name": "studybuddy",
   "version": "0.1.0",
   "private": true,
-  "workspaces": [
-    "packages/*",
-    "studybuddyui",
-    "website"
-  ],
   "scripts": {
     "dev": "next dev",
     "dev:infra": "docker compose -f compose.dev.yaml up -d",
@@ -45,6 +40,9 @@
     "@codemirror/lang-java": "^6.0.3",
     "@codemirror/lang-javascript": "^6.2.5",
     "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
     "ai": "7.0.187",
     "better-auth": "^1.7.25",
     "class-variance-authority": "^0.7.1",
@@ -95,5 +93,6 @@
     "vite": "^8.3.8",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "5.1.0"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }

@@ -150,16 +150,20 @@ jobs:
         if: env.CODE != 'true'
         run: echo "docs-only 变更:内部短路,跳过全量校验(判定见 changes job summary)"
 
+      - name: Setup pnpm
+        if: env.CODE == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1（版本读自 packageManager）
+
       - name: Setup Node
         if: env.CODE == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
-          cache: npm
+          cache: pnpm
 
-      # node_modules 直接缓存（绕过 npm ci 的全量重装）：npm ci 即使 ~/.npm
-      # 包缓存命中也要解包 1905 个包（实测 ~29s），缓存 node_modules 后命中
-      # 运行跳过安装、秒级通过；未命中回退 npm ci 并回填。
+      # node_modules 直接缓存（绕过 pnpm install 的全量安装）：pnpm 全局 store
+      # 硬链接复用后安装已秒级（ADR-0047），缓存 node_modules 后命中运行跳过安装；
+      # 未命中回退 pnpm install --frozen-lockfile 并回填。
       # save 拆为独立步骤且以 install 成功为前提——actions/cache 默认 post
       # 保存不感知步骤成败，会把半成品 node_modules 写进缓存毒化后续运行。
       # key 仅含 runner.os + lockfile：平台特定二进制（esbuild/@swc/core 等）
@@ -170,19 +174,18 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install dependencies
         if: env.CODE == 'true'
-        # --loglevel=error 静音 npm warn(ERESOLVE/install-scripts),真实错误不受影响
-        run: npm ci --no-audit --prefer-offline --loglevel=error
+        run: pnpm install --frozen-lockfile
 
       - name: Save node_modules cache
         if: env.CODE == 'true' && steps.node-modules.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       # P0 门禁:Prettier 全仓格式检查(.prettierignore 排除 docs/website 等文档目录)。
       # 零外部服务依赖,置于 lint 之前快速失败。
       - name: Format check
@@ -260,7 +263,7 @@ jobs:
       # 已下载的 .deb：安装前注入 apt archives，apt 对本地命中的包跳过下载。
       # 边界说明：缓存的是 apt 系统依赖，不是 Playwright 浏览器本体——浏览器走
       # 官方 CDN 恒定秒级，ADR-0017「不引入浏览器缓存」决策维持不变。
-      # key 绑定 package-lock：Playwright 升级 → 依赖清单变 → 自动重建；未命中
+      # key 绑定 pnpm-lock：Playwright 升级 → 依赖清单变 → 自动重建；未命中
       # 回退正常下载，无失败风险。
       - name: Cache Playwright apt deps
         if: env.CODE == 'true'
@@ -269,7 +272,7 @@ jobs:
           # runner 用户对 /var/cache/apt/archives 无写权限，缓存落用户目录，
           # 由下方两步 sudo 注入 / 回收（免密 sudo 为 runner 预置）
           path: ~/apt-cache
-          key: playwright-apt-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-apt-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       # 命中缓存时把上次下载的 .deb 注入 apt 本地档案目录（cp -n 不覆盖同名）；
       # 首次运行为空集，glob 展开失败由 || true 兜底
@@ -347,11 +350,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1（版本读自 packageManager）
+
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
-          cache: npm
+          cache: pnpm
 
       # node_modules 缓存块与 verify 同款(key 同源,命中互认)
       - name: Restore node_modules
@@ -359,18 +365,17 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install dependencies
-        # --loglevel=error 静音 npm warn(ERESOLVE/install-scripts),真实错误不受影响
-        run: npm ci --no-audit --prefer-offline --loglevel=error
+        run: pnpm install --frozen-lockfile
 
       - name: Save node_modules cache
         if: steps.node-modules.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       # 增量口径:变异分母=变更 src 文件(逗号串覆盖 stryker.config 缺省 src/services);
       # Next 入口文件(proxy/instrumentation)除外——config 缺省清单本就不含

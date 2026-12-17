@@ -4,16 +4,17 @@
 # 运行时所需的机密只经服务器本地 .env 提供，从不进入镜像（ADR-0022）。
 
 # ---- 阶段 1：依赖 ----
-# .dockerignore 已排除 website/ 等工作区，npm ci 对缺失工作区自动跳过其依赖
-# （已实测：lock 含 website 条目时删除目录后 npm ci 正常且不装其依赖），
-# Docusaurus 依赖树不会进入构建层。
+# .dockerignore 已排除 website/ 等工作区，pnpm --frozen-lockfile 对 lockfile 中
+# 缺失 importer 目录的工作区自动跳过（已实测：目录缺失时安装正常且不装其依赖，
+# Docusaurus 依赖树不进入构建层）。
 # --ignore-scripts：跳过根 package.json 的 prepare（git config core.hooksPath），
 # 容器内无 git 也无需本地钩子。
 FROM node:26.13-alpine AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci --no-audit --no-fund --ignore-scripts
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    npm i -g pnpm@12.29.0 && \
+    pnpm install --frozen-lockfile --ignore-scripts
 
 # ---- 阶段 2：构建 ----
 FROM node:26.13-alpine AS build
