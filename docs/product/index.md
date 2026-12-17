@@ -6,28 +6,28 @@ sidebar_position: 10
 
 # 产品文档
 
-| 编号 | 状态 | 优先级 | 依赖 | 批准日期 | 故事 | proposal | 变更记录 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| AXY-8 | 已批准 | P0 | 无 | 2026-11-16 | [story](./AXY-8-auth/story) | [proposal](./AXY-8-auth/proposal) | [CR-20261116-1](./AXY-8-auth/change-record) |
-| AXY-22 | 已批准 | P0 | AXY-8 | 2026-11-17 | [story](./AXY-22-study-calendar/story) | [proposal](./AXY-22-study-calendar/proposal) | — |
-| AXY-23 | 已批准 | P1 | AXY-22 | 2026-11-19 | [story](./AXY-23-week-view/story) | [proposal](./AXY-23-week-view/proposal) | — |
-| AXY-25 | 已批准 | P1 | AXY-8 | 2026-11-23 | [story](./AXY-25-chat-companion/story) | [proposal](./AXY-25-chat-companion/proposal) | — |
-| AXY-31 | 已批准 | P1 | 无 | 2026-12-11 | [story](./AXY-31-agent-centralized-management/story) | — | — |
-| AXY-32 | 已批准 | P1 | AXY-31 | 2026-12-11 | [story](./AXY-32-admin-dispatch/story) | — | — |
-| AXY-33 | 已批准 | P0 | 无 | 2026-12-12 | [story](./AXY-33-background-perf/story) | — | — |
-| AXY-34 | 已批准 | P1 | 无 | 2026-12-12 | [story](./AXY-34-calendar-entry-tweaks/story) | — | — |
-| AXY-35 | 已批准 | P1 | 无 | 2026-12-12 | [story](./AXY-35-calendar-ai-crud/story) | — | — |
-| AXY-36 | 已批准 | P2 | 无 | 2026-12-12 | [story](./AXY-36-my-classroom-editor/story) | — | — |
-| AXY-37 | 已批准 | P2 | AXY-36 | 2026-12-12 | [story](./AXY-37-my-classroom-multi-code/story) | — | — |
-| AXY-40 | 已批准 | P1 | 无 | 2026-12-13 | [story](./AXY-40-schedule-and-plan/story) | — | — |
-| AXY-41 | 已批准 | P1 | AXY-40 | 2026-12-13 | [story](./AXY-41-plan-ai-crud/story) | — | — |
-| AXY-38 | 已批准 | P2 | AXY-37 | 2026-12-13 | [story](./AXY-38-classroom-code-run/story) | — | — |
-| AXY-39 | 已批准 | P2 | AXY-37 | 2026-12-13 | [story](./AXY-39-classroom-ai-crud/story) | — | — |
-| AXY-42 | 已批准 | P2 | AXY-38 | 2026-12-13 | [story](./AXY-42-classroom-interactive-run/story) | — | — |
-| AXY-43 | 已批准 | P1 | AXY-8 | 2026-12-16 | [story](./AXY-43-chat-file-upload/story) | — | — |
-| AXY-44 | 已批准 | P1 | AXY-43 | 2026-12-16 | [story](./AXY-44-ai-question-bank/story) | — | — |
-| AXY-45 | 已批准 | P1 | AXY-44 | 2026-12-16 | [story](./AXY-45-objective-practice/story) | — | — |
-| AXY-46 | 已批准 | P1 | AXY-44 | 2026-12-16 | [story](./AXY-46-subjective-practice/story) | — | — |
-| AXY-47 | 已批准 | P1 | AXY-45 | 2026-12-16 | [story](./AXY-47-wrong-answer-stats/story) | — | — |
-| AXY-48 | 已批准 | P1 | 无 | 2026-12-16 | [story](./AXY-48-background-visual-unify/story) | — | — |
-| AXY-49 | 已批准 | P1 | AXY-48 | 2026-12-16 | [story](./AXY-49-admin-background-config/story) | — | — |
+| 编号 | 状态 | 优先级 | 批准日期 | 故事 | proposal | 变更记录 |
+| --- | --- | --- | --- | --- | --- | --- |
+| AXY-8 | 已批准 | P0 | 2026-11-16 | [story](./AXY-8-auth/story) | [proposal](./AXY-8-auth/proposal) | [CR-20261116-1](./AXY-8-auth/change-record) |
+| AXY-22 | 已批准 | P0 | 2026-11-17 | [story](./AXY-22-study-calendar/story) | [proposal](./AXY-22-study-calendar/proposal) | — |
+| AXY-23 | 已批准 | P1 | 2026-11-19 | [story](./AXY-23-week-view/story) | [proposal](./AXY-23-week-view/proposal) | — |
+| AXY-25 | 已批准 | P1 | 2026-11-23 | [story](./AXY-25-chat-companion/story) | [proposal](./AXY-25-chat-companion/proposal) | — |
+| AXY-31 | 已批准 | P1 | 2026-12-11 | [story](./AXY-31-agent-centralized-management/story) | — | — |
+| AXY-32 | 已批准 | P1 | 2026-12-11 | [story](./AXY-32-admin-dispatch/story) | — | — |
+| AXY-33 | 已批准 | P0 | 2026-12-12 | [story](./AXY-33-background-perf/story) | — | — |
+| AXY-34 | 已批准 | P1 | 2026-12-12 | [story](./AXY-34-calendar-entry-tweaks/story) | — | — |
+| AXY-35 | 已批准 | P1 | 2026-12-12 | [story](./AXY-35-calendar-ai-crud/story) | — | — |
+| AXY-36 | 已批准 | P2 | 2026-12-12 | [story](./AXY-36-my-classroom-editor/story) | — | — |
+| AXY-37 | 已批准 | P2 | 2026-12-12 | [story](./AXY-37-my-classroom-multi-code/story) | — | — |
+| AXY-40 | 已批准 | P1 | 2026-12-13 | [story](./AXY-40-schedule-and-plan/story) | — | — |
+| AXY-41 | 已批准 | P1 | 2026-12-13 | [story](./AXY-41-plan-ai-crud/story) | — | — |
+| AXY-38 | 已批准 | P2 | 2026-12-13 | [story](./AXY-38-classroom-code-run/story) | — | — |
+| AXY-39 | 已批准 | P2 | 2026-12-13 | [story](./AXY-39-classroom-ai-crud/story) | — | — |
+| AXY-42 | 已批准 | P2 | 2026-12-13 | [story](./AXY-42-classroom-interactive-run/story) | — | — |
+| AXY-43 | 已批准 | P1 | 2026-12-16 | [story](./AXY-43-chat-file-upload/story) | — | — |
+| AXY-44 | 已批准 | P1 | 2026-12-16 | [story](./AXY-44-ai-question-bank/story) | — | — |
+| AXY-45 | 已批准 | P1 | 2026-12-16 | [story](./AXY-45-objective-practice/story) | — | — |
+| AXY-46 | 已批准 | P1 | 2026-12-16 | [story](./AXY-46-subjective-practice/story) | — | — |
+| AXY-47 | 已批准 | P1 | 2026-12-16 | [story](./AXY-47-wrong-answer-stats/story) | — | — |
+| AXY-48 | 已批准 | P1 | 2026-12-16 | [story](./AXY-48-background-visual-unify/story) | — | — |
+| AXY-49 | 已批准 | P1 | 2026-12-16 | [story](./AXY-49-admin-background-config/story) | — | — |

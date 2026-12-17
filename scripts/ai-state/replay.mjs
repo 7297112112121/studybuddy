@@ -4,6 +4,7 @@
 // 用法:
 //   node scripts/ai-state/replay.mjs state               # 全部任务当前状态
 //   node scripts/ai-state/replay.mjs pending             # 待准入(pending)任务,按登记先后
+//   node scripts/ai-state/replay.mjs ready               # 可准入队列:pending + deps 图,上游全准出才放行(含阻塞原因;无 deps 声明退化为 pending)
 //   node scripts/ai-state/replay.mjs trace <task_id>     # 单任务完整状态轨迹(JSONL)
 //   node scripts/ai-state/replay.mjs next-id <TYPE>      # 该类型下一个编号(重放 max+1)
 //   通用: --branch ai-state --remote origin [--json] [--type <TYPE>](state/pending 按类型过滤,防一次性大规模输出)
@@ -14,6 +15,7 @@ import {
   nextTaskId,
   parseEventsFile,
   pendingTasks,
+  readyQueue,
   SHARD_FILE_RE,
   sortedEvents,
   traceEvents,
@@ -66,9 +68,9 @@ function main() {
     const i = argv.indexOf(`--${name}`);
     return i >= 0 ? argv[i + 1] : def;
   };
-  if (!["state", "pending", "trace", "next-id"].includes(command)) {
+  if (!["state", "pending", "ready", "trace", "next-id"].includes(command)) {
     console.error(
-      "用法:node scripts/ai-state/replay.mjs state|pending|trace <task_id>|next-id <TYPE> [--json] [--type <TYPE>]",
+      "用法:node scripts/ai-state/replay.mjs state|pending|ready|trace <task_id>|next-id <TYPE> [--json] [--type <TYPE>]",
     );
     process.exit(2);
   }
@@ -104,6 +106,27 @@ function main() {
     const list = pendingTasks(events);
     if (json) console.log(JSON.stringify(list));
     else list.forEach((t) => console.log(t));
+    return;
+  }
+  if (command === "ready") {
+    const queue = readyQueue(events);
+    if (json) {
+      console.log(JSON.stringify(queue));
+      return;
+    }
+    for (const q of queue) {
+      if (q.blockers.length) {
+        console.log(`${q.task_id}\t阻塞\t${q.blockers.join(", ")}`);
+      } else if (q.deps.length) {
+        console.log(
+          `${q.task_id}\t可准入\tdeps ${q.deps.join(",")} 已全部准出`,
+        );
+      } else {
+        console.log(
+          `${q.task_id}\t可准入\t无 deps 声明(退化 pending,按准入依据人工核对)`,
+        );
+      }
+    }
     return;
   }
   const taskId = positional[1];

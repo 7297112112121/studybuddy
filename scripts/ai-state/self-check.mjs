@@ -4,17 +4,21 @@
 //   2. 单任务轨迹完整可重放;
 //   3. seq 单调、乱序输入折叠结果不变(append-only 不依赖物理行序);
 //   4. 非法翻转(跳态/重复登记)被拒;
-//   5. 月分片命名正确;坏行与缺/多字段报出分片与行号。
+//   5. 月分片命名正确;坏行与缺/多字段报出分片与行号;
+//   6. deps_declared 侧记事件:不改状态折叠、last-wins、任意状态可声明(未知任务拒)、readyQueue 判定与退化。
 // 运行:node scripts/ai-state/self-check.mjs,失败退出非零。
 import assert from "node:assert/strict";
 import {
   buildEvent,
+  depsMap,
+  encodeDeps,
   eventLine,
   foldState,
   nextSeq,
   nextTaskId,
   parseEventsFile,
   pendingTasks,
+  readyQueue,
   shardFor,
   traceEvents,
   validateTransition,
@@ -192,5 +196,103 @@ assert.throws(
   /不符/,
 );
 console.log("PASS 5  月分片命名与解析防线(坏行/缺字段/多字段/状态不符)");
+
+// 6. deps_declared 侧记事件与 ready 队列
+function buildDepsFixture() {
+  const events = [];
+  let seq = 0;
+  const add = (input) => {
+    seq += 1;
+    events.push(buildEvent(input, seq, "2026-12-15T08:00:00.000Z"));
+  };
+  add({ task_id: "AXY-1", type: "task_registered" });
+  add({
+    task_id: "AXY-1",
+    type: "deps_declared",
+    stage: "AXY-3,AXY-2",
+    actor: "register-ci",
+  });
+  add({ task_id: "AXY-2", type: "task_registered" });
+  add({ task_id: "AXY-2", type: "admitted", actor: "admit-ci" });
+  add({
+    task_id: "AXY-2",
+    type: "deps_declared",
+    stage: "AXY-3",
+    actor: "register-ci",
+  });
+  add({ task_id: "AXY-3", type: "task_registered" });
+  // last-wins:AXY-1 重声明覆盖首次清单
+  add({
+    task_id: "AXY-1",
+    type: "deps_declared",
+    stage: "AXY-3",
+    actor: "register-ci",
+  });
+  return events;
+}
+const depEvents = buildDepsFixture();
+assert.deepEqual(depsMap(depEvents).get("AXY-1"), ["AXY-3"]);
+// 非翻转型不改状态折叠:AXY-1 仍 pending,AXY-2 仍 admitted
+assert.equal(foldState(depEvents).get("AXY-1"), "pending");
+assert.equal(foldState(depEvents).get("AXY-2"), "admitted");
+assert.equal(pendingTasks(depEvents).join(","), "AXY-1,AXY-3");
+// 任意状态可声明(admitted 侧已过校验),未知任务拒
+assert.doesNotThrow(() =>
+  validateTransition(
+    depEvents,
+    buildEvent(
+      { task_id: "AXY-2", type: "deps_declared", stage: "AXY-3" },
+      99,
+      "2026-12-15T08:00:00.000Z",
+    ),
+  ),
+);
+assert.throws(
+  () =>
+    validateTransition(
+      depEvents,
+      buildEvent(
+        { task_id: "CHORE-9", type: "deps_declared", stage: "AXY-3" },
+        99,
+        "2026-12-15T08:00:00.000Z",
+      ),
+    ),
+  /缺前置登记/,
+);
+// 写入侧清单防线:空清单/非法编号/自依赖
+assert.throws(() => encodeDeps([""], "AXY-1"), /清单为空/);
+assert.throws(() => encodeDeps(["feature-1"], "AXY-1"), /非法依赖编号/);
+assert.throws(() => encodeDeps(["AXY-1"], "AXY-1"), /自依赖/);
+// ready 队列只收 pending:AXY-1 阻塞于 AXY-3(pending);AXY-2 已 admitted 不入队;AXY-3 无 deps 退化可准入
+assert.deepEqual(readyQueue(depEvents), [
+  {
+    task_id: "AXY-1",
+    deps: ["AXY-3"],
+    blockers: ["AXY-3(pending)"],
+    admissible: false,
+  },
+  { task_id: "AXY-3", deps: [], blockers: [], admissible: true },
+]);
+// 侧记事件解析往返:合法行通过,from/to 被改写为翻转态即拒
+const depEv = buildEvent(
+  { task_id: "AXY-1", type: "deps_declared", stage: "AXY-3" },
+  99,
+  "2026-12-15T08:00:00.000Z",
+);
+assert.equal(
+  parseEventsFile("events/2026-12.jsonl", `${eventLine(depEv)}\n`).length,
+  1,
+);
+assert.throws(
+  () =>
+    parseEventsFile(
+      "events/2026-12.jsonl",
+      `${JSON.stringify({ ...depEv, from_state: "pending", to_state: "pending" })}\n`,
+    ),
+  /不符/,
+);
+console.log(
+  "PASS 6  deps_declared 侧记(last-wins/不改折叠/任意状态可声明/清单防线)与 readyQueue 判定、退化",
+);
 
 console.log("自验收全部通过");

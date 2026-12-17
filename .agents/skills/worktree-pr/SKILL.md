@@ -11,10 +11,12 @@ description: 分支门禁技能(收束侧)——阶段性工作完成、需要�
 
 **开始时声明**:「我正在使用 worktree-pr 技能收束 `<树名|分支名>`。」
 
+**执行窗口裁决门**:「主树会话」指当前在主树目录执行的会话,不绑定特定协调窗口;收束后任务的落地窗口按判据四问裁决——交互轮次、上下文增量、持续时长、任务性质,短程默认本会话执行并向开发者声明,长程/交互密集提醒开发者开属主窗口。
+
 ## 硬门禁(HARD-GATE)
 
 1. **工作区不干净不得提 PR**:未提交改动先按 Conventional Commits(中文描述)提交;要丢弃改动必须先经用户确认。
-2. **仅在主树执行,其他树无权收束**:`git rev-parse --git-common-dir` 必须为 `.git`(与脚本一致);squash merge、删分支、回收树一律在主树发起,业务树/docs 树内执行这些动作一律报错退出。
+2. **仅在主树执行,其他树无权收束**:`git rev-parse --git-common-dir` 必须为 `.git`(与脚本一致);squash merge、删分支、回收树一律在主树发起,业务树/docs 树内执行这些动作一律报错退出。「主树会话」= 当前在主树目录执行的会话,不绑定特定协调窗口(执行窗口裁决门见定位节)。
 3. **合并方式固定为 squash merge**:保持基分支「一 PR 一提交」惯例(提交说明中文 + `(#<PR编号>)` 后缀)。
 4. **未确认 PR 已合并不得删任何分支**:删除前必须以 `gh pr view` 确认 state 为 `MERGED`;squash 合并后本地分支对 git 而言「未合并」,删除须用 `-D`——此为预期行为,不是事故。
 5. **禁止改写 master 历史**:禁止对 master force push / reset / rebase;工作分支自身 rebase 后仅允许 `git push --force-with-lease`。
@@ -31,7 +33,7 @@ description: 分支门禁技能(收束侧)——阶段性工作完成、需要�
 | 4 | squash merge;remove-worktree.sh 回收;删本地分支,基分支为 master 时主树切回 master 拉齐 | [references/steps/step-4.md](references/steps/step-4.md) |
 | 5 | 逐项核对删除自检清单 | [references/checklist.md](references/checklist.md) |
 | 6 | 事件流准出核对:exited 事件已自动追加 | [references/steps/step-6.md](references/steps/step-6.md) |
-| 7 | 收尾验证与报告 | [references/steps/step-7.md](references/steps/step-7.md) |
+| 7 | 收尾验证与报告,生成交接块 handoff/<TASK-ID>.md | [references/steps/step-7.md](references/steps/step-7.md) |
 
 ## 合理化对照表
 

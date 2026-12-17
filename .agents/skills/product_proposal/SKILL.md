@@ -26,14 +26,14 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 
 ## 硬门禁（HARD-GATE）
 
-1. **输入缺失不臆造。** story、验收标准、约束、相关文档任一缺失时，列待澄清问题向提出者求证并记入 proposal 第 1 节；story 中不存在的需求禁止自行添加。
+1. **输入缺失不臆造。** story、验收标准、约束、相关文档任一缺失时，列待澄清问题向提出者求证并记入 proposal 附录第 1 节；story 中不存在的需求禁止自行添加。
 2. **事实与决策分开。** 第 2 步现状复查只写事实，第 3 步范围决策只写决策；两者禁止混写在同一输出中。
 3. **草稿未经评审不得批准。** 状态必须经 pending_review 后才能 approved；批准必须由**指定审批人**作出并记录审批记录（审批人、日期、结论），禁止无审批记录放行，禁止以「用户批准」名义绕过记录。
 4. **状态与版本规则。** status 枚举仅 draft / pending_review / approved / rejected / superseded，禁止枚举外状态；version 0.x 起草、批准升 1.0、批准后修订按 SemVer 递增——状态与版本规则仅承载于本技能，不外置纪律文件。
 5. **不越界。** 第 1 步不得给出最终可行性结论；第 3 步只做范围决策；第 5 步只做技术可行性不重复范围决策；安全（注入、越权、审计）统一放第 6 步安全评估；历史质量基线与历史事故只在第 2 步查一次。
 6. **禁止复制模板空章节。** 某节无内容时写「不适用/无」并说明理由；禁止对「本期不做/延后」的功能做技术可行性或质量分析。
 7. **单 proposal 迭代。** 一次只处理一个故事的一个 proposal，禁止批量产出。
-8. **依赖门控。** story「依赖」字段所列上游故事的分支未合并进 master 时，不得启动第 2 步现状复查与第 4 步业务建模——上游 story/proposal 是本技能的事实输入，树上不可见即输入缺失（同门禁 1）；第 1 步输入校验与故事复述可先行。
+8. **依赖门控。** deps_declared 所列上游故事未准出（exited）时，不得启动第 2 步现状复查与第 4 步业务建模——依赖真源是 ai-state 事件流（`node scripts/ai-state/replay.mjs ready` 核对；story「依赖」字段仅为复述），上游 story/proposal 是本技能的事实输入，树上不可见即输入缺失（同门禁 1）；第 1 步输入校验与故事复述可先行。
 
 ## 工作流（9 步，按顺序执行）
 
@@ -48,7 +48,7 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 | 5 | 方案与技术可行性 | 实现路径、迁移、集成、权限模型、可测试性、技术风险；**不做详细架构设计** | [references/steps/step-5.md](references/steps/step-5.md) |
 | 6 | 质量属性评估 | 性能/安全/可靠性/兼容性/可观测性/合规，每项基线/目标/验证方式；安全覆盖注入、越权、审计 | [references/steps/step-6.md](references/steps/step-6.md) |
 | 7 | 验收标准与测试策略 | AC 映射到业务规则、状态转换、领域事件；测试要点、成功指标、监控指标 | [references/steps/step-7.md](references/steps/step-7.md) |
-| 8 | 编写 proposal 草稿并自检 | 按 [templates/proposal.md](templates/proposal.md) 落盘，version 0.x，status draft，逐项自检 | [references/steps/step-8.md](references/steps/step-8.md) + [references/checklist-mid.md](references/checklist-mid.md) |
+| 8 | 编写 proposal 草稿并自检 | 按 [templates/proposal.md](templates/proposal.md) 两段式落盘(主文 + 附录),version 0.x,status draft,逐项自检 | [references/steps/step-8.md](references/steps/step-8.md) + [references/checklist-mid.md](references/checklist-mid.md) |
 | 9 | 评审修订与批准正式化 | 评审→修订→指定审批人批准→version 1.0→触发衔接技能 | [references/steps/step-9.md](references/steps/step-9.md) |
 
 ## 状态流转
@@ -68,11 +68,12 @@ draft ──提请评审──> pending_review ──指定审批人批准──
 
 **proposal 随故事树进行**：story 已在主树落盘合并（见 product_story 分支衔接）；本技能在已建的故事树 `feat/AXY-<N>-<slug>` 上进行（同目录 `docs/product/AXY-<N>-<slug>/`），编写、评审、批准全部在该分支上进行；proposal 不单独收束合并，随故事分支在完工时一并经 worktree-pr 合并——story 小 PR 与故事完工 PR 各自独立。
 
-**依赖门控**：story「依赖」字段所列上游故事的分支未合并进 master 时，第 2 步与第 4 步不得启动（硬门禁 8）；互不依赖的兄弟故事的故事分支可并行，合并顺序按 ai-state 事件流登记顺序。
+**依赖门控**：deps_declared 所列上游故事未准出时，第 2 步与第 4 步不得启动（`replay.mjs ready` 核对，硬门禁 8）；互不依赖的兄弟故事的故事分支可并行，合并顺序按 ai-state 事件流登记顺序。
 
 ## 输出物
 
-- `docs/product/AXY-<N>-<slug>/proposal.md` — proposal 本体（与 story.md 同目录，模板见 [templates/proposal.md](templates/proposal.md)）
+- `docs/product/AXY-<N>-<slug>/proposal.md` — proposal 决策表主文（与 story.md 同目录，模板见 [templates/proposal.md](templates/proposal.md)）
+- `docs/product/AXY-<N>-<slug>/proposal-appendix.md` — 理由附录（同目录，与主文同版本演进，模板见 [templates/proposal-appendix.md](templates/proposal-appendix.md)）
 - 第 9 步批准后向衔接技能传递的交接清单：业务约束、质量目标、风险清单、未决项
 
 ## 衔接技能

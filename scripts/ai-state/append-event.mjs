@@ -6,8 +6,10 @@
 // 用法:
 //   node scripts/ai-state/append-event.mjs --type task_registered --task-id AXY-42(或 FIX-1 等 TYPE-N)\
 //     [--stage 阶段说明] [--commit-sha <sha>] [--evidence-hash <hash>] [--actor <name>]
+//   node scripts/ai-state/append-event.mjs --type deps_declared --task-id AXY-46 --depends-on AXY-44,AXY-45 \
+//     [--actor <name>]
 //   [--dry-run] [--if-absent] [--branch ai-state] [--remote origin] [--retry 5]
-// --if-absent 幂等:目标状态已达成(当前状态 == 该事件类型 to_state)时跳过;
+// --if-absent 幂等:翻转型按目标状态已达成跳过;deps_declared 按 last-wins 清单已一致跳过;
 // 其余非法翻转仍拒。
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -15,6 +17,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   buildEvent,
+  depsMap,
+  encodeDeps,
   EVENT_TYPES,
   eventLine,
   foldState,
@@ -37,7 +41,9 @@ function parseArgs(argv) {
     }
   }
   if (!args.type)
-    throw new Error("缺少 --type(task_registered|admitted|exited)");
+    throw new Error(
+      "缺少 --type(task_registered|admitted|exited|deps_declared)",
+    );
   if (!args.taskId) throw new Error("缺少 --task-id(TYPE-N,如 AXY-42/FIX-1)");
   return args;
 }
@@ -123,7 +129,15 @@ function appendOnce(repoRoot, input, remote, branch) {
   const { oldSha, events } = loadStream(repoRoot, remote, branch);
   const spec = EVENT_TYPES[input.type];
   if (!spec) throw new Error(`未知事件类型 ${input.type}`);
-  if (
+  if (args.ifAbsent && input.type === "deps_declared") {
+    const current = (depsMap(events).get(input.task_id) ?? []).join(",");
+    if (current === input.stage) {
+      console.log(
+        `deps 清单已一致,跳过:${input.task_id} deps [${input.stage}]`,
+      );
+      process.exit(0);
+    }
+  } else if (
     args.ifAbsent &&
     (foldState(events).get(input.task_id) ?? null) === spec.to
   ) {
@@ -165,6 +179,19 @@ const input = {
   evidence_hash: args.evidenceHash || "",
   actor: args.actor || "ci",
 };
+
+if (args.dependsOn) {
+  if (args.type !== "deps_declared") {
+    throw new Error("--depends-on 仅用于 --type deps_declared");
+  }
+  if (input.stage) {
+    throw new Error("--depends-on 与 --stage 互斥");
+  }
+  input.stage = encodeDeps(String(args.dependsOn).split(","), input.task_id);
+}
+if (args.type === "deps_declared" && !input.stage) {
+  throw new Error("deps_declared 缺少 --depends-on(逗号分隔 TYPE-N 清单)");
+}
 
 let lastError;
 for (let attempt = 1; attempt <= retries; attempt++) {

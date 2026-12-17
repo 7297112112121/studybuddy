@@ -1,6 +1,7 @@
-# ai-state 事件流 task_registered 登记:CI 唯一写入者。
+# ai-state 事件流 task_registered / deps_declared 登记:CI 唯一写入者。
 # 自动登记:编号任务分支远端 push(on: create)时追加事件,分支名解析 task_id;
-# workflow_dispatch 兜底保留(漏触发手动补偿);--if-absent 幂等,重复登记跳过。
+# workflow_dispatch 兜底保留(漏触发手动补偿;带 depends_on 输入时登记 deps_declared 依赖声明);
+# --if-absent 幂等,重复登记跳过。
 # 人工/AI 不直接编辑事件文件;无编号分支(dependabot 等)不进事件流。
 # 写入串行:与其他 ai-state workflow 共享 ai-state-write concurrency 队列。
 name: AI state register
@@ -15,6 +16,10 @@ on:
         type: string
       actor:
         description: "登记人(缺省取触发账号)"
+        required: false
+        type: string
+      depends_on:
+        description: "依赖上游清单(逗号分隔 TYPE-N,如 AXY-44,AXY-45;提供时登记 deps_declared)"
         required: false
         type: string
 
@@ -64,18 +69,33 @@ jobs:
         if: steps.resolve.outputs.skip != 'true'
         env:
           TASK_ID: ${{ steps.resolve.outputs.task_id }}
+          DEPENDS_ON: ${{ inputs.depends_on }}
         run: |
           echo "$TASK_ID" | grep -Eq '^(AXY|FIX|REF|PERF|CHORE|DOC|SKILL|CI|UI)-[0-9]+$' \
             || { echo "task_id 必须形如 TYPE-N(AXY/FIX/REF/PERF/CHORE/DOC/SKILL/CI/UI),实际: $TASK_ID"; exit 1; }
+          if [ -n "$DEPENDS_ON" ]; then
+            echo "$DEPENDS_ON" | grep -Eq '^(AXY|FIX|REF|PERF|CHORE|DOC|SKILL|CI|UI)-[0-9]+(,(AXY|FIX|REF|PERF|CHORE|DOC|SKILL|CI|UI)-[0-9]+)*$' \
+              || { echo "depends_on 必须为逗号分隔 TYPE-N 清单,实际: $DEPENDS_ON"; exit 1; }
+          fi
 
-      - name: Append task_registered event
+      - name: Append event
         if: steps.resolve.outputs.skip != 'true'
         env:
           TASK_ID: ${{ steps.resolve.outputs.task_id }}
           ACTOR: ${{ inputs.actor }}
+          DEPENDS_ON: ${{ inputs.depends_on }}
         run: |
-          node scripts/ai-state/append-event.mjs \
-            --type task_registered \
-            --task-id "$TASK_ID" \
-            --actor "${ACTOR:-${{ github.actor }}}" \
-            --if-absent
+          if [ -n "$DEPENDS_ON" ]; then
+            node scripts/ai-state/append-event.mjs \
+              --type deps_declared \
+              --task-id "$TASK_ID" \
+              --depends-on "$DEPENDS_ON" \
+              --actor "${ACTOR:-${{ github.actor }}}" \
+              --if-absent
+          else
+            node scripts/ai-state/append-event.mjs \
+              --type task_registered \
+              --task-id "$TASK_ID" \
+              --actor "${ACTOR:-${{ github.actor }}}" \
+              --if-absent
+          fi
