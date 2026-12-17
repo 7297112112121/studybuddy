@@ -3,10 +3,13 @@
 // 详见 docs/dev/ai-state.md 与 docs/dev/adr/0045-ai-state-event-stream.md。
 
 // 事件类型与状态翻转真值表(task_registered: null→pending 等)
+// deps_declared 为非翻转型侧记事件(from/to 为 null,不改任务状态):依赖真源迁移事件,
+// deps 清单存 stage 字段(逗号分隔 TYPE-N),append-only last-wins,详见 docs/dev/ai-state.md
 export const EVENT_TYPES = {
   task_registered: { from: null, to: "pending" },
   admitted: { from: "pending", to: "admitted" },
   exited: { from: "admitted", to: "exited" },
+  deps_declared: { from: null, to: null },
 };
 
 // 事件字段(固定 10 项,多缺皆拒)
@@ -90,6 +93,12 @@ function normalizeEvent(file, lineNo, obj) {
   return obj;
 }
 
+// 非翻转型事件判定(to_state 为 null:不参与状态折叠)
+export function isTransition(type) {
+  const spec = EVENT_TYPES[type];
+  return !!spec && spec.to !== null;
+}
+
 // seq 全局单调递增:下一事件 seq = max(现有)+1;空流从 1 起
 export function nextSeq(events) {
   return events.reduce((m, e) => Math.max(m, e.seq), 0) + 1;
@@ -117,10 +126,11 @@ export function nextTaskId(events, prefix) {
   return `${prefix}-${max + 1}`;
 }
 
-// 折叠当前状态:对每个 task_id 取按 seq 顺序最后一条事件的 to_state
+// 折叠当前状态:对每个 task_id 取按 seq 顺序最后一条翻转型事件的 to_state(非翻转型侧记跳过)
 export function foldState(events) {
   const state = new Map();
   for (const e of sortedEvents(events)) {
+    if (!isTransition(e.type)) continue;
     state.set(e.task_id, e.to_state);
   }
   return state;
@@ -139,16 +149,75 @@ export function pendingTasks(events) {
     .map(([tid]) => tid);
 }
 
+// deps 清单编解码:stage 字段承载逗号分隔 TYPE-N(不改十字段契约);写入侧严格校验
+export function encodeDeps(deps, selfTaskId) {
+  const list = deps.map((d) => d.trim()).filter(Boolean);
+  if (!list.length) throw new Error("deps 清单为空");
+  for (const d of list) {
+    if (!TASK_ID_RE.test(d)) {
+      throw new Error(`非法依赖编号 ${d}(须 TYPE-N)`);
+    }
+    if (d === selfTaskId) {
+      throw new Error(`自依赖非法:${d}`);
+    }
+  }
+  return [...new Set(list)].join(",");
+}
+
+export function decodeDeps(stage) {
+  return stage
+    ? stage
+        .split(",")
+        .map((d) => d.trim())
+        .filter(Boolean)
+    : [];
+}
+
+// deps 真源:last-wins,每任务取最后一条 deps_declared 的 stage 清单
+export function depsMap(events) {
+  const deps = new Map();
+  for (const e of sortedEvents(events)) {
+    if (e.type === "deps_declared") deps.set(e.task_id, decodeDeps(e.stage));
+  }
+  return deps;
+}
+
+// 可准入队列:pending 任务按 deps 图判定——上游全部 exited 才可准入;
+// 无 deps_declared 的任务退化为可准入(带退化标记),阻塞任务附阻塞原因
+export function readyQueue(events) {
+  const state = foldState(events);
+  const deps = depsMap(events);
+  return pendingTasks(events).map((tid) => {
+    const list = deps.get(tid) ?? [];
+    const blockers = list
+      .filter((d) => state.get(d) !== "exited")
+      .map((d) => (state.has(d) ? `${d}(${state.get(d)})` : `${d}(无记录)`));
+    return {
+      task_id: tid,
+      deps: list,
+      blockers,
+      admissible: blockers.length === 0,
+    };
+  });
+}
+
 // 单任务完整轨迹(按 seq 顺序)
 export function traceEvents(events, taskId) {
   return sortedEvents(events).filter((e) => e.task_id === taskId);
 }
 
 // 追加前校验:与该 task_id 的当前状态比对,非法翻转(重复登记/跳态)即拒
+// 非翻转型事件(deps_declared)不走状态翻转校验,仅要求任务已有登记(任意状态可声明依赖)
 export function validateTransition(events, newEvent) {
   const current = foldState(events).get(newEvent.task_id);
   const spec = EVENT_TYPES[newEvent.type];
   if (!spec) throw new Error(`未知事件类型 ${newEvent.type}`);
+  if (!isTransition(newEvent.type)) {
+    if (!foldState(events).has(newEvent.task_id)) {
+      throw new Error(`非翻转型事件缺前置登记:${newEvent.task_id} 不在事件流`);
+    }
+    return;
+  }
   if (spec.from !== (current ?? null)) {
     throw new Error(
       `非法状态翻转 ${newEvent.type}:${current ?? "无记录"} 不能翻转 ${spec.from ?? "null"}->${spec.to}`,
