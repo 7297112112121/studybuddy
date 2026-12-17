@@ -1,0 +1,15 @@
+packages:
+  - packages/*
+  - studybuddyui
+  - website
+
+allowBuilds:
+  "@parcel/watcher": true
+  "@swc/core": true
+  core-js: false
+
+permissions:
+  ai:
+    skills: false
+  drizzle-kit:
+    skills: false

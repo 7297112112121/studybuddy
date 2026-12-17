@@ -7,24 +7,24 @@ This file provides guidance to AI coding agents (e.g. Claude Code) when working 
 
 ## 项目概览
 
-学习陪伴伙伴(studybuddy)Web 应用,基于 Next.js 16.4.6(App Router)+ React 19 + TypeScript(strict)技术栈构建,样式使用 Tailwind CSS 4。仓库为 npm workspaces 结构:主应用代码位于 `src/` 目录(目录约定见 `.agents/rules/代码目录.md`),文档站点位于 `website/`(Docusaurus)。
+学习陪伴伙伴(studybuddy)Web 应用,基于 Next.js 16.4.6(App Router)+ React 19 + TypeScript(strict)技术栈构建,样式使用 Tailwind CSS 4。仓库为 pnpm workspace 结构(ADR-0047):主应用代码位于 `src/` 目录(目录约定见 `.agents/rules/代码目录.md`),文档站点位于 `website/`(Docusaurus)。
 
 ## 常用命令
 
 ```bash
-npm run dev              # 启动开发服务器(默认 http://localhost:3000)
-npm run build            # 生产构建
-npm run start            # 运行生产构建产物
-npm run lint             # ESLint 检查(Flat Config,含 eslint-config-next/core-web-vitals 与 /typescript)
-npm run test             # Vitest 单测
-npm run test:endpoint   # Vitest 接口测试(端点直调+落库断言,真实 PG/Redis,globalSetup 自理迁移)
-npm run test:e2e         # Playwright E2E(对生产构建产物跑,webServer 自动 build && start)
-npm run db:generate      # Drizzle 生成数据库迁移
-npm run db:migrate       # Drizzle 应用数据库迁移
-npm run dev:infra        # 启动本地基础设施(compose.dev.yaml:PostgreSQL 17 + Redis 7)
+pnpm dev                 # 启动开发服务器(默认 http://localhost:3000)
+pnpm build               # 生产构建
+pnpm start               # 运行生产构建产物
+pnpm lint                # ESLint 检查(Flat Config,含 eslint-config-next/core-web-vitals 与 /typescript)
+pnpm test                # Vitest 单测
+pnpm test:endpoint       # Vitest 接口测试(端点直调+落库断言,真实 PG/Redis,globalSetup 自理迁移)
+pnpm test:e2e            # Playwright E2E(对生产构建产物跑,webServer 自动 build && start)
+pnpm db:generate         # Drizzle 生成数据库迁移
+pnpm db:migrate          # Drizzle 应用数据库迁移
+pnpm dev:infra           # 启动本地基础设施(compose.dev.yaml:PostgreSQL 17 + Redis 7)
 ```
 
-本地开发前置:经 `npm run dev:infra` 启动 PG/Redis(见 `compose.dev.yaml`,凭据 studybuddy/studybuddy);`.env` 从 `.env.example` 复制并填入 `BETTER_AUTH_SECRET`。CI 流水线(`.github/workflows/ci.yml`)以 services 容器提供同款 PG/Redis。
+本地开发前置:经 `pnpm dev:infra` 启动 PG/Redis(见 `compose.dev.yaml`,凭据 studybuddy/studybuddy);`.env` 从 `.env.example` 复制并填入 `BETTER_AUTH_SECRET`。CI 流水线(`.github/workflows/ci.yml`)以 services 容器提供同款 PG/Redis。
 
 
 ## Git 与版本约定

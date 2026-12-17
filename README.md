@@ -68,7 +68,7 @@ npm run lint
   npm run build
   npm run start
   ```
-- **文档站点**:推送到 `master` 且改动涉及 `website/**`、`package.json`、`package-lock.json` 或工作流文件时,`.github/workflows/docs.yml` 会自动构建并发布到 GitHub Pages:<https://7297112112121.github.io/studybuddy/>(需在仓库 Settings → Pages 中将 Source 设为 "GitHub Actions")。
+- **文档站点**:推送到 `master` 且改动涉及 `website/**`、`package.json`、`pnpm-lock.yaml` 或工作流文件时,`.github/workflows/docs.yml` 会自动构建并发布到 GitHub Pages:<https://7297112112121.github.io/studybuddy/>(需在仓库 Settings → Pages 中将 Source 设为 "GitHub Actions")。
 
 ## 技术栈
 
