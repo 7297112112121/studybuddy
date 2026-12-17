@@ -16,11 +16,11 @@ emit() { # 预算内输出,超 10 行关键汇报即静默裁剪
   if (( lines < max_lines )); then echo "$1"; lines=$((lines + 1)); fi
 }
 
-run() { # run <npm-script> [args...]
+run() { # run <pnpm-script> [args...]
   local name="$1"
   shift
   local log="$tmp/$name.log"
-  if npm run -s "$name" -- "$@" >"$log" 2>&1; then
+  if pnpm --reporter=silent run "$name" -- "$@" >"$log" 2>&1; then
     emit "PASS $name"
   else
     failed+=("$name")

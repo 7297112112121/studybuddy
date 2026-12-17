@@ -1,10 +1,10 @@
 # 步骤 3：收口验证(精准验证,杜绝重复)
 
 - **前置说明**:波次内已保证单元 / 接口测试全绿,**收口阶段不再重复跑单体测试**;
-- 前置条件:本地基础设施在跑(`npm run dev:infra`,PG / Redis),`.env` 就位;AGENTS.md 禁全量测试——只跑**本特性范围**的测试,不跑全仓库套件;
-- **输出收敛**:跑测试/预检命令一律经窄过滤收敛后进上下文(如 `npm run test:endpoint ... 2>&1 | grep -E "Tests|FAIL"`),禁止服务端日志(pino JSON 行)与通过用例详情整段回显;失败定位时才展开对应失败用例段(纪律见「接口测试纪律」运行输出收敛节);
+- 前置条件:本地基础设施在跑(`pnpm dev:infra`,PG / Redis),`.env` 就位;AGENTS.md 禁全量测试——只跑**本特性范围**的测试,不跑全仓库套件;
+- **输出收敛**:跑测试/预检命令一律经窄过滤收敛后进上下文(如 `pnpm test:endpoint ... 2>`npm run test:endpoint ... 2>&11 | grep -E "Tests|FAIL"`),禁止服务端日志(pino JSON 行)与通过用例详情整段回显;失败定位时才展开对应失败用例段(纪律见「接口测试纪律」运行输出收敛节);
 - 重点执行联合联通性验证:
-  - **集成测试**:跨模块调用的接口测试(`npm run test:endpoint` 限定特性测试文件;端点直调 + 落库断言,真实 PG / Redis,globalSetup 自理迁移;纪律见「接口测试纪律」（`.agents/rules/接口测试纪律.md`）);
+  - **集成测试**:跨模块调用的接口测试(`pnpm test:endpoint` 限定特性测试文件;端点直调 + 落库断言,真实 PG / Redis,globalSetup 自理迁移;纪律见「接口测试纪律」（`.agents/rules/接口测试纪律.md`）);
   - **E2E 测试**:本特性 e2e spec 全绿(Playwright 真实浏览器对生产构建跑,webServer 自动 build && start;纪律见「e2e测试纪律」（`.agents/rules/e2e测试纪律.md`）);
   - **dev 启动冒烟**:起开发服务器探本特性目标页,收集 console(终端与浏览器),零非预期错误才收口——生产构建 e2e 对 dev-only 校验类缺陷(如即时导航校验违规的段丢弃)静默无错,dev console 是唯一暴露面;
   - **收口自检包(硬门)**:format:check → lint → type-check → Stryker 增量经 `bash scripts/pre-close-check.sh` 一键判定,一行结论**全绿才可声明「实现收口全绿」**——未跑或带红禁止收口声明,汇报必须引用该行结论(脚本关键汇报 ≤10 行,红项含日志定位;单测经 npm scripts 跑,勿直接 npx vitest——盘符大小写分裂全挂);

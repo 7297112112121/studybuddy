@@ -1,7 +1,7 @@
 /**
  * 容器内数据库迁移执行件(compose 服务 migrate,一次性运行):
  *   docker compose --profile tools run --rm migrate
- * 与本地 npm run db:migrate / CI 同走 drizzle-orm 官方 migrator,
+ * 与本地 pnpm db:migrate / CI 同走 drizzle-orm 官方 migrator,
  * 记账表 drizzle.__drizzle_migrations 完全一致——服务器与本地迁移状态可互认。
  *
  * 镜像内自洽性(见 Dockerfile runner 阶段):drizzle-orm 与 postgres 两包
