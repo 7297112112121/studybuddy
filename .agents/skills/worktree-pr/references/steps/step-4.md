@@ -14,6 +14,10 @@ gh pr view --json state -q .state   # 必须输出 MERGED,才可继续
 
 - 独立工作树形态(在主树执行;删库/删分支交互按实际需要答 y;非交互自动化(如 AI 会话收束)加 `-y`,调用方须已确认 PR 已合并):
 
+**树回收前置与半程失败恢复**(R-10 晋级,SKILL-9/AXY-46/AXY-47 三连回收失败教训):
+- 回收前清理本会话派生的长驻进程(dev server/e2e webServer/自检子进程,按 PID 精确杀,勿通配);
+- 脚本报「树不存在」或移除失败(半程)时按清单手动恢复:释放 `.worktree-ports` 行 → `git branch -D <branch>` → 远端分支删除 → 双库 `DROP DATABASE ... WITH (FORCE)`(分条执行);残留 husk 目录待占用方关闭后手删;
+
 ```bash
 bash .agents/skills/worktree-pr/scripts/remove-worktree.sh <树名|AXY-N> [-y]
 ```
