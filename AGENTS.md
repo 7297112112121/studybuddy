@@ -57,6 +57,7 @@ pnpm dev:infra           # 启动本地基础设施(compose.dev.yaml:PostgreSQL 
 - 禁止添加大量解释文字
 - 禁止添加文档位置跳转标记
 - 修改字数大于 > 100 字 必须显示修改后的文档部分
+- 上下文经济(登记追加/命令窄过滤/常驻预算)见[.agents/rules/上下文经济纪律.md](.agents/rules/上下文经济纪律.md)
 
 ## 测试规则
 
