@@ -24,3 +24,4 @@
 | M-18 | 无 story 中不存在的臆造需求 | 删除并记入待澄清 |
 | M-19 | 术语沿用既有词汇，无自创术语 | 按术语约束替换 |
 | M-20 | frontmatter 合规：title 单空格、version 0.x、status 枚举内、related 至少含 ./story | 修 frontmatter |
+| M-21 | 主文 ≤10KB 且叙述契约化：现状/背景以表格或引用承载，验收展开在附录 | 超限回第 8 步压缩 |
