@@ -90,3 +90,4 @@
 {"seq":90,"task_id":"SKILL-9","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"447f252068afc0adb9c64a0b3a7c06988cd26b0e","evidence_hash":"375cd8b50646a82221adec715482977eb0f1435dffe93e92482b66424d9abf07","ts":"2026-12-17T11:14:45.243Z","actor":"ci"}
 {"seq":91,"task_id":"FIX-1","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-17T11:16:10.121Z","actor":"7297112112121"}
 {"seq":92,"task_id":"SKILL-9","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"75d7ed34506f107a856043e089a0a7b6828f1ea7","evidence_hash":"","ts":"2026-12-17T11:17:13.357Z","actor":"ci"}
+{"seq":93,"task_id":"CI-2","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-17T11:19:52.621Z","actor":"7297112112121"}
