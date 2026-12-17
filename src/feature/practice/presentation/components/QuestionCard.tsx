@@ -41,7 +41,11 @@ export default function QuestionCard({
       </p>
       <p className="text-base font-semibold text-foreground">{question.stem}</p>
       {question.questionType === "choice" ? (
-        <div className="flex flex-col gap-2" role="radiogroup" aria-label={t("page.optionsLabel")}>
+        <div
+          className="flex flex-col gap-2"
+          role="radiogroup"
+          aria-label={t("page.optionsLabel")}
+        >
           {(question.options ?? []).map((option) => {
             const selected = selectedAnswer === option;
             return (

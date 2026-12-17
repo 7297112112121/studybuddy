@@ -14,9 +14,16 @@ import {
   PRACTICE_CHAPTER_EMPTY,
   PRACTICE_ROUND_COMPLETED,
 } from "@/feature/practice/error";
-import { isRoundComplete, judgeObjectiveAnswer } from "@/feature/practice/domain/judging";
+import {
+  isRoundComplete,
+  judgeObjectiveAnswer,
+} from "@/feature/practice/domain/judging";
 import { db } from "@/config/db";
-import { bankQuestion, practiceProgress, practiceWrongRecord } from "@/db/schema";
+import {
+  bankQuestion,
+  practiceProgress,
+  practiceWrongRecord,
+} from "@/db/schema";
 import type { PracticeAnswerInput } from "@/feature/practice/validation";
 import type { PracticeAnsweredItemView } from "@/feature/practice/validation";
 import type { PracticeProgressView } from "@/feature/practice/validation";
@@ -83,11 +90,7 @@ export async function startPractice(
   if (bankRows.length === 0) {
     throw new ApiError(PRACTICE_CHAPTER_EMPTY);
   }
-  const existing = await readProgressRow(
-    userId,
-    input.subject,
-    input.chapter,
-  );
+  const existing = await readProgressRow(userId, input.subject, input.chapter);
   if (existing) {
     if (existing.status === "in_progress") {
       return toProgressView(existing);
@@ -184,11 +187,7 @@ export async function submitAnswer(
     },
     input.userAnswer,
   );
-  const progress = await readProgressRow(
-    userId,
-    input.subject,
-    input.chapter,
-  );
+  const progress = await readProgressRow(userId, input.subject, input.chapter);
   if (progress && progress.status === "completed") {
     throw new ApiError(PRACTICE_ROUND_COMPLETED);
   }
@@ -280,11 +279,7 @@ export async function skipQuestion(
   if (!questionRows[0]) {
     throw new ApiError(API_ERROR.NOT_FOUND);
   }
-  const progress = await readProgressRow(
-    userId,
-    input.subject,
-    input.chapter,
-  );
+  const progress = await readProgressRow(userId, input.subject, input.chapter);
   if (progress && progress.status === "completed") {
     throw new ApiError(PRACTICE_ROUND_COMPLETED);
   }

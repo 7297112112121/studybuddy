@@ -82,7 +82,10 @@ beforeEach(() => {
 
 function renderPractice(props: { subject?: string; chapter?: string } = {}) {
   return render(
-    <NextIntlClientProvider locale="zh-CN" messages={{ practice: practiceMessages }}>
+    <NextIntlClientProvider
+      locale="zh-CN"
+      messages={{ practice: practiceMessages }}
+    >
       <PracticePageClient
         subject={"subject" in props ? props.subject : "计算机网络"}
         chapter={"chapter" in props ? props.chapter : "第三章"}
@@ -91,7 +94,10 @@ function renderPractice(props: { subject?: string; chapter?: string } = {}) {
   );
 }
 
-function questionFixture(id: string, overrides: Partial<BankQuestionView> = {}): BankQuestionView {
+function questionFixture(
+  id: string,
+  overrides: Partial<BankQuestionView> = {},
+): BankQuestionView {
   return {
     id,
     questionType: "choice",
@@ -193,7 +199,11 @@ describe("PracticePageClient 进行中主流程", () => {
 
   it("判定落定:呈现对错反馈与正确答案,选项锁定【E-1/BR-04】", () => {
     setUpInProgress();
-    storeState.settled = { questionId: "q1", result: "correct", correctAnswer: "甲" };
+    storeState.settled = {
+      questionId: "q1",
+      result: "correct",
+      correctAnswer: "甲",
+    };
     renderPractice();
     const feedback = screen.getByTestId("practice-judgment-feedback");
     expect(feedback.textContent).toContain("回答正确");
@@ -208,9 +218,9 @@ describe("PracticePageClient 进行中主流程", () => {
     storeState.submitError = true;
     storeState.selectedAnswer = "甲";
     renderPractice();
-    expect(screen.getByTestId("practice-judgment-feedback").textContent).toContain(
-      "判定未返回,请重试",
-    );
+    expect(
+      screen.getByTestId("practice-judgment-feedback").textContent,
+    ).toContain("判定未返回,请重试");
     fireEvent.click(screen.getByTestId("practice-retry-button"));
     expect(retrySubmitMock).toHaveBeenCalledTimes(1);
   });
@@ -232,7 +242,9 @@ describe("PracticePageClient 进行中主流程", () => {
     storeState.currentIndex = 1;
     cleanup();
     renderPractice();
-    expect(screen.getByTestId("practice-question-nav").textContent).toContain("已跳");
+    expect(screen.getByTestId("practice-question-nav").textContent).toContain(
+      "已跳",
+    );
 
     fireEvent.click(screen.getByText("2. 题目q2"));
     expect(jumpToMock).toHaveBeenCalledWith(1);

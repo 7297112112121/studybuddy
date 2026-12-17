@@ -47,7 +47,10 @@ export default function PracticePageClient({
 
   if (!subject || !chapter) {
     return (
-      <div className="flex h-full items-center justify-center p-6" data-testid="practice-page">
+      <div
+        className="flex h-full items-center justify-center p-6"
+        data-testid="practice-page"
+      >
         <p className="text-sm text-muted-foreground">{t("page.entryHint")}</p>
       </div>
     );
@@ -98,7 +101,14 @@ export default function PracticePageClient({
         <p className="text-sm text-foreground">
           {scope ? `${scope.subject} · ${scope.chapter}` : null}
         </p>
-        <Button onClick={() => void usePracticeStore.getState().beginPractice().catch(() => {})}>
+        <Button
+          onClick={() =>
+            void usePracticeStore
+              .getState()
+              .beginPractice()
+              .catch(() => {})
+          }
+        >
           {t("page.startPractice")}
         </Button>
       </div>
@@ -114,8 +124,17 @@ export default function PracticePageClient({
         <p className="text-base font-semibold text-foreground">
           {t("page.completedTitle")}
         </p>
-        <p className="text-sm text-muted-foreground">{t("page.completedBody")}</p>
-        <Button onClick={() => void usePracticeStore.getState().beginPractice().catch(() => {})}>
+        <p className="text-sm text-muted-foreground">
+          {t("page.completedBody")}
+        </p>
+        <Button
+          onClick={() =>
+            void usePracticeStore
+              .getState()
+              .beginPractice()
+              .catch(() => {})
+          }
+        >
           {t("page.restartPractice")}
         </Button>
       </div>
@@ -123,10 +142,14 @@ export default function PracticePageClient({
   }
 
   const current = currentIndex !== null ? questions[currentIndex] : undefined;
-  const answeredMap = new Map(progress.answered.map((a) => [a.questionId, a.result]));
+  const answeredMap = new Map(
+    progress.answered.map((a) => [a.questionId, a.result]),
+  );
   const skippedSet = new Set(progress.skipped);
   const judged =
-    settled !== null && current !== undefined && settled.questionId === current.id;
+    settled !== null &&
+    current !== undefined &&
+    settled.questionId === current.id;
   const showFeedback = settled !== null || localJudge !== null || submitError;
 
   return (
@@ -140,7 +163,9 @@ export default function PracticePageClient({
             total={questions.length}
             selectedAnswer={selectedAnswer}
             judged={judged}
-            onSelect={(answer) => usePracticeStore.getState().selectAnswer(answer)}
+            onSelect={(answer) =>
+              usePracticeStore.getState().selectAnswer(answer)
+            }
           />
         )}
         {showFeedback && settled !== null && current && (
@@ -150,25 +175,47 @@ export default function PracticePageClient({
           />
         )}
         {showFeedback && settled === null && localJudge !== null && current && (
-          <JudgmentFeedback
-            kind={localJudge}
-            correctAnswer={current.answer}
-          />
+          <JudgmentFeedback kind={localJudge} correctAnswer={current.answer} />
         )}
-        {showFeedback && submitError && settled === null && localJudge === null && (
-          <JudgmentFeedback kind="retry" correctAnswer="" onRetry={() => void usePracticeStore.getState().retrySubmit().catch(() => {})} />
-        )}
-        <div className="flex h-16 flex-none items-center justify-between" data-testid="practice-actions">
+        {showFeedback &&
+          submitError &&
+          settled === null &&
+          localJudge === null && (
+            <JudgmentFeedback
+              kind="retry"
+              correctAnswer=""
+              onRetry={() =>
+                void usePracticeStore
+                  .getState()
+                  .retrySubmit()
+                  .catch(() => {})
+              }
+            />
+          )}
+        <div
+          className="flex h-16 flex-none items-center justify-between"
+          data-testid="practice-actions"
+        >
           <Button
             variant="outline"
             disabled={judged || pending}
-            onClick={() => void usePracticeStore.getState().skipCurrent().catch(() => {})}
+            onClick={() =>
+              void usePracticeStore
+                .getState()
+                .skipCurrent()
+                .catch(() => {})
+            }
           >
             {t("page.skip")}
           </Button>
           <Button
             disabled={selectedAnswer === null || judged || pending}
-            onClick={() => void usePracticeStore.getState().submitAnswer().catch(() => {})}
+            onClick={() =>
+              void usePracticeStore
+                .getState()
+                .submitAnswer()
+                .catch(() => {})
+            }
             data-testid="practice-submit"
           >
             {t("page.submit")}

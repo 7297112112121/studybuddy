@@ -5,16 +5,10 @@
  */
 import { z } from "zod";
 
-import {
-  BANK_CHAPTER_MAX,
-  BANK_SUBJECT_MAX,
-} from "@/feature/bank/validation";
+import { BANK_CHAPTER_MAX, BANK_SUBJECT_MAX } from "@/feature/bank/validation";
 
 /** 轮状态取值域:进行中/已完成(5.3 状态机)。 */
-export const PRACTICE_ROUND_STATUSES = [
-  "in_progress",
-  "completed",
-] as const;
+export const PRACTICE_ROUND_STATUSES = ["in_progress", "completed"] as const;
 export type PracticeRoundStatus = (typeof PRACTICE_ROUND_STATUSES)[number];
 
 /** 判定结果取值域:对/错。 */

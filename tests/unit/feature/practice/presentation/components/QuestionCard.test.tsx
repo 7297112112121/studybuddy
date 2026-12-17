@@ -26,7 +26,10 @@ function renderCard(props: Partial<Parameters<typeof QuestionCard>[0]> = {}) {
   };
   const onSelect = vi.fn();
   render(
-    <NextIntlClientProvider locale="zh-CN" messages={{ practice: practiceMessages }}>
+    <NextIntlClientProvider
+      locale="zh-CN"
+      messages={{ practice: practiceMessages }}
+    >
       <QuestionCard
         question={question}
         index={0}
@@ -66,21 +69,33 @@ describe("QuestionCard 选择题变体", () => {
 
   it("选中态 aria-checked=true;未选 false", () => {
     renderCard({ selectedAnswer: "七层" });
-    expect(screen.getByRole("radio", { name: "七层" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("radio", { name: "四层" }).getAttribute("aria-checked")).toBe("false");
+    expect(
+      screen.getByRole("radio", { name: "七层" }).getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(
+      screen.getByRole("radio", { name: "四层" }).getAttribute("aria-checked"),
+    ).toBe("false");
   });
 
   it("已落定(judged)→ 选项禁用", () => {
     renderCard({ judged: true });
-    expect(screen.getByRole("radio", { name: "七层" }).hasAttribute("disabled")).toBe(true);
+    expect(
+      screen.getByRole("radio", { name: "七层" }).hasAttribute("disabled"),
+    ).toBe(true);
   });
 });
 
 describe("QuestionCard 判断题变体", () => {
-  function renderTrueFalse(selectedAnswer: string | null = null, judged = false) {
+  function renderTrueFalse(
+    selectedAnswer: string | null = null,
+    judged = false,
+  ) {
     const onSelect = vi.fn();
     render(
-      <NextIntlClientProvider locale="zh-CN" messages={{ practice: practiceMessages }}>
+      <NextIntlClientProvider
+        locale="zh-CN"
+        messages={{ practice: practiceMessages }}
+      >
         <QuestionCard
           question={{
             id: "q2",
@@ -117,6 +132,8 @@ describe("QuestionCard 判断题变体", () => {
 
     cleanup();
     renderTrueFalse(null, true);
-    expect(screen.getByRole("button", { name: "对" }).hasAttribute("disabled")).toBe(true);
+    expect(
+      screen.getByRole("button", { name: "对" }).hasAttribute("disabled"),
+    ).toBe(true);
   });
 });

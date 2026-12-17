@@ -55,7 +55,10 @@ test.describe("客观题练习旅程", () => {
     await expect(page).toHaveURL(new RegExp("/practice\\?"));
 
     // 未开始态:开始练习入口 → 首题呈现
-    await page.getByTestId("practice-round-entry").getByRole("button", { name: "开始练习" }).click();
+    await page
+      .getByTestId("practice-round-entry")
+      .getByRole("button", { name: "开始练习" })
+      .click();
     const card = page.getByTestId("practice-question-card");
     await expect(card).toBeVisible();
     await expect(page.getByText("第 1/2 题")).toBeVisible();
@@ -68,7 +71,9 @@ test.describe("客观题练习旅程", () => {
     await expect(feedback).toContainText("正确答案:七层");
 
     // 导航跳第二题(判断题)→ 点「对」提交 → 全部判定完成转完成态
-    await page.getByRole("button", { name: /2\. UDP 是面向连接的传输层协议/ }).click();
+    await page
+      .getByRole("button", { name: /2\. UDP 是面向连接的传输层协议/ })
+      .click();
     await page.getByRole("button", { name: "对", exact: true }).click();
     await page.getByRole("button", { name: "提交作答" }).click();
     await expect(page.getByTestId("practice-completed")).toBeVisible();

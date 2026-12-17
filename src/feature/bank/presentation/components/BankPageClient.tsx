@@ -55,7 +55,9 @@ export default function BankPageClient() {
           </span>
           {scope ? (
             <Link
-              href={`/practice?subject=${encodeURIComponent(scope.subject)}&chapter=${encodeURIComponent(scope.chapter)}` as Route}
+              href={
+                `/practice?subject=${encodeURIComponent(scope.subject)}&chapter=${encodeURIComponent(scope.chapter)}` as Route
+              }
               className="ml-auto"
             >
               <Button size="sm" data-testid="bank-practice-entry">

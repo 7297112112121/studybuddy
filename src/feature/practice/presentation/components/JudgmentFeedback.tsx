@@ -50,7 +50,12 @@ export default function JudgmentFeedback({
         )}
       </div>
       {kind === "retry" && onRetry && (
-        <Button variant="outline" size="sm" onClick={onRetry} data-testid="practice-retry-button">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onRetry}
+          data-testid="practice-retry-button"
+        >
           {t("page.retryJudge")}
         </Button>
       )}

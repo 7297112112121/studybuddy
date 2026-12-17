@@ -5,10 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  BANK_CHAPTER_MAX,
-  BANK_SUBJECT_MAX,
-} from "@/feature/bank/validation";
+import { BANK_CHAPTER_MAX, BANK_SUBJECT_MAX } from "@/feature/bank/validation";
 import {
   PRACTICE_QUESTION_ID_MAX,
   PRACTICE_USER_ANSWER_MAX,
@@ -35,9 +32,7 @@ describe("practiceScopeSchema(科目/章节范围入参)", () => {
       chapter: "第三章",
     });
     expect(parsed.success).toBe(false);
-    expect(parsed.error?.issues[0]?.message).toBe(
-      "bank.error.subjectRequired",
-    );
+    expect(parsed.error?.issues[0]?.message).toBe("bank.error.subjectRequired");
   });
 
   it("科目超题库同源上限 → bank.error.subjectTooLong", () => {
@@ -46,9 +41,7 @@ describe("practiceScopeSchema(科目/章节范围入参)", () => {
       chapter: "第三章",
     });
     expect(parsed.success).toBe(false);
-    expect(parsed.error?.issues[0]?.message).toBe(
-      "bank.error.subjectTooLong",
-    );
+    expect(parsed.error?.issues[0]?.message).toBe("bank.error.subjectTooLong");
   });
 
   it("章节为空 → bank.error.chapterRequired", () => {
@@ -57,9 +50,7 @@ describe("practiceScopeSchema(科目/章节范围入参)", () => {
       chapter: "",
     });
     expect(parsed.success).toBe(false);
-    expect(parsed.error?.issues[0]?.message).toBe(
-      "bank.error.chapterRequired",
-    );
+    expect(parsed.error?.issues[0]?.message).toBe("bank.error.chapterRequired");
   });
 
   it("章节超题库同源上限 → bank.error.chapterTooLong", () => {
@@ -68,9 +59,7 @@ describe("practiceScopeSchema(科目/章节范围入参)", () => {
       chapter: "C".repeat(BANK_CHAPTER_MAX + 1),
     });
     expect(parsed.success).toBe(false);
-    expect(parsed.error?.issues[0]?.message).toBe(
-      "bank.error.chapterTooLong",
-    );
+    expect(parsed.error?.issues[0]?.message).toBe("bank.error.chapterTooLong");
   });
 });
 
@@ -177,9 +166,7 @@ describe("practiceProgressViewSchema(进度视图契约)", () => {
 
 describe("practiceProgressOrNullViewSchema(进度可空视图)", () => {
   it("null 载荷(未开始态)→ 通过", () => {
-    expect(
-      practiceProgressOrNullViewSchema.safeParse(null).success,
-    ).toBe(true);
+    expect(practiceProgressOrNullViewSchema.safeParse(null).success).toBe(true);
   });
 
   it("进度视图载荷 → 通过", () => {

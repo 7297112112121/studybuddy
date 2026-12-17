@@ -25,7 +25,12 @@ import { API_ROUTES } from "@/config/routes";
 import { practiceProgressViewSchema } from "@/feature/practice/validation";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import { db } from "@/config/db";
-import { bankQuestion, practiceProgress, practiceWrongRecord, user } from "@/db/schema";
+import {
+  bankQuestion,
+  practiceProgress,
+  practiceWrongRecord,
+  user,
+} from "@/db/schema";
 
 const PROGRESS_BASE = `http://localhost${API_ROUTES.practiceProgress}`;
 const START_BASE = `http://localhost${API_ROUTES.practiceStart}`;
@@ -105,7 +110,11 @@ function wrongRowsOf(userId: string) {
 
 function postJson(base: string, body: unknown): Promise<Response> {
   return (
-    base === START_BASE ? postStartRoute : base === ANSWER_BASE ? postAnswerRoute : postSkipRoute
+    base === START_BASE
+      ? postStartRoute
+      : base === ANSWER_BASE
+        ? postAnswerRoute
+        : postSkipRoute
   )(
     new Request(base, {
       method: "POST",
@@ -133,7 +142,11 @@ describe("/api/practice(tests/endpoint/practice)", () => {
     expect(await progress.json()).toEqual({ ok: false, error: "UNAUTHORIZED" });
     const start = await postJson(START_BASE, SCOPE);
     expect(start.status).toBe(401);
-    const answer = await postJson(ANSWER_BASE, { ...SCOPE, questionId: "q1", userAnswer: "七层" });
+    const answer = await postJson(ANSWER_BASE, {
+      ...SCOPE,
+      questionId: "q1",
+      userAnswer: "七层",
+    });
     expect(answer.status).toBe(401);
     const skip = await postJson(SKIP_BASE, { ...SCOPE, questionId: "q1" });
     expect(skip.status).toBe(401);
@@ -142,7 +155,10 @@ describe("/api/practice(tests/endpoint/practice)", () => {
   it("非法入参:作答缺 userAnswer / questionId 超长 → 400 + practice.error 字段键【X-3】", async () => {
     const userId = await makeUser("bad-input");
     signIn(userId);
-    const noAnswer = await postJson(ANSWER_BASE, { ...SCOPE, questionId: "q1" });
+    const noAnswer = await postJson(ANSWER_BASE, {
+      ...SCOPE,
+      questionId: "q1",
+    });
     expect(noAnswer.status).toBe(400);
     expect(await noAnswer.json()).toEqual({
       ok: false,
@@ -226,7 +242,11 @@ describe("/api/practice(tests/endpoint/practice)", () => {
     signIn(userId);
     const question = await seedQuestion(userId);
     // 客观题在库 ≥ 2,首答不判完成,续作口径才可达(完成口径裁定 A)
-    await seedQuestion(userId, { stem: "备用客观题。", options: ["甲", "乙"], answer: "甲" });
+    await seedQuestion(userId, {
+      stem: "备用客观题。",
+      options: ["甲", "乙"],
+      answer: "甲",
+    });
     await postJson(START_BASE, SCOPE);
     await postJson(ANSWER_BASE, {
       ...SCOPE,
@@ -272,7 +292,11 @@ describe("/api/practice(tests/endpoint/practice)", () => {
     signIn(userId);
     const question = await seedQuestion(userId);
     // 客观题在库 ≥ 2,首答不判完成,轮保持进行中(完成口径裁定 A)
-    await seedQuestion(userId, { stem: "备用客观题。", options: ["甲", "乙"], answer: "甲" });
+    await seedQuestion(userId, {
+      stem: "备用客观题。",
+      options: ["甲", "乙"],
+      answer: "甲",
+    });
     await postJson(START_BASE, SCOPE);
 
     const response = await postJson(ANSWER_BASE, {
@@ -283,7 +307,12 @@ describe("/api/practice(tests/endpoint/practice)", () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
       ok: boolean;
-      data: { questionId: string; result: string; correctAnswer: string; status: string };
+      data: {
+        questionId: string;
+        result: string;
+        correctAnswer: string;
+        status: string;
+      };
     };
     expect(body.data).toEqual({
       questionId: question.id,
@@ -341,7 +370,11 @@ describe("/api/practice(tests/endpoint/practice)", () => {
     signIn(userId);
     const question = await seedQuestion(userId);
     // 客观题在库 ≥ 2,首答不判完成,重复提交才可达 BR-04 拒绝(完成口径裁定 A)
-    await seedQuestion(userId, { stem: "备用客观题。", options: ["甲", "乙"], answer: "甲" });
+    await seedQuestion(userId, {
+      stem: "备用客观题。",
+      options: ["甲", "乙"],
+      answer: "甲",
+    });
     await postJson(START_BASE, SCOPE);
     await postJson(ANSWER_BASE, {
       ...SCOPE,
@@ -375,7 +408,11 @@ describe("/api/practice(tests/endpoint/practice)", () => {
       answer: "错",
     });
     await postJson(START_BASE, SCOPE);
-    await postJson(ANSWER_BASE, { ...SCOPE, questionId: q1.id, userAnswer: "七层" });
+    await postJson(ANSWER_BASE, {
+      ...SCOPE,
+      questionId: q1.id,
+      userAnswer: "七层",
+    });
 
     const response = await postJson(ANSWER_BASE, {
       ...SCOPE,
@@ -466,7 +503,10 @@ describe("/api/practice(tests/endpoint/practice)", () => {
       ok: false,
       error: "PRACTICE_ROUND_COMPLETED",
     });
-    const skip = await postJson(SKIP_BASE, { ...SCOPE, questionId: question.id });
+    const skip = await postJson(SKIP_BASE, {
+      ...SCOPE,
+      questionId: question.id,
+    });
     expect(skip.status).toBe(409);
   });
 
@@ -476,9 +516,15 @@ describe("/api/practice(tests/endpoint/practice)", () => {
     const question = await seedQuestion(userId);
     await postJson(START_BASE, SCOPE);
 
-    const first = await postJson(SKIP_BASE, { ...SCOPE, questionId: question.id });
+    const first = await postJson(SKIP_BASE, {
+      ...SCOPE,
+      questionId: question.id,
+    });
     expect(first.status).toBe(200);
-    const second = await postJson(SKIP_BASE, { ...SCOPE, questionId: question.id });
+    const second = await postJson(SKIP_BASE, {
+      ...SCOPE,
+      questionId: question.id,
+    });
     expect(second.status).toBe(200);
 
     const rows = await progressRowsOf(userId);
@@ -573,7 +619,11 @@ describe("/api/practice(tests/endpoint/practice)", () => {
     await postJson(START_BASE, SCOPE);
 
     const [r1, r2] = await Promise.all([
-      postJson(ANSWER_BASE, { ...SCOPE, questionId: q1.id, userAnswer: "七层" }),
+      postJson(ANSWER_BASE, {
+        ...SCOPE,
+        questionId: q1.id,
+        userAnswer: "七层",
+      }),
       postJson(ANSWER_BASE, { ...SCOPE, questionId: q2.id, userAnswer: "错" }),
     ]);
     expect(r1.status).toBe(200);

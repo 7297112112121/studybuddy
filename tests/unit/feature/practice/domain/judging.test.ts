@@ -14,19 +14,13 @@ import {
 describe("judgeObjectiveAnswer(客观题判定)", () => {
   it("选择题:所选选项文本与正确答案一致 → correct", () => {
     expect(
-      judgeObjectiveAnswer(
-        { questionType: "choice", answer: "七层" },
-        "七层",
-      ),
+      judgeObjectiveAnswer({ questionType: "choice", answer: "七层" }, "七层"),
     ).toBe("correct");
   });
 
   it("选择题:所选选项文本与正确答案不一致 → wrong", () => {
     expect(
-      judgeObjectiveAnswer(
-        { questionType: "choice", answer: "七层" },
-        "四层",
-      ),
+      judgeObjectiveAnswer({ questionType: "choice", answer: "七层" }, "四层"),
     ).toBe("wrong");
   });
 
@@ -37,10 +31,7 @@ describe("judgeObjectiveAnswer(客观题判定)", () => {
     ["错", "对", "wrong"],
   ])("判断题:正确答案 %s、作答 %s → %s", (answer, userAnswer, expected) => {
     expect(
-      judgeObjectiveAnswer(
-        { questionType: "true_false", answer },
-        userAnswer,
-      ),
+      judgeObjectiveAnswer({ questionType: "true_false", answer }, userAnswer),
     ).toBe(expected);
   });
 
@@ -56,9 +47,7 @@ describe("judgeObjectiveAnswer(客观题判定)", () => {
 
 describe("isRoundComplete(轮完成检测,BR-10/11)", () => {
   it("在库全部题目均已答(无残留)→ true", () => {
-    expect(
-      isRoundComplete(["q1", "q2"], ["q1", "q2"]),
-    ).toBe(true);
+    expect(isRoundComplete(["q1", "q2"], ["q1", "q2"])).toBe(true);
   });
 
   it("存在未答在库题目(跳过算未答)→ false", () => {
@@ -66,9 +55,7 @@ describe("isRoundComplete(轮完成检测,BR-10/11)", () => {
   });
 
   it("answered 含已删题目残留,在库全集已答 → 按在库交集判 true(BR-11)", () => {
-    expect(
-      isRoundComplete(["q1", "q2", "deleted"], ["q1", "q2"]),
-    ).toBe(true);
+    expect(isRoundComplete(["q1", "q2", "deleted"], ["q1", "q2"])).toBe(true);
   });
 
   it("在库题目集为空 → false(防御:空轮不判完成)", () => {

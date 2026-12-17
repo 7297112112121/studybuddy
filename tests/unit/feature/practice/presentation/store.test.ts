@@ -144,18 +144,16 @@ describe("practice store 写编排", () => {
       currentIndex: 0,
       selectedAnswer: "甲",
     });
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        responseOf(
-          okBody({
-            questionId: "q1",
-            result: "correct",
-            correctAnswer: "甲",
-            status: "in_progress",
-          }),
-        ),
-      );
+    const fetchMock = vi.fn().mockResolvedValue(
+      responseOf(
+        okBody({
+          questionId: "q1",
+          result: "correct",
+          correctAnswer: "甲",
+          status: "in_progress",
+        }),
+      ),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await usePracticeStore.getState().submitAnswer();
@@ -184,12 +182,20 @@ describe("practice store 写编排", () => {
     const fetchMock = vi.fn(
       () =>
         new Promise((resolve) => {
-          setTimeout(() => resolve(responseOf(okBody({
-            questionId: "q1",
-            result: "correct",
-            correctAnswer: "甲",
-            status: "in_progress",
-          }))), 0);
+          setTimeout(
+            () =>
+              resolve(
+                responseOf(
+                  okBody({
+                    questionId: "q1",
+                    result: "correct",
+                    correctAnswer: "甲",
+                    status: "in_progress",
+                  }),
+                ),
+              ),
+            0,
+          );
         }),
     );
     vi.stubGlobal("fetch", fetchMock);
@@ -230,18 +236,16 @@ describe("practice store 写编排", () => {
       selectedAnswer: "乙",
       submitError: true,
     });
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(
-        responseOf(
-          okBody({
-            questionId: "q1",
-            result: "wrong",
-            correctAnswer: "甲",
-            status: "in_progress",
-          }),
-        ),
-      );
+    const fetchMock = vi.fn().mockResolvedValue(
+      responseOf(
+        okBody({
+          questionId: "q1",
+          result: "wrong",
+          correctAnswer: "甲",
+          status: "in_progress",
+        }),
+      ),
+    );
     vi.stubGlobal("fetch", fetchMock);
 
     await usePracticeStore.getState().retrySubmit();
@@ -263,9 +267,7 @@ describe("practice store 写编排", () => {
       currentIndex: 0,
       selectedAnswer: "甲",
     });
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(responseOf(okBody(undefined)));
+    const fetchMock = vi.fn().mockResolvedValue(responseOf(okBody(undefined)));
     vi.stubGlobal("fetch", fetchMock);
 
     await usePracticeStore.getState().skipCurrent();
@@ -279,7 +281,11 @@ describe("practice store 写编排", () => {
 
 describe("practice store 本地导航(纯本地态,已实现)", () => {
   it("selectAnswer:暂存所选并清除上一次失败/本地判定态", () => {
-    usePracticeStore.setState({ selectedAnswer: "甲", localJudge: "wrong", submitError: true });
+    usePracticeStore.setState({
+      selectedAnswer: "甲",
+      localJudge: "wrong",
+      submitError: true,
+    });
     usePracticeStore.getState().selectAnswer("乙");
     const state = usePracticeStore.getState();
     expect(state.selectedAnswer).toBe("乙");

@@ -10,7 +10,9 @@ type PracticePageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export default async function PracticePage({ searchParams }: PracticePageProps) {
+export default async function PracticePage({
+  searchParams,
+}: PracticePageProps) {
   const params = await searchParams;
   return (
     <PracticePageClient
