@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ROUTES } from "@/config/routes";
+import { ROUTES, apiBankQuestion } from "@/config/routes";
 
 describe("ROUTES 路由常量（边界 #7）", () => {
   it("路径全集与现行契约一致(管理端四路由:页面背景管理+Agent 设置+模型配置+工具管理)", () => {
@@ -17,5 +17,10 @@ describe("ROUTES 路由常量（边界 #7）", () => {
       adminTools: "/admin/tools",
       adminLogin: "/admin/login",
     });
+  });
+
+  it("动态段端点单点构造:apiBankQuestion 编码题目 id", () => {
+    expect(apiBankQuestion("q-1")).toBe("/api/bank/questions/q-1");
+    expect(apiBankQuestion("a/b")).toBe("/api/bank/questions/a%2Fb");
   });
 });

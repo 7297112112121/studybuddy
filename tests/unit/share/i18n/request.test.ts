@@ -18,4 +18,13 @@ describe("getRequestConfig（ADR-0010 无前缀策略）", () => {
     expect(config.messages?.auth).toBeDefined();
     expect(config.messages?.auth.account.required).toBe("请输入账户名");
   });
+
+  it("messages 并入 practice 命名空间(练习页文案真源)", async () => {
+    const config = await getRequestConfigFn({
+      requestLocale: Promise.resolve(undefined),
+    });
+
+    expect(config.messages?.practice).toBeDefined();
+    expect(config.messages?.practice.page.startPractice).toBe("开始练习");
+  });
 });

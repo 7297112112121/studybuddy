@@ -149,5 +149,20 @@ describe("BankPageClient 交互接线(归编码阶段,呈红)", () => {
     fireEvent.click(screen.getByTestId("bank-question-delete"));
     expect(screen.getByText("确认清除这道题?")).toBeInTheDocument();
     expect(removeQuestionMock).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("bank-question-confirm-delete"));
+    expect(removeQuestionMock).toHaveBeenCalledWith("q1");
+  });
+
+  it("挂载即装载科目树;侧树标注与章节栏标题两分支呈现", () => {
+    renderBankPage();
+    expect(loadTreeMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("科目章节")).toBeInTheDocument();
+    expect(screen.getByText("章节概览")).toBeInTheDocument();
+
+    storeState.scope = { subject: "计算机网络", chapter: "第三章" };
+    cleanup();
+    renderBankPage();
+    expect(screen.getByText("计算机网络 · 第三章")).toBeInTheDocument();
   });
 });

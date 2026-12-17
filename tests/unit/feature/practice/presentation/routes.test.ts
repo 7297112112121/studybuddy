@@ -17,6 +17,7 @@ describe("parsePracticeScope(练习范围参数解析)", () => {
     ["缺 subject", { chapter: "第三章" }],
     ["缺 chapter", { subject: "计算机网络" }],
     ["subject 为空串", { subject: "", chapter: "第三章" }],
+    ["chapter 为空串", { subject: "计算机网络", chapter: "" }],
     ["subject 为数组形态", { subject: ["a"], chapter: "第三章" }],
   ])("%s → null", (_name, params) => {
     expect(parsePracticeScope(params)).toBeNull();

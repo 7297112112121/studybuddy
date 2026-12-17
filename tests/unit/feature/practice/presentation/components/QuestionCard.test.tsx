@@ -57,8 +57,16 @@ describe("QuestionCard 选择题变体", () => {
     renderCard();
     expect(screen.getByText("OSI 参考模型共分为几层?")).toBeTruthy();
     expect(screen.getByText(/第 1\/2 题/)).toBeTruthy();
+    expect(
+      screen.getByTestId("practice-question-card").textContent,
+    ).toContain("· 选择题");
     expect(screen.getByRole("radio", { name: "四层" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "七层" })).toBeTruthy();
+    expect(
+      screen
+        .getByRole("radiogroup", { name: "选项" })
+        .getAttribute("aria-label"),
+    ).toBe("选项");
   });
 
   it("点选选项 → onSelect 收到选项文本", () => {
@@ -67,21 +75,30 @@ describe("QuestionCard 选择题变体", () => {
     expect(onSelect).toHaveBeenCalledWith("七层");
   });
 
-  it("选中态 aria-checked=true;未选 false", () => {
+  it("选中态 aria-checked=true 且主色高亮;未选 false 且非主色", () => {
     renderCard({ selectedAnswer: "七层" });
-    expect(
-      screen.getByRole("radio", { name: "七层" }).getAttribute("aria-checked"),
-    ).toBe("true");
-    expect(
-      screen.getByRole("radio", { name: "四层" }).getAttribute("aria-checked"),
-    ).toBe("false");
+    const selected = screen.getByRole("radio", { name: "七层" });
+    const unselected = screen.getByRole("radio", { name: "四层" });
+    expect(selected.getAttribute("aria-checked")).toBe("true");
+    expect(unselected.getAttribute("aria-checked")).toBe("false");
+    expect(selected.className).toContain("border-primary");
+    expect(unselected.className).toContain("border-border");
+    expect(unselected.className).not.toContain("border-primary");
   });
 
-  it("已落定(judged)→ 选项禁用", () => {
-    renderCard({ judged: true });
-    expect(
-      screen.getByRole("radio", { name: "七层" }).hasAttribute("disabled"),
-    ).toBe(true);
+  it("已落定(judged)→ 选项禁用且锁定态样式;未锁定为可点样式", () => {
+    renderCard({ judged: true, selectedAnswer: "七层" });
+    const locked = screen.getByRole("radio", { name: "七层" });
+    expect(locked.hasAttribute("disabled")).toBe(true);
+    expect(locked.className).toContain("cursor-not-allowed");
+    expect(locked.className).toContain("opacity-60");
+    expect(locked.className).not.toContain("cursor-pointer");
+
+    cleanup();
+    renderCard();
+    const editable = screen.getByRole("radio", { name: "七层" });
+    expect(editable.className).toContain("cursor-pointer");
+    expect(editable.className).not.toContain("cursor-not-allowed");
   });
 });
 
@@ -135,5 +152,17 @@ describe("QuestionCard 判断题变体", () => {
     expect(
       screen.getByRole("button", { name: "对" }).hasAttribute("disabled"),
     ).toBe(true);
+  });
+
+  it("选中态 aria-pressed=true 且主色高亮;未选 false 且非主色", () => {
+    renderTrueFalse("对");
+    const selected = screen.getByRole("button", { name: "对" });
+    const unselected = screen.getByRole("button", { name: "错" });
+    expect(selected.getAttribute("aria-pressed")).toBe("true");
+    expect(unselected.getAttribute("aria-pressed")).toBe("false");
+    expect(selected.className).toContain("border-primary");
+    expect(unselected.className).toContain("border-border");
+    expect(unselected.className).not.toContain("border-primary");
+    expect(selected.className).toContain("cursor-pointer");
   });
 });

@@ -54,35 +54,44 @@ test.describe("客观题练习旅程", () => {
     await entry.click();
     await expect(page).toHaveURL(new RegExp("/practice\\?"));
 
-    // 未开始态:开始练习入口 → 首题呈现
+    // 未开始态:开始练习入口 → 题目卡与双题导航呈现(呈现顺序不依赖
+    // 入库序:批内 createdAt 同值,uuid 兜底序随机,旅程按题干定位)
     await page
       .getByTestId("practice-round-entry")
       .getByRole("button", { name: "开始练习" })
       .click();
     const card = page.getByTestId("practice-question-card");
+    const choiceNav = page.getByRole("button", {
+      name: /OSI 参考模型共分为几层/,
+    });
+    const trueFalseNav = page.getByRole("button", {
+      name: /UDP 是面向连接的传输层协议/,
+    });
     await expect(card).toBeVisible();
-    await expect(page.getByText("第 1/2 题")).toBeVisible();
+    await expect(choiceNav).toBeVisible();
+    await expect(trueFalseNav).toBeVisible();
 
-    // 选择题:点选正确答案 → 提交 → 本地即时判定与服务端复核一致(回答正确)
+    // 导航定位选择题 → 点选正确答案 → 提交 → 本地即时判定与服务端
+    // 复核一致(回答正确)
+    await choiceNav.click();
+    await expect(card.getByText(/第 \d\/2 题/)).toBeVisible();
     await page.getByRole("radio", { name: "七层" }).click();
     await page.getByRole("button", { name: "提交作答" }).click();
     const feedback = page.getByTestId("practice-judgment-feedback");
     await expect(feedback).toContainText("回答正确");
     await expect(feedback).toContainText("正确答案:七层");
 
-    // 导航跳第二题(判断题)→ 点「对」提交 → 全部判定完成转完成态
-    await page
-      .getByRole("button", { name: /2\. UDP 是面向连接的传输层协议/ })
-      .click();
+    // 导航跳判断题 → 点「对」提交 → 全部判定完成转完成态
+    await trueFalseNav.click();
     await page.getByRole("button", { name: "对", exact: true }).click();
     await page.getByRole("button", { name: "提交作答" }).click();
     await expect(page.getByTestId("practice-completed")).toBeVisible();
     await expect(page.getByText("本轮已完成")).toBeVisible();
 
-    // 再刷一轮:重置新一轮,首题重新可答(BR-08,上轮不带入)
+    // 再刷一轮:重置新一轮,题目重新可答(BR-08,上轮不带入)
     await page.getByRole("button", { name: "再刷一轮" }).click();
     await expect(card).toBeVisible();
-    await expect(page.getByText("第 1/2 题")).toBeVisible();
+    await choiceNav.click();
     await expect(page.getByRole("radio", { name: "七层" })).toBeEnabled();
 
     await collector.expectClean();

@@ -277,6 +277,269 @@ describe("practice store 写编排", () => {
     expect(state.currentIndex).toBe(1);
     expect(state.selectedAnswer).toBeNull();
   });
+
+  it("skipCurrent:重复跳题幂等,skipped 单条不重复追加", async () => {
+    usePracticeStore.setState({
+      scope: { subject: "计算机网络", chapter: "第三章" },
+      questions: [questionFixture("q1"), questionFixture("q2")],
+      progress: { status: "in_progress", answered: [], skipped: ["q1"] },
+      currentIndex: 0,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(responseOf(okBody(undefined))),
+    );
+
+    await usePracticeStore.getState().skipCurrent();
+    const state = usePracticeStore.getState();
+    expect(state.progress!.skipped).toEqual(["q1"]);
+    expect(state.currentIndex).toBe(1);
+  });
+
+  it("skipCurrent:请求失败 → pending 复位,skipped/导航/所选不变", async () => {
+    usePracticeStore.setState({
+      scope: { subject: "计算机网络", chapter: "第三章" },
+      questions: [questionFixture("q1"), questionFixture("q2")],
+      progress: { status: "in_progress", answered: [], skipped: [] },
+      currentIndex: 0,
+      selectedAnswer: "甲",
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(responseOf(errorBody("SAVE_FAILED"))),
+    );
+
+    await usePracticeStore.getState().skipCurrent();
+    const state = usePracticeStore.getState();
+    expect(state.pending).toBe(false);
+    expect(state.progress!.skipped).toEqual([]);
+    expect(state.currentIndex).toBe(0);
+    expect(state.selectedAnswer).toBe("甲");
+  });
+
+  it("skipCurrent:无进度行 → 建进度(进行中)且 skipped 单条", async () => {
+    usePracticeStore.setState({
+      scope: { subject: "计算机网络", chapter: "第三章" },
+      questions: [questionFixture("q1"), questionFixture("q2")],
+      progress: null,
+      currentIndex: 0,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(responseOf(okBody(undefined))),
+    );
+
+    await usePracticeStore.getState().skipCurrent();
+    const state = usePracticeStore.getState();
+    expect(state.progress).toEqual({
+      status: "in_progress",
+      answered: [],
+      skipped: ["q1"],
+    });
+    expect(state.currentIndex).toBe(1);
+  });
+
+  it("skipCurrent:无 scope → 空操作不发起请求", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await usePracticeStore.getState().skipCurrent();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("submitAnswer:无进度行回执落定 → 进度自回执构建,本地判定清除", async () => {
+    usePracticeStore.setState({
+      scope: { subject: "计算机网络", chapter: "第三章" },
+      questions: [questionFixture("q1")],
+      progress: null,
+      currentIndex: 0,
+      selectedAnswer: "甲",
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        responseOf(
+          okBody({
+            questionId: "q1",
+            result: "correct",
+            correctAnswer: "甲",
+            status: "in_progress",
+          }),
+        ),
+      ),
+    );
+
+    await usePracticeStore.getState().submitAnswer();
+    const state = usePracticeStore.getState();
+    expect(state.progress).toEqual({
+      status: "in_progress",
+      answered: [{ questionId: "q1", result: "correct" }],
+      skipped: [],
+    });
+    expect(state.settled).toEqual({
+      questionId: "q1",
+      result: "correct",
+      correctAnswer: "甲",
+    });
+    expect(state.localJudge).toBeNull();
+    expect(state.pending).toBe(false);
+  });
+
+  it("submitAnswer:同题旧记录被回执替换,skipped 集移除该题", async () => {
+    usePracticeStore.setState({
+      scope: { subject: "计算机网络", chapter: "第三章" },
+      questions: [questionFixture("q1")],
+      progress: {
+        status: "in_progress",
+        answered: [{ questionId: "q1", result: "wrong" }],
+        skipped: ["q1"],
+      },
+      currentIndex: 0,
+      selectedAnswer: "甲",
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        responseOf(
+          okBody({
+            questionId: "q1",
+            result: "correct",
+            correctAnswer: "甲",
+            status: "in_progress",
+          }),
+        ),
+      ),
+    );
+
+    await usePracticeStore.getState().submitAnswer();
+    const state = usePracticeStore.getState();
+    expect(state.progress!.answered).toEqual([
+      { questionId: "q1", result: "correct" },
+    ]);
+    expect(state.progress!.skipped).toEqual([]);
+  });
+
+  it("submitAnswer:未选择/无当前题/无 scope → 空操作不发起请求", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const base = {
+      scope: { subject: "计算机网络", chapter: "第三章" },
+      questions: [questionFixture("q1")],
+      progress: { status: "in_progress" as const, answered: [], skipped: [] },
+    };
+
+    usePracticeStore.setState({
+      ...base,
+      currentIndex: 0,
+      selectedAnswer: null,
+    });
+    await usePracticeStore.getState().submitAnswer();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    usePracticeStore.setState({
+      ...base,
+      currentIndex: null,
+      selectedAnswer: "甲",
+    });
+    await usePracticeStore.getState().submitAnswer();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    usePracticeStore.setState({
+      scope: null,
+      questions: [questionFixture("q1")],
+      progress: { status: "in_progress" as const, answered: [], skipped: [] },
+      currentIndex: 0,
+      selectedAnswer: "甲",
+    });
+    await usePracticeStore.getState().submitAnswer();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("beginPractice:无 scope → 空操作;请求失败 → 进度不写入", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(responseOf(errorBody("PRACTICE_CHAPTER_EMPTY")));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await usePracticeStore.getState().beginPractice();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    usePracticeStore.setState({
+      scope: { subject: "计算机网络", chapter: "第三章" },
+    });
+    await usePracticeStore.getState().beginPractice();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(usePracticeStore.getState().progress).toBeNull();
+  });
+
+  it("loadScope:并发装载竞态守卫——过期回执丢弃,仅最新装载写状态", async () => {
+    let resolveFirstBank!: (v: unknown) => void;
+    let resolveFirstProgress!: (v: unknown) => void;
+    const fetchMock = vi
+      .fn()
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveFirstBank = resolve;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveFirstProgress = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(responseOf(okBody([questionFixture("b1")])))
+      .mockResolvedValueOnce(
+        responseOf(okBody({ status: "in_progress", answered: [], skipped: [] })),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const first = usePracticeStore.getState().loadScope("甲", "一");
+    await usePracticeStore.getState().loadScope("乙", "二");
+    resolveFirstBank(responseOf(okBody([questionFixture("a1")])));
+    resolveFirstProgress(
+      responseOf(okBody({ status: "in_progress", answered: [], skipped: [] })),
+    );
+    await first;
+
+    const state = usePracticeStore.getState();
+    expect(state.scope).toEqual({ subject: "乙", chapter: "二" });
+    expect(state.questions.map((q) => q.id)).toEqual(["b1"]);
+    expect(state.loadError).toBe(false);
+  });
+
+  it("loadScope:题库读失败(进度读成功)→ loadError 落态【X-7】", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(responseOf(errorBody("LOAD_FAILED")))
+      .mockResolvedValueOnce(
+        responseOf(okBody({ status: "in_progress", answered: [], skipped: [] })),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await usePracticeStore.getState().loadScope("计算机网络", "第三章");
+    expect(usePracticeStore.getState().loadError).toBe(true);
+    expect(usePracticeStore.getState().scope).toBeNull();
+  });
+
+  it("loadScope:失败后再装载成功 → loadError 清除且状态写入", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(responseOf(errorBody("LOAD_FAILED")))
+      .mockResolvedValueOnce(responseOf(errorBody("LOAD_FAILED")))
+      .mockResolvedValueOnce(responseOf(okBody([questionFixture("q1")])))
+      .mockResolvedValueOnce(
+        responseOf(okBody({ status: "in_progress", answered: [], skipped: [] })),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await usePracticeStore.getState().loadScope("计算机网络", "第三章");
+    expect(usePracticeStore.getState().loadError).toBe(true);
+    await usePracticeStore.getState().loadScope("计算机网络", "第三章");
+    const state = usePracticeStore.getState();
+    expect(state.loadError).toBe(false);
+    expect(state.questions.map((q) => q.id)).toEqual(["q1"]);
+    expect(state.currentIndex).toBe(0);
+  });
 });
 
 describe("practice store 本地导航(纯本地态,已实现)", () => {
