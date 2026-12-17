@@ -50,6 +50,7 @@ sidebar_position: 1
 | [0044](0044-interactive-run-channel) | 2026-12-14 | 交互式运行通道：SSE 下行+POST 上行，Next 经 /api/v2/connect WebSocket 桥接 Piston（Node 内建 WS 客户端零依赖；run_cpu_time 承载累计执行上限；等待输入为呈现级判定） | 已接受 |
 | [0045](0045-ai-state-event-stream) | 2026-12-15 | AI 开发状态事件流：ai-state 孤儿分支 append-only JSONL（CI 唯一写入者；重放即读；替代分支状态看板；修订 0022 写权限边界） | 已接受 |
 | [0046](0046-word-text-extraction) | 2026-12-16 | 聊天附件 word 文本提取：mammoth(.docx) + word-extractor(.doc OLE) 双库组合（进程内纯 JS 零新增服务；解析抛错归失败态） | 已接受 |
+| [0047](0047-pnpm-package-manager) | 2026-12-17 | 包管理器：pnpm 12（packageManager 钉 12.29.0；pnpm-workspace.yaml 为设置真源；pnpm-lock.yaml 接替 package-lock.json 进依赖文件纪律） | 已接受 |
 
 ## 现行技术栈速查
 
@@ -90,3 +91,4 @@ sidebar_position: 1
 | [0043](0043-piston-code-execution) | 自托管 Piston | 执行唯一经 Piston HTTP API（run_timeout=10s、run_memory_limit 显式设定）；四档全支持；compose 独立服务 privileged 仅内网；镜像钉 tag；禁公共执行 API；WebSocket 交互端点归 AXY-42 另立 ADR | 写执行链路、调超时/限额、部署 Piston 或升级其镜像时 |
 | [0044](0044-interactive-run-channel) | SSE+POST 交互通道 | 交互运行下行唯一经运行域 SSE 流、上行经 POST；Next↔Piston 桥接唯一经 /api/v2/connect WS（Node 内建客户端，部署面 Node≥22）；run_cpu_time=10s 承载累计执行上限；等待输入为桥接层呈现级判定，不构成提交/重跑门控；不改 chat SSE 通道本体 | 写交互运行链路、调桥接/会话参数或流端点时 |
 | [0046](0046-word-text-extraction) | word 文本提取 | .docx 唯一经 mammoth（extractRawText），.doc 唯一经 word-extractor（getBody），版本钉 minor；解析包 try/catch，抛错归 failed 失败态不阻断消息；接入面唯一 extractAttachmentText | 回填 word 解析、调失败兜底或升级解析库时 |
+| [0047](0047-pnpm-package-manager) | pnpm 12 | packageManager 钉 12.29.0，跨 major 升级先核对迁移指南；工作区与设置真源 pnpm-workspace.yaml（不读 package.json#pnpm 与非 auth .npmrc）；装依赖一律 --frozen-lockfile；lockfile 进依赖文件独立分支纪律；CI 引入唯一经 pnpm/action-setup 钉 SHA | 迁移 lockfile、调 workspace 设置或升级 pnpm 时 |
