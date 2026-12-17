@@ -1,13 +1,14 @@
 # 步骤 4：squash merge、树回收与分支清理
 
 ```bash
-bash .agents/skills/worktree-pr/scripts/watch-pr.sh <PR号>   # 等 CI 收口:无 pending 且有检查项才返回,全绿 0/有红 1
+bash .agents/skills/worktree-pr/scripts/watch-pr.sh <PR号>   # 等 CI 收口:无 pending 且有检查项才返回,输出末行 WATCH_RESULT=green|red
 gh pr merge --squash \
   --subject "<PR标题> (#<PR编号>)" \
   --body "<PR正文或提交摘要>"
 gh pr view --json state -q .state   # 必须输出 MERGED,才可继续
 ```
 
+- CI 红绿判定以输出末行 WATCH_RESULT=green|red 标记为准(grep 判定),不依赖退出码——管道/重定向下退出码取末位命令,不可靠;直接调用退出码语义不变(全绿 0/有红 1)。
 - CI 红分派:主会话只做失败摘要+根因,机械修复(锁定测试同步/格式化)就地重推,查因写码一律打回属主窗口;CI 监控统一走 scripts/watch-pr.sh,禁现场拼轮询条件。
 
 - 独立工作树形态(在主树执行;删库/删分支交互按实际需要答 y;非交互自动化(如 AI 会话收束)加 `-y`,调用方须已确认 PR 已合并):
