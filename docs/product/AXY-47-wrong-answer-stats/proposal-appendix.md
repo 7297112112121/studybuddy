@@ -1,8 +1,8 @@
 ---
 title: "Proposal 附录: 错题统计"
 description: "错题清单与章节分布的事实、建模与理由展开"
-version: 0.1
-status: draft
+version: 1.0
+status: approved
 related:
   - ./proposal
 normative_language: zh-CN
