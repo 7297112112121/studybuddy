@@ -37,6 +37,7 @@ from tool.server_plan import (
     create_plan_remove_tool,
     create_plan_rename_tool,
 )
+from tool.server_quiz import create_quiz_generate_tool
 
 
 @dataclass(frozen=True)
@@ -83,4 +84,6 @@ INTERNAL_TOOL_REGISTRY: dict[str, InternalToolSpec] = {
     "classroom_delete": InternalToolSpec(
         factory=create_classroom_delete_tool
     ),
+    # 出题入库 key 属"出题"工具组(组键与整体启停真源在平台库)
+    "quiz_generate": InternalToolSpec(factory=create_quiz_generate_tool),
 }

@@ -1,0 +1,50 @@
+{
+  "page": {
+    "title": "题库",
+    "navLabel": "科目章节",
+    "chapterOverview": "章节概览",
+    "emptyBank": "题库还是空的,去和 AI 聊天让它出题吧",
+    "emptyChapter": "本章还没有题目,先让 AI 出题",
+    "loadFailed": "加载失败,请重试",
+    "retry": "重试",
+    "delete": "清除",
+    "expand": "展开详情",
+    "confirmTitle": "确认清除这道题?",
+    "confirmBody": "清除后将从题库中移除,不可恢复。",
+    "cancel": "取消",
+    "confirmDelete": "清除",
+    "optionsLabel": "选项",
+    "answerLabel": "答案:",
+    "keyPointsLabel": "答案要点",
+    "questionType": {
+      "choice": "选择",
+      "true_false": "判断",
+      "short_answer": "简答"
+    }
+  },
+  "error": {
+    "subjectRequired": "请填写科目",
+    "subjectTooLong": "科目不超过 50 字",
+    "chapterRequired": "请填写章节",
+    "chapterTooLong": "章节不超过 50 字",
+    "invalidType": "题型不合法",
+    "stemRequired": "题干不能为空",
+    "stemTooLong": "题干不超过 500 字",
+    "optionRequired": "选项内容不能为空",
+    "optionTooLong": "选项不超过 200 字",
+    "optionsTooMany": "选项数量过多",
+    "optionsRequired": "选择题必须带完整选项",
+    "answerNotInOptions": "正确答案必须命中选项之一",
+    "answerRequired": "答案不能为空",
+    "answerTooLong": "答案不超过 500 字",
+    "invalidTrueFalseAnswer": "判断题答案限对/错",
+    "keyPointRequired": "要点内容不能为空",
+    "keyPointTooLong": "要点不超过 200 字",
+    "keyPointsTooMany": "要点数量过多",
+    "keyPointsRequired": "简答题必须带答案要点",
+    "emptyBatch": "出题批次不能为空",
+    "batchTooLarge": "单次出题不超过 50 题",
+    "deleteFailed": "清除失败,请重试",
+    "loadFailed": "加载失败,请重试"
+  }
+}

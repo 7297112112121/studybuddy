@@ -12,6 +12,7 @@ export const ROUTES = {
   register: "/register",
   workbench: "/workbench",
   calendar: "/calendar",
+  bank: "/bank",
   classroom: "/classroom",
   admin: "/admin",
   adminBackground: "/admin/background",
@@ -41,6 +42,8 @@ export const API_ROUTES = {
   adminModelConfigs: "/api/admin/model-configs",
   adminTools: "/api/admin/tools",
   authRegister: "/api/auth/register",
+  bankQuestions: "/api/bank/questions",
+  bankTree: "/api/bank/tree",
   calendarConfirmDelete: "/api/calendar/confirm-delete",
   calendarEntries: "/api/calendar/entries",
   chatAgents: "/api/chat/agents",
@@ -64,6 +67,11 @@ export const API_ROUTES = {
 /** 日历条目端点（动态段 [id]）:路径形状与条目 id 编码单点构造。 */
 export function apiCalendarEntry(entryId: string): Route {
   return `/api/calendar/entries/${encodeURIComponent(entryId)}` as Route;
+}
+
+/** 题库题目端点(动态段 [id]):清除单题单点构造。 */
+export function apiBankQuestion(questionId: string): Route {
+  return `/api/bank/questions/${encodeURIComponent(questionId)}` as Route;
 }
 
 /** 计划端点（动态段 [id]）:重命名/删除单点构造。 */
