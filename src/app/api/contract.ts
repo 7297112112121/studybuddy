@@ -12,6 +12,7 @@ import {
   DISPATCH_ERROR_STATUS,
   type DispatchErrorCode,
 } from "@/feature/dispatch/error";
+import { PRACTICE_ERROR_STATUS } from "@/feature/practice/error";
 import {
   CLASSROOM_CODE_NAME_DUPLICATE,
   CLASSROOM_ERROR_STATUS,
@@ -43,12 +44,13 @@ function directionFromRequest(request: Request): ContractDirection {
   return request.method === "GET" ? "read" : "write";
 }
 
-/** 统一接口错误码全集:公共技术码(ApiErrorCode)+ 各端点族域码(定义于各层 error.ts,含 AI 域码)。 */
+/** 统一接口错误码全集:公共技术码(ApiErrorCode)+ 各端点族域码(定义于各层 error.ts,含 AI 域码与练习域码)。 */
 type ContractErrorCode =
   | ApiErrorCode
   | typeof USERNAME_ALREADY_REGISTERED
   | typeof CLASSROOM_CODE_NAME_DUPLICATE
-  | AiErrorCode;
+  | AiErrorCode
+  | keyof typeof PRACTICE_ERROR_STATUS;
 
 /** 按方向取技术报错兜底码;兜底码不含输入无效(INVALID_INPUT),后者带字段级错误单独成臂。 */
 function fallbackCode(
@@ -189,4 +191,5 @@ const ERROR_STATUS: Record<ContractErrorCode, number> = {
   ...CLASSROOM_ERROR_STATUS,
   ...AI_ERROR_STATUS,
   ...DISPATCH_ERROR_STATUS,
+  ...PRACTICE_ERROR_STATUS,
 };

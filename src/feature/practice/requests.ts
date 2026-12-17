@@ -1,0 +1,64 @@
+/**
+ * 练习域统一接口端点词汇:读/写端点的 URL、方法与请求体组装单一来源,
+ * 供 store 读/写编排调用;本文件不触碰状态,不依赖 stores。
+ * 题目读面复用题库域 fetchBankQuestions(含答案,设计 D-07),不在本域
+ * 重复封装。
+ */
+import { requestContractResult } from "@/share/api/contract";
+import { API_ROUTES } from "@/config/routes";
+import type { ApiResult } from "@/config/error";
+import type { PracticeErrorCode } from "@/feature/practice/error";
+import {
+  practiceAnswerResultSchema,
+  practiceProgressOrNullViewSchema,
+  practiceProgressViewSchema,
+  type PracticeAnswerInput,
+  type PracticeAnswerResult,
+  type PracticeProgressView,
+  type PracticeScopeInput,
+  type PracticeSkipInput,
+} from "@/feature/practice/validation";
+
+/** 读端点:按科目/章节读本人当前练习进度(无记录为 null,未开始态)。 */
+export function fetchPracticeProgress(
+  subject: string,
+  chapter: string,
+): Promise<ApiResult<PracticeProgressView | null, PracticeErrorCode>> {
+  return requestContractResult<PracticeProgressView | null>(
+    `${API_ROUTES.practiceProgress}?subject=${encodeURIComponent(subject)}&chapter=${encodeURIComponent(chapter)}`,
+    undefined,
+    practiceProgressOrNullViewSchema,
+  );
+}
+
+/** 写端点:开始练习(开/续/重置单行进度),成功载荷为进度视图。 */
+export function startPractice(
+  scope: PracticeScopeInput,
+): Promise<ApiResult<PracticeProgressView, PracticeErrorCode>> {
+  return requestContractResult<PracticeProgressView>(
+    API_ROUTES.practiceStart,
+    { method: "POST", body: JSON.stringify(scope) },
+    practiceProgressViewSchema,
+  );
+}
+
+/** 写端点:提交作答(服务端复核判定+单事务落定),成功载荷为判定结果。 */
+export function submitPracticeAnswer(
+  input: PracticeAnswerInput,
+): Promise<ApiResult<PracticeAnswerResult, PracticeErrorCode>> {
+  return requestContractResult<PracticeAnswerResult>(
+    API_ROUTES.practiceAnswer,
+    { method: "POST", body: JSON.stringify(input) },
+    practiceAnswerResultSchema,
+  );
+}
+
+/** 写端点:跳题(skipped 追加),成功无载荷。 */
+export function skipPracticeQuestion(
+  input: PracticeSkipInput,
+): Promise<ApiResult<undefined, PracticeErrorCode>> {
+  return requestContractResult(API_ROUTES.practiceSkip, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}

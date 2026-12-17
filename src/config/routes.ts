@@ -14,6 +14,7 @@ export const ROUTES = {
   calendar: "/calendar",
   bank: "/bank",
   classroom: "/classroom",
+  practice: "/practice",
   admin: "/admin",
   adminBackground: "/admin/background",
   adminModelConfigs: "/admin/model-configs",
@@ -62,6 +63,10 @@ export const API_ROUTES = {
   internalPlatformCredentials: "/api/internal/platform-credentials",
   internalToolAssembly: "/api/internal/tool-assembly",
   plans: "/api/plans",
+  practiceAnswer: "/api/practice/answer",
+  practiceProgress: "/api/practice/progress",
+  practiceSkip: "/api/practice/skip",
+  practiceStart: "/api/practice/start",
 } satisfies Record<string, Route>;
 
 /** 日历条目端点（动态段 [id]）:路径形状与条目 id 编码单点构造。 */

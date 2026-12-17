@@ -54,6 +54,10 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       internalPlatformCredentials: "/api/internal/platform-credentials",
       internalToolAssembly: "/api/internal/tool-assembly",
       plans: "/api/plans",
+      practiceAnswer: "/api/practice/answer",
+      practiceProgress: "/api/practice/progress",
+      practiceSkip: "/api/practice/skip",
+      practiceStart: "/api/practice/start",
     });
   });
 });

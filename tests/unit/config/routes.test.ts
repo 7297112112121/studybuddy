@@ -10,6 +10,7 @@ describe("ROUTES 路由常量（边界 #7）", () => {
       calendar: "/calendar",
       bank: "/bank",
       classroom: "/classroom",
+      practice: "/practice",
       admin: "/admin",
       adminBackground: "/admin/background",
       adminModelConfigs: "/admin/model-configs",
