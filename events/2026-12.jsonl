@@ -104,3 +104,4 @@
 {"seq":104,"task_id":"CHORE-5","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-17T13:00:41.791Z","actor":"7297112112121"}
 {"seq":105,"task_id":"CHORE-5","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"6ba4972e174fd48979638e505ca96408c88d2f1f","evidence_hash":"baf97840807e53e1d6f37da326fb46e2a923e3a3d87dce0082fc038a6c8ba754","ts":"2026-12-17T13:45:14.322Z","actor":"ci"}
 {"seq":106,"task_id":"CHORE-5","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"cb529e74735c1f4d8d989fb153e37cdfbf9b2ea9","evidence_hash":"","ts":"2026-12-17T13:46:27.722Z","actor":"ci"}
+{"seq":107,"task_id":"SKILL-11","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-17T14:09:23.161Z","actor":"7297112112121"}
