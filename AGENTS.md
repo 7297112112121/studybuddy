@@ -45,6 +45,10 @@ npm run dev:infra        # 启动本地基础设施(compose.dev.yaml:PostgreSQL 
 - 当 codegraph 已返回某文件的源码片段时,不再使用 read 工具重复读取。
 - 当写 UI 需要查询组件 registry(可用组件、源码、demo)时,使用 shadcn 工具,避免凭记忆写组件 API。
 
+## 脚本调用纪律
+
+- `scripts/` 与 `.agents/skills/*/scripts/` 下脚本是可执行黑盒,一律按契约调用,禁止读取脚本源码,细则请看[.agents\rules\脚本黑盒纪律.md](.agents\rules\脚本黑盒纪律.md)
+
 ## 术语约束
 - 禁止自行创造术语，必须使用已有术语：技术术语 > 项目文档术语
 

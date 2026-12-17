@@ -22,24 +22,25 @@
 
 ### 波 3 工具协同(codegraph 注入经济)
 
-- `.codegraphignore` 排除 `scripts/`、`studybuddyui/`、`docs/`、`website/`;
-- 零命中(「No indexed file uniquely matches」)不注入;
-- 注入降级为指针模式:只回「命中文件+符号+行号」清单(≤300 字节),源码由主会话主动调 codegraph_explore 按需拉取。
+实施中裁决(开发者):**取消 hook 自动注入,改为提示词驱动主动调用**——
+- 用户级 settings.json 移除 UserPromptSubmit 的 codegraph prompt-hook 配置(环境改动,不入库;过滤包装方案先行实现后经裁决放弃);
+- 主动调用契约真源:全局 CLAUDE.md「CodeGraph」节 + AGENTS.md「MCP 工具使用规则」节 + codegraph MCP server instructions,不新增文件;
+- 主动调用时避免以 `scripts/` 为 explore/query 目标(黑盒纪律的调用侧延伸);
+- 第二梯队两项(触发收窄/命中率度量)随 hook 取消作废。
 
 ### 波 4 收口自检
 
 - 按 SKILL-8 交付的 pre-close-check.sh 自举收口(format:check → lint → type-check),一行结论全绿。
 
-## 第二梯队(挂账观察,本任务不实现)
+## 第二梯队(已作废)
 
-- 命中率度量落地:hook 每次注入记一行本地日志(时间/prompt 摘要/字节/命中文件),积累 1–2 周出真实命中率,再决定是否收紧触发条件。
-- 触发收窄:协调类 prompt(登记/收束/批准)跳过 explore,按 prompt 类型分流。
+- 命中率度量与触发收窄两项随波 3 hook 取消作废(无自动注入即无注入经济问题);若未来恢复自动注入再行立项。
 
 ## 验收标准
 
 1. 规则文件存在且被 AGENTS.md 引用;禁读/优先级链/失败处理/例外四要素齐全。
 2. `scripts/README.md` 覆盖全部 dev-facing 脚本;CI 侧脚本标注「CI 专属禁读」。
-3. `.codegraphignore` 生效;hook 配置零命中不注入、注入降级为指针模式。
+3. 用户级 hook 自动注入已取消;主动调用契约由既有提示词承载(全局 CLAUDE.md + AGENTS.md),无新增配置文件。
 4. pre-close-check.sh 一行结论全绿。
 
 ## 范围外
