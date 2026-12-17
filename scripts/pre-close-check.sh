@@ -20,7 +20,13 @@ run() { # run <pnpm-script> [args...]
   local name="$1"
   shift
   local log="$tmp/$name.log"
-  if pnpm --reporter=silent run "$name" -- "$@" >"$log" 2>&1; then
+  local rc
+  # FIX-2:禁用「--」分隔转发——pnpm 会把分隔符原样转发给 script,commander
+  # 类 CLI 将「--」之后的参数当位置参数(tsc 收孤立 -- 报 TS5023;Stryker 收
+  # --incremental 被当 configFile 报 ConfigReaderError)。参数直接透传。
+  pnpm --reporter=silent run "$name" "$@" >"$log" 2>&1
+  rc=$?
+  if (( rc == 0 )); then
     emit "PASS $name"
   else
     failed+=("$name")
@@ -29,10 +35,16 @@ run() { # run <pnpm-script> [args...]
   fi
 }
 
+# FIX-2:落实现头部声明的 --force-mutation(Stryker --force 重建增量文件)。
+mutation_args=(--incremental)
+if [[ "${1:-}" == "--force-mutation" ]]; then
+  mutation_args+=(--force)
+fi
+
 run format:check
 run lint
 run type-check
-run test:mutation --incremental
+run test:mutation "${mutation_args[@]}"
 
 emit "mutation 摘要:$(grep -iE 'mutation score|Ran [0-9.]+ tests per mutant' "$tmp/test:mutation.log" | tail -1 | cut -c1-120)"
 
