@@ -9,6 +9,9 @@
 # ADR-0026:docs-only 变更(code=false)时 verify / docker 以 job 级 if 跳过——
 # 跳过的必需检查计为通过(需在分支保护实测,ADR-0026 风险项);兜底原则:未命中
 # 显式「无影响」清单一律全跑(宁漏跳、不漏跑),判定见 .github/paths-filter.yml。
+# 无影响清单含开发流程工具链(.github/workflows/**、.github/paths-filter.yml、
+# scripts/ai-state/**、scripts/pre-close-check.sh,ADR-0026 追补);
+# package.json/stryker.config.json 等影响依赖与测试门禁的路径不进清单。
 name: CI
 
 on:
