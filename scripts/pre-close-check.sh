@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# 收口自检包(SKILL-8 波 1 产出):一键跑 format:check → lint → type-check → test:mutation(增量)。
+# 一行结论 + 红项定位,关键汇报 ≤10 行;全绿才可声明「实现收口全绿」(硬门,见 plan_and_implement step-3)。
+# 不依赖本地基础设施(不含接口/e2e 轨,该两轨维持 CI 承载)。
+# 用法:bash scripts/pre-close-check.sh [--force-mutation]   (--force-mutation 全量重建增量文件)
+# Stryker 只看 vitest 单测轨;增量口径:--incremental(默认文件 reports/stryker-incremental.json,首跑无文件即全量)。
+set -u
+cd "$(dirname "$0")/.." || exit 1
+
+tmp=$(mktemp -d)
+failed=()
+lines=0
+max_lines=10
+
+emit() { # 预算内输出,超 10 行关键汇报即静默裁剪
+  if (( lines < max_lines )); then echo "$1"; lines=$((lines + 1)); fi
+}
+
+run() { # run <npm-script> [args...]
+  local name="$1"
+  shift
+  local log="$tmp/$name.log"
+  if npm run -s "$name" -- "$@" >"$log" 2>&1; then
+    emit "PASS $name"
+  else
+    failed+=("$name")
+    emit "FAIL $name(日志:$log)"
+    grep -nE "error|Error|FAIL|✕|×" "$log" | head -2 | cut -c1-160 | while IFS= read -r l; do emit "  $l"; done
+  fi
+}
+
+run format:check
+run lint
+run type-check
+run test:mutation --incremental
+
+emit "mutation 摘要:$(grep -iE 'mutation score|Ran [0-9.]+ tests per mutant' "$tmp/test:mutation.log" | tail -1 | cut -c1-120)"
+
+if [[ ${#failed[@]} -eq 0 ]]; then
+  echo "收口自检:全绿(4/4)——可声明「实现收口全绿」"
+else
+  echo "收口自检:红 ${#failed[@]} 项(${failed[*]})——禁止声明「实现收口全绿」,先修红项"
+fi

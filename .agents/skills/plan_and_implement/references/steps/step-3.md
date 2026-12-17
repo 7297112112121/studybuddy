@@ -7,4 +7,4 @@
   - **集成测试**:跨模块调用的接口测试(`npm run test:endpoint` 限定特性测试文件;端点直调 + 落库断言,真实 PG / Redis,globalSetup 自理迁移;纪律见「接口测试纪律」（`.agents/rules/接口测试纪律.md`）);
   - **E2E 测试**:本特性 e2e spec 全绿(Playwright 真实浏览器对生产构建跑,webServer 自动 build && start;纪律见「e2e测试纪律」（`.agents/rules/e2e测试纪律.md`）);
   - **dev 启动冒烟**:起开发服务器探本特性目标页,收集 console(终端与浏览器),零非预期错误才收口——生产构建 e2e 对 dev-only 校验类缺陷(如即时导航校验违规的段丢弃)静默无错,dev console 是唯一暴露面;
-  - **静态验证**:`npm run lint` + 类型检查(单测经 npm scripts 跑,勿直接 npx vitest——盘符大小写分裂全挂)。
+  - **收口自检包(硬门)**:format:check → lint → type-check → Stryker 增量经 `bash scripts/pre-close-check.sh` 一键判定,一行结论**全绿才可声明「实现收口全绿」**——未跑或带红禁止收口声明,汇报必须引用该行结论(脚本关键汇报 ≤10 行,红项含日志定位;单测经 npm scripts 跑,勿直接 npx vitest——盘符大小写分裂全挂)。
