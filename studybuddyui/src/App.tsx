@@ -25,6 +25,7 @@ import RoleConfirmCardShowcase from "../components/role-confirm-card/role-confir
 import BankPageLayout from "../layouts/bank-page-layout/code";
 import PracticePageLayout from "../layouts/practice-page-layout/code";
 import PracticeQuestionCard from "../components/practice-question-card/practice-question-card";
+import PracticeQuestionCardSubjective from "../components/practice-question-card-subjective/practice-question-card-subjective";
 
 type DraftKey =
   | "week-view-calendar"
@@ -52,7 +53,8 @@ type DraftKey =
   | "role-confirm-card"
   | "bank-page-layout"
   | "practice-page-layout"
-  | "practice-question-card";
+  | "practice-question-card"
+  | "practice-question-card-subjective";
 
 const DRAFTS: { key: DraftKey; label: string; node: React.ReactNode }[] = [
   { key: "week-view-calendar", label: "周视图日程日历", node: <WeekViewCalendar /> },
@@ -81,6 +83,7 @@ const DRAFTS: { key: DraftKey; label: string; node: React.ReactNode }[] = [
   { key: "bank-page-layout", label: "题库页布局骨架", node: <BankPageLayout /> },
   { key: "practice-page-layout", label: "练习页布局骨架", node: <PracticePageLayout /> },
   { key: "practice-question-card", label: "练习题目卡", node: <PracticeQuestionCard /> },
+  { key: "practice-question-card-subjective", label: "练习题目卡·主观题", node: <PracticeQuestionCardSubjective /> },
 ];
 
 export default function App() {

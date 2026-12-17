@@ -26,6 +26,8 @@ import {
 } from "@/db/schema";
 import type { PracticeAnswerInput } from "@/feature/practice/validation";
 import type { PracticeAnsweredItemView } from "@/feature/practice/validation";
+import type { PracticeGradeInput } from "@/feature/practice/validation";
+import type { PracticeGradeResult } from "@/feature/practice/validation";
 import type { PracticeProgressView } from "@/feature/practice/validation";
 import type { PracticeSkipInput } from "@/feature/practice/validation";
 import type { PracticeStartInput } from "@/feature/practice/validation";
@@ -305,4 +307,22 @@ export async function skipQuestion(
       })
       .onConflictDoNothing();
   }
+}
+
+/** 作用:提交简答批改(AXY-46)——题目守卫(属主/在库/简答题型)、轮
+ *  守卫(已完成/重复批改拒绝)、模型配置解析(getChatSessionModelConfig,
+ *  最新创建 agent)、AI 批改调用(事务外,失败归 AI_GRADING_FAILED 零
+ *  落定)、三值推导(domain 纯函数)、单事务落定(进度 answered 追加
+ *  {questionId, result, points}、skipped 移除、partial/wrong 写错题记录
+ *  含 keyPoints 快照/aiResult/missedKeyPoints)、完成检测(全题型,BR-08),
+ *  回批改回执视图。签名与流程契约已定,见 implementation-design.md。
+ *  TODO(AXY-46):实现用例主体(plan_and_implement)。
+ */
+export async function gradeShortAnswer(
+  userId: string,
+  input: PracticeGradeInput,
+): Promise<PracticeGradeResult> {
+  void userId;
+  void input;
+  throw new Error("NOT_IMPLEMENTED");
 }

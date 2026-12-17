@@ -17,6 +17,8 @@ import {
   startPractice as startPracticeRequest,
   submitPracticeAnswer,
 } from "@/feature/practice/requests";
+import type { GradingPointView } from "@/feature/practice/validation";
+import type { PracticeGradingResult } from "@/feature/practice/validation";
 import type { PracticeJudgeResult } from "@/feature/practice/validation";
 import type { PracticeProgressView } from "@/feature/practice/validation";
 import type { BankQuestionView } from "@/feature/bank/validation";
@@ -52,11 +54,17 @@ type PracticeState = {
   selectedAnswer: string | null;
   /** 本地即时判定(未落定呈现,服务端回执后清除)。 */
   localJudge: PracticeJudgeResult | null;
-  /** 服务端判定回执(落定态,驱动锁定与反馈)。 */
+  /** 服务端判定回执(落定态,驱动锁定与反馈;客观题)。 */
   settled: {
     questionId: string;
     result: PracticeJudgeResult;
     correctAnswer: string;
+  } | null;
+  /** 服务端批改回执(落定态,主观题:三值判定+逐点点评,AC-3 回显)。 */
+  graded: {
+    questionId: string;
+    result: PracticeGradingResult;
+    points: GradingPointView[];
   } | null;
   pending: boolean;
   /** 判定未正常返回(可重试,BR-05);所选保留在 selectedAnswer。 */
@@ -71,6 +79,13 @@ type PracticeState = {
   selectAnswer: (answer: string) => void;
   /** 提交作答:本地即时判定先行呈现,服务端复核落定;失败落 submitError。 */
   submitAnswer: () => Promise<void>;
+  /** 提交简答批改(AXY-46):AI 批改回执经三值推导单事务落定,失败不落定
+   *  (submitError,作答保留可重试,BR-05);回执落 graded。
+   *  TODO(AXY-46):实现编排主体(plan_and_implement)。 */
+  submitGrading: () => Promise<void>;
+  /** 批改未返回后的原样重试(同提交批改,不清作答,BR-05)。
+   *  TODO(AXY-46):实现重试编排(plan_and_implement)。 */
+  retryGrading: () => Promise<void>;
   /** 判定未返回后的原样重试(同提交,不清所选,BR-05)。 */
   retrySubmit: () => Promise<void>;
   /** 跳过当前题(不判定不记录),跳转下一未答。 */
@@ -87,6 +102,7 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
   selectedAnswer: null,
   localJudge: null,
   settled: null,
+  graded: null,
   pending: false,
   submitError: false,
   loadError: false,
@@ -179,6 +195,14 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
     // 同提交编排,不清所选(BR-05)
     await get().submitAnswer();
   },
+  submitGrading: async () => {
+    void get();
+    throw new Error("NOT_IMPLEMENTED");
+  },
+  retryGrading: async () => {
+    void get();
+    throw new Error("NOT_IMPLEMENTED");
+  },
   skipCurrent: async () => {
     const { scope, questions, progress, currentIndex } = get();
     const question =
@@ -209,6 +233,7 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
       selectedAnswer: null,
       localJudge: null,
       settled: null,
+      graded: null,
       submitError: false,
     });
   },
@@ -220,6 +245,7 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
       selectedAnswer: null,
       localJudge: null,
       settled: null,
+      graded: null,
       submitError: false,
     });
   },

@@ -7,11 +7,11 @@
 import { useTranslations } from "next-intl";
 
 import type { BankQuestionView } from "@/feature/bank/validation";
-import type { PracticeJudgeResult } from "@/feature/practice/validation";
+import type { PracticeGradingResult } from "@/feature/practice/validation";
 
 type QuestionNavProps = {
   questions: BankQuestionView[];
-  answered: Map<string, PracticeJudgeResult>;
+  answered: Map<string, PracticeGradingResult>;
   skipped: ReadonlySet<string>;
   currentIndex: number | null;
   onJump: (index: number) => void;

@@ -64,6 +64,7 @@ export const API_ROUTES = {
   internalToolAssembly: "/api/internal/tool-assembly",
   plans: "/api/plans",
   practiceAnswer: "/api/practice/answer",
+  practiceGrade: "/api/practice/grade",
   practiceProgress: "/api/practice/progress",
   practiceSkip: "/api/practice/skip",
   practiceStart: "/api/practice/start",
