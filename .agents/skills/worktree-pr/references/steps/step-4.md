@@ -8,6 +8,8 @@ gh pr merge --squash \
 gh pr view --json state -q .state   # 必须输出 MERGED,才可继续
 ```
 
+- CI 红分派:主会话只做失败摘要+根因,机械修复(锁定测试同步/格式化)就地重推,查因写码一律打回属主窗口;CI 监控统一走 scripts/watch-pr.sh,禁现场拼轮询条件。
+
 - 独立工作树形态(在主树执行;删库/删分支交互按实际需要答 y;非交互自动化(如 AI 会话收束)加 `-y`,调用方须已确认 PR 已合并):
 
 ```bash
@@ -19,8 +21,11 @@ bash .agents/skills/worktree-pr/scripts/remove-worktree.sh <树名|AXY-N> [-y]
 - 主树分支形态:
 
 ```bash
+# 基分支为 master 时:
 git checkout master && git pull --ff-only
+# 基分支为非 master 工作分支时:该分支被其属主树占用,主树不 checkout,仅拉齐远端
+git fetch origin <基分支>
 git branch -D <branch>   # -D 是预期,见硬门禁 3
 ```
 
-- DoD:`git worktree list` 无本树;`.worktree-ports` 无本行;`git branch --list <branch>` 为空;主树在 master 且与 origin 拉齐。
+- DoD:`git worktree list` 无本树;`.worktree-ports` 无本行;`git branch --list <branch>` 为空;主树收尾:基分支为 master 时在 master 且与 origin 拉齐,非 master 时停在 master 且基分支已推送拉齐。
