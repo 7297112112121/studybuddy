@@ -6,7 +6,7 @@
 - 重点执行联合联通性验证:
   - **集成测试**:跨模块调用的接口测试(`pnpm test:endpoint` 限定特性测试文件;端点直调 + 落库断言,真实 PG / Redis,globalSetup 自理迁移;纪律见「接口测试纪律」（`.agents/rules/接口测试纪律.md`）);
   - **E2E 测试**:本特性 e2e spec 全绿(Playwright 真实浏览器对生产构建跑,webServer 自动 build && start;纪律见「e2e测试纪律」（`.agents/rules/e2e测试纪律.md`）);
-  - **dev 启动冒烟**:起开发服务器探本特性目标页,收集 console(终端与浏览器),零非预期错误才收口——生产构建 e2e 对 dev-only 校验类缺陷(如即时导航校验违规的段丢弃)静默无错,dev console 是唯一暴露面;
+  - **dev 启动冒烟**:起开发服务器探本特性目标页,收集 console(终端与浏览器),零非预期错误才收口——生产构建 e2e 对 dev-only 校验类缺陷(如即时导航校验违规的段丢弃)静默无错,dev console 是唯一暴露面;前置三查(AXY-47 教训):①鉴权路由先经 UI `/register` 造号登录(sign-up API 是禁用端点);②插数连树内库 `studybuddy_w<N>`,先核对库名再写;③造数取值域对照 validation 枚举(契约切面会拦违规值);
   - **收口自检包(硬门)**:format:check → lint → type-check → Stryker 增量经 `bash scripts/pre-close-check.sh` 一键判定,一行结论**全绿才可声明「实现收口全绿」**——未跑或带红禁止收口声明,汇报必须引用该行结论(脚本关键汇报 ≤10 行,红项含日志定位;单测经 npm scripts 跑,勿直接 npx vitest——盘符大小写分裂全挂);
-  - **Stryker 本地增量 ≥70 为收口硬门**:低于 70 只准补单测拉分(AXY-44/45 先例,53.73→75.57、59.35→83.98 均靠补单测),禁放宽 thresholds、禁改源码迁就突变;Stryker 只看 vitest 单测轨,接口 / e2e 绿不抵 mutation 红;
+  - **Stryker 本地窄域预跑按 CI 口径(R-20,收口硬门)**:推送前本地跑 `node scripts/run-stryker.mjs run --mutate <CI 同款 PR 触碰文件清单>`,分数 ≥70 再推(AXY-47 先例:CI 首轮 57.92 破线,窄域预跑 75.72 一次过);清单以 CI run 命令日志为唯一真源;禁全量口径(耗时被开发者两次叫停);低于 70 只准补单测拉分(AXY-44/45 先例,53.73→75.57、59.35→83.98),禁放宽 thresholds、禁改源码迁就突变;Stryker 只看 vitest 单测轨,接口 / e2e 绿不抵 mutation 红;
   - **锁定测试同步**:改 `src/config/routes.ts` 必同步 `tests/unit/config/api-routes.test.ts` 与 `tests/unit/config/routes.test.ts` 两个静态锁定测试,漏一即收口红(AXY-44 e94cd90 教训)。
