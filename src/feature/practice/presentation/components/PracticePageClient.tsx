@@ -2,8 +2,10 @@
 
 /**
  * 练习页组合层(布局蓝本 practice-page-layout):主区单题卡 + 判定反馈 +
- * 操作行,侧栏进度统计 + 题目导航;数据经 store 订阅,装载与作答/跳题/
- * 重试就地接线;空态指引、完成态、失败态就地呈现(AC-3/4/5)。
+ * 操作行,侧栏进度统计 + 题目导航;数据经 store 订阅,装载与作答/批改/
+ * 跳题/重试就地接线;空态指引、完成态、失败态就地呈现(AC-3/4/5)。
+ * 主观题分叉(AXY-46):简答题经 QuestionCard 简答变体作答,提交批改走
+ * store.submitGrading(壳),批改回执/等待占位/重试态就地呈现。
  */
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
@@ -13,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/config/routes";
 import { usePracticeStore } from "@/feature/practice/presentation/store";
 import type { PracticeScopeParams } from "@/feature/practice/presentation/routes";
+import GradingPendingCard from "./GradingPendingCard";
 import JudgmentFeedback from "./JudgmentFeedback";
 import ProgressPanel from "./ProgressPanel";
 import QuestionCard from "./QuestionCard";
@@ -32,6 +35,7 @@ export default function PracticePageClient({
   const selectedAnswer = usePracticeStore((s) => s.selectedAnswer);
   const localJudge = usePracticeStore((s) => s.localJudge);
   const settled = usePracticeStore((s) => s.settled);
+  const graded = usePracticeStore((s) => s.graded);
   const pending = usePracticeStore((s) => s.pending);
   const submitError = usePracticeStore((s) => s.submitError);
   const loadError = usePracticeStore((s) => s.loadError);
@@ -142,15 +146,33 @@ export default function PracticePageClient({
   }
 
   const current = currentIndex !== null ? questions[currentIndex] : undefined;
+  const isSubjective = current?.questionType === "short_answer";
   const answeredMap = new Map(
     progress.answered.map((a) => [a.questionId, a.result]),
   );
   const skippedSet = new Set(progress.skipped);
-  const judged =
+  const answeredItem =
+    current !== undefined
+      ? progress.answered.find((a) => a.questionId === current.id)
+      : undefined;
+  const judgedForCurrent =
     settled !== null &&
     current !== undefined &&
     settled.questionId === current.id;
-  const showFeedback = settled !== null || localJudge !== null || submitError;
+  const gradedForCurrent =
+    graded !== null &&
+    current !== undefined &&
+    graded.questionId === current.id;
+  // 主观题落定面:本轮批改回执或历史已答条目(AC-3 回显)均承载锁定
+  const subjectiveJudged =
+    gradedForCurrent ||
+    (isSubjective && answeredItem !== undefined && !gradedForCurrent);
+  const judged = isSubjective ? subjectiveJudged : judgedForCurrent;
+  const objectiveShowFeedback =
+    settled !== null || localJudge !== null || (!isSubjective && submitError);
+  const subjectivePending = isSubjective && pending && !gradedForCurrent;
+  const subjectiveShowRetry =
+    isSubjective && submitError && !gradedForCurrent && !pending;
 
   return (
     <div className="flex h-full min-h-0 gap-6 p-6" data-testid="practice-page">
@@ -163,21 +185,72 @@ export default function PracticePageClient({
             total={questions.length}
             selectedAnswer={selectedAnswer}
             judged={judged}
+            gradingPending={subjectivePending}
             onSelect={(answer) =>
               usePracticeStore.getState().selectAnswer(answer)
             }
+            onSubmitGrade={() =>
+              void usePracticeStore
+                .getState()
+                .submitGrading()
+                .catch(() => {})
+            }
           />
         )}
-        {showFeedback && settled !== null && current && (
+        {gradedForCurrent && graded !== null && (
           <JudgmentFeedback
-            kind={settled.result}
-            correctAnswer={settled.correctAnswer}
+            kind="grading"
+            correctAnswer=""
+            result={graded.result}
+            points={graded.points}
           />
         )}
-        {showFeedback && settled === null && localJudge !== null && current && (
-          <JudgmentFeedback kind={localJudge} correctAnswer={current.answer} />
+        {!gradedForCurrent &&
+          isSubjective &&
+          answeredItem?.points !== undefined && (
+            <JudgmentFeedback
+              kind="grading"
+              correctAnswer=""
+              result={answeredItem.result}
+              points={answeredItem.points}
+            />
+          )}
+        {subjectivePending && <GradingPendingCard />}
+        {subjectiveShowRetry && (
+          <JudgmentFeedback
+            kind="retry"
+            correctAnswer=""
+            retryText={t("page.gradingRetryHint")}
+            retryActionLabel={t("page.retryGrading")}
+            onRetry={() =>
+              void usePracticeStore
+                .getState()
+                .retryGrading()
+                .catch(() => {})
+            }
+          />
         )}
-        {showFeedback &&
+        {!isSubjective &&
+          objectiveShowFeedback &&
+          settled !== null &&
+          current && (
+            <JudgmentFeedback
+              kind={settled.result}
+              correctAnswer={settled.correctAnswer}
+            />
+          )}
+        {!isSubjective &&
+          objectiveShowFeedback &&
+          settled === null &&
+          localJudge !== null &&
+          current && (
+            <JudgmentFeedback
+              kind={localJudge}
+              correctAnswer={current.answer}
+            />
+          )}
+        {!isSubjective &&
+          objectiveShowFeedback &&
           submitError &&
           settled === null &&
           localJudge === null && (
@@ -208,18 +281,20 @@ export default function PracticePageClient({
           >
             {t("page.skip")}
           </Button>
-          <Button
-            disabled={selectedAnswer === null || judged || pending}
-            onClick={() =>
-              void usePracticeStore
-                .getState()
-                .submitAnswer()
-                .catch(() => {})
-            }
-            data-testid="practice-submit"
-          >
-            {t("page.submit")}
-          </Button>
+          {!isSubjective && (
+            <Button
+              disabled={selectedAnswer === null || judged || pending}
+              onClick={() =>
+                void usePracticeStore
+                  .getState()
+                  .submitAnswer()
+                  .catch(() => {})
+              }
+              data-testid="practice-submit"
+            >
+              {t("page.submit")}
+            </Button>
+          )}
         </div>
       </div>
       <aside className="flex min-h-0 flex-1 flex-col gap-6">

@@ -28,6 +28,7 @@
     "website"
   ],
   "mutate": ["src/feature/**", "!src/feature/**/*.md"],
+  "plugins": ["@stryker-mutator/vitest-runner"],
   "reporters": ["clear-text", "json", "html"],
   "thresholds": { "high": 80, "low": 60, "break": 70 }
 }

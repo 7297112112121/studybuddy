@@ -87,14 +87,17 @@ describe("practice_wrong_record 表", () => {
   const config = getTableConfig(practiceWrongRecord);
   const cols = columnMap(practiceWrongRecord);
 
-  it("表名为 practice_wrong_record,列集恰为 11 列", () => {
+  it("表名为 practice_wrong_record,列集恰为 14 列(AXY-46 增批改载荷三列)", () => {
     expect(config.name).toBe("practice_wrong_record");
     expect(config.columns.map((c) => c.name).sort()).toEqual(
       [
+        "ai_result",
         "answer",
         "chapter",
         "created_at",
         "id",
+        "key_points",
+        "missed_key_points",
         "options",
         "question_id",
         "question_type",
@@ -133,6 +136,15 @@ describe("practice_wrong_record 表", () => {
   it("options 为可空 jsonb(判断题无选项快照)", () => {
     expect(cols["options"]?.notNull).toBe(false);
     expect(cols["options"]?.columnType).toBe("PgJsonb");
+  });
+
+  it("key_points/missed_key_points 为可空 jsonb,ai_result 为可空文本(主观批改载荷,客观题为 null)", () => {
+    for (const name of ["key_points", "missed_key_points"]) {
+      expect(cols[name]?.notNull, name).toBe(false);
+      expect(cols[name]?.columnType, name).toBe("PgJsonb");
+    }
+    expect(cols["ai_result"]?.notNull).toBe(false);
+    expect(cols["ai_result"]?.columnType).toBe("PgText");
   });
 
   it("created_at 为 notNull 带时区时间戳且默认当前时刻;无 updated_at(追加不更新)", () => {

@@ -174,7 +174,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          # .npmrc 入键:hoist 配置变更须重建 node_modules 布局,否则旧缓存
+          # 命中绕过 pnpm install,配置不生效(CHORE-5 挂账修复)
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
 
       - name: Install dependencies
         if: env.CODE == 'true'
@@ -185,7 +187,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
       # P0 门禁:Prettier 全仓格式检查(.prettierignore 排除 docs/website 等文档目录)。
       # 零外部服务依赖,置于 lint 之前快速失败。
       - name: Format check
@@ -359,13 +361,14 @@ jobs:
           node-version: 26
           cache: pnpm
 
-      # node_modules 缓存块与 verify 同款(key 同源,命中互认)
+      # node_modules 缓存块与 verify 同款(key 同源,命中互认;.npmrc 入键
+      # 与 verify 对齐——hoist 变更须重建布局,否则旧缓存绕过 pnpm install)
       - name: Restore node_modules
         id: node-modules
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -375,7 +378,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
 
       # 增量口径:变异分母=变更 src 文件(逗号串覆盖 stryker.config 缺省 src/services);
       # Next 入口文件(proxy/instrumentation)除外——config 缺省清单本就不含

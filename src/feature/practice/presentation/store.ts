@@ -13,10 +13,13 @@ import { fetchBankQuestions } from "@/feature/bank/requests";
 import { judgeObjectiveAnswer } from "@/feature/practice/domain/judging";
 import {
   fetchPracticeProgress,
+  gradeShortAnswer as gradeShortAnswerRequest,
   skipPracticeQuestion,
   startPractice as startPracticeRequest,
   submitPracticeAnswer,
 } from "@/feature/practice/requests";
+import type { GradingPointView } from "@/feature/practice/validation";
+import type { PracticeGradingResult } from "@/feature/practice/validation";
 import type { PracticeJudgeResult } from "@/feature/practice/validation";
 import type { PracticeProgressView } from "@/feature/practice/validation";
 import type { BankQuestionView } from "@/feature/bank/validation";
@@ -43,7 +46,7 @@ function findNextUnanswered(
 
 type PracticeState = {
   scope: PracticeScope | null;
-  /** 该章客观题(选择/判断,入库序;简答题不进练习,BR-02)。 */
+  /** 该章题目(全题型,入库序;简答题以批改判定计入,AXY-46 BR-02)。 */
   questions: BankQuestionView[];
   progress: PracticeProgressView | null;
   /** 当前呈现题索引(下一未答;编排落定)。 */
@@ -52,11 +55,17 @@ type PracticeState = {
   selectedAnswer: string | null;
   /** 本地即时判定(未落定呈现,服务端回执后清除)。 */
   localJudge: PracticeJudgeResult | null;
-  /** 服务端判定回执(落定态,驱动锁定与反馈)。 */
+  /** 服务端判定回执(落定态,驱动锁定与反馈;客观题)。 */
   settled: {
     questionId: string;
     result: PracticeJudgeResult;
     correctAnswer: string;
+  } | null;
+  /** 服务端批改回执(落定态,主观题:三值判定+逐点点评,AC-3 回显)。 */
+  graded: {
+    questionId: string;
+    result: PracticeGradingResult;
+    points: GradingPointView[];
   } | null;
   pending: boolean;
   /** 判定未正常返回(可重试,BR-05);所选保留在 selectedAnswer。 */
@@ -71,6 +80,13 @@ type PracticeState = {
   selectAnswer: (answer: string) => void;
   /** 提交作答:本地即时判定先行呈现,服务端复核落定;失败落 submitError。 */
   submitAnswer: () => Promise<void>;
+  /** 提交简答批改(AXY-46):AI 批改回执经三值推导单事务落定,失败不落定
+   *  (submitError,作答保留可重试,BR-05);回执落 graded。
+   *  TODO(AXY-46):实现编排主体(plan_and_implement)。 */
+  submitGrading: () => Promise<void>;
+  /** 批改未返回后的原样重试(同提交批改,不清作答,BR-05)。
+   *  TODO(AXY-46):实现重试编排(plan_and_implement)。 */
+  retryGrading: () => Promise<void>;
   /** 判定未返回后的原样重试(同提交,不清所选,BR-05)。 */
   retrySubmit: () => Promise<void>;
   /** 跳过当前题(不判定不记录),跳转下一未答。 */
@@ -87,6 +103,7 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
   selectedAnswer: null,
   localJudge: null,
   settled: null,
+  graded: null,
   pending: false,
   submitError: false,
   loadError: false,
@@ -102,10 +119,8 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
       set({ loadError: true });
       return;
     }
-    // 简答题不进练习(BR-02);入库序保留
-    const questions = bankResult.data.filter(
-      (question) => question.questionType !== "short_answer",
-    );
+    // 全题型入库序(AXY-46 BR-02:简答题以批改判定计入轮次)
+    const questions = bankResult.data;
     const progress = progressResult.data;
     set({
       scope: { subject, chapter },
@@ -179,6 +194,55 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
     // 同提交编排,不清所选(BR-05)
     await get().submitAnswer();
   },
+  submitGrading: async () => {
+    const { scope, questions, progress, currentIndex, selectedAnswer } = get();
+    const question =
+      currentIndex === null ? undefined : questions[currentIndex];
+    if (!scope || !question || selectedAnswer === null) return;
+    // 批改中占位(C-7):pending 落态,作答保留;零本地判定(判定由服务端 AI 推导)
+    set({ pending: true, submitError: false });
+    const result = await gradeShortAnswerRequest({
+      subject: scope.subject,
+      chapter: scope.chapter,
+      questionId: question.id,
+      answer: selectedAnswer,
+    });
+    if (!result.ok) {
+      // 批改未返回不落定(BR-05):作答保留,落重试态;进度与错题零变更
+      set({ pending: false, submitError: true });
+      return;
+    }
+    const receipt = result.data;
+    const answered = [
+      ...(progress?.answered ?? []).filter(
+        (item) => item.questionId !== question.id,
+      ),
+      {
+        questionId: receipt.questionId,
+        result: receipt.result,
+        points: receipt.points,
+      },
+    ];
+    const nextProgress: PracticeProgressView = {
+      status: receipt.status,
+      answered,
+      skipped: (progress?.skipped ?? []).filter((id) => id !== question.id),
+    };
+    set({
+      pending: false,
+      submitError: false,
+      graded: {
+        questionId: receipt.questionId,
+        result: receipt.result,
+        points: receipt.points,
+      },
+      progress: nextProgress,
+    });
+  },
+  retryGrading: async () => {
+    // 同提交批改编排,不清作答(BR-05)
+    await get().submitGrading();
+  },
   skipCurrent: async () => {
     const { scope, questions, progress, currentIndex } = get();
     const question =
@@ -209,6 +273,7 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
       selectedAnswer: null,
       localJudge: null,
       settled: null,
+      graded: null,
       submitError: false,
     });
   },
@@ -220,6 +285,7 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
       selectedAnswer: null,
       localJudge: null,
       settled: null,
+      graded: null,
       submitError: false,
     });
   },

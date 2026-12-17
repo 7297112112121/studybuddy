@@ -17,6 +17,7 @@ const initialState = {
   selectedAnswer: null,
   localJudge: null,
   settled: null,
+  graded: null,
   pending: false,
   submitError: false,
   loadError: false,
@@ -60,7 +61,7 @@ function questionFixture(
 }
 
 describe("practice store 读编排", () => {
-  it("loadScope:并行装载章节题目与进度,过滤简答题并定位下一未答【E-1/A-2】", async () => {
+  it("loadScope:并行装载章节题目与进度,全题型入库序并定位下一未答【E-1/A-2】", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -92,7 +93,7 @@ describe("practice store 读编排", () => {
     const state = usePracticeStore.getState();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(state.scope).toEqual({ subject: "计算机网络", chapter: "第三章" });
-    expect(state.questions.map((q) => q.id)).toEqual(["q1", "q2", "q4"]);
+    expect(state.questions.map((q) => q.id)).toEqual(["q1", "q2", "q3", "q4"]);
     expect(state.progress).toEqual({
       status: "in_progress",
       answered: [{ questionId: "q1", result: "correct" }],
@@ -580,5 +581,114 @@ describe("practice store 本地导航(纯本地态,已实现)", () => {
 
     usePracticeStore.getState().jumpTo(9);
     expect(usePracticeStore.getState().currentIndex).toBe(1);
+  });
+});
+
+describe("practice store 批改编排(AXY-46,空壳期实现缺失型红)", () => {
+  it("submitGrading:批改回执落 graded,进度 answered 追加含 points【S-01/S-04】", async () => {
+    usePracticeStore.setState({
+      scope: { subject: "计算机网络", chapter: "第三章" },
+      questions: [
+        questionFixture("q1", {
+          questionType: "short_answer",
+          options: null,
+          keyPoints: ["要点A"],
+        }),
+      ],
+      progress: { status: "in_progress", answered: [], skipped: [] },
+      currentIndex: 0,
+      selectedAnswer: "OSI 共七层。",
+    });
+    const fetchMock = vi.fn().mockResolvedValue(
+      responseOf(
+        okBody({
+          questionId: "q1",
+          result: "correct",
+          points: [{ answered: true, pointText: "要点A", comment: "已答上。" }],
+          status: "in_progress",
+        }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await usePracticeStore.getState().submitGrading();
+    const state = usePracticeStore.getState();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(state.graded).toEqual({
+      questionId: "q1",
+      result: "correct",
+      points: [{ answered: true, pointText: "要点A", comment: "已答上。" }],
+    });
+    expect(state.submitError).toBe(false);
+    expect(state.progress!.answered).toEqual([
+      {
+        questionId: "q1",
+        result: "correct",
+        points: [{ answered: true, pointText: "要点A", comment: "已答上。" }],
+      },
+    ]);
+  });
+
+  it("submitGrading 失败:submitError 落态,作答保留,零落定【S-09/AC-5】", async () => {
+    usePracticeStore.setState({
+      scope: { subject: "计算机网络", chapter: "第三章" },
+      questions: [
+        questionFixture("q1", {
+          questionType: "short_answer",
+          options: null,
+          keyPoints: ["要点A"],
+        }),
+      ],
+      progress: { status: "in_progress", answered: [], skipped: [] },
+      currentIndex: 0,
+      selectedAnswer: "OSI 共七层。",
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(responseOf(errorBody("AI_GRADING_FAILED")));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await usePracticeStore.getState().submitGrading();
+    const state = usePracticeStore.getState();
+    expect(state.submitError).toBe(true);
+    expect(state.selectedAnswer).toBe("OSI 共七层。");
+    expect(state.graded).toBeNull();
+    expect(state.progress!.answered).toEqual([]);
+  });
+
+  it("retryGrading:失败后原样重试,成功清除 submitError 并落 graded【S-09】", async () => {
+    usePracticeStore.setState({
+      scope: { subject: "计算机网络", chapter: "第三章" },
+      questions: [
+        questionFixture("q1", {
+          questionType: "short_answer",
+          options: null,
+          keyPoints: ["要点A"],
+        }),
+      ],
+      progress: { status: "in_progress", answered: [], skipped: [] },
+      currentIndex: 0,
+      selectedAnswer: "OSI 共七层。",
+      submitError: true,
+    });
+    const fetchMock = vi.fn().mockResolvedValue(
+      responseOf(
+        okBody({
+          questionId: "q1",
+          result: "partial",
+          points: [
+            { answered: false, pointText: "要点A", comment: "未答上。" },
+          ],
+          status: "in_progress",
+        }),
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await usePracticeStore.getState().retryGrading();
+    const state = usePracticeStore.getState();
+    expect(state.submitError).toBe(false);
+    expect(state.graded!.result).toBe("partial");
+    expect(state.selectedAnswer).toBe("OSI 共七层。");
   });
 });

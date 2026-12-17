@@ -26,6 +26,7 @@ from adapters.platform_credentials import fetch_platform_credential_refs
 from calendar_events import CalendarEventBridgeMiddleware
 from quiz_events import QuizEventBridgeMiddleware
 from framework_storage import framework_storage
+from grading import grading_router
 from tool.agent_tools import assemble_tools
 
 STORAGE_URL = os.environ.get(
@@ -102,3 +103,7 @@ async def _authenticated_user_id(
 
 
 app.dependency_overrides[_framework_user_id] = _authenticated_user_id
+
+# 简答批改端点(AXY-46):轻量批改通道(create_app 返回 FastAPI 实例,
+# 自定义路由挂载;鉴权经同一 dependency_overrides 会话校验)
+app.include_router(grading_router)

@@ -25,6 +25,11 @@ const storeState = vi.hoisted(() => ({
     result: string;
     correctAnswer: string;
   } | null,
+  graded: null as {
+    questionId: string;
+    result: string;
+    points: { answered: boolean; pointText: string; comment: string }[];
+  } | null,
   pending: false,
   submitError: false,
   loadError: false,
@@ -34,6 +39,8 @@ const beginPracticeMock = vi.hoisted(() => vi.fn(async () => {}));
 const selectAnswerMock = vi.hoisted(() => vi.fn());
 const submitAnswerMock = vi.hoisted(() => vi.fn(async () => {}));
 const retrySubmitMock = vi.hoisted(() => vi.fn(async () => {}));
+const submitGradingMock = vi.hoisted(() => vi.fn(async () => {}));
+const retryGradingMock = vi.hoisted(() => vi.fn(async () => {}));
 const skipCurrentMock = vi.hoisted(() => vi.fn(async () => {}));
 const jumpToMock = vi.hoisted(() => vi.fn());
 
@@ -47,6 +54,8 @@ vi.mock("@/feature/practice/presentation/store", () => ({
         selectAnswer: selectAnswerMock,
         submitAnswer: submitAnswerMock,
         retrySubmit: retrySubmitMock,
+        submitGrading: submitGradingMock,
+        retryGrading: retryGradingMock,
         skipCurrent: skipCurrentMock,
         jumpTo: jumpToMock,
       }),
@@ -68,6 +77,7 @@ beforeEach(() => {
   storeState.selectedAnswer = null;
   storeState.localJudge = null;
   storeState.settled = null;
+  storeState.graded = null;
   storeState.pending = false;
   storeState.submitError = false;
   storeState.loadError = false;
@@ -76,6 +86,8 @@ beforeEach(() => {
   selectAnswerMock.mockClear();
   submitAnswerMock.mockClear();
   retrySubmitMock.mockClear();
+  submitGradingMock.mockClear();
+  retryGradingMock.mockClear();
   skipCurrentMock.mockClear();
   jumpToMock.mockClear();
 });
@@ -141,7 +153,7 @@ describe("PracticePageClient 页面态", () => {
   it("章节无客观题 → 空态指引先让 AI 出题,入口指向对话【AC-4】", () => {
     renderPractice();
     expect(screen.getByTestId("practice-empty")).toBeTruthy();
-    expect(screen.getByText("本章还没有客观题,先让 AI 出题")).toBeTruthy();
+    expect(screen.getByText("本章还没有题目,先让 AI 出题")).toBeTruthy();
     const link = screen.getByRole("link", { name: "去对话出题" });
     expect(link.getAttribute("href")).toBe("/workbench");
   });
@@ -248,5 +260,97 @@ describe("PracticePageClient 进行中主流程", () => {
 
     fireEvent.click(screen.getByText("2. 题目q2"));
     expect(jumpToMock).toHaveBeenCalledWith(1);
+  });
+});
+
+describe("PracticePageClient 主观题分叉(AXY-46)", () => {
+  const shortQuestion = {
+    id: "q2",
+    questionType: "short_answer",
+    stem: "简述 OSI 分层结构。",
+    options: null,
+    answer: "七层",
+    keyPoints: ["要点A"],
+    subject: "计算机网络",
+    chapter: "第三章",
+  } as BankQuestionView;
+
+  function setSubjectiveCurrent() {
+    storeState.questions = [shortQuestion];
+    storeState.progress = inProgress;
+    storeState.currentIndex = 0;
+  }
+
+  it("简答题当前题:渲染作答区与提交批改按钮,不渲染客观提交按钮", () => {
+    setSubjectiveCurrent();
+    renderPractice();
+    expect(screen.getByTestId("practice-answer-textarea")).toBeTruthy();
+    expect(screen.getByTestId("practice-grade-submit")).toBeTruthy();
+    expect(screen.queryByTestId("practice-submit")).toBeNull();
+  });
+
+  it("提交批改按钮触发 store.submitGrading(接线)", () => {
+    setSubjectiveCurrent();
+    storeState.selectedAnswer = "OSI 共七层。";
+    renderPractice();
+    fireEvent.click(screen.getByTestId("practice-grade-submit"));
+    expect(submitGradingMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("批改回执落 graded:呈现三值判定与逐点点评列表", () => {
+    setSubjectiveCurrent();
+    storeState.graded = {
+      questionId: "q2",
+      result: "partial",
+      points: [
+        { answered: true, pointText: "要点A", comment: "已答上。" },
+        { answered: false, pointText: "要点B", comment: "未答上。" },
+      ],
+    };
+    renderPractice();
+    const feedback = screen.getByTestId("practice-grading-feedback");
+    expect(feedback.textContent).toContain("回答未答全");
+    expect(screen.getAllByTestId("practice-grading-point")).toHaveLength(2);
+  });
+
+  it("批改等待中:呈现等待占位卡(role=status)", () => {
+    setSubjectiveCurrent();
+    storeState.selectedAnswer = "OSI 共七层。";
+    storeState.pending = true;
+    renderPractice();
+    const pending = screen.getByTestId("practice-grading-pending");
+    expect(pending.getAttribute("role")).toBe("status");
+    expect(pending.textContent).toContain("批改中,请稍候");
+  });
+
+  it("批改失败:呈现批改重试卡,重试按钮触发 store.retryGrading", () => {
+    setSubjectiveCurrent();
+    storeState.selectedAnswer = "OSI 共七层。";
+    storeState.submitError = true;
+    renderPractice();
+    const card = screen.getByTestId("practice-judgment-feedback");
+    expect(card.textContent).toContain("批改未返回,请重试");
+    fireEvent.click(screen.getByTestId("practice-retry-button"));
+    expect(retryGradingMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("历史已答主观题(AC-3):进度条目含 points 时回显批改结果", () => {
+    setSubjectiveCurrent();
+    storeState.progress = {
+      status: "in_progress",
+      answered: [
+        {
+          questionId: "q2",
+          result: "partial",
+          points: [
+            { answered: false, pointText: "要点B", comment: "未答上。" },
+          ],
+        },
+      ],
+      skipped: [],
+    };
+    renderPractice();
+    expect(screen.getByTestId("practice-grading-feedback")).toBeTruthy();
+    expect(screen.getAllByTestId("practice-grading-point")).toHaveLength(1);
   });
 });

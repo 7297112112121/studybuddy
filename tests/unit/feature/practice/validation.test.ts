@@ -7,13 +7,18 @@ import { describe, expect, it } from "vitest";
 
 import { BANK_CHAPTER_MAX, BANK_SUBJECT_MAX } from "@/feature/bank/validation";
 import {
+  PRACTICE_GRADE_COMMENT_MAX,
+  PRACTICE_GRADING_RESULTS,
   PRACTICE_JUDGE_RESULTS,
   PRACTICE_QUESTION_ID_MAX,
   PRACTICE_ROUND_STATUSES,
+  PRACTICE_SUBJECTIVE_ANSWER_MAX,
   PRACTICE_USER_ANSWER_MAX,
   practiceAnswerInputSchema,
   practiceAnswerResultSchema,
   practiceAnsweredItemSchema,
+  practiceGradeInputSchema,
+  practiceGradeResultSchema,
   practiceProgressOrNullViewSchema,
   practiceProgressViewSchema,
   practiceScopeSchema,
@@ -27,6 +32,9 @@ describe("practice 取值域常量", () => {
     expect(PRACTICE_JUDGE_RESULTS).toEqual(["correct", "wrong"]);
     expect(PRACTICE_QUESTION_ID_MAX).toBe(64);
     expect(PRACTICE_USER_ANSWER_MAX).toBe(500);
+    expect(PRACTICE_GRADING_RESULTS).toEqual(["correct", "partial", "wrong"]);
+    expect(PRACTICE_SUBJECTIVE_ANSWER_MAX).toBe(1000);
+    expect(PRACTICE_GRADE_COMMENT_MAX).toBe(500);
   });
 });
 
@@ -257,10 +265,10 @@ describe("practiceProgressViewSchema(进度视图契约)", () => {
     expect(parsed.success).toBe(false);
   });
 
-  it("判定结果取值域外 → 拒绝", () => {
+  it("判定结果取值域外 → 拒绝(三值扩域后,主观 partial 为合法值)", () => {
     const parsed = practiceProgressViewSchema.safeParse({
       status: "in_progress",
-      answered: [{ questionId: "q1", result: "partial" }],
+      answered: [{ questionId: "q1", result: "skipped" }],
       skipped: [],
     });
     expect(parsed.success).toBe(false);
@@ -319,5 +327,90 @@ describe("practiceAnswerResultSchema(判定结果视图契约)", () => {
       status: "paused",
     });
     expect(parsed.success).toBe(false);
+  });
+});
+
+describe("practiceGradeInputSchema(批改提交入参,C-8)", () => {
+  it("合法批改提交(范围+题目+作答)→ 通过", () => {
+    const parsed = practiceGradeInputSchema.safeParse({
+      subject: "计算机网络",
+      chapter: "第三章",
+      questionId: "q1",
+      answer: "OSI 共七层。",
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("空作答 → 拒绝 practice.error.userAnswerRequired", () => {
+    const parsed = practiceGradeInputSchema.safeParse({
+      subject: "计算机网络",
+      chapter: "第三章",
+      questionId: "q1",
+      answer: "",
+    });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.issues[0]!.message).toBe(
+        "practice.error.userAnswerRequired",
+      );
+    }
+  });
+
+  it(`作答超过 ${PRACTICE_SUBJECTIVE_ANSWER_MAX} 字 → 拒绝`, () => {
+    const parsed = practiceGradeInputSchema.safeParse({
+      subject: "计算机网络",
+      chapter: "第三章",
+      questionId: "q1",
+      answer: "长".repeat(PRACTICE_SUBJECTIVE_ANSWER_MAX + 1),
+    });
+    expect(parsed.success).toBe(false);
+  });
+});
+
+describe("practiceGradeResultSchema(批改回执契约)", () => {
+  it("三值判定回执(含逐点点评)→ 通过", () => {
+    const parsed = practiceGradeResultSchema.safeParse({
+      questionId: "q1",
+      result: "partial",
+      points: [
+        { answered: true, pointText: "要点A", comment: "已答上。" },
+        { answered: false, pointText: "要点B", comment: "未答上。" },
+      ],
+      status: "in_progress",
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.result).toBe("partial");
+      expect(parsed.data.points).toHaveLength(2);
+    }
+  });
+
+  it("判定值取值域外(如 skipped)→ 拒绝", () => {
+    const parsed = practiceGradeResultSchema.safeParse({
+      questionId: "q1",
+      result: "skipped",
+      points: [],
+      status: "in_progress",
+    });
+    expect(parsed.success).toBe(false);
+  });
+});
+
+describe("practiceAnsweredItemSchema(进度条目,主观扩展向后兼容)", () => {
+  it("客观条目(对/错,无 points)→ 通过(旧数据兼容)", () => {
+    const parsed = practiceAnsweredItemSchema.safeParse({
+      questionId: "q1",
+      result: "correct",
+    });
+    expect(parsed.success).toBe(true);
+  });
+
+  it("主观条目(三值+逐点点评)→ 通过(AC-3 回显)", () => {
+    const parsed = practiceAnsweredItemSchema.safeParse({
+      questionId: "q2",
+      result: "partial",
+      points: [{ answered: false, pointText: "要点B", comment: "未答上。" }],
+    });
+    expect(parsed.success).toBe(true);
   });
 });

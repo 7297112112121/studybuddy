@@ -809,3 +809,49 @@ async function agentFetchJson(
   }
   return response.json();
 }
+
+/** 简答批改回执 wire 形(python /grading 响应,零镜像只取消费面):
+    三值判定标签仅作诊断参考,Next 侧以 deriveShortAnswerVerdict 推导为准。 */
+const agentGradingResultSchema = z.object({
+  points: z.array(
+    z.object({
+      answered: z.boolean(),
+      pointText: z.string(),
+      comment: z.string(),
+    }),
+  ),
+});
+export type AgentGradingResult = z.infer<typeof agentGradingResultSchema>;
+
+/** 简答批改调用(AXY-46):POST /grading,携 chat_model_config(零镜像
+    形同 chatCreateSession)与题目/要点/作答载荷,Cookie 头透传;批改
+    失败(503/422)原样上抛交统一接口契约切面归一 AI_GRADING_FAILED。
+    签名与载荷契约已定,见 implementation-design.md。 */
+export async function gradeShortAnswerViaAgent(
+  input: {
+    modelConfig: { providerType: string; credentialId: string; model: string };
+    stem: string;
+    keyPoints: string[];
+    answer: string;
+  },
+  cookie: string,
+): Promise<AgentGradingResult> {
+  return agentGradingResultSchema.parse(
+    await agentFetchJson("/grading", cookie, AI_ERROR.MODEL_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        chat_model_config: {
+          type: input.modelConfig.providerType,
+          credential_id: input.modelConfig.credentialId,
+          model: input.modelConfig.model,
+          model_class: "",
+          parameters: {},
+        },
+        stem: input.stem,
+        key_points: input.keyPoints,
+        answer: input.answer,
+      }),
+    }),
+  );
+}

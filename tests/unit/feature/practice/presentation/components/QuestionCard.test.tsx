@@ -25,6 +25,7 @@ function renderCard(props: Partial<Parameters<typeof QuestionCard>[0]> = {}) {
     ...(props.question ?? {}),
   };
   const onSelect = vi.fn();
+  const onSubmitGrade = vi.fn();
   render(
     <NextIntlClientProvider
       locale="zh-CN"
@@ -36,7 +37,9 @@ function renderCard(props: Partial<Parameters<typeof QuestionCard>[0]> = {}) {
         total={2}
         selectedAnswer={props.selectedAnswer ?? null}
         judged={props.judged ?? false}
+        gradingPending={props.gradingPending ?? false}
         onSelect={onSelect}
+        onSubmitGrade={onSubmitGrade}
       />
     </NextIntlClientProvider>,
   );
@@ -128,6 +131,8 @@ describe("QuestionCard 判断题变体", () => {
           total={2}
           selectedAnswer={selectedAnswer}
           judged={judged}
+          gradingPending={false}
+          onSubmitGrade={vi.fn()}
           onSelect={onSelect}
         />
       </NextIntlClientProvider>,
@@ -164,5 +169,121 @@ describe("QuestionCard 判断题变体", () => {
     expect(unselected.className).toContain("border-border");
     expect(unselected.className).not.toContain("border-primary");
     expect(selected.className).toContain("cursor-pointer");
+  });
+});
+
+describe("QuestionCard 简答题变体(AXY-46,蓝本 practice-question-card-subjective)", () => {
+  it("渲染题干、简答题标注、作答区与提交批改按钮", () => {
+    renderCard({
+      question: {
+        id: "q2",
+        questionType: "short_answer",
+        stem: "简述 OSI 分层结构。",
+        options: null,
+        answer: "七层",
+        keyPoints: ["要点A"],
+        subject: "计算机网络",
+        chapter: "第三章",
+      },
+    });
+    expect(screen.getByText("简述 OSI 分层结构。")).toBeTruthy();
+    expect(screen.getByTestId("practice-answer-textarea")).toBeTruthy();
+    expect(screen.getByTestId("practice-grade-submit").textContent).toContain(
+      "提交批改",
+    );
+    expect(screen.getByTestId("practice-question-card").textContent).toContain(
+      "简答题",
+    );
+  });
+
+  it("字数提示随作答更新,上限 1000(契约锚 PRACTICE_SUBJECTIVE_ANSWER_MAX)", () => {
+    renderCard({
+      question: {
+        id: "q2",
+        questionType: "short_answer",
+        stem: "简述。",
+        options: null,
+        answer: "七层",
+        keyPoints: ["要点A"],
+        subject: "计算机网络",
+        chapter: "第三章",
+      },
+      selectedAnswer: "七层。",
+    });
+    expect(screen.getByText("3/1000")).toBeTruthy();
+  });
+
+  it("空作答时提交批改禁用,输入后可用;输入经 onSelect 回传", () => {
+    const { onSelect } = renderCard({
+      question: {
+        id: "q2",
+        questionType: "short_answer",
+        stem: "简述。",
+        options: null,
+        answer: "七层",
+        keyPoints: ["要点A"],
+        subject: "计算机网络",
+        chapter: "第三章",
+      },
+    });
+    const submit = screen.getByTestId(
+      "practice-grade-submit",
+    ) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(screen.getByTestId("practice-answer-textarea"), {
+      target: { value: "OSI 共七层。" },
+    });
+    expect(onSelect).toHaveBeenCalledWith("OSI 共七层。");
+  });
+
+  it("落定锁定:judged 下作答区禁用、提交批改禁用", () => {
+    renderCard({
+      question: {
+        id: "q2",
+        questionType: "short_answer",
+        stem: "简述。",
+        options: null,
+        answer: "七层",
+        keyPoints: ["要点A"],
+        subject: "计算机网络",
+        chapter: "第三章",
+      },
+      selectedAnswer: "OSI 共七层。",
+      judged: true,
+    });
+    const textarea = screen.getByTestId(
+      "practice-answer-textarea",
+    ) as HTMLTextAreaElement;
+    const submit = screen.getByTestId(
+      "practice-grade-submit",
+    ) as HTMLButtonElement;
+    expect(textarea.disabled).toBe(true);
+    expect(submit.disabled).toBe(true);
+  });
+
+  it("批改等待中:作答区同步锁定(作答保留),提交批改禁点", () => {
+    renderCard({
+      question: {
+        id: "q2",
+        questionType: "short_answer",
+        stem: "简述。",
+        options: null,
+        answer: "七层",
+        keyPoints: ["要点A"],
+        subject: "计算机网络",
+        chapter: "第三章",
+      },
+      selectedAnswer: "OSI 共七层。",
+      gradingPending: true,
+    });
+    const textarea = screen.getByTestId(
+      "practice-answer-textarea",
+    ) as HTMLTextAreaElement;
+    const submit = screen.getByTestId(
+      "practice-grade-submit",
+    ) as HTMLButtonElement;
+    expect(textarea.disabled).toBe(true);
+    expect(submit.disabled).toBe(true);
+    expect((textarea as HTMLTextAreaElement).value).toBe("OSI 共七层。");
   });
 });

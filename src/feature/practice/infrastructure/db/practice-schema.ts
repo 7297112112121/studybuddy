@@ -58,6 +58,12 @@ export const practiceWrongRecord = pgTable(
     stem: text().notNull(),
     // 选择题选项快照;判断题为 null
     options: jsonb().$type<string[]>(),
+    // 简答题作答时点答案要点快照;客观题为 null(BR-10 快照承载)
+    keyPoints: jsonb().$type<string[]>(),
+    // AI 批改判定结果(partial/wrong);客观题为 null
+    aiResult: text(),
+    // AI 批改未答上的要点集合;客观题为 null
+    missedKeyPoints: jsonb().$type<string[]>(),
     answer: text().notNull(),
     userAnswer: text().notNull(),
     subject: text().notNull(),

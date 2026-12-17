@@ -55,6 +55,7 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       internalToolAssembly: "/api/internal/tool-assembly",
       plans: "/api/plans",
       practiceAnswer: "/api/practice/answer",
+      practiceGrade: "/api/practice/grade",
       practiceProgress: "/api/practice/progress",
       practiceSkip: "/api/practice/skip",
       practiceStart: "/api/practice/start",
