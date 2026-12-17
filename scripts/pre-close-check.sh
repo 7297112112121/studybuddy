@@ -38,6 +38,8 @@ emit "mutation 摘要:$(grep -iE 'mutation score|Ran [0-9.]+ tests per mutant' "
 
 if [[ ${#failed[@]} -eq 0 ]]; then
   echo "收口自检:全绿(4/4)——可声明「实现收口全绿」"
+  exit 0
 else
   echo "收口自检:红 ${#failed[@]} 项(${failed[*]})——禁止声明「实现收口全绿」,先修红项"
+  exit 1
 fi

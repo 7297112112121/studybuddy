@@ -27,7 +27,7 @@
     "test-results",
     "website"
   ],
-  "mutate": ["src/services/**"],
+  "mutate": ["src/feature/**"],
   "reporters": ["clear-text", "json", "html"],
   "thresholds": { "high": 80, "low": 60, "break": 70 }
 }
