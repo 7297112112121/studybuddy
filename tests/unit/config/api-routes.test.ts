@@ -31,6 +31,8 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       adminModelConfigs: "/api/admin/model-configs",
       adminTools: "/api/admin/tools",
       authRegister: "/api/auth/register",
+      bankQuestions: "/api/bank/questions",
+      bankTree: "/api/bank/tree",
       calendarConfirmDelete: "/api/calendar/confirm-delete",
       calendarEntries: "/api/calendar/entries",
       chatAgents: "/api/chat/agents",
