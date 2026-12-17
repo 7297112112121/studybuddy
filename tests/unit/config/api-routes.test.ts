@@ -59,6 +59,8 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       practiceProgress: "/api/practice/progress",
       practiceSkip: "/api/practice/skip",
       practiceStart: "/api/practice/start",
+      practiceWrongRecords: "/api/practice/wrong-records",
+      practiceWrongStats: "/api/practice/wrong-stats",
     });
   });
 });

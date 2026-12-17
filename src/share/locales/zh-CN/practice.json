@@ -38,12 +38,36 @@
       "answered": "已答",
       "skipped": "已跳",
       "pending": "未答"
-    }
+    },
+    "wrongBookEntry": "错题本"
+  },
+  "wrongBook": {
+    "title": "错题本",
+    "totalCount": "共 {total} 条错题",
+    "statsTitle": "薄弱点分布",
+    "statsCount": "{count} 题",
+    "listTitle": "错题清单",
+    "empty": "暂无错题,先去刷几轮练习吧",
+    "loadFailed": "统计数据未返回,请重试",
+    "retry": "重试",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
+    "pageInfo": "第 {page} 页",
+    "myAnswerLabel": "我的作答",
+    "correctAnswerLabel": "正确答案",
+    "pointsLabel": "正确答案要点",
+    "aiJudgeLabel": "AI 判定:未答全",
+    "missedPointsLabel": "未答上要点",
+    "objectiveLabel": "客观题",
+    "subjectiveLabel": "主观题",
+    "wrongBadge": "答错",
+    "partialBadge": "未答全"
   },
   "error": {
     "questionIdRequired": "缺少题目标识",
     "questionIdInvalid": "题目标识不合法",
     "userAnswerRequired": "请先选择答案",
-    "userAnswerTooLong": "作答内容过长"
+    "userAnswerTooLong": "作答内容过长",
+    "pageInvalid": "页码不合法"
   }
 }

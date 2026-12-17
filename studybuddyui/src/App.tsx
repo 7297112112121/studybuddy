@@ -26,6 +26,8 @@ import BankPageLayout from "../layouts/bank-page-layout/code";
 import PracticePageLayout from "../layouts/practice-page-layout/code";
 import PracticeQuestionCard from "../components/practice-question-card/practice-question-card";
 import PracticeQuestionCardSubjective from "../components/practice-question-card-subjective/practice-question-card-subjective";
+import WrongBookPageLayout from "../layouts/wrong-book-page-layout/code";
+import { WrongAnswerReviewCardShowcase } from "../components/wrong-answer-review-card/wrong-answer-review-card";
 
 type DraftKey =
   | "week-view-calendar"
@@ -54,7 +56,9 @@ type DraftKey =
   | "bank-page-layout"
   | "practice-page-layout"
   | "practice-question-card"
-  | "practice-question-card-subjective";
+  | "practice-question-card-subjective"
+  | "wrong-book-page-layout"
+  | "wrong-answer-review-card";
 
 const DRAFTS: { key: DraftKey; label: string; node: React.ReactNode }[] = [
   { key: "week-view-calendar", label: "周视图日程日历", node: <WeekViewCalendar /> },
@@ -84,6 +88,8 @@ const DRAFTS: { key: DraftKey; label: string; node: React.ReactNode }[] = [
   { key: "practice-page-layout", label: "练习页布局骨架", node: <PracticePageLayout /> },
   { key: "practice-question-card", label: "练习题目卡", node: <PracticeQuestionCard /> },
   { key: "practice-question-card-subjective", label: "练习题目卡·主观题", node: <PracticeQuestionCardSubjective /> },
+  { key: "wrong-book-page-layout", label: "错题本页布局骨架", node: <WrongBookPageLayout /> },
+  { key: "wrong-answer-review-card", label: "错题回看卡", node: <WrongAnswerReviewCardShowcase /> },
 ];
 
 export default function App() {

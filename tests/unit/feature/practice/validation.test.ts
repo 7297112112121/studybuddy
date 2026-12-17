@@ -14,6 +14,8 @@ import {
   PRACTICE_ROUND_STATUSES,
   PRACTICE_SUBJECTIVE_ANSWER_MAX,
   PRACTICE_USER_ANSWER_MAX,
+  PRACTICE_WRONG_PAGE_MAX,
+  PRACTICE_WRONG_PAGE_SIZE,
   practiceAnswerInputSchema,
   practiceAnswerResultSchema,
   practiceAnsweredItemSchema,
@@ -24,6 +26,11 @@ import {
   practiceScopeSchema,
   practiceSkipInputSchema,
   practiceStartInputSchema,
+  practiceWrongBookQuerySchema,
+  practiceWrongBookViewSchema,
+  practiceWrongRecordViewSchema,
+  practiceWrongStatsItemSchema,
+  practiceWrongStatsViewSchema,
 } from "@/feature/practice/validation";
 
 describe("practice 取值域常量", () => {
@@ -412,5 +419,168 @@ describe("practiceAnsweredItemSchema(进度条目,主观扩展向后兼容)", ()
       points: [{ answered: false, pointText: "要点B", comment: "未答上。" }],
     });
     expect(parsed.success).toBe(true);
+  });
+});
+
+describe("practiceWrongBookQuerySchema(错题清单分页入参,AXY-47)", () => {
+  it("分页常量锁定:每页 20,页码上限 10000", () => {
+    expect(PRACTICE_WRONG_PAGE_SIZE).toBe(20);
+    expect(PRACTICE_WRONG_PAGE_MAX).toBe(10000);
+  });
+
+  it("数字页码合法值 → 原样透传", () => {
+    expect(practiceWrongBookQuerySchema.parse({ page: 1 })).toEqual({
+      page: 1,
+    });
+    expect(
+      practiceWrongBookQuerySchema.parse({ page: PRACTICE_WRONG_PAGE_MAX }),
+    ).toEqual({ page: PRACTICE_WRONG_PAGE_MAX });
+  });
+
+  it("字符串数字页码 → coerce 转数字(统一接口 query 直传形态)", () => {
+    expect(practiceWrongBookQuerySchema.parse({ page: "2" })).toEqual({
+      page: 2,
+    });
+  });
+
+  it("页码 0 与负数 → practice.error.pageInvalid", () => {
+    for (const page of [0, -1]) {
+      const parsed = practiceWrongBookQuerySchema.safeParse({ page });
+      expect(parsed.success).toBe(false);
+      expect(parsed.error?.issues[0]?.message).toBe(
+        "practice.error.pageInvalid",
+      );
+    }
+  });
+
+  it("页码超上限 → practice.error.pageInvalid", () => {
+    const parsed = practiceWrongBookQuerySchema.safeParse({
+      page: PRACTICE_WRONG_PAGE_MAX + 1,
+    });
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.message).toBe("practice.error.pageInvalid");
+  });
+
+  it("非数字与小数页码 → practice.error.pageInvalid", () => {
+    for (const page of ["abc", "1.5", Number.NaN]) {
+      const parsed = practiceWrongBookQuerySchema.safeParse({ page });
+      expect(parsed.success).toBe(false);
+      expect(parsed.error?.issues[0]?.message).toBe(
+        "practice.error.pageInvalid",
+      );
+    }
+  });
+});
+
+describe("practiceWrongRecordViewSchema(错题快照视图契约,AXY-47)", () => {
+  const validRecord = {
+    id: "r1",
+    questionType: "choice",
+    stem: "题干",
+    options: ["选项A", "选项B"],
+    keyPoints: null,
+    aiResult: null,
+    missedKeyPoints: null,
+    answer: "选项B",
+    userAnswer: "选项A",
+    subject: "数学",
+    chapter: "第一章",
+    createdAt: "2026-12-18T00:00:00.000Z",
+  };
+
+  it("客观快照(可空三列为 null)→ 通过", () => {
+    expect(practiceWrongRecordViewSchema.parse(validRecord)).toEqual(
+      validRecord,
+    );
+  });
+
+  it("主观快照(可空三列承载要点与 AI 判定)→ 通过", () => {
+    const subjective = {
+      ...validRecord,
+      questionType: "short_answer",
+      options: null,
+      keyPoints: ["要点一"],
+      aiResult: "partial",
+      missedKeyPoints: ["要点二"],
+    };
+    expect(practiceWrongRecordViewSchema.parse(subjective)).toEqual(subjective);
+  });
+
+  it("题型取值域外 → 拒绝", () => {
+    const parsed = practiceWrongRecordViewSchema.safeParse({
+      ...validRecord,
+      questionType: "single_choice",
+    });
+    expect(parsed.success).toBe(false);
+  });
+
+  it("判定结果取值域外 → 拒绝", () => {
+    const parsed = practiceWrongRecordViewSchema.safeParse({
+      ...validRecord,
+      aiResult: "skipped",
+    });
+    expect(parsed.success).toBe(false);
+  });
+
+  it("可空列承载非数组 → 拒绝", () => {
+    const parsed = practiceWrongRecordViewSchema.safeParse({
+      ...validRecord,
+      keyPoints: "要点一",
+    });
+    expect(parsed.success).toBe(false);
+  });
+});
+
+describe("practiceWrongBookViewSchema(错题清单分页视图,AXY-47)", () => {
+  const view = {
+    records: [],
+    page: 1,
+    pageSize: 20,
+    total: 0,
+    hasMore: false,
+  };
+
+  it("空清单视图 → 通过", () => {
+    expect(practiceWrongBookViewSchema.parse(view)).toEqual(view);
+  });
+
+  it("缺 hasMore / total 越界 → 拒绝", () => {
+    expect(
+      practiceWrongBookViewSchema.safeParse({ ...view, hasMore: undefined })
+        .success,
+    ).toBe(false);
+    expect(
+      practiceWrongBookViewSchema.safeParse({ ...view, total: -1 }).success,
+    ).toBe(false);
+  });
+});
+
+describe("practiceWrongStatsSchema(章节分布视图,AXY-47)", () => {
+  it("分布条目合法值 → 通过", () => {
+    expect(
+      practiceWrongStatsItemSchema.parse({ chapter: "第一章", count: 3 }),
+    ).toEqual({ chapter: "第一章", count: 3 });
+  });
+
+  it("计数 0 与负数 → 拒绝(聚合键至少一次答错)", () => {
+    for (const count of [0, -1]) {
+      const parsed = practiceWrongStatsItemSchema.safeParse({
+        chapter: "第一章",
+        count,
+      });
+      expect(parsed.success).toBe(false);
+    }
+  });
+
+  it("分布视图合法值 → 通过;条目缺计数 → 拒绝", () => {
+    expect(
+      practiceWrongStatsViewSchema.parse({
+        items: [{ chapter: "第一章", count: 1 }],
+      }),
+    ).toEqual({ items: [{ chapter: "第一章", count: 1 }] });
+    expect(
+      practiceWrongStatsViewSchema.safeParse({ items: [{ chapter: "第一章" }] })
+        .success,
+    ).toBe(false);
   });
 });

@@ -8,6 +8,7 @@ import { z } from "zod";
 import {
   BANK_CHAPTER_MAX,
   BANK_KEY_POINT_MAX,
+  BANK_QUESTION_TYPES,
   BANK_SUBJECT_MAX,
 } from "@/feature/bank/validation";
 
@@ -163,3 +164,69 @@ export const practiceAnswerResultSchema = z.object({
   status: z.enum(PRACTICE_ROUND_STATUSES),
 });
 export type PracticeAnswerResult = z.infer<typeof practiceAnswerResultSchema>;
+
+// ===== 错题本读面(AXY-47,纯读;单一数据源 practice_wrong_record 快照,D-03) =====
+
+/** 错题清单分页大小(设计期定值,TR-03)。 */
+export const PRACTICE_WRONG_PAGE_SIZE = 20;
+/** 分页参数上限(技术默认,建议,待确认)。 */
+export const PRACTICE_WRONG_PAGE_MAX = 10000;
+
+/** 错题清单读端点查询参数契约:页码从 1 起。 */
+export const practiceWrongBookQuerySchema = z.object({
+  page: z.coerce
+    .number({ message: "practice.error.pageInvalid" })
+    .int({ message: "practice.error.pageInvalid" })
+    .min(1, { message: "practice.error.pageInvalid" })
+    .max(PRACTICE_WRONG_PAGE_MAX, { message: "practice.error.pageInvalid" }),
+});
+export type PracticeWrongBookQuery = z.infer<
+  typeof practiceWrongBookQuerySchema
+>;
+
+/** 错题记录视图:全部为作答时点快照(BR-04,不回查题库);主观三列
+ *  (keyPoints/aiResult/missedKeyPoints)可空,客观题为 null(BR-05 形态区分)。 */
+export const practiceWrongRecordViewSchema = z.object({
+  id: z.string(),
+  questionType: z.enum(BANK_QUESTION_TYPES),
+  stem: z.string(),
+  options: z.array(z.string()).nullable(),
+  keyPoints: z.array(z.string()).nullable(),
+  aiResult: z.enum(PRACTICE_GRADING_RESULTS).nullable(),
+  missedKeyPoints: z.array(z.string()).nullable(),
+  answer: z.string(),
+  userAnswer: z.string(),
+  subject: z.string(),
+  chapter: z.string(),
+  createdAt: z.string(),
+});
+export type PracticeWrongRecordView = z.infer<
+  typeof practiceWrongRecordViewSchema
+>;
+
+/** 错题清单视图:分页载荷,hasMore 驱动前端分页控件。 */
+export const practiceWrongBookViewSchema = z.object({
+  records: z.array(practiceWrongRecordViewSchema),
+  page: z.number().int().min(1),
+  pageSize: z.number().int().min(1),
+  total: z.number().int().min(0),
+  hasMore: z.boolean(),
+});
+export type PracticeWrongBookView = z.infer<typeof practiceWrongBookViewSchema>;
+
+/** 章节错题分布条目:聚合键为章节文本(跨科目同名章节合并计数)。 */
+export const practiceWrongStatsItemSchema = z.object({
+  chapter: z.string(),
+  count: z.number().int().min(1),
+});
+export type PracticeWrongStatsItem = z.infer<
+  typeof practiceWrongStatsItemSchema
+>;
+
+/** 章节分布视图:计数降序,同计数按章节文本字典序稳定排序(BR-02/BR-03)。 */
+export const practiceWrongStatsViewSchema = z.object({
+  items: z.array(practiceWrongStatsItemSchema),
+});
+export type PracticeWrongStatsView = z.infer<
+  typeof practiceWrongStatsViewSchema
+>;
