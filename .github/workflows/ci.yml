@@ -6,9 +6,11 @@
 # 不推镜像、不部署、零机密接触(ADR-0022 分界):services 凭据与 BETTER_AUTH_SECRET
 # 均为 CI 专用占位值(同 compose.dev.yaml 本地开发凭据),不引用任何 environment secret;
 # fork PR 同样可触发,机密接触面为零。
-# ADR-0026:docs-only 变更(code=false)时 verify / docker 以 job 级 if 跳过——
-# 跳过的必需检查计为通过(需在分支保护实测,ADR-0026 风险项);兜底原则:未命中
-# 显式「无影响」清单一律全跑(宁漏跳、不漏跑),判定见 .github/paths-filter.yml。
+# ADR-0026:docs-only 变更(code=false)时 verify / docker 内部短路(job 仍运行,
+# 重步骤按 CODE 门控跳过)——原判「跳过的必需检查计为通过」经实测不成立:
+# ruleset master-branch-protection 将两 job 列为必需检查,job 级 if 跳过停留
+# expected 阻断合并。兜底原则:未命中显式「无影响」清单一律全跑(宁漏跳、不漏跑),
+# 判定见 .github/paths-filter.yml。
 # 无影响清单含开发流程工具链(.github/workflows/**、.github/paths-filter.yml、
 # scripts/ai-state/**、scripts/pre-close-check.sh,ADR-0026 追补);
 # package.json/stryker.config.json 等影响依赖与测试门禁的路径不进清单。
@@ -78,7 +80,7 @@ jobs:
             echo "| code(app 相关,catch-all) | $CODE |"
             echo "| docs(无影响清单) | $DOCS |"
             echo ""
-            echo "判定:code=true → 全量校验;code=false(docs-only,合取 docs=true && code=false)→ 跳过 verify/docker"
+            echo "判定:code=true → 全量校验;code=false(docs-only,合取 docs=true && code=false)→ verify/docker 内部短路(ADR-0026 追补)"
             echo ""
             echo "docs 命中文件: $DOCS_FILES"
             echo ""
@@ -88,8 +90,9 @@ jobs:
   verify:
     name: Lint & Type-check & Test & Build
     needs: changes
-    # ADR-0026:仅 docs-only 变更跳过;任何 app 相关路径(含未入清单的新路径)都命中 code → 全跑
-    if: needs.changes.outputs.code == 'true'
+    # ADR-0026 追补:ruleset 必需检查跳过不计通过,本 job 总是运行;docs-only 时
+    # 仅 Checkout + 短路说明,其余步骤以 CODE 门控短路,job 以 SUCCESS 满足 ruleset;
+    # code=true 时全量校验口径不变(任何 app 相关路径含未入清单新路径都命中 code → 全跑)
     runs-on: ubuntu-latest
     # services 容器与 compose.dev.yaml 同镜像同凭据（Task 13）。
     # VM runner 上 steps 直接跑在宿主，service 容器别名 DNS 不可从宿主解析，
@@ -121,6 +124,8 @@ jobs:
     # （Playwright webServer 的 build && start 同样读 job env）。
     # BETTER_AUTH_SECRET 为 CI 专用随机串，非生产机密（ADR-0022 不破）。
     env:
+      # 变更判定透传:步骤级短路门控(ADR-0026 追补)
+      CODE: ${{ needs.changes.outputs.code }}
       DATABASE_URL: postgresql://studybuddy:studybuddy@localhost:5432/studybuddy
       REDIS_URL: redis://localhost:6379
       BETTER_AUTH_SECRET: ci-only-a3f8e21c94b7d60518e2f4a9c3b1d7e8065f2c4a9b8d3e1f7a5c0b9d8e2f4a31
@@ -139,7 +144,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      # docs-only 短路说明(ADR-0026 追补):下方重步骤全部被 CODE 门控跳过,
+      # 本步留痕判定结果进日志,job 以 SUCCESS 结束满足 ruleset 必需检查
+      - name: Docs-only shortcut
+        if: env.CODE != 'true'
+        run: echo "docs-only 变更:内部短路,跳过全量校验(判定见 changes job summary)"
+
       - name: Setup Node
+        if: env.CODE == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
@@ -153,6 +165,7 @@ jobs:
       # key 仅含 runner.os + lockfile：平台特定二进制（esbuild/@swc/core 等）
       # 按 OS 区分，lockfile 变更自动重建。
       - name: Restore node_modules
+        if: env.CODE == 'true'
         id: node-modules
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -160,11 +173,12 @@ jobs:
           key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install dependencies
+        if: env.CODE == 'true'
         # --loglevel=error 静音 npm warn(ERESOLVE/install-scripts),真实错误不受影响
         run: npm ci --no-audit --prefer-offline --loglevel=error
 
       - name: Save node_modules cache
-        if: steps.node-modules.outputs.cache-hit != 'true'
+        if: env.CODE == 'true' && steps.node-modules.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
@@ -172,25 +186,31 @@ jobs:
       # P0 门禁:Prettier 全仓格式检查(.prettierignore 排除 docs/website 等文档目录)。
       # 零外部服务依赖,置于 lint 之前快速失败。
       - name: Format check
+        if: env.CODE == 'true'
         run: npm run format:check
 
       - name: Lint
+        if: env.CODE == 'true'
         run: npm run lint
 
       # 生成 Next.js 路由/布局全局类型（LayoutProps 等位于 .next/types，gitignored），
       # 全新 checkout 上必须先生成，Type-check 才能通过（next typegen 秒级完成）
       - name: Type definitions
+        if: env.CODE == 'true'
         run: npx next typegen
 
       - name: Type-check
+        if: env.CODE == 'true'
         run: npm run type-check
 
       - name: Build
+        if: env.CODE == 'true'
         run: npm run build
 
       # 增量口径(单元测试纪律 指标合格率):PR 相对 base 的变更 src 文件为
       # 覆盖率/变异分母。--diff-filter=d 排除已删文件,test -f 兜底现存性。
       - name: Resolve changed src files
+        if: env.CODE == 'true'
         id: changed-src
         run: |
           files="$(git diff --name-only --diff-filter=d "origin/${{ github.base_ref }}...HEAD" -- src/ | grep -E '\.(ts|tsx)$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)"
@@ -205,6 +225,7 @@ jobs:
       # thresholds.branches=60 即增量合格线);空集 → 纯单测无覆盖率无门禁。
       # reportOnFailure 保证用例失败时仍产出覆盖率与结果 json，供下方 Summary 渲染
       - name: Unit tests (Vitest)
+        if: env.CODE == 'true'
         env:
           CHANGED_SRC: ${{ steps.changed-src.outputs.files }}
         run: |
@@ -223,13 +244,14 @@ jobs:
       # ADR-0036：覆盖率四指标与用例通过/失败/跳过、失败清单渲染进 job summary；
       # always 保证用例失败时也渲染；continue-on-error 保证渲染故障不反转测试结论
       - name: Render unit test summary
-        if: always()
+        if: always() && env.CODE == 'true'
         continue-on-error: true
         run: node scripts/render-test-summary.mjs
 
       # P2 测试层：Vitest 接口测试（端点直调+落库断言，真实 PG/Redis services），
       # 迁移由其 globalSetup 自理（drizzle migrator 应用 src/db/migrations）
       - name: Endpoint tests (Vitest)
+        if: env.CODE == 'true'
         run: npm run test:endpoint
 
       # E2E 需要 Chromium 二进制，runner 预装环境不含 Playwright 浏览器，需单独安装。
@@ -241,6 +263,7 @@ jobs:
       # key 绑定 package-lock：Playwright 升级 → 依赖清单变 → 自动重建；未命中
       # 回退正常下载，无失败风险。
       - name: Cache Playwright apt deps
+        if: env.CODE == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           # runner 用户对 /var/cache/apt/archives 无写权限，缓存落用户目录，
@@ -251,18 +274,22 @@ jobs:
       # 命中缓存时把上次下载的 .deb 注入 apt 本地档案目录（cp -n 不覆盖同名）；
       # 首次运行为空集，glob 展开失败由 || true 兜底
       - name: Seed apt cache into archives
+        if: env.CODE == 'true'
         run: sudo cp -n ~/apt-cache/*.deb /var/cache/apt/archives/ || true
 
       - name: Install Playwright Chromium
+        if: env.CODE == 'true'
         run: npx playwright install --with-deps chromium
 
       # 回收本次新下载的 .deb 到用户目录（actions/cache 在 job 末尾自动保存该路径）：
       # 首次运行由此步填充缓存，后续命中运行则原样保留
       - name: Collect apt cache
+        if: env.CODE == 'true'
         run: mkdir -p ~/apt-cache && sudo cp -n /var/cache/apt/archives/*.deb ~/apt-cache/ || true
 
       # E2E 前显式应用迁移（不依赖集成测试步骤已跑过 globalSetup 的隐式顺序）
       - name: Database migrate
+        if: env.CODE == 'true'
         run: npm run db:migrate
 
       # E2E 的模型配置链路依赖 python agent-service（凭据类型注册表与框架
@@ -271,6 +298,7 @@ jobs:
       # 指回本 job 的 Next 端口（e2e 测试纪律同款），AGENT_SERVICE_TOKEN
       # 经 job 级 env 与 Next 侧同源。
       - name: Create agent database
+        if: env.CODE == 'true'
         run: |
           PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy -tc \
             "SELECT 1 FROM pg_database WHERE datname = 'studybuddy_agent'" | grep -q 1 || \
@@ -278,6 +306,7 @@ jobs:
             -c "CREATE DATABASE studybuddy_agent"
 
       - name: Start agent-service
+        if: env.CODE == 'true'
         run: |
           pip3 install --quiet uv
           cd agent-service && uv sync --frozen
@@ -294,6 +323,7 @@ jobs:
 
       # P2 测试层：Playwright E2E 冒烟（ADR-0017），对生产构建产物跑（webServer 自动 build && start）
       - name: Playwright E2E
+        if: env.CODE == 'true'
         run: npm run test:e2e
 
   # 变异测试独立 job(ADR-0037):杀死率 ≥70 经 stryker thresholds.break 门禁,
@@ -382,17 +412,25 @@ jobs:
   docker:
     name: Docker build
     needs: changes
-    # ADR-0026:与 verify 同判定,docs-only 变更跳过(镜像可构建性与 docs 无关)
-    if: needs.changes.outputs.code == 'true'
+    # ADR-0026 追补:与 verify 同判定改内部短路——必需检查在 ruleset 下跳过不计通过,
+    # docs-only 时仅 Checkout + 短路说明,构建步骤以 CODE 门控短路,job 以 SUCCESS 满足 ruleset
     runs-on: ubuntu-latest
+    env:
+      CODE: ${{ needs.changes.outputs.code }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Docs-only shortcut
+        if: env.CODE != 'true'
+        run: echo "docs-only 变更:内部短路,跳过镜像构建(判定见 changes job summary)"
+
       - name: Set up buildx builder
+        if: env.CODE == 'true'
         run: docker buildx create --use --driver docker-container
 
       - name: Build app image
+        if: env.CODE == 'true'
         run: >-
           docker buildx build --target runner
           --cache-from type=gha
