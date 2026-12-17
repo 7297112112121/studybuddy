@@ -3,6 +3,7 @@
     "title": "题库",
     "navLabel": "科目章节",
     "chapterOverview": "章节概览",
+    "startPractice": "开始练习",
     "emptyBank": "题库还是空的,去和 AI 聊天让它出题吧",
     "emptyChapter": "本章还没有题目,先让 AI 出题",
     "loadFailed": "加载失败,请重试",

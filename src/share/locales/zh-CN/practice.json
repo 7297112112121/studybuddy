@@ -1,0 +1,41 @@
+{
+  "page": {
+    "entryHint": "从题库选择科目与章节开始练习",
+    "loadFailed": "加载失败,请重试",
+    "retry": "重试",
+    "emptyGuide": "本章还没有客观题,先让 AI 出题",
+    "goChat": "去对话出题",
+    "startPractice": "开始练习",
+    "restartPractice": "再刷一轮",
+    "submit": "提交作答",
+    "skip": "跳过本题",
+    "retryJudge": "重试判定",
+    "correct": "回答正确",
+    "wrong": "回答错误",
+    "retryHint": "判定未返回,请重试",
+    "correctAnswerPrefix": "正确答案:",
+    "answeredLabel": "已答",
+    "skippedLabel": "已跳过",
+    "totalLabel": "共",
+    "questionsUnit": "题",
+    "completedTitle": "本轮已完成",
+    "completedBody": "该章全部题目均已判定,可再刷一轮",
+    "questionProgress": "第 {index}/{total} 题",
+    "optionsLabel": "选项",
+    "questionType": {
+      "choice": "选择题",
+      "true_false": "判断题"
+    },
+    "navStatus": {
+      "answered": "已答",
+      "skipped": "已跳",
+      "pending": "未答"
+    }
+  },
+  "error": {
+    "questionIdRequired": "缺少题目标识",
+    "questionIdInvalid": "题目标识不合法",
+    "userAnswerRequired": "请先选择答案",
+    "userAnswerTooLong": "作答内容过长"
+  }
+}

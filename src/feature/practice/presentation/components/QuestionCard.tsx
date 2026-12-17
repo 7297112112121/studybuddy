@@ -1,0 +1,95 @@
+"use client";
+
+/**
+ * 单题作答卡(布局蓝本 practice-page-layout 主区 1 区、组件蓝本
+ * practice-question-card 作答卡段):题干 + 选择题选项单选 / 判断题对错
+ * 切换;判定落定后锁定。语义 token:选中主色,正确/错误态颜色由反馈卡
+ * 承载,选项行只区分选中/未选中/锁定。
+ */
+import type { BankQuestionView } from "@/feature/bank/validation";
+import { useTranslations } from "next-intl";
+
+type QuestionCardProps = {
+  question: BankQuestionView;
+  index: number;
+  total: number;
+  selectedAnswer: string | null;
+  /** 已落定(服务端回执):选项锁定不可再选(BR-04)。 */
+  judged: boolean;
+  onSelect: (answer: string) => void;
+};
+
+export default function QuestionCard({
+  question,
+  index,
+  total,
+  selectedAnswer,
+  judged,
+  onSelect,
+}: QuestionCardProps) {
+  const t = useTranslations("practice");
+
+  return (
+    <div
+      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 animate-in fade-in slide-in-from-right-3 duration-250 ease-out motion-reduce:animate-none"
+      data-testid="practice-question-card"
+    >
+      <p className="text-sm text-muted-foreground">
+        {t("page.questionProgress", { index: index + 1, total })}
+        {" · "}
+        {t(`page.questionType.${question.questionType}`)}
+      </p>
+      <p className="text-base font-semibold text-foreground">{question.stem}</p>
+      {question.questionType === "choice" ? (
+        <div
+          className="flex flex-col gap-2"
+          role="radiogroup"
+          aria-label={t("page.optionsLabel")}
+        >
+          {(question.options ?? []).map((option) => {
+            const selected = selectedAnswer === option;
+            return (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                disabled={judged}
+                onClick={() => onSelect(option)}
+                className={`flex h-10 items-center rounded-lg border px-4 text-left text-sm transition-all duration-150 ease-out active:scale-[0.98] ${
+                  selected
+                    ? "border-primary bg-accent font-medium text-foreground"
+                    : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground"
+                } ${judged ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+              >
+                {option}
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          {(["对", "错"] as const).map((value) => {
+            const selected = selectedAnswer === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={selected}
+                disabled={judged}
+                onClick={() => onSelect(value)}
+                className={`h-12 rounded-lg border text-base transition-all duration-150 ease-out active:scale-[0.98] ${
+                  selected
+                    ? "border-primary bg-accent font-medium text-foreground"
+                    : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground"
+                } ${judged ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
+              >
+                {value}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

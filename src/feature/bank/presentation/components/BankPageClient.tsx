@@ -7,6 +7,8 @@
  */
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import type { Route } from "next";
 
 import { Button } from "@/components/ui/button";
 import { useBankStore } from "@/feature/bank/presentation/store";
@@ -51,6 +53,18 @@ export default function BankPageClient() {
               ? `${scope.subject} · ${scope.chapter}`
               : t("page.chapterOverview")}
           </span>
+          {scope ? (
+            <Link
+              href={
+                `/practice?subject=${encodeURIComponent(scope.subject)}&chapter=${encodeURIComponent(scope.chapter)}` as Route
+              }
+              className="ml-auto"
+            >
+              <Button size="sm" data-testid="bank-practice-entry">
+                {t("page.startPractice")}
+              </Button>
+            </Link>
+          ) : null}
         </div>
         <div className="min-h-0 flex-1" data-testid="bank-question-list">
           {loadError ? (
