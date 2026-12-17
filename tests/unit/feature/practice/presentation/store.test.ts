@@ -489,7 +489,9 @@ describe("practice store 写编排", () => {
       )
       .mockResolvedValueOnce(responseOf(okBody([questionFixture("b1")])))
       .mockResolvedValueOnce(
-        responseOf(okBody({ status: "in_progress", answered: [], skipped: [] })),
+        responseOf(
+          okBody({ status: "in_progress", answered: [], skipped: [] }),
+        ),
       );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -512,7 +514,9 @@ describe("practice store 写编排", () => {
       .fn()
       .mockResolvedValueOnce(responseOf(errorBody("LOAD_FAILED")))
       .mockResolvedValueOnce(
-        responseOf(okBody({ status: "in_progress", answered: [], skipped: [] })),
+        responseOf(
+          okBody({ status: "in_progress", answered: [], skipped: [] }),
+        ),
       );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -528,7 +532,9 @@ describe("practice store 写编排", () => {
       .mockResolvedValueOnce(responseOf(errorBody("LOAD_FAILED")))
       .mockResolvedValueOnce(responseOf(okBody([questionFixture("q1")])))
       .mockResolvedValueOnce(
-        responseOf(okBody({ status: "in_progress", answered: [], skipped: [] })),
+        responseOf(
+          okBody({ status: "in_progress", answered: [], skipped: [] }),
+        ),
       );
     vi.stubGlobal("fetch", fetchMock);
 

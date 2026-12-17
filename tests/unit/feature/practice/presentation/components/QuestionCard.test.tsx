@@ -57,9 +57,9 @@ describe("QuestionCard 选择题变体", () => {
     renderCard();
     expect(screen.getByText("OSI 参考模型共分为几层?")).toBeTruthy();
     expect(screen.getByText(/第 1\/2 题/)).toBeTruthy();
-    expect(
-      screen.getByTestId("practice-question-card").textContent,
-    ).toContain("· 选择题");
+    expect(screen.getByTestId("practice-question-card").textContent).toContain(
+      "· 选择题",
+    );
     expect(screen.getByRole("radio", { name: "四层" })).toBeTruthy();
     expect(screen.getByRole("radio", { name: "七层" })).toBeTruthy();
     expect(

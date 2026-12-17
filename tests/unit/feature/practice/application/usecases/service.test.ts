@@ -177,9 +177,17 @@ describe("startPractice(开始练习)", () => {
   });
 
   it("已完成轮 → 重置新一轮:update 载荷清空 answered/skipped(BR-08,A-3)", async () => {
-    stubSelectRows([{ id: "q1" }], [
-      { id: "p1", status: "completed", answered: [{ questionId: "q1", result: "wrong" }], skipped: [] },
-    ]);
+    stubSelectRows(
+      [{ id: "q1" }],
+      [
+        {
+          id: "p1",
+          status: "completed",
+          answered: [{ questionId: "q1", result: "wrong" }],
+          skipped: [],
+        },
+      ],
+    );
     const dbWrite = stubDbWrite();
     dbWrite.returningMock.mockResolvedValue([
       { status: "in_progress", answered: [], skipped: [] },
@@ -220,23 +228,27 @@ describe("submitAnswer(提交作答)", () => {
   });
 
   it("进度已终结 → 拒绝 PRACTICE_ROUND_COMPLETED(BR-08)", async () => {
-    stubSelectRows([bankRow()], [
-      { id: "p1", status: "completed", answered: [], skipped: [] },
-    ]);
+    stubSelectRows(
+      [bankRow()],
+      [{ id: "p1", status: "completed", answered: [], skipped: [] }],
+    );
     await expect(submitAnswer("u1", answerInput)).rejects.toMatchObject({
       code: PRACTICE_ROUND_COMPLETED,
     });
   });
 
   it("同题重复提交 → 拒绝 PRACTICE_ALREADY_JUDGED(BR-04)", async () => {
-    stubSelectRows([bankRow()], [
-      {
-        id: "p1",
-        status: "in_progress",
-        answered: [{ questionId: "q1", result: "correct" }],
-        skipped: [],
-      },
-    ]);
+    stubSelectRows(
+      [bankRow()],
+      [
+        {
+          id: "p1",
+          status: "in_progress",
+          answered: [{ questionId: "q1", result: "correct" }],
+          skipped: [],
+        },
+      ],
+    );
     await expect(submitAnswer("u1", answerInput)).rejects.toMatchObject({
       code: PRACTICE_ALREADY_JUDGED,
     });
@@ -353,18 +365,20 @@ describe("skipQuestion(跳题)", () => {
   });
 
   it("进度已终结 → 拒绝 PRACTICE_ROUND_COMPLETED(BR-08)", async () => {
-    stubSelectRows([{ id: "q1" }], [
-      { id: "p1", status: "completed", answered: [], skipped: [] },
-    ]);
+    stubSelectRows(
+      [{ id: "q1" }],
+      [{ id: "p1", status: "completed", answered: [], skipped: [] }],
+    );
     await expect(skipQuestion("u1", skipInput)).rejects.toMatchObject({
       code: PRACTICE_ROUND_COMPLETED,
     });
   });
 
   it("追加跳过 → update 载荷 skipped 单条追加(BR-10)", async () => {
-    stubSelectRows([{ id: "q1" }], [
-      { id: "p1", status: "in_progress", answered: [], skipped: [] },
-    ]);
+    stubSelectRows(
+      [{ id: "q1" }],
+      [{ id: "p1", status: "in_progress", answered: [], skipped: [] }],
+    );
     const dbWrite = stubDbWrite();
 
     await skipQuestion("u1", skipInput);
@@ -376,9 +390,10 @@ describe("skipQuestion(跳题)", () => {
   });
 
   it("重复跳题幂等 → skipped 不重复追加", async () => {
-    stubSelectRows([{ id: "q1" }], [
-      { id: "p1", status: "in_progress", answered: [], skipped: ["q1"] },
-    ]);
+    stubSelectRows(
+      [{ id: "q1" }],
+      [{ id: "p1", status: "in_progress", answered: [], skipped: ["q1"] }],
+    );
     const dbWrite = stubDbWrite();
 
     await skipQuestion("u1", skipInput);

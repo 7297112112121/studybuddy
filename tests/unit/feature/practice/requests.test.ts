@@ -31,7 +31,10 @@ describe("practice requests 端点词汇", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await fetchPracticeProgress("计算机网络", "第三章");
-    const [url, init] = fetchMock.mock.calls[0]! as unknown as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0]! as unknown as [
+      string,
+      RequestInit,
+    ];
     expect(url).toBe(
       `${API_ROUTES.practiceProgress}?subject=${encodeURIComponent("计算机网络")}&chapter=${encodeURIComponent("第三章")}`,
     );
@@ -58,12 +61,19 @@ describe("practice requests 端点词汇", () => {
   });
 
   it("fetchPracticeProgress:载荷偏离契约 → 归读方向兜底码 LOAD_FAILED", async () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        responseOf({ ok: true, data: { status: "abandoned", answered: [], skipped: [] } }),
-      ),
+      vi
+        .fn()
+        .mockResolvedValue(
+          responseOf({
+            ok: true,
+            data: { status: "abandoned", answered: [], skipped: [] },
+          }),
+        ),
     );
 
     const result = await fetchPracticeProgress("s", "c");
@@ -80,8 +90,14 @@ describe("practice requests 端点词汇", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const result = await startPractice({ subject: "计算机网络", chapter: "第三章" });
-    const [url, init] = fetchMock.mock.calls[0]! as unknown as [string, RequestInit];
+    const result = await startPractice({
+      subject: "计算机网络",
+      chapter: "第三章",
+    });
+    const [url, init] = fetchMock.mock.calls[0]! as unknown as [
+      string,
+      RequestInit,
+    ];
     expect(url).toBe(API_ROUTES.practiceStart);
     expect(init?.method).toBe("POST");
     expect(init?.body).toBe(
@@ -91,24 +107,41 @@ describe("practice requests 端点词汇", () => {
   });
 
   it("submitPracticeAnswer:POST 判定入参;回执 result 取值域偏离 → 归写方向兜底码", async () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
         responseOf({
           ok: true,
-          data: { questionId: "q1", result: "partial", correctAnswer: "甲", status: "in_progress" },
+          data: {
+            questionId: "q1",
+            result: "partial",
+            correctAnswer: "甲",
+            status: "in_progress",
+          },
         }),
       )
       .mockResolvedValueOnce(
         responseOf({
           ok: true,
-          data: { questionId: "q1", result: "correct", correctAnswer: "甲", status: "completed" },
+          data: {
+            questionId: "q1",
+            result: "correct",
+            correctAnswer: "甲",
+            status: "completed",
+          },
         }),
       );
     vi.stubGlobal("fetch", fetchMock);
 
-    const input = { subject: "s", chapter: "c", questionId: "q1", userAnswer: "甲" };
+    const input = {
+      subject: "s",
+      chapter: "c",
+      questionId: "q1",
+      userAnswer: "甲",
+    };
     const bad = await submitPracticeAnswer(input);
     expect(bad).toEqual({ ok: false, error: "SAVE_FAILED" });
     const good = await submitPracticeAnswer(input);
@@ -127,10 +160,15 @@ describe("practice requests 端点词汇", () => {
       chapter: "c",
       questionId: "q1",
     });
-    const [url, init] = fetchMock.mock.calls[0]! as unknown as [string, RequestInit];
+    const [url, init] = fetchMock.mock.calls[0]! as unknown as [
+      string,
+      RequestInit,
+    ];
     expect(url).toBe(API_ROUTES.practiceSkip);
     expect(init?.method).toBe("POST");
-    expect(init?.body).toBe(JSON.stringify({ subject: "s", chapter: "c", questionId: "q1" }));
+    expect(init?.body).toBe(
+      JSON.stringify({ subject: "s", chapter: "c", questionId: "q1" }),
+    );
     expect(result).toEqual({ ok: true, data: undefined });
   });
 });

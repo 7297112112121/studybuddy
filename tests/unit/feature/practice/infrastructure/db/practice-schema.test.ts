@@ -89,20 +89,22 @@ describe("practice_wrong_record 表", () => {
 
   it("表名为 practice_wrong_record,列集恰为 11 列", () => {
     expect(config.name).toBe("practice_wrong_record");
-    expect(config.columns.map((c) => c.name).sort()).toEqual([
-      "answer",
-      "chapter",
-      "created_at",
-      "id",
-      "options",
-      "question_id",
-      "question_type",
-      "stem",
-      "subject",
-      "updated_at",
-      "user_answer",
-      "user_id",
-    ].filter((name) => name !== "updated_at"));
+    expect(config.columns.map((c) => c.name).sort()).toEqual(
+      [
+        "answer",
+        "chapter",
+        "created_at",
+        "id",
+        "options",
+        "question_id",
+        "question_type",
+        "stem",
+        "subject",
+        "updated_at",
+        "user_answer",
+        "user_id",
+      ].filter((name) => name !== "updated_at"),
+    );
   });
 
   it("id 为主键的随机 uuid;question_id 为 notNull uuid(题库引用)", () => {

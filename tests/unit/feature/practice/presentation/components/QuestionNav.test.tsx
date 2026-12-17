@@ -32,7 +32,10 @@ function renderNav(
 ) {
   const onJump = vi.fn();
   render(
-    <NextIntlClientProvider locale="zh-CN" messages={{ practice: practiceMessages }}>
+    <NextIntlClientProvider
+      locale="zh-CN"
+      messages={{ practice: practiceMessages }}
+    >
       <QuestionNav
         questions={[question("q1"), question("q2"), question("q3")]}
         answered={answered}
@@ -47,7 +50,7 @@ function renderNav(
 
 describe("QuestionNav 三态导航", () => {
   it("已答/已跳/未答三态文字标注;已答优先于跳过", () => {
-    const { } = renderNav(
+    const {} = renderNav(
       new Map([["q1", "correct"]]),
       new Set(["q1", "q2"]),
       2,

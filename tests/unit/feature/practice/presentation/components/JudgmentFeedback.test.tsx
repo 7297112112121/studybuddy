@@ -17,8 +17,15 @@ function renderFeedback(
   onRetry?: () => void,
 ) {
   return render(
-    <NextIntlClientProvider locale="zh-CN" messages={{ practice: practiceMessages }}>
-      <JudgmentFeedback kind={kind} correctAnswer={correctAnswer} onRetry={onRetry} />
+    <NextIntlClientProvider
+      locale="zh-CN"
+      messages={{ practice: practiceMessages }}
+    >
+      <JudgmentFeedback
+        kind={kind}
+        correctAnswer={correctAnswer}
+        onRetry={onRetry}
+      />
     </NextIntlClientProvider>,
   );
 }

@@ -10,9 +10,16 @@ import practiceMessages from "@/share/locales/zh-CN/practice.json";
 
 afterEach(cleanup);
 
-function renderPanel(answeredCount: number, skippedCount: number, total: number) {
+function renderPanel(
+  answeredCount: number,
+  skippedCount: number,
+  total: number,
+) {
   return render(
-    <NextIntlClientProvider locale="zh-CN" messages={{ practice: practiceMessages }}>
+    <NextIntlClientProvider
+      locale="zh-CN"
+      messages={{ practice: practiceMessages }}
+    >
       <ProgressPanel
         answeredCount={answeredCount}
         skippedCount={skippedCount}
