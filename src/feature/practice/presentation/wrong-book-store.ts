@@ -7,6 +7,10 @@
 import { create } from "zustand";
 
 import {
+  fetchWrongRecords,
+  fetchWrongStats,
+} from "@/feature/practice/requests";
+import {
   PRACTICE_WRONG_PAGE_SIZE,
   type PracticeWrongRecordView,
   type PracticeWrongStatsItem,
@@ -14,6 +18,12 @@ import {
 
 /** 错题本装载状态:empty/error 为呈现态(BR-06,AC-4/AC-5)。 */
 export type WrongBookStatus = "loading" | "ready" | "empty" | "error";
+
+/** 装载序号(竞态守卫:仅最新一次清单装载可写状态,过期回执丢弃,E-3)。 */
+let listSeq = 0;
+
+/** 分布装载序号(独立守卫:X-2 分布失败不牵连清单区)。 */
+let statsSeq = 0;
 
 type WrongBookState = {
   status: WrongBookStatus;
@@ -33,7 +43,7 @@ type WrongBookState = {
   retry: () => Promise<void>;
 };
 
-export const useWrongBookStore = create<WrongBookState>()(() => ({
+export const useWrongBookStore = create<WrongBookState>()((set, get) => ({
   status: "loading",
   records: [],
   page: 1,
@@ -44,19 +54,85 @@ export const useWrongBookStore = create<WrongBookState>()(() => ({
   statsStatus: "loading",
 
   load: async () => {
-    // TODO(AXY-47): plan_and_implement 实现——并发 fetchWrongRecords(page)+
-    // fetchWrongStats,竞态守卫(装载序号仅最新回执可写),清单空+分布空落
-    // empty,请求失败落 error(BR-06/AC-4/AC-5);实现时引入
-    // fetchWrongRecords/fetchWrongStats(本文件暂不引用)。
+    const listNext = ++listSeq;
+    const statsNext = ++statsSeq;
+    set({ status: "loading" });
+    await Promise.all([
+      // 清单:回执失败臂({ok:false})与网络抛错双路落 error(X-1);竞态
+      // 过期回执丢弃(E-3)。分布失败不牵连清单(X-2 区块级独立)。
+      fetchWrongRecords(1)
+        .then((result) => {
+          if (listNext !== listSeq) {
+            return;
+          }
+          if (!result.ok) {
+            set({ status: "error" });
+            return;
+          }
+          const view = result.data;
+          set({
+            records: view.records,
+            page: view.page,
+            pageSize: view.pageSize,
+            total: view.total,
+            hasMore: view.hasMore,
+            status: view.records.length === 0 ? "empty" : "ready",
+          });
+        })
+        .catch(() => {
+          if (listNext === listSeq) {
+            set({ status: "error" });
+          }
+        }),
+      fetchWrongStats()
+        .then((result) => {
+          if (statsNext !== statsSeq) {
+            return;
+          }
+          if (!result.ok) {
+            set({ statsStatus: "error" });
+            return;
+          }
+          set({ stats: result.data.items, statsStatus: "ready" });
+        })
+        .catch(() => {
+          if (statsNext === statsSeq) {
+            set({ statsStatus: "error" });
+          }
+        }),
+    ]);
   },
 
   changePage: async (page: number) => {
-    void page;
-    // TODO(AXY-47): plan_and_implement 实现——以 page 重取清单(分布不重
-    // 取),竞态守卫同 load(E-3)。
+    const seq = ++listSeq;
+    set({ status: "loading" });
+    await fetchWrongRecords(page)
+      .then((result) => {
+        if (seq !== listSeq) {
+          return;
+        }
+        if (!result.ok) {
+          set({ status: "error" });
+          return;
+        }
+        const view = result.data;
+        set({
+          records: view.records,
+          page: view.page,
+          pageSize: view.pageSize,
+          total: view.total,
+          hasMore: view.hasMore,
+          status: view.records.length === 0 ? "empty" : "ready",
+        });
+      })
+      .catch(() => {
+        if (seq === listSeq) {
+          set({ status: "error" });
+        }
+      });
   },
 
   retry: async () => {
-    // TODO(AXY-47): plan_and_implement 实现——按当前 page 重新装载(X-1/X-2)。
+    await get().load();
   },
 }));
