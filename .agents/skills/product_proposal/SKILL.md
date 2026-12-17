@@ -48,7 +48,7 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 | 5 | 方案与技术可行性 | 实现路径、迁移、集成、权限模型、可测试性、技术风险；**不做详细架构设计** | [references/steps/step-5.md](references/steps/step-5.md) |
 | 6 | 质量属性评估 | 性能/安全/可靠性/兼容性/可观测性/合规，每项基线/目标/验证方式；安全覆盖注入、越权、审计 | [references/steps/step-6.md](references/steps/step-6.md) |
 | 7 | 验收标准与测试策略 | AC 映射到业务规则、状态转换、领域事件；测试要点、成功指标、监控指标 | [references/steps/step-7.md](references/steps/step-7.md) |
-| 8 | 编写 proposal 草稿并自检 | 按 [templates/proposal.md](templates/proposal.md) 落盘，version 0.x，status draft，逐项自检 | [references/steps/step-8.md](references/steps/step-8.md) + [references/checklist.md](references/checklist.md) |
+| 8 | 编写 proposal 草稿并自检 | 按 [templates/proposal.md](templates/proposal.md) 落盘，version 0.x，status draft，逐项自检 | [references/steps/step-8.md](references/steps/step-8.md) + [references/checklist-mid.md](references/checklist-mid.md) |
 | 9 | 评审修订与批准正式化 | 评审→修订→指定审批人批准→version 1.0→触发衔接技能 | [references/steps/step-9.md](references/steps/step-9.md) |
 
 ## 状态流转
@@ -83,14 +83,4 @@ proposal 获批准（status approved、version 1.0）后，触发 `/product_desi
 
 ## 反模式对照表
 
-| 借口 | 现实 |
-| ---- | ---- |
-| 「故事够清楚了，直接出方案」 | 跳过现状复查 = 在不知道已有什么的情况下做决策。第 2 步是第 3 步的前提 |
-| 「事实和决策一起写省事」 | 混写后无法审计哪句是现状哪句是取舍。第 2/3 步分开输出 |
-| 「小需求不用建模」 | 可以裁剪但不能为零：实体清单、状态机、业务规则、角色权限、领域事件五项是最小集 |
-| 「安全问题到架构设计再管」 | 注入/越权/审计的基线与目标必须在本技能第 6 步定，架构设计只承接不定义 |
-| 「提请者点头就算批准了」 | 批准 = 指定审批人 + 审批记录 + 状态流转。口头认可不入记录等于没批准 |
-| 「延后的功能顺手评估一下」 | 对不做/延后项做可行性或质量分析 = 白耗且误导评审。禁止 |
-| 「可行性结论先写在澄清阶段垫场」 | 第 1 步只复述与提问；结论在第 5、6 步给，前置结论会锁死后续调查 |
-| 「模板里用不上的章节直接删」 | 章节顺序固定；无内容写「不适用/无」并说明理由，删章节 = 破坏评审对照 |
-| 「上游分支还没合并，先按推测建模」 | 上游 story/proposal 是事实输入，树上不可见即输入缺失。等上游分支合并后再启动第 2/4 步（硬门禁 8） |
+见 [references/anti-patterns.md](references/anti-patterns.md)（流程起手读一次）。
