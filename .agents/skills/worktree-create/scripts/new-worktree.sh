@@ -73,7 +73,8 @@ if [[ -n "${base_arg:-}" ]]; then
 fi
 wt_path="../$wt_name"
 
-[[ ! -e "$wt_path" ]] || die "目录已存在:$wt_path"
+# mkdir 原子锁:目录已存在或并行建树竞态即失败,消除 check-then-act 窗口(git worktree add 接受已存在的空目录)
+mkdir "$wt_path" 2>/dev/null || die "目录已存在或被并行建树占用:$wt_path"
 
 # 建树建支:分支已存在则直接 checkout 进新树,否则基于基分支创建(默认 master)
 if git show-ref --verify --quiet "refs/heads/$branch"; then
