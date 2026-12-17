@@ -216,6 +216,11 @@
   }
 }
 
+/* 管理员动画开关关闭:与系统「减少动态效果」媒体查询并列,任一命中即静止 */
+[data-animation="off"] .stars-layer {
+  animation: none;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

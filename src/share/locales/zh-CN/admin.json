@@ -9,8 +9,19 @@
   "brand": "管理控制台",
   "nav": {
     "agents": "Agent 设置",
+    "background": "页面背景管理",
     "modelConfigs": "模型配置",
     "tools": "工具管理"
+  },
+  "background": {
+    "title": "页面背景管理",
+    "candidateLabel": "全站默认背景",
+    "stars": "星点",
+    "aurora": "极光",
+    "animationLabel": "背景动画",
+    "loading": "加载中…",
+    "loadError": "背景配置加载失败,请稍后重试",
+    "saveError": "保存失败,已还原原配置"
   },
   "topbar": {
     "signOut": "退出登录"

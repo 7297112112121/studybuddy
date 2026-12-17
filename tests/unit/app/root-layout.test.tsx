@@ -7,8 +7,7 @@
  * 返回元素树 props 而非 DOM。
  * 对齐锁定:metadata/类词汇字面值改动即有意变更,须同步本测试。
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import type { ReactElement, ReactNode } from "react";
 
 // 桩:next/font 在单测管线无运行时导出(编译期求值),桩接防导入崩溃;
@@ -25,9 +24,17 @@ const messagesStub = vi.hoisted(() => ({
   auth: { welcome: "欢迎回来" },
 }));
 
+const siteBackgroundMocks = vi.hoisted(() => ({
+  getSiteBackgroundConfig: vi.fn(),
+  resolveSiteBackgroundConfig: vi.fn(),
+}));
+
 vi.mock("next/font/google", () => ({
   Geist: fontMocks.geistSans,
   Geist_Mono: fontMocks.geistMono,
+}));
+vi.mock("next/server", () => ({
+  connection: vi.fn(async () => {}),
 }));
 vi.mock("next-intl/server", () => ({
   getMessages: vi.fn(async () => messagesStub),
@@ -45,21 +52,24 @@ vi.mock("next-intl", () => ({
     </div>
   ),
 }));
-vi.mock("@/components/AppBackground", () => ({
-  default: () => <div data-testid="app-background" />,
-}));
+vi.mock(
+  "@/feature/site-background/application/usecases/queries",
+  () => siteBackgroundMocks,
+);
+vi.mock(
+  "@/feature/site-background/domain/site-background",
+  () => siteBackgroundMocks,
+);
 
 import RootLayout, { metadata } from "@/app/layout";
+import SiteBackgroundLayer from "@/feature/site-background/presentation/SiteBackgroundLayer";
+import { Suspense } from "react";
 
 type HtmlProps = {
   lang?: string;
   className?: string;
   children: ReactElement<{ className?: string; children: ReactNode[] }>;
 };
-
-afterEach(() => {
-  cleanup();
-});
 
 describe("root-layout(tests/unit/app/root-layout)", () => {
   it("metadata 逐字锁定:标题与描述字面值", () => {
@@ -82,20 +92,18 @@ describe("root-layout(tests/unit/app/root-layout)", () => {
     const body = view.props.children;
     expect(body.props.className).toBe("min-h-full flex flex-col");
 
-    const { container } = render(view);
-    const [, provider] = body.props.children as ReactElement<{
-      "data-testid"?: string;
-      messages?: unknown;
-      children?: ReactNode;
-    }>[];
-    expect(
-      container.querySelector("[data-testid='app-background']"),
-    ).not.toBeNull();
+    // 背景段为流式动态段(async 服务端组件不入客户端渲染管线),元素树断言
+    const [backgroundSuspense, provider] = body.props.children as [
+      ReactElement<{ children: ReactNode }>,
+      ReactElement<{ messages: unknown; children?: ReactNode }>,
+    ];
+    expect(backgroundSuspense.type).toBe(Suspense);
+    const suspenseChild = backgroundSuspense.props.children as ReactElement;
+    expect(suspenseChild.type).toBe(SiteBackgroundLayer);
     expect(provider.props.messages).toEqual(messagesStub);
-    expect(
-      container
-        .querySelector("[data-testid='intl-provider']")
-        ?.querySelector("[data-testid='page-child']"),
-    ).not.toBeNull();
+    const pageChild = provider.props.children as ReactElement<{
+      "data-testid"?: string;
+    }>;
+    expect(pageChild.props["data-testid"]).toBe("page-child");
   });
 });

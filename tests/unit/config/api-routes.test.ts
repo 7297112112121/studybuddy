@@ -26,6 +26,7 @@ describe("API_ROUTES 静态端点路径锁定", () => {
   it("路径全集与现行契约逐字一致(改动即有意变更,须同步本测试)", () => {
     expect(API_ROUTES).toEqual({
       adminAgents: "/api/admin/agents",
+      adminBackgroundConfig: "/api/admin/background-config",
       adminCredentialTypes: "/api/admin/credential-types",
       adminDispatchRules: "/api/admin/dispatch-rules",
       adminModelConfigs: "/api/admin/model-configs",
