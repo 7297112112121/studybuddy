@@ -80,6 +80,3 @@ tmp/
 
 # Piston 镜像构建上下文(scripts/build-piston-image.sh 本地产物,不入库)
 .piston-build/
-
-# 属主窗口交接摘要(不入库、随树回收)
-HANDOFF.md

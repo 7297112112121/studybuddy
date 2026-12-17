@@ -43,7 +43,7 @@ description: 分支门禁技能(收束侧)——阶段性工作完成、需要�
 | 就在业务树里顺手把 PR 合了,省得切回主树 | 收束动作只在主树执行,其他树无权(硬门禁 2) |
 | `git branch -d` 被拒,以为没合并成功,想改历史 | squash 合并后 `-d` 必拒绝,这是预期;先查 PR 状态再 `-D` |
 | 改动很小,直接推 master 不开 PR | 一律走 PR(仓库 GitHub Flow 惯例) |
-| PR 目标一律 master | PR 目标为建树时基分支(.worktree-ports 第 6 列/HANDOFF);基分支非 master 时合入所在工作分支 |
+| PR 目标一律 master | PR 目标为建树时基分支(.worktree-ports 第 6 列);基分支非 master 时合入所在工作分支 |
 | 树先删了,PR 以后再说 | 树回收排在合并之后;未合并先删树等于丢工作 |
 | 手工编辑事件文件补准出 | 事件唯一写入者是 CI,缺失经 workflow 排查重跑,禁手改 |
 
