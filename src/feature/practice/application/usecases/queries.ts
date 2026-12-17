@@ -12,17 +12,34 @@ import type {
 } from "@/feature/practice/validation";
 
 /** 作用:按账号与科目/章节读本人当前练习进度;无进度记录返回 null
- *  (未开始态,前端呈现开始入口)。 */
+ *  (未开始态,前端呈现开始入口)。进度行按业务唯一键单行存取(BR-08),
+ *  读面不按「题目在库」过滤——在库过滤由客户端对题目清单消费时承担
+ *  (BR-11),完成判定口径在写路径以在库题计算。 */
 export async function loadProgress(
   userId: string,
   query: PracticeProgressQuery,
 ): Promise<PracticeProgressView | null> {
-  // TODO(plan_and_implement): 单行进度读取(BR-08 业务唯一),行转视图
-  void userId;
-  void query;
-  void db;
-  void practiceProgress;
-  void and;
-  void eq;
-  throw new Error("NOT_IMPLEMENTED");
+  const rows = await db
+    .select({
+      status: practiceProgress.status,
+      answered: practiceProgress.answered,
+      skipped: practiceProgress.skipped,
+    })
+    .from(practiceProgress)
+    .where(
+      and(
+        eq(practiceProgress.userId, userId),
+        eq(practiceProgress.subject, query.subject),
+        eq(practiceProgress.chapter, query.chapter),
+      ),
+    );
+  const row = rows[0];
+  if (!row) {
+    return null;
+  }
+  return {
+    status: row.status as PracticeProgressView["status"],
+    answered: row.answered as PracticeProgressView["answered"],
+    skipped: row.skipped as PracticeProgressView["skipped"],
+  };
 }

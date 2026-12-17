@@ -31,7 +31,7 @@ export default function JudgmentFeedback({
   return (
     <div
       role="status"
-      className={`flex min-h-16 items-center gap-3 rounded-xl border bg-card px-6 py-4 ${tone}`}
+      className={`flex min-h-16 items-center gap-3 rounded-xl border bg-card px-6 py-4 animate-in fade-in slide-in-from-bottom-2 zoom-in-[0.98] duration-400 ease-out motion-reduce:animate-none ${tone}`}
       data-testid="practice-judgment-feedback"
     >
       <div className="text-sm leading-6">

@@ -41,6 +41,15 @@ function renderCard(props: Partial<Parameters<typeof QuestionCard>[0]> = {}) {
 }
 
 describe("QuestionCard 选择题变体", () => {
+  it("切换入场动效:250ms ease-out 右滑淡入,reduced-motion 降级直切", () => {
+    renderCard();
+    const card = screen.getByTestId("practice-question-card");
+    expect(card.className).toContain("animate-in");
+    expect(card.className).toContain("slide-in-from-right-3");
+    expect(card.className).toContain("duration-250");
+    expect(card.className).toContain("motion-reduce:animate-none");
+  });
+
   it("渲染题干、题型标注与全部选项", () => {
     renderCard();
     expect(screen.getByText("OSI 参考模型共分为几层?")).toBeTruthy();

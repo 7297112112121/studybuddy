@@ -6,6 +6,7 @@ import calendar from "@/share/locales/zh-CN/calendar.json";
 import chat from "@/share/locales/zh-CN/chat.json";
 import classroom from "@/share/locales/zh-CN/classroom.json";
 import plan from "@/share/locales/zh-CN/plan.json";
+import practice from "@/share/locales/zh-CN/practice.json";
 import shell from "@/share/locales/zh-CN/shell.json";
 import workbench from "@/share/locales/zh-CN/workbench.json";
 
@@ -32,6 +33,7 @@ export default getRequestConfig(async () => ({
     chat,
     classroom,
     plan,
+    practice,
     shell,
     workbench,
   },

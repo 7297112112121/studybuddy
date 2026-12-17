@@ -134,6 +134,7 @@ export default function PracticePageClient({
       <div className="flex min-h-0 min-w-0 flex-[2] flex-col gap-6">
         {current && (
           <QuestionCard
+            key={current.id}
             question={current}
             index={currentIndex ?? 0}
             total={questions.length}

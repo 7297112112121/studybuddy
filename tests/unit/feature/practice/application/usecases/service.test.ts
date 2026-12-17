@@ -26,10 +26,11 @@ beforeEach(() => {
   selectMock.mockReset();
 });
 
-/** 桩定 select→from→where 链尾为已决 rows(链中段仅作可达桩)。 */
+/** 桩定 select→from→where 链尾为已决 rows;where 返回 rows 的 Promise,
+ *  对齐真实 drizzle thenable builder 的 await 语义(链中段仅作可达桩)。 */
 function stubSelectChain(rows: unknown[]): void {
-  const terminal = vi.fn().mockResolvedValue(rows);
-  const whereMock = vi.fn(() => terminal);
+  const terminal = vi.fn(() => Promise.resolve(rows));
+  const whereMock = vi.fn(() => terminal());
   const fromMock = vi.fn(() => ({ where: whereMock }));
   selectMock.mockReturnValue({ from: fromMock } as never);
 }

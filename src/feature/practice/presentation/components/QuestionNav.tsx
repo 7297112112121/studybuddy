@@ -53,7 +53,12 @@ export default function QuestionNav({
             <span>
               {index + 1}. {question.stem}
             </span>
-            <span className="text-xs">{status}</span>
+            <span
+              key={`${question.id}-${status}`}
+              className="text-xs animate-in fade-in zoom-in-[1.06] duration-200 ease-out motion-reduce:animate-none"
+            >
+              {status}
+            </span>
           </button>
         );
       })}

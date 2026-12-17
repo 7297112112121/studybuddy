@@ -225,6 +225,8 @@ describe("/api/practice(tests/endpoint/practice)", () => {
     const userId = await makeUser("resume");
     signIn(userId);
     const question = await seedQuestion(userId);
+    // 客观题在库 ≥ 2,首答不判完成,续作口径才可达(完成口径裁定 A)
+    await seedQuestion(userId, { stem: "备用客观题。", options: ["甲", "乙"], answer: "甲" });
     await postJson(START_BASE, SCOPE);
     await postJson(ANSWER_BASE, {
       ...SCOPE,
@@ -269,6 +271,8 @@ describe("/api/practice(tests/endpoint/practice)", () => {
     const userId = await makeUser("correct");
     signIn(userId);
     const question = await seedQuestion(userId);
+    // 客观题在库 ≥ 2,首答不判完成,轮保持进行中(完成口径裁定 A)
+    await seedQuestion(userId, { stem: "备用客观题。", options: ["甲", "乙"], answer: "甲" });
     await postJson(START_BASE, SCOPE);
 
     const response = await postJson(ANSWER_BASE, {
@@ -336,6 +340,8 @@ describe("/api/practice(tests/endpoint/practice)", () => {
     const userId = await makeUser("dup");
     signIn(userId);
     const question = await seedQuestion(userId);
+    // 客观题在库 ≥ 2,首答不判完成,重复提交才可达 BR-04 拒绝(完成口径裁定 A)
+    await seedQuestion(userId, { stem: "备用客观题。", options: ["甲", "乙"], answer: "甲" });
     await postJson(START_BASE, SCOPE);
     await postJson(ANSWER_BASE, {
       ...SCOPE,

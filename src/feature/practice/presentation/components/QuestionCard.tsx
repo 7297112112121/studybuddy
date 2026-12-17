@@ -31,7 +31,7 @@ export default function QuestionCard({
 
   return (
     <div
-      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6"
+      className="flex flex-col gap-4 rounded-xl border border-border bg-card p-6 animate-in fade-in slide-in-from-right-3 duration-250 ease-out motion-reduce:animate-none"
       data-testid="practice-question-card"
     >
       <p className="text-sm text-muted-foreground">

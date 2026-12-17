@@ -10,6 +10,7 @@
 import { create } from "zustand";
 
 import { fetchBankQuestions } from "@/feature/bank/requests";
+import { judgeObjectiveAnswer } from "@/feature/practice/domain/judging";
 import {
   fetchPracticeProgress,
   skipPracticeQuestion,
@@ -22,6 +23,23 @@ import type { BankQuestionView } from "@/feature/bank/validation";
 
 /** 练习范围锚点(科目+章节),与题库域 scope 同形。 */
 export type PracticeScope = { subject: string; chapter: string };
+
+/** 装载序号(竞态守卫:仅最新一次装载可写状态,过期回执丢弃)。 */
+let loadScopeSeq = 0;
+
+/** 作用:定位下一未答题目索引(已答与已跳过均不算待答,BR-10);全部
+ *  处理完毕返回 null(完成态由 progress.status 承载)。 */
+function findNextUnanswered(
+  questions: BankQuestionView[],
+  progress: PracticeProgressView | null,
+): number | null {
+  const handled = new Set([
+    ...(progress?.answered ?? []).map((item) => item.questionId),
+    ...(progress?.skipped ?? []),
+  ]);
+  const index = questions.findIndex((question) => !handled.has(question.id));
+  return index === -1 ? null : index;
+}
 
 type PracticeState = {
   scope: PracticeScope | null;
@@ -73,37 +91,126 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
   submitError: false,
   loadError: false,
   loadScope: async (subject, chapter) => {
-    // TODO(plan_and_implement): 并行 fetchBankQuestions + fetchPracticeProgress,
-    // 过滤客观题(BR-02)、竞态守卫、失败落态,定位下一未答索引
-    void subject;
-    void chapter;
-    throw new Error("NOT_IMPLEMENTED");
+    const seq = ++loadScopeSeq;
+    set({ loadError: false });
+    const [bankResult, progressResult] = await Promise.all([
+      fetchBankQuestions(subject, chapter),
+      fetchPracticeProgress(subject, chapter),
+    ]);
+    if (seq !== loadScopeSeq) return;
+    if (!bankResult.ok || !progressResult.ok) {
+      set({ loadError: true });
+      return;
+    }
+    // 简答题不进练习(BR-02);入库序保留
+    const questions = bankResult.data.filter(
+      (question) => question.questionType !== "short_answer",
+    );
+    const progress = progressResult.data;
+    set({
+      scope: { subject, chapter },
+      questions,
+      progress,
+      currentIndex: findNextUnanswered(questions, progress),
+    });
   },
   beginPractice: async () => {
-    // TODO(plan_and_implement): startPractice 请求,成功写进度并刷新读域,
-    // 空章错误码交由调用侧空态指引
-    throw new Error("NOT_IMPLEMENTED");
+    const { scope, questions } = get();
+    if (!scope) return;
+    const result = await startPracticeRequest(scope);
+    if (!result.ok) return;
+    // 空章错误码交由调用侧空态指引;成功即写进度并定位下一未答
+    const progress = result.data;
+    set({
+      progress,
+      currentIndex: findNextUnanswered(questions, progress),
+    });
   },
   selectAnswer: (answer) => {
     set({ selectedAnswer: answer, localJudge: null, submitError: false });
   },
   submitAnswer: async () => {
-    // TODO(plan_and_implement): 本地即时判定呈现(D-07)→ submitPracticeAnswer
-    // 落定(服务端结果为准);失败保留所选落 submitError(BR-05)
-    const { scope, currentIndex, selectedAnswer } = get();
-    void scope;
-    void currentIndex;
-    void selectedAnswer;
-    throw new Error("NOT_IMPLEMENTED");
+    const { scope, questions, progress, currentIndex, selectedAnswer } = get();
+    const question =
+      currentIndex === null ? undefined : questions[currentIndex];
+    if (!scope || !question || selectedAnswer === null) return;
+    // 本地即时判定先行呈现(D-07,零等待);服务端回执后清本地态
+    set({
+      localJudge: judgeObjectiveAnswer(question, selectedAnswer),
+      pending: true,
+      submitError: false,
+    });
+    const result = await submitPracticeAnswer({
+      subject: scope.subject,
+      chapter: scope.chapter,
+      questionId: question.id,
+      userAnswer: selectedAnswer,
+    });
+    if (!result.ok) {
+      // 失败不落定(BR-05):所选保留,落重试态;进度与错题零变更
+      set({ pending: false, submitError: true });
+      return;
+    }
+    const receipt = result.data;
+    const answered = [
+      ...(progress?.answered ?? []).filter(
+        (item) => item.questionId !== question.id,
+      ),
+      { questionId: receipt.questionId, result: receipt.result },
+    ];
+    const nextProgress: PracticeProgressView = {
+      status: receipt.status,
+      answered,
+      skipped: (progress?.skipped ?? []).filter((id) => id !== question.id),
+    };
+    set({
+      pending: false,
+      submitError: false,
+      localJudge: null,
+      settled: {
+        questionId: receipt.questionId,
+        result: receipt.result,
+        correctAnswer: receipt.correctAnswer,
+      },
+      progress: nextProgress,
+    });
   },
   retrySubmit: async () => {
-    // TODO(plan_and_implement): 同 submitAnswer 编排,不清所选(BR-05)
-    throw new Error("NOT_IMPLEMENTED");
+    // 同提交编排,不清所选(BR-05)
+    await get().submitAnswer();
   },
   skipCurrent: async () => {
-    // TODO(plan_and_implement): skipPracticeQuestion 后乐观更新 skipped 并
-    // 跳转下一未答
-    throw new Error("NOT_IMPLEMENTED");
+    const { scope, questions, progress, currentIndex } = get();
+    const question =
+      currentIndex === null ? undefined : questions[currentIndex];
+    if (!scope || !question) return;
+    set({ pending: true });
+    const result = await skipPracticeQuestion({
+      subject: scope.subject,
+      chapter: scope.chapter,
+      questionId: question.id,
+    });
+    if (!result.ok) {
+      set({ pending: false });
+      return;
+    }
+    // 乐观更新 skipped 并跳转下一未答;跳过暂存一并清除
+    const nextProgress: PracticeProgressView = {
+      status: progress?.status ?? "in_progress",
+      answered: progress?.answered ?? [],
+      skipped: progress?.skipped?.includes(question.id)
+        ? progress.skipped
+        : [...(progress?.skipped ?? []), question.id],
+    };
+    set({
+      pending: false,
+      progress: nextProgress,
+      currentIndex: findNextUnanswered(questions, nextProgress),
+      selectedAnswer: null,
+      localJudge: null,
+      settled: null,
+      submitError: false,
+    });
   },
   jumpTo: (index) => {
     const { questions } = get();

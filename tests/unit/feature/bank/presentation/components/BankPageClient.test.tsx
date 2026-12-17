@@ -128,6 +128,21 @@ describe("BankPageClient 交互接线(归编码阶段,呈红)", () => {
     expect(loadQuestionsMock).toHaveBeenCalledWith("计算机网络", "第三章");
   });
 
+  it("练习入口:章节选中后章节栏呈现开始练习,链接透传 scope 查询参数;未选中不呈现", () => {
+    renderBankPage();
+    expect(screen.queryByTestId("bank-practice-entry")).toBeNull();
+
+    storeState.scope = { subject: "计算机网络", chapter: "第三章" };
+    renderBankPage();
+    const entry = screen.getByTestId("bank-practice-entry");
+    expect(entry).toHaveTextContent("开始练习");
+    const link = entry.closest("a");
+    expect(link).not.toBeNull();
+    expect(link!.getAttribute("href")).toBe(
+      `/practice?subject=${encodeURIComponent("计算机网络")}&chapter=${encodeURIComponent("第三章")}`,
+    );
+  });
+
   it("点击清除:呈现清除确认后再执行删除", () => {
     storeState.questions = [questionFixture("q1")];
     renderBankPage();
