@@ -194,3 +194,204 @@ describe("WrongBookClient(tests/unit/components)", () => {
     expect(screen.getByText("正确答案")).toBeDefined();
   });
 });
+
+describe("WrongReviewCard 全形态陈列(AXY-47 突变补强)", () => {
+  function renderCard(record: PracticeWrongRecordView) {
+    return render(
+      <NextIntlClientProvider
+        locale="zh-CN"
+        messages={{ practice: practiceMessages }}
+      >
+        <WrongReviewCard record={record} />
+      </NextIntlClientProvider>,
+    );
+  }
+
+  it("客观形态:客观题标签+答错徽标,展开呈现选项字母与对照标注", () => {
+    renderCard(
+      recordOf({
+        options: ["四层", "七层", "五层"],
+        userAnswer: "四层",
+        answer: "七层",
+      }),
+    );
+
+    expect(screen.getByText("客观题")).toBeDefined();
+    expect(screen.getByText("答错")).toBeDefined();
+    expect(screen.queryByText("我的作答")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("wrong-review-card"));
+
+    expect(screen.getByText("A")).toBeDefined();
+    expect(screen.getByText("B")).toBeDefined();
+    expect(screen.getByText("C")).toBeDefined();
+    const mine = screen.getAllByText("我的作答");
+    expect(mine).toHaveLength(1);
+    const correct = screen.getAllByText("正确答案");
+    expect(correct).toHaveLength(1);
+  });
+
+  it("自己的作答即正确答案时:只标注我的作答,不重复标正确答案", () => {
+    renderCard(
+      recordOf({
+        options: ["四层", "七层"],
+        userAnswer: "七层",
+        answer: "七层",
+      }),
+    );
+    fireEvent.click(screen.getByTestId("wrong-review-card"));
+    expect(screen.getAllByText("我的作答")).toHaveLength(1);
+    expect(screen.queryByText("正确答案")).toBeNull();
+  });
+
+  it("主观形态:主观题标签,展开呈现作答/要点/AI 判定区块(BR-05)", () => {
+    renderCard(
+      recordOf({
+        questionType: "short_answer",
+        options: null,
+        keyPoints: ["要点一", "要点二"],
+        aiResult: "partial",
+        missedKeyPoints: ["要点三"],
+        userAnswer: "答了要点一",
+        answer: "要点一;要点二",
+      }),
+    );
+
+    expect(screen.getByText("主观题")).toBeDefined();
+    expect(screen.getByText("未答全")).toBeDefined();
+
+    fireEvent.click(screen.getByTestId("wrong-review-card"));
+
+    expect(screen.getByText("答了要点一")).toBeDefined();
+    expect(screen.getByText("要点一;要点二")).toBeDefined();
+    expect(screen.getByText("要点三")).toBeDefined();
+    expect(screen.getByText("AI 判定:未答全")).toBeDefined();
+  });
+
+  it("主观要点缺失 → 以标准答案兜底(keyPoints ?? answer 单点)", () => {
+    renderCard(
+      recordOf({
+        questionType: "short_answer",
+        options: null,
+        keyPoints: null,
+        aiResult: "wrong",
+        missedKeyPoints: null,
+      }),
+    );
+    fireEvent.click(screen.getByTestId("wrong-review-card"));
+    expect(screen.getByText("七层")).toBeDefined();
+    expect(screen.queryByText("AI 判定:未答全")).toBeDefined();
+  });
+
+  it("键盘 Enter/Space 切换展开,aria-expanded 翻转", () => {
+    renderCard(recordOf());
+    const card = screen.getByTestId("wrong-review-card");
+    expect(card.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.keyDown(card, { key: "Enter" });
+    expect(card.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.keyDown(card, { key: " " });
+    expect(card.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("展开/收起往返:再次点击收起详情(BR-04 折叠语义)", () => {
+    renderCard(recordOf());
+    const card = screen.getByTestId("wrong-review-card");
+    fireEvent.click(card);
+    expect(screen.getByText("我的作答")).toBeDefined();
+    fireEvent.click(card);
+    expect(screen.queryByText("我的作答")).toBeNull();
+  });
+});
+
+describe("WrongBookClient 组合层补强(AXY-47 突变补强)", () => {
+  it("页头总数与分页信息渲染,第 1 页上一页禁用,hasMore=false 下一页禁用", async () => {
+    fetchWrongRecordsMock.mockResolvedValue(
+      bookViewOf({ records: [recordOf()], total: 1, hasMore: false }),
+    );
+    fetchWrongStatsMock.mockResolvedValue({
+      ok: true,
+      data: { items: [{ chapter: "第三章", count: 1 }] },
+    } as { ok: true; data: PracticeWrongStatsView });
+
+    renderWrongBook();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("wrong-review-card")).toBeDefined();
+    });
+    expect(screen.getByTestId("wrong-book-page").textContent).toContain(
+      "错题本",
+    );
+    expect(screen.getByTestId("wrong-book-page").textContent).toContain(
+      "共 1 条错题",
+    );
+    expect(screen.getByTestId("wrong-book-page").textContent).toContain(
+      "第 1 页",
+    );
+    expect(
+      (screen.getByTestId("wrong-book-prev") as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByTestId("wrong-book-next") as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.getByTestId("wrong-book-page").textContent).toContain(
+      "薄弱点分布",
+    );
+    expect(screen.getByTestId("wrong-book-page").textContent).toContain(
+      "错题清单",
+    );
+    expect(screen.getByTestId("wrong-book-page").textContent).toContain("1 题");
+  });
+
+  it("分布失败:分布区块落失败文案,清单区仍渲染卡片(X-2)", async () => {
+    fetchWrongRecordsMock.mockResolvedValue(
+      bookViewOf({ records: [recordOf()], total: 1 }),
+    );
+    fetchWrongStatsMock.mockRejectedValue(new Error("stats down"));
+
+    renderWrongBook();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("wrong-review-card")).toBeDefined();
+    });
+    expect(screen.getByTestId("wrong-stats").textContent).toContain(
+      "统计数据未返回,请重试",
+    );
+  });
+
+  it("hasMore=true 时下一页可用,点击携带 page+1(E-3)", async () => {
+    fetchWrongRecordsMock
+      .mockResolvedValueOnce(
+        bookViewOf({ records: [recordOf()], total: 25, hasMore: true }),
+      )
+      .mockResolvedValueOnce(
+        bookViewOf({
+          records: [recordOf()],
+          page: 2,
+          total: 25,
+          hasMore: true,
+        }),
+      );
+    fetchWrongStatsMock.mockResolvedValue({
+      ok: true,
+      data: { items: [] },
+    } as { ok: true; data: PracticeWrongStatsView });
+
+    renderWrongBook();
+
+    await waitFor(() => {
+      expect(screen.getByTestId("wrong-book-next")).toBeDefined();
+    });
+    expect(
+      (screen.getByTestId("wrong-book-next") as HTMLButtonElement).disabled,
+    ).toBe(false);
+    fireEvent.click(screen.getByTestId("wrong-book-next"));
+    await waitFor(() => {
+      expect(fetchWrongRecordsMock).toHaveBeenLastCalledWith(2);
+      expect(screen.getByTestId("wrong-book-page").textContent).toContain(
+        "第 2 页",
+      );
+    });
+  });
+});
