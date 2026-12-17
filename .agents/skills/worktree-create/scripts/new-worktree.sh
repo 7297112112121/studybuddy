@@ -15,7 +15,7 @@
 # 前缀白名单:chore/fix/refactor/perf/skill/ci/ui,其余前缀报错退出;dependabot 为机器人自动分支,不经本脚本建树。
 # 各类型准入依据按研发流程纪律(.agents/rules/研发流程纪律.md)分支流程映射表核对。
 # 末位可选参数 <基分支>:新分支的基分支,默认 master;非 master 基分支属特殊必要,须经开发者确认后传入。
-# 前置:仅允许在主工作树执行;业务树需 compose.dev.yaml infra 已启动(npm run dev:infra)。
+# 前置:仅允许在主工作树执行;业务树需 compose.dev.yaml infra 已启动(pnpm dev:infra)。
 set -euo pipefail
 
 NEXT_PORT_POOL=(3100 3101 3102 3103 3104 3105 3106 3107 3108 3109)
@@ -121,7 +121,7 @@ redis_db=$w
 
 # infra 前置检查与建库(库已存在则跳过,幂等)
 docker ps --format '{{.Names}}' 2>/dev/null | grep -qx studybuddy-postgres \
-  || die "compose.dev.yaml infra 未启动:先执行 npm run dev:infra"
+  || die "compose.dev.yaml infra 未启动:先执行 pnpm dev:infra"
 docker exec studybuddy-postgres createdb -U studybuddy "studybuddy_w$w" 2>/dev/null \
   || echo "提示:studybuddy_w$w 已存在,跳过建库"
 docker exec studybuddy-postgres createdb -U studybuddy "studybuddy_agent_w$w" 2>/dev/null \
@@ -147,9 +147,9 @@ replace_env REDIS_URL "redis://localhost:6379/$redis_db"
 printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$wt_name" "$next_port" "$agent_port" "$w" "$redis_db" "$base" >> "$RECORD_FILE"
 
 echo "已创建工作树:$wt_path($branch,基分支 $base)"
-echo "  Next 端口:$next_port(npm run dev -- -p $next_port)"
+echo "  Next 端口:$next_port(pnpm dev -- -p $next_port)"
 echo "  agent-service 端口:$agent_port(launch.json 的 --port 手工改为 $agent_port)"
 echo "  业务库:studybuddy_w$w | 框架库:studybuddy_agent_w$w | Redis db:$redis_db"
 echo "  .env 五项已写入;若以 .env.example 为底,补填 BETTER_AUTH_SECRET 等占位项"
-echo "  依赖安装:npm ci 与 agent-service 内 uv sync"
+echo "  依赖安装:pnpm install --frozen-lockfile 与 agent-service 内 uv sync"
 echo "  打开窗口:code $wt_path"
