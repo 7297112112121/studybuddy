@@ -6,7 +6,7 @@
 2. `.agents/rules/` 对应纪律文件(按关键词搜索定位,不全文读);
 3. `scripts/README.md` 契约表(涉及脚本调用的候选必查);
 4. 相关技能 SKILL.md 硬门禁与 references(涉及流程改动的候选必查);
-5. `retro/candidates.md` 存量候选(同 trigger 同 action 即命中次数 +1,不是新条目)。
+5. `.agents/skills/product_retro/retro/candidates.md` 存量候选(同 trigger 同 action 即命中次数 +1,不是新条目)。
 
 ## 三种结论
 
