@@ -1,7 +1,7 @@
 # 步骤 4：squash merge、树回收与分支清理
 
 ```bash
-gh pr checks --watch            # 等 CI 全绿
+bash .agents/skills/worktree-pr/scripts/watch-pr.sh <PR号>   # 等 CI 收口:无 pending 且有检查项才返回,全绿 0/有红 1
 gh pr merge --squash \
   --subject "<PR标题> (#<PR编号>)" \
   --body "<PR正文或提交摘要>"
