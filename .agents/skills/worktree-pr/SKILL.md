@@ -22,6 +22,7 @@ description: 分支门禁技能(收束侧)——阶段性工作完成、需要�
 5. **禁止改写 master 历史**:禁止对 master force push / reset / rebase;工作分支自身 rebase 后仅允许 `git push --force-with-lease`。
 6. **编号任务未准出不算收束完**:squash merge 后 ai-state-exit workflow 自动追加 exited 事件(分支名解析 TYPE-N)——「合并即准出」;事件缺失时排查并重跑该 workflow,禁止手工编辑事件文件;dependabot 等无编号分支不产生事件,照常收束。
 7. **不盲目重试**:命令报错且不在错误对照表内时,原样呈报用户,不得反复重试。
+8. **交接块落盘门**:交接块未经开发者确认不落盘;开放挂账、晋级教训指针、下一任务入口三节全空时推荐跳过,跳过时收尾报告声明「无交接,未落盘」。
 
 ## 工作流(七步)
 
@@ -33,7 +34,7 @@ description: 分支门禁技能(收束侧)——阶段性工作完成、需要�
 | 4 | squash merge;remove-worktree.sh 回收;删本地分支,基分支为 master 时主树切回 master 拉齐 | [references/steps/step-4.md](references/steps/step-4.md) |
 | 5 | 逐项核对删除自检清单 | [references/checklist.md](references/checklist.md) |
 | 6 | 事件流准出核对:exited 事件已自动追加 | [references/steps/step-6.md](references/steps/step-6.md) |
-| 7 | 收尾验证与报告,生成交接块 handoff/<TASK-ID>.md | [references/steps/step-7.md](references/steps/step-7.md) |
+| 7 | 收尾验证与报告;交接块经落盘门询问后按需生成 handoff/<TASK-ID>.md | [references/steps/step-7.md](references/steps/step-7.md) |
 
 ## 合理化对照表
 
