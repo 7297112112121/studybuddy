@@ -9,6 +9,9 @@ import { practiceProgress } from "@/db/schema";
 import type {
   PracticeProgressQuery,
   PracticeProgressView,
+  PracticeWrongBookQuery,
+  PracticeWrongBookView,
+  PracticeWrongStatsView,
 } from "@/feature/practice/validation";
 
 /** 作用:按账号与科目/章节读本人当前练习进度;无进度记录返回 null
@@ -42,4 +45,31 @@ export async function loadProgress(
     answered: row.answered as PracticeProgressView["answered"],
     skipped: row.skipped as PracticeProgressView["skipped"],
   };
+}
+
+/** 作用:分页读本人错题清单(AXY-47,只读快照 BR-04,恒带账号条件
+ *  BR-01);created_at 降序,快照字段原样返回不回查题库。实现归
+ *  plan_and_implement。 */
+export async function listWrongRecords(
+  userId: string,
+  query: PracticeWrongBookQuery,
+): Promise<PracticeWrongBookView> {
+  void userId;
+  void query;
+  // TODO(AXY-47): plan_and_implement 实现——practice_wrong_record 按
+  // user_id 过滤,created_at 降序,limit PRACTICE_WRONG_PAGE_SIZE +
+  // offset((page-1)*大小),并行 count 总数与 hasMore 推导。
+  throw new Error("NotImplemented");
+}
+
+/** 作用:按章节聚合本人错题计数(AXY-47;计数口径=答错次数逐次计数
+ *  BR-02,排序=计数降序+同计数章节文本字典序稳定排序 BR-03);聚合键为
+ *  章节文本,跨科目同名章节合并。实现归 plan_and_implement。 */
+export async function aggregateWrongByChapter(
+  userId: string,
+): Promise<PracticeWrongStatsView> {
+  void userId;
+  // TODO(AXY-47): plan_and_implement 实现——groupBy(chapter) + count,
+  // orderBy(count 降序, chapter 升序)。
+  throw new Error("NotImplemented");
 }

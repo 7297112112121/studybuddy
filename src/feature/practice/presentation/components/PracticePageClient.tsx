@@ -310,6 +310,13 @@ export default function PracticePageClient({
           currentIndex={currentIndex}
           onJump={(index) => usePracticeStore.getState().jumpTo(index)}
         />
+        <Link
+          href={ROUTES.practiceWrongBook}
+          className="text-sm text-[#5B5BD6] hover:underline"
+          data-testid="practice-wrong-book-entry"
+        >
+          {t("page.wrongBookEntry")}
+        </Link>
       </aside>
     </div>
   );

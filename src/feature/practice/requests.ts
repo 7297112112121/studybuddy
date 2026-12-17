@@ -13,6 +13,8 @@ import {
   practiceGradeResultSchema,
   practiceProgressOrNullViewSchema,
   practiceProgressViewSchema,
+  practiceWrongBookViewSchema,
+  practiceWrongStatsViewSchema,
   type PracticeAnswerInput,
   type PracticeAnswerResult,
   type PracticeGradeInput,
@@ -20,6 +22,8 @@ import {
   type PracticeProgressView,
   type PracticeScopeInput,
   type PracticeSkipInput,
+  type PracticeWrongBookView,
+  type PracticeWrongStatsView,
 } from "@/feature/practice/validation";
 
 /** 读端点:按科目/章节读本人当前练习进度(无记录为 null,未开始态)。 */
@@ -75,5 +79,27 @@ export function gradeShortAnswer(
     API_ROUTES.practiceGrade,
     { method: "POST", body: JSON.stringify(input) },
     practiceGradeResultSchema,
+  );
+}
+
+/** 读端点:分页读本人错题清单(AXY-47,只读快照,BR-01/BR-04)。 */
+export function fetchWrongRecords(
+  page: number,
+): Promise<ApiResult<PracticeWrongBookView, PracticeErrorCode>> {
+  return requestContractResult<PracticeWrongBookView>(
+    `${API_ROUTES.practiceWrongRecords}?page=${page}`,
+    undefined,
+    practiceWrongBookViewSchema,
+  );
+}
+
+/** 读端点:读本人按章节错题分布(计数降序稳定排序,BR-02/BR-03)。 */
+export function fetchWrongStats(): Promise<
+  ApiResult<PracticeWrongStatsView, PracticeErrorCode>
+> {
+  return requestContractResult<PracticeWrongStatsView>(
+    API_ROUTES.practiceWrongStats,
+    undefined,
+    practiceWrongStatsViewSchema,
   );
 }
