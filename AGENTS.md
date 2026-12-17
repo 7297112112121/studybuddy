@@ -30,7 +30,7 @@ npm run dev:infra        # 启动本地基础设施(compose.dev.yaml:PostgreSQL 
 ## Git 与版本约定
 
 - **提交信息**:`Conventional Commits`(如 `feat:`、`fix:`、`chore:`;仓库现有提交使用中文描述)。
-- **分支模型**:GitHub Flow,分支即流程载体——创建分支表示流程开始,提交 PR 表示流程结束;分支类型与流程路线映射、编号分配见[研发流程纪律](.agents/rules/研发流程纪律.md);分支创建统一经 worktree-create、合并收束统一经 worktree-pr;feat 故事批准后建 `feat/AXY-<N>-<slug>` 树,proposal、design 与实现(TDD)在同一棵树同一分支上依次进行,随故事完工经 PR 一次性合并回 `master`,互不依赖的故事可多树并行。
+- **分支模型**:GitHub Flow,分支即流程载体——创建分支表示流程开始,提交 PR 表示流程结束;分支类型与流程路线映射、编号分配见[研发流程纪律](.agents/rules/研发流程纪律.md);分支创建统一经 worktree-create、合并收束统一经 worktree-pr;建树基分支默认 master,特殊必要经开发者确认可用其他工作分支,收束 PR 目标为建树时的基分支;feat 故事批准后建 `feat/AXY-<N>-<slug>` 树,proposal、design 与实现(TDD)在同一棵树同一分支上依次进行,随故事完工经 PR 一次性合并回 `master`,互不依赖的故事可多树并行。
 - **版本管理**:语义化版本(SemVer),当前版本 `0.1.0`(见 `package.json`)。
 - **输出语言**:面向用户的回复与提交说明使用中文。
 
@@ -136,5 +136,5 @@ Before the final response, run one reporting pass. If candidates remain, from th
 
 - 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能,两技能均仅在主树执行,其他树无权执行创建与合并收束;分支占用与故事状态登记于 ai-state 事件流(纪律见 [docs/dev/ai-state.md](docs/dev/ai-state.md) 与 ADR-0045)。
 - 主会话只承载跨树协调动作(story 澄清落盘、索引类翻转型小 PR、建树、收束、冲突协调);故事树内的 proposal、design、实现归该树属主窗口执行;建树完成即写 `<树根>/HANDOFF.md` 交接摘要并提醒开发者开属主窗口。
-- 端口/库名隔离、属主窗口制、资源纪律、全局公共文件管控等细则见[.agents/rules/多窗口并行纪律.md](.agents/rules/多窗口并行纪律.md)。
+- 端口/库名隔离、资源纪律、全局公共文件管控细则见 worktree-create 技能 references(全局公共文件管控.md 与 steps/step-3、step-6);收束段 CI 分派与监控见 worktree-pr 技能 references(steps/step-4)。
 

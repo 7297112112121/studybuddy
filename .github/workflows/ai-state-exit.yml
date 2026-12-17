@@ -1,11 +1,11 @@
-# ai-state 事件流 exited 登记:代码 squash merge 进 master 后自动追加事件。
+# ai-state 事件流 exited 登记:代码 squash merge 进基分支(不限 master)后自动追加事件。
 # squash commit message 的 (#N) 尾注反查 PR → 分支名解析 TYPE-N 作为 task_id;
-# 无编号分支(dependabot 等)解析不到即跳过,不产生事件。
+# 无编号分支(dependabot 等)与非 squash 提交解析不到即跳过,不产生事件。
 name: AI state exit
 
 on:
   push:
-    branches: [master]
+    branches-ignore: [ai-state]
 
 permissions:
   contents: write
