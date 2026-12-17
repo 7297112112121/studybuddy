@@ -66,14 +66,12 @@ describe("practice requests 端点词汇", () => {
       .mockImplementation(() => {});
     vi.stubGlobal(
       "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(
-          responseOf({
-            ok: true,
-            data: { status: "abandoned", answered: [], skipped: [] },
-          }),
-        ),
+      vi.fn().mockResolvedValue(
+        responseOf({
+          ok: true,
+          data: { status: "abandoned", answered: [], skipped: [] },
+        }),
+      ),
     );
 
     const result = await fetchPracticeProgress("s", "c");
