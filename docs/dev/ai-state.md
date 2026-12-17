@@ -44,6 +44,7 @@ node scripts/ai-state/replay.mjs next-id FIX              # FIX 类型下一个�
 
 - 初始化(一次性,主树执行,推送前经开发者批准):`bash scripts/ai-state/init-orphan-branch.sh --push`。
 - 写入串行:三个 workflow 共享 `ai-state-write` concurrency 队列;脚本内置 force-with-lease CAS 兜底重试。
+- 登记与取号先查后做:`task_registered` 登记与 `next-id` 取号前先 `node scripts/ai-state/replay.mjs state` 核对在册状态,防重复登记(workflow 空跑与状态机拒绝都是浪费)。
 - register 校验拒绝(task_id 语法不识别):workflow 文件一律从 master 读取,新语法须先合并进 master 再登记,不得绕行手工编辑事件文件。
 - 流重建(开发者批准):删远端 `ai-state` 重推空流(init-orphan-branch.sh --push),重写 README 后按序重登记;引导期备案:DOC-1(#197 编号机制自身)合并时 exit 因未登记拒绝一次,其登记与 admitted/exited 经本分支后续 PR 的 CI 链完成。
 - 分支占用唯一事实源:事件流与 `git worktree list` 双查。
