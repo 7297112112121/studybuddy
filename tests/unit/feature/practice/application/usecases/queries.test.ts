@@ -75,10 +75,12 @@ function stubWrongListChains(total: number, rows: unknown[]) {
   const listWhereMock = vi.fn(() => ({ orderBy: orderByMock }));
 
   selectMock
-    .mockReturnValueOnce({ from: vi.fn(() => ({ where: countWhereMock })) })
+    .mockReturnValueOnce({
+      from: vi.fn(() => ({ where: countWhereMock })),
+    } as never)
     .mockReturnValueOnce({
       from: vi.fn(() => ({ where: listWhereMock })),
-    });
+    } as never);
 
   return Object.assign(countTerminal, {
     countWhereMock,
@@ -166,7 +168,7 @@ describe("listWrongRecords(分页读本人错题清单,AXY-47)", () => {
     selectMock
       .mockReturnValueOnce({
         from: vi.fn(() => ({ where: vi.fn(() => countTerminal()) })),
-      })
+      } as never)
       .mockReturnValueOnce({
         from: vi.fn(() => ({
           where: vi.fn(() => ({
@@ -175,7 +177,7 @@ describe("listWrongRecords(分页读本人错题清单,AXY-47)", () => {
             })),
           })),
         })),
-      });
+      } as never);
     const view = await listWrongRecords("u1", { page: 1 });
     expect(view.total).toBe(0);
     expect(view.records).toEqual([]);
@@ -184,13 +186,13 @@ describe("listWrongRecords(分页读本人错题清单,AXY-47)", () => {
 
 describe("aggregateWrongByChapter(章节分布聚合,AXY-47)", () => {
   /** 桩定 groupBy 聚合链,链尾返回聚合行。 */
-  function stubStatsChain(rows: unknown[]): void {
+  function stubStatsChain(rows: unknown[]) {
     const terminal = vi.fn(() => Promise.resolve(rows));
     const groupByMock = vi.fn(() => terminal());
     const whereMock = vi.fn(() => ({ groupBy: groupByMock }));
     selectMock.mockReturnValueOnce({
       from: vi.fn(() => ({ where: whereMock })),
-    });
+    } as never);
     return { groupByMock, whereMock };
   }
 
