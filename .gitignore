@@ -78,5 +78,8 @@ tmp/
 # 多工作树端口/库名分配记录(new-worktree.sh 本地产物,不入库)
 /.worktree-ports
 
+# 主会话跨树协调 HANDOFF 交接块(本地产物,不入库)
+handoff/
+
 # Piston 镜像构建上下文(scripts/build-piston-image.sh 本地产物,不入库)
 .piston-build/
