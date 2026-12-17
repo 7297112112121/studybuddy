@@ -19,7 +19,8 @@ export async function POST(request: Request): Promise<Response> {
     request,
     body,
     practiceGradeInputSchema,
-    (userId, input) => gradeShortAnswer(userId, input),
+    (userId, input) =>
+      gradeShortAnswer(userId, input, request.headers.get("cookie") ?? ""),
   );
   return respondWith(result);
 }

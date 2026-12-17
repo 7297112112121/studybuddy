@@ -61,7 +61,7 @@ function questionFixture(
 }
 
 describe("practice store 读编排", () => {
-  it("loadScope:并行装载章节题目与进度,过滤简答题并定位下一未答【E-1/A-2】", async () => {
+  it("loadScope:并行装载章节题目与进度,全题型入库序并定位下一未答【E-1/A-2】", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
@@ -93,7 +93,7 @@ describe("practice store 读编排", () => {
     const state = usePracticeStore.getState();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(state.scope).toEqual({ subject: "计算机网络", chapter: "第三章" });
-    expect(state.questions.map((q) => q.id)).toEqual(["q1", "q2", "q4"]);
+    expect(state.questions.map((q) => q.id)).toEqual(["q1", "q2", "q3", "q4"]);
     expect(state.progress).toEqual({
       status: "in_progress",
       answered: [{ questionId: "q1", result: "correct" }],

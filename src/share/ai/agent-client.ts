@@ -826,8 +826,7 @@ export type AgentGradingResult = z.infer<typeof agentGradingResultSchema>;
 /** 简答批改调用(AXY-46):POST /grading,携 chat_model_config(零镜像
     形同 chatCreateSession)与题目/要点/作答载荷,Cookie 头透传;批改
     失败(503/422)原样上抛交统一接口契约切面归一 AI_GRADING_FAILED。
-    签名与载荷契约已定,见 implementation-design.md。
-    TODO(AXY-46):实现调用主体(plan_and_implement)。 */
+    签名与载荷契约已定,见 implementation-design.md。 */
 export async function gradeShortAnswerViaAgent(
   input: {
     modelConfig: { providerType: string; credentialId: string; model: string };
@@ -837,7 +836,22 @@ export async function gradeShortAnswerViaAgent(
   },
   cookie: string,
 ): Promise<AgentGradingResult> {
-  void input;
-  void cookie;
-  throw new Error("NOT_IMPLEMENTED");
+  return agentGradingResultSchema.parse(
+    await agentFetchJson("/grading", cookie, AI_ERROR.MODEL_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        chat_model_config: {
+          type: input.modelConfig.providerType,
+          credential_id: input.modelConfig.credentialId,
+          model: input.modelConfig.model,
+          model_class: "",
+          parameters: {},
+        },
+        stem: input.stem,
+        key_points: input.keyPoints,
+        answer: input.answer,
+      }),
+    }),
+  );
 }

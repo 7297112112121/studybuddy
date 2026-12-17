@@ -4,12 +4,12 @@
  * 判定落定为单事务:进度行更新与错题记录写入原子提交,失败整事务回滚
  * (TR-01,AC-5 零残卷);判定结果以题库正确答案复核为准(BR-03)。
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { ApiError, API_ERROR } from "@/config/error";
-import { BANK_QUESTION_TYPES } from "@/feature/bank/validation";
 import type { BankQuestionView } from "@/feature/bank/validation";
 import {
+  AI_GRADING_FAILED,
   PRACTICE_ALREADY_JUDGED,
   PRACTICE_CHAPTER_EMPTY,
   PRACTICE_ROUND_COMPLETED,
@@ -18,6 +18,14 @@ import {
   isRoundComplete,
   judgeObjectiveAnswer,
 } from "@/feature/practice/domain/judging";
+import {
+  deriveShortAnswerVerdict,
+  normalizeGradingPoints,
+} from "@/feature/practice/domain/grading";
+import type { GradingPoint } from "@/feature/practice/domain/grading";
+import { gradeShortAnswerViaAgent, listAgents } from "@/share/ai/agent-client";
+import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
+import type { ModelConfigView } from "@/feature/model-config/validation";
 import { db } from "@/config/db";
 import {
   bankQuestion,
@@ -33,11 +41,8 @@ import type { PracticeSkipInput } from "@/feature/practice/validation";
 import type { PracticeStartInput } from "@/feature/practice/validation";
 import type { PracticeAnswerResult } from "@/feature/practice/validation";
 
-/** 练习范围题型(客观题,简答题不计入,BR-02):题型真源为题库取值域,
- *  在库口径随题库取值域同步。 */
-const OBJECTIVE_QUESTION_TYPES = BANK_QUESTION_TYPES.filter(
-  (type) => type !== "short_answer",
-);
+/** 练习范围与完成检测为全题型口径(AXY-46 BR-02/BR-08:简答题以批改
+ *  判定计入轮次,发起与完成检测均不按题型过滤)。 */
 
 /** 作用:按账号与科目/章节读单行进度(BR-08 业务唯一键)。 */
 async function readProgressRow(
@@ -74,7 +79,7 @@ function toProgressView(row: Record<string, unknown>): PracticeProgressView {
 
 /** 作用:开始练习——开/续/重置单行进度:无记录建行(进行中)、进行中
  *  原样返回(续作,AC-3)、已完成重置新一轮(BR-08,上轮不带入);章节
- *  无题拒绝(BR-09,空态由前端指引出题)。 */
+ *  无题拒绝(BR-09,空态由前端指引出题)。发起口径全题型(AXY-46 BR-02)。 */
 export async function startPractice(
   userId: string,
   input: PracticeStartInput,
@@ -83,7 +88,6 @@ export async function startPractice(
     eq(bankQuestion.userId, userId),
     eq(bankQuestion.subject, input.subject),
     eq(bankQuestion.chapter, input.chapter),
-    inArray(bankQuestion.questionType, [...OBJECTIVE_QUESTION_TYPES]),
   );
   const bankRows = await db
     .select({ id: bankQuestion.id })
@@ -135,9 +139,9 @@ export async function startPractice(
  *  BR-07);完成检测通过后轮状态转 completed(EV-03)。重复提交同题
  *  拒绝(BR-04),已完成轮拒绝(PRACTICE_ROUND_COMPLETED),题目不在库
  *  拒绝(NOT_FOUND,BR-11 由读面过滤呈现)。 */
-/** 作用:按账号与科目/章节取在库客观题 ID 全集(完成检测口径,BR-10/11:
- *  跳过不算已答,简答题不计入)。 */
-async function readObjectiveQuestionIds(
+/** 作用:按账号与科目/章节取在库题目 ID 全集(完成检测口径,BR-10/11:
+ *  跳过不算已答;全题型,简答题以批改判定计入——AXY-46 BR-08)。 */
+async function readChapterQuestionIds(
   userId: string,
   subject: string,
   chapter: string,
@@ -150,7 +154,6 @@ async function readObjectiveQuestionIds(
         eq(bankQuestion.userId, userId),
         eq(bankQuestion.subject, subject),
         eq(bankQuestion.chapter, chapter),
-        inArray(bankQuestion.questionType, [...OBJECTIVE_QUESTION_TYPES]),
       ),
     );
   return rows.map((row) => row.id);
@@ -204,7 +207,7 @@ export async function submitAnswer(
   const skipped = ((progress?.skipped ?? []) as string[]).filter(
     (id) => id !== input.questionId,
   );
-  const bankQuestionIds = await readObjectiveQuestionIds(
+  const bankQuestionIds = await readChapterQuestionIds(
     userId,
     input.subject,
     input.chapter,
@@ -309,20 +312,142 @@ export async function skipQuestion(
   }
 }
 
-/** 作用:提交简答批改(AXY-46)——题目守卫(属主/在库/简答题型)、轮
- *  守卫(已完成/重复批改拒绝)、模型配置解析(getChatSessionModelConfig,
- *  最新创建 agent)、AI 批改调用(事务外,失败归 AI_GRADING_FAILED 零
- *  落定)、三值推导(domain 纯函数)、单事务落定(进度 answered 追加
- *  {questionId, result, points}、skipped 移除、partial/wrong 写错题记录
- *  含 keyPoints 快照/aiResult/missedKeyPoints)、完成检测(全题型,BR-08),
- *  回批改回执视图。签名与流程契约已定,见 implementation-design.md。
- *  TODO(AXY-46):实现用例主体(plan_and_implement)。
- */
+/** 作用:提交简答批改(AXY-46)——题目守卫(属主/在库/简答题型统一
+ *  NOT_FOUND,不泄露存在性)、轮守卫(已完成/重复批改拒绝)、模型配置
+ *  解析(最新创建 agent 绑定,chat 域默认约定同款;清单/绑定缺失折算
+ *  AI_GRADING_FAILED)、AI 批改调用(事务外,失败归一 AI_GRADING_FAILED
+ *  零落定)、三值推导(domain 纯函数,不信任 python 判定标签)、单事务
+ *  落定(进度 answered 追加 {questionId, result, points}、skipped 移除、
+ *  partial/wrong 写错题记录含 keyPoints 快照/aiResult/missedKeyPoints)、
+ *  完成检测(全题型,BR-08),回批改回执视图。 */
 export async function gradeShortAnswer(
   userId: string,
   input: PracticeGradeInput,
+  cookie: string,
 ): Promise<PracticeGradeResult> {
-  void userId;
-  void input;
-  throw new Error("NOT_IMPLEMENTED");
+  // ① 题目守卫:属主 + 在库 + 简答题型(统一 NOT_FOUND,不泄露存在性)
+  const questionRows = await db
+    .select()
+    .from(bankQuestion)
+    .where(
+      and(
+        eq(bankQuestion.id, input.questionId),
+        eq(bankQuestion.userId, userId),
+        eq(bankQuestion.subject, input.subject),
+        eq(bankQuestion.chapter, input.chapter),
+      ),
+    );
+  const question = questionRows[0];
+  if (!question || question.questionType !== "short_answer") {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  // ② 轮守卫:已完成轮拒;同题已判定拒(BR-06)
+  const progress = await readProgressRow(userId, input.subject, input.chapter);
+  if (progress && progress.status === "completed") {
+    throw new ApiError(PRACTICE_ROUND_COMPLETED);
+  }
+  const answered = (progress?.answered ?? []) as PracticeAnsweredItemView[];
+  if (answered.some((item) => item.questionId === input.questionId)) {
+    throw new ApiError(PRACTICE_ALREADY_JUDGED);
+  }
+  // ③ 模型配置:最新创建 agent 绑定(chat 域默认约定同款);清单不可达
+  //    或绑定缺失折算 AI_GRADING_FAILED(与 AC-5 同面呈现)
+  let modelConfig: ModelConfigView | null = null;
+  try {
+    const agents = await listAgents(cookie);
+    const latest = [...agents].sort((a, b) =>
+      a.createdAt < b.createdAt ? 1 : -1,
+    )[0];
+    if (latest) {
+      modelConfig = await getChatSessionModelConfig(latest.id);
+    }
+  } catch {
+    modelConfig = null;
+  }
+  if (modelConfig === null) {
+    throw new ApiError(AI_GRADING_FAILED);
+  }
+  // ④⑤ AI 批改(事务外,失败零落定)+ 三值推导(domain 纯函数);调用
+  //    失败与输出不合规(含要点清空)统一归一 AI_GRADING_FAILED
+  let points: GradingPoint[];
+  let result: PracticeGradeResult["result"];
+  try {
+    const agentResult = await gradeShortAnswerViaAgent(
+      {
+        modelConfig: {
+          providerType: modelConfig.providerType,
+          credentialId: modelConfig.credentialId,
+          model: modelConfig.model,
+        },
+        stem: question.stem,
+        keyPoints: question.keyPoints ?? [],
+        answer: input.answer,
+      },
+      cookie,
+    );
+    points = normalizeGradingPoints(agentResult.points);
+    result = deriveShortAnswerVerdict(points);
+  } catch {
+    throw new ApiError(AI_GRADING_FAILED);
+  }
+  const nextAnswered: PracticeAnsweredItemView[] = [
+    ...answered,
+    { questionId: input.questionId, result, points },
+  ];
+  const skipped = ((progress?.skipped ?? []) as string[]).filter(
+    (id) => id !== input.questionId,
+  );
+  const bankQuestionIds = await readChapterQuestionIds(
+    userId,
+    input.subject,
+    input.chapter,
+  );
+  const status = isRoundComplete(
+    nextAnswered.map((item) => item.questionId),
+    bankQuestionIds,
+  )
+    ? "completed"
+    : "in_progress";
+  // ⑥ 单事务落定(TR-01):进度行与错题记录原子提交,失败整事务回滚
+  await db.transaction(async (tx) => {
+    if (progress) {
+      await tx
+        .update(practiceProgress)
+        .set({ status, answered: nextAnswered, skipped, updatedAt: new Date() })
+        .where(eq(practiceProgress.id, progress.id as string));
+    } else {
+      await tx
+        .insert(practiceProgress)
+        .values({
+          userId,
+          subject: input.subject,
+          chapter: input.chapter,
+          status,
+          answered: nextAnswered,
+          skipped,
+        })
+        .onConflictDoNothing();
+    }
+    if (result !== "correct") {
+      // partial/wrong 写错题(BR-04):keyPoints 快照取作答时点题目行,
+      // aiResult 为三值判定,missedKeyPoints 取未答上要点文本
+      await tx.insert(practiceWrongRecord).values({
+        userId,
+        questionId: question.id,
+        questionType: question.questionType,
+        stem: question.stem,
+        options: question.options,
+        answer: question.answer,
+        userAnswer: input.answer,
+        subject: question.subject,
+        chapter: question.chapter,
+        keyPoints: question.keyPoints,
+        aiResult: result,
+        missedKeyPoints: points
+          .filter((point) => !point.answered)
+          .map((point) => point.pointText),
+      });
+    }
+  });
+  return { questionId: input.questionId, result, points, status };
 }

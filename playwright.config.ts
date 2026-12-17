@@ -36,6 +36,9 @@ export default defineConfig({
   webServer: {
     command: "npm run build && npm run start",
     url: `http://localhost:${e2ePort}`,
+    // 生产构建探活窗:本机 build 耗时超 Playwright 默认 60s,放宽至 300s
+    // (拟真度取舍留痕;CI 构建快,行为不变)
+    timeout: 300_000,
     reuseExistingServer: !process.env.CI,
     env: {
       ...process.env,

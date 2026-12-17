@@ -3,7 +3,8 @@
  * handler(Request → Response),真实 Postgres(compose.dev.yaml)。
  * getCurrentSession 依赖请求上下文以 vi.mock 桩接(逐例重置);AI 批改
  * 与模型配置解析为下游 AI 服务依赖(禁真实模型 API),桩接在
- * agent-client / model-config 边界,逐例重置。进度/错题落库以裸读
+ * agent-client / model-config 边界(agent 清单解析同边界),逐例重置。
+ * 进度/错题落库以裸读
  * practice_progress / practice_wrong_record 表为期望来源;wire 全形状
  * 契约经响应契约 schema 复验收口。场景编号对照 implementation-design
  * 场景表(S-x)。
@@ -11,13 +12,17 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getCurrentSessionMock, aiGradingMock, modelConfigMock } = vi.hoisted(
-  () => ({
-    getCurrentSessionMock: vi.fn(),
-    aiGradingMock: vi.fn(),
-    modelConfigMock: vi.fn(),
-  }),
-);
+const {
+  getCurrentSessionMock,
+  aiGradingMock,
+  modelConfigMock,
+  listAgentsMock,
+} = vi.hoisted(() => ({
+  getCurrentSessionMock: vi.fn(),
+  aiGradingMock: vi.fn(),
+  modelConfigMock: vi.fn(),
+  listAgentsMock: vi.fn(),
+}));
 
 vi.mock("@/feature/auth", () => ({
   getCurrentSession: getCurrentSessionMock,
@@ -34,6 +39,7 @@ vi.mock(
 vi.mock("@/share/ai/agent-client", async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   gradeShortAnswerViaAgent: aiGradingMock,
+  listAgents: listAgentsMock,
 }));
 
 import { POST as postGradeRoute } from "@/app/api/practice/grade/route";
@@ -70,7 +76,11 @@ beforeEach(() => {
   getCurrentSessionMock.mockReset();
   aiGradingMock.mockReset();
   modelConfigMock.mockReset();
+  listAgentsMock.mockReset();
   modelConfigMock.mockResolvedValue(MODEL_CONFIG);
+  listAgentsMock.mockResolvedValue([
+    { id: "agent-latest", name: "practice", createdAt: "2026-12-17T00:00:00Z" },
+  ]);
 });
 
 /** 会话桩:返回登录态(userId 由测试指定)。 */

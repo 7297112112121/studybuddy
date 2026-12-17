@@ -13,6 +13,7 @@ import { fetchBankQuestions } from "@/feature/bank/requests";
 import { judgeObjectiveAnswer } from "@/feature/practice/domain/judging";
 import {
   fetchPracticeProgress,
+  gradeShortAnswer as gradeShortAnswerRequest,
   skipPracticeQuestion,
   startPractice as startPracticeRequest,
   submitPracticeAnswer,
@@ -45,7 +46,7 @@ function findNextUnanswered(
 
 type PracticeState = {
   scope: PracticeScope | null;
-  /** 该章客观题(选择/判断,入库序;简答题不进练习,BR-02)。 */
+  /** 该章题目(全题型,入库序;简答题以批改判定计入,AXY-46 BR-02)。 */
   questions: BankQuestionView[];
   progress: PracticeProgressView | null;
   /** 当前呈现题索引(下一未答;编排落定)。 */
@@ -118,10 +119,8 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
       set({ loadError: true });
       return;
     }
-    // 简答题不进练习(BR-02);入库序保留
-    const questions = bankResult.data.filter(
-      (question) => question.questionType !== "short_answer",
-    );
+    // 全题型入库序(AXY-46 BR-02:简答题以批改判定计入轮次)
+    const questions = bankResult.data;
     const progress = progressResult.data;
     set({
       scope: { subject, chapter },
@@ -196,12 +195,53 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
     await get().submitAnswer();
   },
   submitGrading: async () => {
-    void get();
-    throw new Error("NOT_IMPLEMENTED");
+    const { scope, questions, progress, currentIndex, selectedAnswer } = get();
+    const question =
+      currentIndex === null ? undefined : questions[currentIndex];
+    if (!scope || !question || selectedAnswer === null) return;
+    // 批改中占位(C-7):pending 落态,作答保留;零本地判定(判定由服务端 AI 推导)
+    set({ pending: true, submitError: false });
+    const result = await gradeShortAnswerRequest({
+      subject: scope.subject,
+      chapter: scope.chapter,
+      questionId: question.id,
+      answer: selectedAnswer,
+    });
+    if (!result.ok) {
+      // 批改未返回不落定(BR-05):作答保留,落重试态;进度与错题零变更
+      set({ pending: false, submitError: true });
+      return;
+    }
+    const receipt = result.data;
+    const answered = [
+      ...(progress?.answered ?? []).filter(
+        (item) => item.questionId !== question.id,
+      ),
+      {
+        questionId: receipt.questionId,
+        result: receipt.result,
+        points: receipt.points,
+      },
+    ];
+    const nextProgress: PracticeProgressView = {
+      status: receipt.status,
+      answered,
+      skipped: (progress?.skipped ?? []).filter((id) => id !== question.id),
+    };
+    set({
+      pending: false,
+      submitError: false,
+      graded: {
+        questionId: receipt.questionId,
+        result: receipt.result,
+        points: receipt.points,
+      },
+      progress: nextProgress,
+    });
   },
   retryGrading: async () => {
-    void get();
-    throw new Error("NOT_IMPLEMENTED");
+    // 同提交批改编排,不清作答(BR-05)
+    await get().submitGrading();
   },
   skipCurrent: async () => {
     const { scope, questions, progress, currentIndex } = get();

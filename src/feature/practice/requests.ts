@@ -67,11 +67,13 @@ export function skipPracticeQuestion(
 }
 
 /** 写端点:提交简答批改(AI 批改+三值落定),成功载荷为批改回执视图;
- *  批改失败归 AI_GRADING_FAILED(503,BR-05 不落定)。
- *  TODO(AXY-46):实现请求组装(plan_and_implement)。 */
+ *  批改失败归 AI_GRADING_FAILED(503,BR-05 不落定)。 */
 export function gradeShortAnswer(
   input: PracticeGradeInput,
 ): Promise<ApiResult<PracticeGradeResult, PracticeErrorCode>> {
-  void input;
-  throw new Error("NOT_IMPLEMENTED");
+  return requestContractResult<PracticeGradeResult>(
+    API_ROUTES.practiceGrade,
+    { method: "POST", body: JSON.stringify(input) },
+    practiceGradeResultSchema,
+  );
 }

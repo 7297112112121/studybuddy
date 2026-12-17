@@ -78,3 +78,4 @@ model-config getChatSessionModelConfig、bank 读载荷(keyPoints)、withSession
 | C-7 等待态反馈 | 提交按钮 loading + 「批改中」占位卡,回执一次性呈现 | 提出者(2026-12-17) |
 | C-8 作答上限 | 1000 字(PRACTICE_SUBJECTIVE_ANSWER_MAX) | 提出者(2026-12-17) |
 | 批改模型来源 | 最新创建 agent 绑定的模型配置(chat 域默认约定同款) | 提出者(2026-12-17) |
+| 技术负债:批改模型来源 | 默认约定为过渡态,后续补管理员配置批改 AI 调用 | 开发者(2026-12-17) |

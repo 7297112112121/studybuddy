@@ -429,7 +429,7 @@ describe("/api/practice(tests/endpoint/practice)", () => {
     expect(rows[0]!.status).toBe("completed");
   });
 
-  it("章内简答题不计入完成口径:答完在库客观题即 completed【E-1/BR-02】", async () => {
+  it("章内简答题计入完成口径:仅答完客观题仍 in_progress【E-1/BR-08】", async () => {
     const userId = await makeUser("short-not-count");
     signIn(userId);
     const choice = await seedQuestion(userId);
@@ -452,7 +452,7 @@ describe("/api/practice(tests/endpoint/practice)", () => {
       ok: boolean;
       data: { status: string };
     };
-    expect(body.data.status).toBe("completed");
+    expect(body.data.status).toBe("in_progress");
   });
 
   it("对简答题提交判定 → 拒绝 INVALID_INPUT(BR-02)", async () => {

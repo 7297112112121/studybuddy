@@ -1,0 +1,115 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "be096c1d-9324-42a9-bf8e-04c83f3d2901",
+  "prevIds": [
+    "5836f792-1744-4506-a4a8-7ab1b4e51b96"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "practice_wrong_record",
+        "key_points"
+      ],
+      "writes": [
+        "s|col|public.practice_wrong_record.key_points",
+        "n|col|public.practice_wrong_record.key_points",
+        "e|col|public.practice_wrong_record.key_points"
+      ],
+      "reads": [
+        "n|tbl|public.practice_wrong_record",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "practice_wrong_record",
+        "ai_result"
+      ],
+      "writes": [
+        "s|col|public.practice_wrong_record.ai_result",
+        "n|col|public.practice_wrong_record.ai_result",
+        "e|col|public.practice_wrong_record.ai_result"
+      ],
+      "reads": [
+        "n|tbl|public.practice_wrong_record",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "practice_wrong_record",
+        "missed_key_points"
+      ],
+      "writes": [
+        "s|col|public.practice_wrong_record.missed_key_points",
+        "n|col|public.practice_wrong_record.missed_key_points",
+        "e|col|public.practice_wrong_record.missed_key_points"
+      ],
+      "reads": [
+        "n|tbl|public.practice_wrong_record",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "practice_wrong_record",
+        "name": "key_points",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "practice_wrong_record",
+        "name": "ai_result",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "practice_wrong_record",
+        "name": "missed_key_points",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}
