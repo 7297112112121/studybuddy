@@ -141,7 +141,7 @@ describe("GET /api/admin/preset-agents 清单读", () => {
     expect(response.status).toBe(403);
   });
 
-  it("管理员读清单,回定义文件×登记表合并契约形状(占位条目未添加态,AC-6 链)", async () => {
+  it("管理员读清单,回定义文件×登记表合并契约形状(定义条目未添加态,AC-6 链)", async () => {
     signInAs(ADMIN_ROLE);
     const response = await GET(
       new Request(`${ORIGIN}${API_ROUTES.presetAgents}`),
@@ -153,8 +153,8 @@ describe("GET /api/admin/preset-agents 清单读", () => {
         presets: [
           {
             presetId: "helper-agent",
-            name: "学习助手",
-            description: "系统预定义学习助手(占位条目,内容待开发者替换)。",
+            name: "作业批改助手",
+            description: "系统预定义作业批改助手,支持逐点评判与学习答疑。",
             added: false,
           },
         ],
