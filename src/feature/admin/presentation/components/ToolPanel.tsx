@@ -4,6 +4,7 @@
  * 工具管理面板:左清单(分类与启用徽标)右详情;mcp 工具走编辑表单,
  * 内部工具只读展示仅启停;禁用已绑定工具时列受影响 agent 确认弹窗。
  */
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -125,6 +126,20 @@ export default function ToolPanel(props: ToolPanelProps) {
   const isNew = selected === null && props.selectedId !== null;
   const draft = props.draft;
   const kickAgents = props.kickAgents ?? [];
+  // 组折叠态(本地呈现词汇):默认展开,组头点击切换,组级开关不受影响
+  const [collapsedKeys, setCollapsedKeys] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const toggleCollapsed = (groupKey: string) =>
+    setCollapsedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupKey)) {
+        next.delete(groupKey);
+      } else {
+        next.add(groupKey);
+      }
+      return next;
+    });
 
   const fieldTone = (key: string) =>
     props.fieldErrors.has(key) ? "border-destructive" : "border-input";
@@ -154,18 +169,27 @@ export default function ToolPanel(props: ToolPanelProps) {
               className="border-b border-border"
             >
               <div className="flex items-center gap-2 px-4 py-2.5">
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium">
-                      {group.name}
-                    </span>
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                      {t("tools.groupMemberCount", {
-                        count: group.memberToolIds.length,
-                      })}
-                    </span>
+                <button
+                  type="button"
+                  aria-expanded={!collapsedKeys.has(group.groupKey)}
+                  onClick={() => toggleCollapsed(group.groupKey)}
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                >
+                  <span
+                    aria-hidden
+                    className="shrink-0 text-[10px] text-muted-foreground"
+                  >
+                    {collapsedKeys.has(group.groupKey) ? "▸" : "▾"}
                   </span>
-                </div>
+                  <span className="truncate text-sm font-medium">
+                    {group.name}
+                  </span>
+                  <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                    {t("tools.groupMemberCount", {
+                      count: group.memberToolIds.length,
+                    })}
+                  </span>
+                </button>
                 <Switch
                   id={`tool-group-${group.groupKey}`}
                   aria-label={group.name}
@@ -176,24 +200,25 @@ export default function ToolPanel(props: ToolPanelProps) {
                   }
                 />
               </div>
-              {props.tools
-                .filter((tool) => group.memberToolIds.includes(tool.id))
-                .map((tool) => (
-                  <div key={tool.id} className="pl-6">
-                    <ToolRow
-                      tool={tool}
-                      active={tool.id === props.selectedId}
-                      categoryLabel={
-                        tool.category === TOOL_CATEGORY_INTERNAL
-                          ? t("tools.categoryInternal")
-                          : t("tools.categoryMcp")
-                      }
-                      enabledLabel={t("tools.enabled")}
-                      disabledLabel={t("tools.disabled")}
-                      onSelect={props.onSelect}
-                    />
-                  </div>
-                ))}
+              {!collapsedKeys.has(group.groupKey) &&
+                props.tools
+                  .filter((tool) => group.memberToolIds.includes(tool.id))
+                  .map((tool) => (
+                    <div key={tool.id} className="pl-6">
+                      <ToolRow
+                        tool={tool}
+                        active={tool.id === props.selectedId}
+                        categoryLabel={
+                          tool.category === TOOL_CATEGORY_INTERNAL
+                            ? t("tools.categoryInternal")
+                            : t("tools.categoryMcp")
+                        }
+                        enabledLabel={t("tools.enabled")}
+                        disabledLabel={t("tools.disabled")}
+                        onSelect={props.onSelect}
+                      />
+                    </div>
+                  ))}
             </div>
           ))}
           {props.loadError ? (
