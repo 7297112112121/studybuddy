@@ -127,6 +127,7 @@ export default function AdminAgentsClient() {
       onSave={() => void saveDraft()}
       onDiscard={discardDraft}
       onRetry={() => void loadAgents()}
+      onReloadAgents={() => void loadAgents()}
       publishing={publishing}
       publishError={publishError}
       publishErrorCode={publishErrorCode}

@@ -5,11 +5,11 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// 子组件隔离:预定义区段自带装载与失败态(独立呈现基线),本靶只证
+// 子组件隔离:预定义添加弹窗自带装载与失败态(独立呈现基线),本靶只证
 // store 编排与失败分派,隔离其自装载 fetch 对 jsdom 的 unhandled error
 // (AXY-50 编码期补,与 AgentManagerPanel 靶同隔离)
 vi.mock("@/feature/preset-agent", () => ({
-  PresetAgentSection: () => null,
+  PresetAddDialog: () => null,
 }));
 
 import {

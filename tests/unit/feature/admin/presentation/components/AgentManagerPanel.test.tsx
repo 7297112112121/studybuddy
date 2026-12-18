@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // 子组件隔离:预定义区段自带装载与失败态(独立 8 例呈现基线),面板靶
 // 只证 admin 主从编排,隔离其「重试」钮对按钮查询的干扰(AXY-50 编码期)
 vi.mock("@/feature/preset-agent", () => ({
-  PresetAgentSection: () => null,
+  PresetAddDialog: () => null,
 }));
 
 import {
@@ -57,6 +57,7 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
     onSave: vi.fn(),
     onDiscard: vi.fn(),
     onRetry: vi.fn(),
+    onReloadAgents: vi.fn(),
     publishing: false,
     publishError: false,
     publishErrorCode: null,

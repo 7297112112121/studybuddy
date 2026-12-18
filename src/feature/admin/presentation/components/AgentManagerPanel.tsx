@@ -6,6 +6,7 @@
  * 字段高亮自证,不再设对比视图。(AXY-31:新建与删除入口恢复——
  * 创建经 AgentCreateDialog 一步填全,删除经确认弹窗随链级联。)
  */
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { AdminAgentView } from "@/feature/admin/validation";
@@ -27,7 +28,7 @@ import AgentConfigForm from "./AgentConfigForm";
 import AgentCreateDialog from "./AgentCreateDialog";
 import DispatchSection from "./DispatchSection";
 import DispatchDialog from "./DispatchDialog";
-import { PresetAgentSection } from "@/feature/preset-agent";
+import { PresetAddDialog } from "@/feature/preset-agent";
 
 export type AdminAgentItem = AdminAgentView;
 
@@ -53,6 +54,8 @@ type AgentManagerPanelProps = {
   onSave: () => void;
   onDiscard: () => void;
   onRetry: () => void;
+  /** 预定义添加后刷新 agent 清单(新实例入系统预定义分组)。 */
+  onReloadAgents: () => void;
   /** 发布/取消发布请求在途:弹窗确认钮禁用防双发。 */
   publishing: boolean;
   /** 发布操作失败标记:风险弹窗内呈现失败条。 */
@@ -126,6 +129,8 @@ type AgentManagerPanelProps = {
 
 export default function AgentManagerPanel(props: AgentManagerPanelProps) {
   const t = useTranslations("admin");
+  // 预定义添加弹窗开合态(入口钮仅开弹窗,添加动作收口到弹窗内条目)
+  const [presetOpen, setPresetOpen] = useState(false);
   const selected =
     props.agents.find((agent) => agent.id === props.selectedId) ?? null;
   const draft = props.draft;
@@ -133,21 +138,73 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
     selected != null &&
     draft != null &&
     diffFieldKeys(selected, draft).length > 0;
+  // 清单分类(按来源):系统预定义实例与管理员自建 agent 各成一组
+  const presetAgents = props.agents.filter((agent) => agent.isPreset === true);
+  const adminAgents = props.agents.filter((agent) => agent.isPreset !== true);
+
+  const renderAgentRow = (agent: AdminAgentView) => {
+    const active = agent.id === props.selectedId;
+    return (
+      <button
+        key={agent.id}
+        type="button"
+        onClick={() => props.onSelect(agent.id)}
+        className={`flex w-full flex-col gap-1 border-l-2 px-4 py-2.5 text-left transition-colors ${
+          active
+            ? "border-primary bg-accent"
+            : "border-transparent hover:bg-muted active:bg-accent"
+        }`}
+      >
+        <span className="flex items-center gap-2 text-sm font-medium">
+          <span className="truncate">{agent.name}</span>
+          <span
+            className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+              agent.editable
+                ? "bg-primary/15 text-primary"
+                : "bg-muted text-muted-foreground"
+            }`}
+          >
+            {agent.editable ? t("panel.editable") : t("panel.readonly")}
+          </span>
+          <span
+            className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+              agent.published === false
+                ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+                : "bg-muted text-muted-foreground"
+            }`}
+          >
+            {agent.published === false
+              ? t("panel.unpublished")
+              : t("panel.published")}
+          </span>
+        </span>
+        <span className="text-[11px] text-muted-foreground">
+          {t("panel.createdAt", { time: agent.createdAt })}
+        </span>
+      </button>
+    );
+  };
 
   return (
     <div className="flex h-full min-h-0 w-full overflow-hidden rounded-xl border border-border bg-card">
       <aside className="flex w-[280px] shrink-0 flex-col border-r border-border">
-        <div className="border-b border-border px-3 py-2">
+        <div className="flex gap-2 border-b border-border px-3 py-2">
           <button
             type="button"
             onClick={props.onCreate}
-            className="h-8 w-full rounded-lg border border-primary/50 px-3 text-sm text-primary transition-colors hover:bg-primary/10 active:bg-primary/15"
+            className="h-8 flex-1 rounded-lg border border-primary/50 px-2 text-sm text-primary transition-colors hover:bg-primary/10 active:bg-primary/15"
           >
             {t("panel.create")}
           </button>
+          <button
+            type="button"
+            onClick={() => setPresetOpen(true)}
+            data-testid="open-preset-dialog"
+            className="h-8 flex-1 rounded-lg border border-primary/50 px-2 text-sm text-primary transition-colors hover:bg-primary/10 active:bg-primary/15"
+          >
+            {t("panel.addPreset")}
+          </button>
         </div>
-        {/* 系统预定义区段(AXY-50):自带 preset store 装载与事件 */}
-        <PresetAgentSection />
         <div className="flex-1 overflow-y-auto pb-2" data-testid="agent-list">
           {props.loadError ? (
             <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
@@ -168,53 +225,29 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
               {t("panel.emptyList")}
             </p>
           ) : (
-            props.agents.map((agent) => {
-              const active = agent.id === props.selectedId;
-              return (
-                <button
-                  key={agent.id}
-                  type="button"
-                  onClick={() => props.onSelect(agent.id)}
-                  className={`flex w-full flex-col gap-1 border-l-2 px-4 py-2.5 text-left transition-colors ${
-                    active
-                      ? "border-primary bg-accent"
-                      : "border-transparent hover:bg-muted active:bg-accent"
-                  }`}
-                >
-                  <span className="flex items-center gap-2 text-sm font-medium">
-                    <span className="truncate">{agent.name}</span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                        agent.editable
-                          ? "bg-primary/15 text-primary"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {agent.editable
-                        ? t("panel.editable")
-                        : t("panel.readonly")}
-                    </span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                        agent.published === false
-                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {agent.published === false
-                        ? t("panel.unpublished")
-                        : t("panel.published")}
-                    </span>
-                  </span>
-                  <span className="text-[11px] text-muted-foreground">
-                    {t("panel.createdAt", { time: agent.createdAt })}
-                  </span>
-                </button>
-              );
-            })
+            <>
+              <div data-testid="agent-group-preset">
+                <p className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+                  {t("panel.presetGroup")}({presetAgents.length})
+                </p>
+                {presetAgents.map(renderAgentRow)}
+              </div>
+              <div data-testid="agent-group-admin">
+                <p className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+                  {t("panel.adminGroup")}({adminAgents.length})
+                </p>
+                {adminAgents.map(renderAgentRow)}
+              </div>
+            </>
           )}
         </div>
       </aside>
+      {/* 预定义添加弹窗:装载/添加事件内聚弹窗组件,添加后刷新 agent 清单 */}
+      <PresetAddDialog
+        open={presetOpen}
+        onClose={() => setPresetOpen(false)}
+        onAdded={() => props.onReloadAgents()}
+      />
       <section className="flex min-w-0 flex-1 flex-col">
         {selected == null || draft == null ? (
           <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
