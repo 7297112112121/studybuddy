@@ -171,9 +171,11 @@ test.describe("主观题批改旅程", () => {
     await textarea.fill(`OSI 共七层。(${tag})`);
     await page.getByTestId("practice-grade-submit").click();
 
-    // 失败落态:批改未返回提示 + 重试入口,作答保留不落定(BR-05)
+    // 失败落态:批改暂不可用提示 + 重试入口,作答保留不落定(BR-05)
     const retryFeedback = page.getByTestId("practice-judgment-feedback");
-    await expect(retryFeedback).toContainText("批改未返回,请重试");
+    await expect(retryFeedback).toContainText(
+      "批改暂不可用,已保留作答,可稍后重试",
+    );
     await expect(textarea).toHaveValue(`OSI 共七层。(${tag})`);
 
     // 原样重试(不清作答)→ 批改回执呈现
@@ -187,7 +189,7 @@ test.describe("主观题批改旅程", () => {
         source: /\/api\/practice\/grade/,
         status: 503,
         reason:
-          "批改失败重试旅程有意模拟 503,UI 由「批改未返回,请重试」落态承接(BR-05)",
+          "批改失败重试旅程有意模拟 503,UI 由「批改暂不可用,已保留作答,可稍后重试」落态承接(BR-05)",
       },
     ]);
   });
