@@ -16,7 +16,7 @@
     "wrong": "回答错误",
     "retryHint": "判定未返回,请重试",
     "gradingPending": "批改中,请稍候…",
-    "gradingRetryHint": "批改未返回,请重试",
+    "gradingRetryHint": "批改暂不可用,已保留作答,可稍后重试",
     "retryGrading": "重试批改",
     "correctAnswerPrefix": "正确答案:",
     "answerLabel": "作答区",

@@ -4,6 +4,7 @@
  * 各域表定义在 src/<域>/infrastructure/db/<域>-schema.ts（auth 同构）。
  */
 export * from "../feature/agent-publish/infrastructure/db/agent-publish-schema";
+export * from "../feature/agent-publish/infrastructure/db/grading-binding-schema";
 export * from "../feature/auth/infrastructure/db/auth-schema";
 export * from "../feature/bank/infrastructure/db/bank-schema";
 export * from "../feature/calendar/infrastructure/db/calendar-schema";

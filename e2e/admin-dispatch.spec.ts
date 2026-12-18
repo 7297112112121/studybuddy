@@ -97,7 +97,9 @@ async function bootstrapPublishedAgent(
   await page.getByLabel("绑定模型").selectOption({ index: 1 });
   await page.getByRole("button", { name: "创建", exact: true }).click();
 
-  const listItem = page.getByRole("button", { name: new RegExp(agentName) });
+  const listItem = page
+    .getByTestId("agent-list")
+    .getByRole("button", { name: new RegExp(agentName) });
   await expect(listItem).toBeVisible();
   await expect(listItem.getByText("未发布")).toBeVisible();
 
@@ -178,7 +180,9 @@ test.describe("AXY-32 管理员投送旅程", () => {
       .getByRole("button", { name: "删除" })
       .click();
     await expect(
-      page.getByRole("button", { name: new RegExp(agentName) }),
+      page
+        .getByTestId("agent-list")
+        .getByRole("button", { name: new RegExp(agentName) }),
     ).toHaveCount(0);
   });
 
@@ -257,7 +261,10 @@ test.describe("AXY-32 管理员投送旅程", () => {
     await page.context().clearCookies();
     await adminLogin(page, adminUsername, adminPassword);
     await page.goto("/admin");
-    await page.getByRole("button", { name: new RegExp(agentName) }).click();
+    await page
+      .getByTestId("agent-list")
+      .getByRole("button", { name: new RegExp(agentName) })
+      .click();
     await page.getByRole("button", { name: "取消对外发布" }).click();
     await page
       .getByRole("alertdialog")
@@ -269,7 +276,9 @@ test.describe("AXY-32 管理员投送旅程", () => {
       .getByRole("button", { name: "删除" })
       .click();
     await expect(
-      page.getByRole("button", { name: new RegExp(agentName) }),
+      page
+        .getByTestId("agent-list")
+        .getByRole("button", { name: new RegExp(agentName) }),
     ).toHaveCount(0);
   });
 
@@ -304,7 +313,10 @@ test.describe("AXY-32 管理员投送旅程", () => {
     // 到点触达:一次性投送于 2 分钟后触发,greet 内容自携可辨识文案
     const contentText = `e2e-触达-${uniqueUsername().slice(-8)}`;
     await page.goto("/admin");
-    await page.getByRole("button", { name: new RegExp(agentName) }).click();
+    await page
+      .getByTestId("agent-list")
+      .getByRole("button", { name: new RegExp(agentName) })
+      .click();
     await page.getByRole("button", { name: "新建投送" }).click();
     await page.getByLabel("重复方式").selectOption({ label: "仅一次" });
     await page.getByLabel("具体时间").fill(localDatetimeAfterMinutes(2));

@@ -3,7 +3,8 @@
  * handler(Request → Response),真实 Postgres(compose.dev.yaml)。
  * getCurrentSession 依赖请求上下文以 vi.mock 桩接(逐例重置);AI 批改
  * 与模型配置解析为下游 AI 服务依赖(禁真实模型 API),桩接在
- * agent-client / model-config 边界(agent 清单解析同边界),逐例重置。
+ * agent-client / model-config 边界(agent 清单解析同边界),批改绑定
+ * 解析桩接在 agent-publish 用例边界(AXY-51),逐例重置。
  * 进度/错题落库以裸读
  * practice_progress / practice_wrong_record 表为期望来源;wire 全形状
  * 契约经响应契约 schema 复验收口。场景编号对照 implementation-design
@@ -17,11 +18,13 @@ const {
   aiGradingMock,
   modelConfigMock,
   listAgentsMock,
+  resolveGradingTargetMock,
 } = vi.hoisted(() => ({
   getCurrentSessionMock: vi.fn(),
   aiGradingMock: vi.fn(),
   modelConfigMock: vi.fn(),
   listAgentsMock: vi.fn(),
+  resolveGradingTargetMock: vi.fn(),
 }));
 
 vi.mock("@/feature/auth", () => ({
@@ -41,6 +44,14 @@ vi.mock("@/share/ai/agent-client", async (importOriginal) => ({
   gradeShortAnswerViaAgent: aiGradingMock,
   listAgents: listAgentsMock,
 }));
+
+vi.mock(
+  "@/feature/agent-publish/application/usecases/service",
+  async (importOriginal) => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    resolveGradingTarget: resolveGradingTargetMock,
+  }),
+);
 
 import { POST as postGradeRoute } from "@/app/api/practice/grade/route";
 import { POST as postStartRoute } from "@/app/api/practice/start/route";
@@ -77,7 +88,13 @@ beforeEach(() => {
   aiGradingMock.mockReset();
   modelConfigMock.mockReset();
   listAgentsMock.mockReset();
+  resolveGradingTargetMock.mockReset();
   modelConfigMock.mockResolvedValue(MODEL_CONFIG);
+  resolveGradingTargetMock.mockResolvedValue({
+    state: "bound",
+    agentId: "agent-latest",
+    modelConfig: MODEL_CONFIG,
+  });
   listAgentsMock.mockResolvedValue([
     { id: "agent-latest", name: "practice", createdAt: "2026-12-17T00:00:00Z" },
   ]);

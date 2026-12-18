@@ -1,11 +1,14 @@
-"""简答批改端点单测(AXY-46;桩面=框架构件 ADR-0040:CredentialFactory
+"""简答批改端点单测(AXY-46/AXY-51;桩面=框架构件 ADR-0040:CredentialFactory
 与模型调用以桩替换,access 为直注桩对象,经端点函数直调)。回执 wire 形
 真值表=Next 侧 agentGradingResultSchema(src/share/ai/agent-client.ts,
-pointText camelCase 逐字对齐,改动须两侧同步)。"""
+pointText camelCase 逐字对齐,改动须两侧同步)。AXY-51:载荷增 agent_id,
+批改消息组装含绑定 agent system_prompt(实现归 plan_and_implement,预期红)。"""
 
 import pytest
 from fastapi import HTTPException
 from types import SimpleNamespace
+
+from agentscope.app.access import ResourceKind
 
 import grading
 from grading import ChatModelConfigIn, GradingPointOut, GradingRequest, grade_short_answer
@@ -15,6 +18,7 @@ CONFIG = ChatModelConfigIn(
 )
 
 REQUEST = GradingRequest(
+    agent_id="agt-bound-1",
     chat_model_config=CONFIG,
     stem="TCP 三次握手的顺序是什么?",
     key_points=["客户端先发 SYN", "服务端回 SYN-ACK", "客户端再发 ACK"],
@@ -84,18 +88,30 @@ class FakeCredentialFactory:
 
 
 class FakeAccess:
-    """access 服务桩:记录解析调用,按用例注入凭据记录或异常。"""
+    """access 服务桩:记录解析调用,按用例注入凭据记录或异常;get_resource
+    回含 system_prompt 的 agent 视图桩(AXY-51 消息组装消费面)。"""
+
+    system_prompt = "你是学习陪伴助手,点评务求简短具体。"
 
     def __init__(self, record=None, raised=None) -> None:
         self.calls = []
         self.record = record
         self.raised = raised
+        self.agent_views = []
 
     async def resolve_credential(self, user_id, credential_id):
         self.calls.append((user_id, credential_id))
         if self.raised is not None:
             raise self.raised
         return self.record
+
+    async def get_resource(self, user_id, kind, resource_id):
+        self.agent_views.append((user_id, kind, resource_id))
+        if self.raised is not None:
+            raise self.raised
+        return SimpleNamespace(
+            data=SimpleNamespace(system_prompt=self.system_prompt)
+        )
 
 
 def _access(record=None, raised=None) -> FakeAccess:
@@ -199,3 +215,18 @@ def test_g08_point_out_wire_camel_case():
     """G-08 wire 契约锁定:回执条目字段名与 Next agentGradingResultSchema
     camelCase 逐字对齐(改动须两侧同步)。"""
     assert GradingPointOut.model_fields.keys() >= {"answered", "point_text", "comment"}
+
+
+async def test_g09_message_carries_agent_persona_and_contract(grading_env):
+    """G-09 批改消息组装(AXY-51):消息含绑定 agent system_prompt、题干/
+    要点/作答与 JSON 输出契约(逐点单一档),固定提示词模板不再参与。"""
+    access = _access()
+    result = await grade_short_answer(request=REQUEST, user_id="u-1", access=access)
+    assert access.agent_views == [("u-1", ResourceKind.AGENT, REQUEST.agent_id)]
+    built = FakeModel.calls[0]
+    prompt_text = built["messages"][0].get_text_content()
+    assert FakeAccess.system_prompt in prompt_text
+    assert "JSON" in prompt_text
+    assert REQUEST.stem in prompt_text
+    assert result["points"][0]["pointText"] == "客户端先发 SYN"
+

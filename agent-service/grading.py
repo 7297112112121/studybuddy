@@ -1,10 +1,11 @@
-"""简答批改端点（AXY-46，轻量批改通道裁决）：非会话单次请求响应。
-
-鉴权复用框架会话校验（依赖 get_current_user_id，app.py dependency_overrides
-已替换为 better-auth Cookie 校验）；模型构造走框架运行时模式
-（resolve_credential → CredentialFactory.from_dict → get_chat_model_class，
-与 agentscope/app/_service/_model.py 同款）；python 无持久层，批改结果
-回传 Next 落库（ADR-0034），本端点零存储。
+"""简答批改端点（AXY-46，轻量批改通道裁决；AXY-51 绑定语义改造）：
+非会话单次请求响应。鉴权复用框架会话校验（依赖 get_current_user_id，
+app.py dependency_overrides 已替换为 better-auth Cookie 校验）；模型构造
+走框架运行时模式（resolve_credential → CredentialFactory.from_dict →
+get_chat_model_class，与 agentscope/app/_service/_model.py 同款）；批改
+消息由绑定 agent 的 system_prompt（经 access 服务跨属主解析）+ 批改任务
++ JSON 输出契约组装（固定提示词模板已退役，AXY-51 D-05）；python 无持久
+层，批改结果回传 Next 落库（ADR-0034），本端点零存储。
 """
 
 import json
@@ -12,6 +13,7 @@ import json
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ValidationError
 
+from agentscope.app.access import ResourceKind
 from agentscope.app.deps import get_current_user_id, get_resource_access_service
 from agentscope.credential import CredentialFactory
 from agentscope.message import UserMsg
@@ -38,16 +40,23 @@ class GradingPointOut(BaseModel):
 
 
 class GradingRequest(BaseModel):
-    """批改请求载荷：chat_model_config + 题干 + 答案要点 + 学生作答。"""
+    """批改请求载荷：agent_id（绑定 agent，读其 system_prompt 组批改消息，
+    AXY-51）+ chat_model_config + 题干 + 答案要点 + 学生作答。"""
 
+    agent_id: str
     chat_model_config: ChatModelConfigIn
     stem: str
     key_points: list[str]
     answer: str
 
 
-# 逐点批改提示词（D-05 单一档：全要点同一评判标准，无宽严分档）。
-_GRADING_PROMPT_TEMPLATE = (
+# 逐点批改消息组装（AXY-51 D-05 退役固定提示词模板）：绑定 agent 的
+# system_prompt + 批改任务指令 + JSON 输出契约（契约随任务注入，非独立
+# 固定提示词通道）；agent 本体经 access 服务跨属主解析（2.0.12 实装
+# get_resource，不可见归 404 由调用面归一 503）。
+
+
+_GRADING_TASK_TEMPLATE = (
     "你是阅卷助手。请根据题目与参考要点，逐条评判学生作答是否答上该要点,"
     "并对每个要点给出一句简短点评。\n"
     "题目：{stem}\n"
@@ -58,11 +67,23 @@ _GRADING_PROMPT_TEMPLATE = (
 )
 
 
-def _grading_prompt(stem: str, key_points: list[str], answer: str) -> str:
+async def _build_grading_message(
+    agent_id: str,
+    stem: str,
+    key_points: list[str],
+    answer: str,
+    user_id: str,
+    access,
+) -> str:
+    """组装批改用户消息：绑定 agent system_prompt（跨属主解析，若有）
+    + 批改任务 + JSON 输出契约（逐点单一档，D-05 语义不变）。"""
+    view = await access.get_resource(user_id, ResourceKind.AGENT, agent_id)
+    persona = view.data.system_prompt.strip()
     lines = "\n".join(f"- {point}" for point in key_points)
-    return _GRADING_PROMPT_TEMPLATE.format(
+    task = _GRADING_TASK_TEMPLATE.format(
         stem=stem, key_points=lines, answer=answer
     )
+    return f"{persona}\n\n{task}" if persona else task
 
 
 def _response_text(response) -> str:
@@ -113,8 +134,9 @@ async def grade_short_answer(
             model=config.model,
             parameters=parameters,
         )
-        response = await model([UserMsg(name="student", content=_grading_prompt(
-            request.stem, request.key_points, request.answer))])
+        response = await model([UserMsg(name="student", content=await _build_grading_message(
+            request.agent_id, request.stem, request.key_points,
+            request.answer, user_id, access))])
     except Exception as error:
         raise HTTPException(status_code=503, detail="GRADING_UNAVAILABLE") from error
 
