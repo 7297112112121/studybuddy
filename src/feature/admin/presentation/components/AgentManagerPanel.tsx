@@ -26,6 +26,7 @@ import AgentConfigForm from "./AgentConfigForm";
 import AgentCreateDialog from "./AgentCreateDialog";
 import DispatchSection from "./DispatchSection";
 import DispatchDialog from "./DispatchDialog";
+import { PresetAgentSection } from "@/feature/preset-agent";
 
 export type AdminAgentItem = AdminAgentView;
 
@@ -142,6 +143,8 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
             {t("panel.create")}
           </button>
         </div>
+        {/* 系统预定义区段(AXY-50):自带 preset store 装载与事件 */}
+        <PresetAgentSection />
         <div className="flex-1 overflow-y-auto pb-2">
           {props.loadError ? (
             <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
@@ -243,6 +246,7 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                 }
                 fieldErrors={props.fieldErrors}
                 disabled={!selected.editable}
+                isPreset={selected.isPreset === true}
                 onDraftChange={props.onDraftChange}
                 onToggleTool={props.onToggleTool}
               />

@@ -10,6 +10,7 @@ import {
 } from "@/app/api/contract";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
 import { listAgentModelBindings } from "@/feature/model-config/application/usecases/queries";
+import { listPresetRegistryAgentIds } from "@/feature/preset-agent/application/usecases/queries";
 import { createAdminAgent } from "@/feature/admin/application/usecases/service";
 import { adminAgentCreateSchema } from "@/feature/admin/validation";
 
@@ -22,22 +23,27 @@ export async function GET(request: Request): Promise<Response> {
     null,
     NO_INPUT_SCHEMA,
     async () => {
-      const [agents, bindings, publishStates] = await Promise.all([
-        adminListAgents(cookie),
-        listAgentModelBindings(),
-        listAgentPublishStates(),
-      ]);
+      const [agents, bindings, publishStates, presetAgentIds] =
+        await Promise.all([
+          adminListAgents(cookie),
+          listAgentModelBindings(),
+          listAgentPublishStates(),
+          listPresetRegistryAgentIds(),
+        ]);
       const bindingMap = new Map(
         bindings.map((binding) => [binding.agentId, binding.modelConfigId]),
       );
       const publishMap = new Map(
         publishStates.map((state) => [state.agentId, state.published]),
       );
+      const presetIds = new Set(presetAgentIds);
       return agents.map((agent) => ({
         ...agent,
         modelConfigId: bindingMap.get(agent.id),
         // 缺行一律按未发布处理(AXY-31 语义反转,默认不可见)
         published: publishMap.get(agent.id) ?? false,
+        // AXY-50 来源登记合并:在册即预定义实例(前端锁只读态,白名单换绑)
+        isPreset: presetIds.has(agent.id),
       }));
     },
   );

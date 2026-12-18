@@ -18,6 +18,8 @@ import {
   fetchAdminUpdateAgentTools,
 } from "@/feature/tool/requests";
 import { fetchAdminSetAgentPublish } from "@/feature/agent-publish/requests";
+import { fetchAdminAgentModelBinding } from "@/feature/preset-agent/requests";
+import type { PresetErrorCode } from "@/feature/preset-agent/error";
 import { type AiErrorCode } from "@/share/ai/error";
 import {
   fetchCreateDispatchRule,
@@ -141,10 +143,14 @@ type AdminAgentsState = {
   selectAgent: (agentId: string) => void;
   /** 编辑草稿整对象写回。 */
   setDraft: (draft: AdminAgentView) => void;
-  /** 保存草稿:全量更新(嵌套 chatConfig 一并提交,框架 PATCH 语义按
-      提交字段合并);成功后随单整组提交工具集(persistAgentTools),链式
-      提交失败仅置 saveError 不改返回契约。 */
-  saveDraft: () => Promise<ApiResult<AdminAgentView, ApiErrorCode> | null>;
+  /** 保存草稿:普通实例全量更新(嵌套 chatConfig 一并提交,框架 PATCH
+      语义按提交字段合并),成功后随单整组提交工具集(persistAgentTools),
+      链式提交失败仅置 saveError 不改返回契约;预定义实例走白名单换绑
+      分支(AXY-50 BR-03,仅模型绑定,失败码含预定义域码)。 */
+  saveDraft: () => Promise<ApiResult<
+    AdminAgentView,
+    ApiErrorCode | PresetErrorCode
+  > | null>;
   /** 放弃草稿(还原选中项全量原值)。 */
   discardDraft: () => void;
   /** 装载指定 agent 当前工具集(复选初始态)。 */
@@ -240,6 +246,30 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
     if (invalidKeys.length > 0) {
       set({ fieldErrors: invalidKeys });
       return null;
+    }
+    if (selected.isPreset === true) {
+      // AXY-50 白名单换绑分支:预定义实例唯一可变更项是模型绑定(BR-03),
+      // 整表单 PATCH 与工具集整组替换均不适用;成功就地合并绑定值,
+      // 失败码透传(含预定义域码)
+      const bindingResult = await fetchAdminAgentModelBinding(selected.id, {
+        modelConfigId: draft.modelConfigId ?? "",
+      });
+      if (!bindingResult.ok) {
+        set({ saveError: true });
+        return bindingResult;
+      }
+      const merged: AdminAgentView = {
+        ...selected,
+        modelConfigId: draft.modelConfigId ?? "",
+      };
+      set((state) => ({
+        agents: state.agents.map((agent) =>
+          agent.id === selectedId ? merged : agent,
+        ),
+        draft: merged,
+        saveError: false,
+      }));
+      return { ok: true, data: merged };
     }
     const result = await fetchAdminUpdateAgent(selected.id, {
       name: draft.name,

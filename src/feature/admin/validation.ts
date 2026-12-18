@@ -204,6 +204,9 @@ export const adminAgentViewSchema = z.object({
   // 缺行视为未发布(AXY-31 语义反转,默认不可见);python 直出的记录
   // 无该字段,合并后下发
   published: z.boolean().optional(),
+  // 预定义实例标记在 Next 侧(AXY-50),经来源登记表合并;python 直出
+  // 的记录无该字段,合并后下发
+  isPreset: z.boolean().optional(),
 });
 
 export type AdminAgentView = z.infer<typeof adminAgentViewSchema>;

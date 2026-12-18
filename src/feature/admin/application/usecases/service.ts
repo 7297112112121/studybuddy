@@ -18,6 +18,7 @@ import {
   deleteAgentModelBinding,
   upsertAgentModelBinding,
 } from "@/feature/model-config/application/usecases/service";
+import { deletePresetRegistryByAgent } from "@/feature/preset-agent/application/usecases/service";
 import { logger } from "@/config/logger";
 
 /** 创建 agent:回框架资源 id;默认未发布(BR-2,前端后续经发布通道放行)。 */
@@ -64,6 +65,9 @@ export async function deleteAdminAgent(
     // AXY-32 投送规则级联(BR-9):清理失败留痕不上抛——残留规则无调度
     // 注册与生效前提(agent 已删),由对账机制注销
     await deleteDispatchRulesForAgent(agentId);
+    // AXY-50 来源登记清理臂(BR-05):释放预定义防重占位,允许重加;
+    // 清理失败留痕不上抛(残留登记行无害,agent 已删)
+    await deletePresetRegistryByAgent(agentId);
   } catch (error) {
     // E-2:Next 侧行清理失败留痕不上抛——agent 已删,残留行无害
     // (用户侧列表以框架清单为准),人工清理入口不在本期

@@ -9,6 +9,9 @@ import {
 import { adminUpdateAgent } from "@/share/ai/agent-client";
 import { upsertAgentModelBinding } from "@/feature/model-config/application/usecases/service";
 import { deleteAdminAgent } from "@/feature/admin/application/usecases/service";
+import { isPresetInstance } from "@/feature/preset-agent/application/usecases/queries";
+import { PRESET_ERROR } from "@/feature/preset-agent/error";
+import { ApiError } from "@/config/error";
 import { adminAgentUpdateSchema } from "@/feature/admin/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -31,6 +34,11 @@ export async function PATCH(
     body,
     adminAgentUpdateSchema,
     async (_userId, input) => {
+      // AXY-50 防御臂(BR-03 双保险前半):预定义实例不可整表单修改,
+      // 白名单唯一变更通道是 model-binding 端点;拦截先行框架未动
+      if (await isPresetInstance(id)) {
+        throw new ApiError(PRESET_ERROR.PRESET_IMMUTABLE);
+      }
       const view = await adminUpdateAgent(id, input, cookie);
       await upsertAgentModelBinding(id, input.modelConfigId);
       return view;
