@@ -38,31 +38,27 @@ class GradingPointOut(BaseModel):
 
 
 class GradingRequest(BaseModel):
-    """批改请求载荷：chat_model_config + 题干 + 答案要点 + 学生作答。"""
+    """批改请求载荷：agent_id（绑定 agent，读其 system_prompt 组批改消息，
+    AXY-51）+ chat_model_config + 题干 + 答案要点 + 学生作答。"""
 
+    agent_id: str
     chat_model_config: ChatModelConfigIn
     stem: str
     key_points: list[str]
     answer: str
 
 
-# 逐点批改提示词（D-05 单一档：全要点同一评判标准，无宽严分档）。
-_GRADING_PROMPT_TEMPLATE = (
-    "你是阅卷助手。请根据题目与参考要点，逐条评判学生作答是否答上该要点,"
-    "并对每个要点给出一句简短点评。\n"
-    "题目：{stem}\n"
-    "参考要点：\n{key_points}\n"
-    "学生作答：{answer}\n"
-    "只输出一个 JSON 数组，不要输出任何其他内容，格式为：\n"
-    '[{{"point_text": "要点原文", "answered": true或false, "comment": "一句话点评"}}]'
-)
+# 逐点批改消息组装（AXY-51 D-05 退役固定提示词模板）：绑定 agent 的
+# system_prompt + 批改任务指令 + JSON 输出契约（契约随任务注入，非独立
+# 固定提示词通道）；agent 本体读取以 agentscope 2.0.12 实装 API 为准。
 
 
-def _grading_prompt(stem: str, key_points: list[str], answer: str) -> str:
-    lines = "\n".join(f"- {point}" for point in key_points)
-    return _GRADING_PROMPT_TEMPLATE.format(
-        stem=stem, key_points=lines, answer=answer
-    )
+def _build_grading_message(
+    agent_id: str, stem: str, key_points: list[str], answer: str
+) -> str:
+    """组装批改用户消息：绑定 agent system_prompt（若有）+ 批改任务 +
+    JSON 输出契约（逐点单一档，D-05 语义不变）。"""
+    raise NotImplementedError("AXY-51: 实现归 plan_and_implement")
 
 
 def _response_text(response) -> str:
@@ -113,8 +109,8 @@ async def grade_short_answer(
             model=config.model,
             parameters=parameters,
         )
-        response = await model([UserMsg(name="student", content=_grading_prompt(
-            request.stem, request.key_points, request.answer))])
+        response = await model([UserMsg(name="student", content=_build_grading_message(
+            request.agent_id, request.stem, request.key_points, request.answer))])
     except Exception as error:
         raise HTTPException(status_code=503, detail="GRADING_UNAVAILABLE") from error
 

@@ -23,9 +23,8 @@ import {
   normalizeGradingPoints,
 } from "@/feature/practice/domain/grading";
 import type { GradingPoint } from "@/feature/practice/domain/grading";
-import { gradeShortAnswerViaAgent, listAgents } from "@/share/ai/agent-client";
-import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
-import type { ModelConfigView } from "@/feature/model-config/validation";
+import { gradeShortAnswerViaAgent } from "@/share/ai/agent-client";
+import { resolveGradingTarget } from "@/feature/agent-publish/application/usecases/service";
 import { db } from "@/config/db";
 import {
   bankQuestion,
@@ -312,14 +311,7 @@ export async function skipQuestion(
   }
 }
 
-/** 作用:提交简答批改(AXY-46)——题目守卫(属主/在库/简答题型统一
- *  NOT_FOUND,不泄露存在性)、轮守卫(已完成/重复批改拒绝)、模型配置
- *  解析(最新创建 agent 绑定,chat 域默认约定同款;清单/绑定缺失折算
- *  AI_GRADING_FAILED)、AI 批改调用(事务外,失败归一 AI_GRADING_FAILED
- *  零落定)、三值推导(domain 纯函数,不信任 python 判定标签)、单事务
- *  落定(进度 answered 追加 {questionId, result, points}、skipped 移除、
- *  partial/wrong 写错题记录含 keyPoints 快照/aiResult/missedKeyPoints)、
- *  完成检测(全题型,BR-08),回批改回执视图。 */
+/** 作用:提交简答批改(AXY-46/AXY-51)——题目守卫 */
 export async function gradeShortAnswer(
   userId: string,
   input: PracticeGradeInput,
@@ -350,23 +342,14 @@ export async function gradeShortAnswer(
   if (answered.some((item) => item.questionId === input.questionId)) {
     throw new ApiError(PRACTICE_ALREADY_JUDGED);
   }
-  // ③ 模型配置:最新创建 agent 绑定(chat 域默认约定同款);清单不可达
-  //    或绑定缺失折算 AI_GRADING_FAILED(与 AC-5 同面呈现)
-  let modelConfig: ModelConfigView | null = null;
-  try {
-    const agents = await listAgents(cookie);
-    const latest = [...agents].sort((a, b) =>
-      a.createdAt < b.createdAt ? 1 : -1,
-    )[0];
-    if (latest) {
-      modelConfig = await getChatSessionModelConfig(latest.id);
-    }
-  } catch {
-    modelConfig = null;
-  }
-  if (modelConfig === null) {
+  // ③ 批改执行目标(AXY-51 绑定语义):读绑定单行→失效推定→装配绑定
+  //    agent 模型配置;未绑定/失效/模型未绑统一折算 AI_GRADING_FAILED
+  //    (D-04/C-3 同面呈现;重试按重试时刻绑定,C-1)
+  const target = await resolveGradingTarget();
+  if (target.state !== "bound") {
     throw new ApiError(AI_GRADING_FAILED);
   }
+  const { agentId: boundAgentId, modelConfig } = target;
   // ④⑤ AI 批改(事务外,失败零落定)+ 三值推导(domain 纯函数);调用
   //    失败与输出不合规(含要点清空)统一归一 AI_GRADING_FAILED
   let points: GradingPoint[];
@@ -374,6 +357,7 @@ export async function gradeShortAnswer(
   try {
     const agentResult = await gradeShortAnswerViaAgent(
       {
+        agentId: boundAgentId,
         modelConfig: {
           providerType: modelConfig.providerType,
           credentialId: modelConfig.credentialId,

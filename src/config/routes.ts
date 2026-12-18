@@ -41,6 +41,7 @@ export const API_ROUTES = {
   adminBackgroundConfig: "/api/admin/background-config",
   adminCredentialTypes: "/api/admin/credential-types",
   adminDispatchRules: "/api/admin/dispatch-rules",
+  adminGradingBinding: "/api/admin/grading-binding",
   adminModelConfigs: "/api/admin/model-configs",
   adminTools: "/api/admin/tools",
   presetAgents: "/api/admin/preset-agents",

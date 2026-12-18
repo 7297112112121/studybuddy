@@ -823,12 +823,9 @@ const agentGradingResultSchema = z.object({
 });
 export type AgentGradingResult = z.infer<typeof agentGradingResultSchema>;
 
-/** 简答批改调用(AXY-46):POST /grading,携 chat_model_config(零镜像
-    形同 chatCreateSession)与题目/要点/作答载荷,Cookie 头透传;批改
-    失败(503/422)原样上抛交统一接口契约切面归一 AI_GRADING_FAILED。
-    签名与载荷契约已定,见 implementation-design.md。 */
 export async function gradeShortAnswerViaAgent(
   input: {
+    agentId: string;
     modelConfig: { providerType: string; credentialId: string; model: string };
     stem: string;
     keyPoints: string[];
@@ -841,6 +838,7 @@ export async function gradeShortAnswerViaAgent(
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
+        agent_id: input.agentId,
         chat_model_config: {
           type: input.modelConfig.providerType,
           credential_id: input.modelConfig.credentialId,

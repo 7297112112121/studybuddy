@@ -270,5 +270,23 @@
     "addFailed": "添加失败,请稍后重试",
     "presetBadge": "预定义",
     "presetReadonlyHint": "预定义 agent 仅可更换模型配置,其余配置不可修改。"
+  },
+  "gradingBinding": {
+    "sectionTitle": "批改业务绑定",
+    "sectionDesc": "批改一律按此处绑定的 agent 执行;切换即时生效,以学生提交时刻的绑定为准。",
+    "idle": "绑定信息未装载",
+    "unbound": "尚未绑定批改 agent",
+    "currentLabel": "当前绑定",
+    "invalidBadge": "已失效",
+    "agentMissing": "该 agent 已不存在",
+    "empty": "暂无已发布的 agent,请先发布 agent",
+    "loadFailed": "绑定信息加载失败",
+    "retry": "重试",
+    "saveFailed": "绑定失败,请稍后重试",
+    "targetInvalid": "该 agent 不可绑定(未发布或已删除)",
+    "confirmTitle": "确认绑定批改 agent",
+    "confirmDesc": "确认后批改将按该 agent 执行;已在途的学生提交按其提交时刻的绑定为准。",
+    "confirm": "确认",
+    "cancel": "取消"
   }
 }

@@ -29,6 +29,7 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       adminBackgroundConfig: "/api/admin/background-config",
       adminCredentialTypes: "/api/admin/credential-types",
       adminDispatchRules: "/api/admin/dispatch-rules",
+      adminGradingBinding: "/api/admin/grading-binding",
       adminModelConfigs: "/api/admin/model-configs",
       adminTools: "/api/admin/tools",
       authRegister: "/api/auth/register",
