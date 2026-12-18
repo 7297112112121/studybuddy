@@ -474,23 +474,6 @@ jobs:
           path: ~/apt-cache
           key: playwright-apt-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
-      - name: Cache Playwright browsers
-        if: steps.tier.outputs.tier == 'medium'
-        id: pw-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Cache agent-service venv
-        if: steps.tier.outputs.tier == 'medium'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            agent-service/.venv
-            ~/.cache/uv
-          key: uv-venv-${{ runner.os }}-${{ hashFiles('agent-service/uv.lock') }}
-
       - name: Seed apt cache into archives
         if: steps.tier.outputs.tier == 'medium'
         run: sudo cp -n ~/apt-cache/*.deb /var/cache/apt/archives/ || true
@@ -526,13 +509,8 @@ jobs:
         run: |
           set -euo pipefail
           (
-            if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
-              npx playwright install-deps chromium \
-                > "$RUNNER_TEMP/playwright-install.log" 2>&1
-            else
-              npx playwright install --with-deps chromium \
-                > "$RUNNER_TEMP/playwright-install.log" 2>&1
-            fi
+            npx playwright install --with-deps chromium \
+              > "$RUNNER_TEMP/playwright-install.log" 2>&1
           ) &
           pw_pid=$!
           (
@@ -559,6 +537,7 @@ jobs:
             exit 1
           fi
           wait "$agent_pid"
+          echo "playwright and agent-service ready"
 
       - name: Collect apt cache
         if: steps.tier.outputs.tier == 'medium'
