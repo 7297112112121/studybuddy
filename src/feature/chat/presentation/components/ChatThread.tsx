@@ -630,22 +630,25 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
             {attachmentError}
           </p>
         )}
-        <div className="flex items-end gap-2">
+        <textarea
+          rows={4}
+          maxLength={CHAT_TEXT_MAX}
+          value={value}
+          disabled={error != null}
+          onChange={(event) => setValue(event.target.value)}
+          placeholder={busy ? t("input.busy") : t("input.placeholder")}
+          className="w-full resize-none rounded-lg border border-border bg-transparent px-4 py-2 text-sm leading-6 outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
+        />
+        <div className="mt-2 flex items-center gap-2">
           <ChatAttachmentButton
             label={t("attachment.add")}
             accept={CHAT_ATTACHMENT_ALLOWED_EXTENSIONS.join(",")}
             disabled={busy}
             onFilesSelected={handleFilesSelected}
           />
-          <textarea
-            rows={2}
-            maxLength={CHAT_TEXT_MAX}
-            value={value}
-            disabled={error != null}
-            onChange={(event) => setValue(event.target.value)}
-            placeholder={busy ? t("input.busy") : t("input.placeholder")}
-            className="min-w-0 flex-1 resize-none rounded-lg border border-border bg-transparent px-4 py-2 text-sm leading-6 outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
-          />
+          <span className="ml-auto text-xs text-muted-foreground">
+            {value.length} / {CHAT_TEXT_MAX}
+          </span>
           <button
             type="button"
             disabled={busy || value.trim().length === 0}
@@ -654,9 +657,6 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
           >
             {t("input.send")}
           </button>
-        </div>
-        <div className="mt-2 flex h-4 items-center justify-end text-xs text-muted-foreground">
-          {value.length} / {CHAT_TEXT_MAX}
         </div>
       </div>
     </div>
