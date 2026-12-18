@@ -31,3 +31,4 @@ sidebar_position: 10
 | AXY-47 | 已批准 | P1 | 2026-12-16 | [story](./AXY-47-wrong-answer-stats/story) | — | — |
 | AXY-48 | 已批准 | P1 | 2026-12-16 | [story](./AXY-48-background-visual-unify/story) | — | — |
 | AXY-49 | 已批准 | P1 | 2026-12-16 | [story](./AXY-49-admin-background-config/story) | — | — |
+| AXY-50 | 已批准 | P1 | 2026-12-18 | [story](./AXY-50-preset-agents/story) | — | — |
