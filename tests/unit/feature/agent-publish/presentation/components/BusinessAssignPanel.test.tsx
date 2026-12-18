@@ -1,8 +1,9 @@
 /**
  * 业务分配面板呈现基线测试(feature/agent-publish/presentation/components/
  * BusinessAssignPanel):双 store 以桩状态注入,intl 以 zh-CN admin 命名空间
- * 包装;证三栏骨架、agent 清单排除预定义并按发布态分组、当前绑定徽标、
- * 未发布禁用、绑定状态四态、确认弹窗链与失败条;装载编排归 store 轨。
+ * 包装;证三栏骨架、agent 清单排除预定义并按发布态分组、radio 选中态随
+ * 绑定切换、预定义绑定只读选中条目、未发布禁用、确认弹窗链与失败条;
+ * 装载编排归 store 轨。
  */
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -90,7 +91,7 @@ function renderPanel(): void {
 }
 
 describe("BusinessAssignPanel 三栏骨架", () => {
-  it("呈现业务列表/业务简介/Agent 列表三栏与业务条目", () => {
+  it("呈现业务列表/业务简介/Agent 列表三栏与业务条目,中栏无绑定状态卡", () => {
     renderPanel();
 
     expect(screen.getByText("业务列表")).toBeTruthy();
@@ -98,6 +99,7 @@ describe("BusinessAssignPanel 三栏骨架", () => {
     expect(screen.getByText("Agent 列表")).toBeTruthy();
     expect(screen.getByTestId("business-item-grading")).toBeTruthy();
     expect(screen.getByText(/按要点逐点评判/)).toBeTruthy();
+    expect(screen.queryByTestId("business-binding-status")).toBeNull();
   });
 });
 
@@ -125,7 +127,7 @@ describe("右栏 agent 清单", () => {
     expect((publishedBtn as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it("当前绑定 agent 呈现徽标", () => {
+  it("radio 选中态随绑定呈现:绑定项圆点填充,其余空圈", () => {
     bindingState.binding = {
       state: "bound",
       agentId: "agt-a",
@@ -134,12 +136,36 @@ describe("右栏 agent 清单", () => {
     agentsState.agents = [PUBLISHED_A, PUBLISHED_B];
     renderPanel();
 
-    expect(screen.getByText("当前绑定")).toBeTruthy();
-    const item = screen.getByTestId("business-agent-agt-a");
-    expect(item.textContent).toContain("爱学伴");
+    // 圆点为无文本 span,以子元素存在性判定填充态
     expect(
-      screen.getByTestId("business-agent-agt-b").textContent,
-    ).not.toContain("当前绑定");
+      screen.getByTestId("business-radio-agt-a").querySelector("span"),
+    ).not.toBeNull();
+    expect(
+      screen.getByTestId("business-radio-agt-b").querySelector("span"),
+    ).toBeNull();
+  });
+
+  it("绑定目标为预定义实例时顶部追加只读选中条目", () => {
+    bindingState.binding = {
+      state: "bound",
+      agentId: "agt-d",
+      agentName: "预定义丁",
+    };
+    agentsState.agents = [PUBLISHED_A];
+    renderPanel();
+
+    const readonlyEntry = screen.getByTestId("business-bound-preset");
+    expect(readonlyEntry.textContent).toContain("预定义丁");
+    expect(screen.queryByTestId("business-agent-agt-d")).toBeNull();
+  });
+
+  it("绑定 agent 已删(名称不可解析)呈缺失文案", () => {
+    bindingState.binding = { state: "invalid", agentId: "agt-x" };
+    renderPanel();
+
+    expect(screen.getByTestId("business-bound-preset").textContent).toContain(
+      "该 agent 已不存在",
+    );
   });
 
   it("无 agent 呈现空态", () => {
@@ -149,36 +175,7 @@ describe("右栏 agent 清单", () => {
   });
 });
 
-describe("中栏绑定状态四态", () => {
-  it("未绑定/已绑定/已失效/未装载按状态视图呈现", () => {
-    bindingState.binding = { state: "unbound" };
-    renderPanel();
-    expect(screen.getByTestId("business-unbound").textContent).toContain(
-      "未绑定",
-    );
-    cleanup();
-
-    bindingState.binding = {
-      state: "bound",
-      agentId: "agt-a",
-      agentName: "爱学伴",
-    };
-    renderPanel();
-    expect(screen.getByTestId("business-bound").textContent).toContain(
-      "爱学伴",
-    );
-    cleanup();
-
-    bindingState.binding = { state: "invalid", agentId: "agt-x" };
-    renderPanel();
-    expect(screen.getByTestId("business-invalid-badge")).toBeTruthy();
-    cleanup();
-
-    bindingState.binding = null;
-    renderPanel();
-    expect(screen.getByTestId("business-idle")).toBeTruthy();
-  });
-
+describe("失败条", () => {
   it("装载失败条呈现并可重试", () => {
     bindingState.loadError = true;
     renderPanel();
@@ -188,7 +185,7 @@ describe("中栏绑定状态四态", () => {
     expect(loadGradingBindingMock).toHaveBeenCalledTimes(2); // 挂载 1 次 + 重试
   });
 
-  it("保存失败条呈现于状态卡内", () => {
+  it("保存失败条呈现于中栏", () => {
     bindingState.saveError = true;
     renderPanel();
 
@@ -197,7 +194,7 @@ describe("中栏绑定状态四态", () => {
 });
 
 describe("绑定确认链", () => {
-  it("点击已发布条目开确认弹窗,确认转 setGradingBinding 并收弹窗", () => {
+  it("点击已发布条目开确认弹窗,确认转 setGradingBinding", () => {
     agentsState.agents = [PUBLISHED_A];
     renderPanel();
 

@@ -21,56 +21,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAdminAgentsStore } from "@/feature/admin/presentation/store";
 import type { AdminAgentView } from "@/feature/admin/validation";
-import type { GradingBindingStateView } from "@/feature/agent-publish/validation";
 import { useGradingBindingStore } from "@/feature/agent-publish/presentation/store";
 
 /** 业务条目注册(当前仅批改一项;扩展新业务在此登记并接绑定通道)。 */
 const BUSINESSES = ["grading"] as const;
 type BusinessKey = (typeof BUSINESSES)[number];
-
-/** 绑定状态行:middle 栏按状态视图呈现未绑定/已绑定/已失效。 */
-function BindingStatus({
-  binding,
-}: {
-  binding: GradingBindingStateView | null;
-}) {
-  const t = useTranslations("admin.gradingBinding");
-  if (binding === null) {
-    return (
-      <p className="text-xs text-muted-foreground" data-testid="business-idle">
-        {t("idle")}
-      </p>
-    );
-  }
-  if (binding.state === "unbound") {
-    return (
-      <p
-        className="text-xs text-muted-foreground"
-        data-testid="business-unbound"
-      >
-        {t("currentLabel")}: {t("unbound")}
-      </p>
-    );
-  }
-  if (binding.state === "invalid") {
-    return (
-      <p className="text-xs" data-testid="business-invalid">
-        {t("currentLabel")}: {binding.agentName ?? t("agentMissing")}{" "}
-        <span
-          data-testid="business-invalid-badge"
-          className="rounded border border-destructive/40 bg-destructive/10 px-1 text-destructive"
-        >
-          {t("invalidBadge")}
-        </span>
-      </p>
-    );
-  }
-  return (
-    <p className="text-xs" data-testid="business-bound">
-      {t("currentLabel")}: {binding.agentName}
-    </p>
-  );
-}
 
 export default function BusinessAssignPanel() {
   const t = useTranslations("admin.gradingBinding");
@@ -123,15 +78,21 @@ export default function BusinessAssignPanel() {
             : "cursor-not-allowed border-border bg-muted/40 text-muted-foreground opacity-70"
         }`}
       >
+        {/* 单选指示:圆圈填充即当前绑定(agent 选中态随绑定写回即时切换) */}
+        <span
+          aria-hidden
+          data-testid={`business-radio-${agent.id}`}
+          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+            boundAgentId === agent.id
+              ? "border-primary"
+              : "border-muted-foreground/40"
+          }`}
+        >
+          {boundAgentId === agent.id && (
+            <span className="h-2 w-2 rounded-full bg-primary" />
+          )}
+        </span>
         <span className="truncate">{agent.name}</span>
-        {boundAgentId === agent.id && (
-          <span
-            data-testid="business-current-badge"
-            className="shrink-0 rounded bg-primary/15 px-1 text-[10px] font-medium text-primary"
-          >
-            {t("currentBadge")}
-          </span>
-        )}
       </button>
     </li>
   );
@@ -161,45 +122,40 @@ export default function BusinessAssignPanel() {
           ))}
         </div>
       </aside>
-      {/* 中栏:业务简介与当前绑定状态 */}
+      {/* 中栏:业务简介(绑定状态由右栏 agent 选中态承载) */}
       <section className="flex min-w-0 flex-1 flex-col border-r border-border">
         <div className="border-b border-border px-4 py-3 text-sm font-semibold">
           {t("introTitle")}
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-4">
           <p className="text-sm text-muted-foreground">{t("businessDesc")}</p>
-          <div className="mt-6 flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3">
-            <div data-testid="business-binding-status">
-              <BindingStatus binding={binding} />
+          {loadError ? (
+            <div
+              role="alert"
+              data-testid="business-load-error"
+              className="mt-6 flex items-center gap-2"
+            >
+              <span className="text-xs text-destructive">
+                {t("loadFailed")}
+              </span>
+              <button
+                type="button"
+                onClick={() => void loadGradingBinding()}
+                className="rounded-md border border-destructive/50 px-2 py-0.5 text-xs font-medium text-destructive"
+              >
+                {t("retry")}
+              </button>
             </div>
-            {loadError ? (
-              <div
-                role="alert"
-                data-testid="business-load-error"
-                className="flex items-center gap-2"
-              >
-                <span className="text-xs text-destructive">
-                  {t("loadFailed")}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void loadGradingBinding()}
-                  className="rounded-md border border-destructive/50 px-2 py-0.5 text-xs font-medium text-destructive"
-                >
-                  {t("retry")}
-                </button>
-              </div>
-            ) : null}
-            {saveError ? (
-              <p
-                role="alert"
-                className="text-xs text-destructive"
-                data-testid="business-save-error"
-              >
-                {t("saveFailed")}
-              </p>
-            ) : null}
-          </div>
+          ) : null}
+          {saveError ? (
+            <p
+              role="alert"
+              className="mt-6 text-xs text-destructive"
+              data-testid="business-save-error"
+            >
+              {t("saveFailed")}
+            </p>
+          ) : null}
         </div>
       </section>
       {/* 右栏:agent 清单(排除系统预定义,按发布态分组) */}
@@ -208,6 +164,30 @@ export default function BusinessAssignPanel() {
           {t("agentList")}
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-3">
+          {/* 绑定目标不在候选清单(预定义实例或已删 agent)时,顶部追加
+              只读选中条目,保证绑定结果始终在右栏可见 */}
+          {boundAgentId !== null &&
+          !candidates.some((agent) => agent.id === boundAgentId) ? (
+            <div className="mb-3" data-testid="business-bound-preset">
+              <button
+                type="button"
+                disabled
+                className="flex w-full cursor-not-allowed items-center gap-2 rounded-md border border-border bg-muted/40 px-2 py-1.5 text-left text-xs text-muted-foreground"
+              >
+                <span
+                  aria-hidden
+                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-primary"
+                >
+                  <span className="h-2 w-2 rounded-full bg-primary" />
+                </span>
+                <span className="truncate">
+                  {binding?.state === "bound" || binding?.state === "invalid"
+                    ? (binding.agentName ?? t("agentMissing"))
+                    : ""}
+                </span>
+              </button>
+            </div>
+          ) : null}
           {candidates.length === 0 ? (
             <p
               className="px-1 py-6 text-center text-xs text-muted-foreground"
