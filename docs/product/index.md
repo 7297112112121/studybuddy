@@ -33,3 +33,4 @@ sidebar_position: 10
 | AXY-49 | 已批准 | P1 | 2026-12-16 | [story](./AXY-49-admin-background-config/story) | — | — |
 | AXY-50 | 已批准 | P1 | 2026-12-18 | [story](./AXY-50-preset-agents/story) | — | — |
 | AXY-51 | 已批准 | P1 | 2026-12-18 | [story](./AXY-51-grading-agent-binding/story) | — | — |
+| AXY-52 | 已批准 | P1 | 2026-12-19 | [story](./AXY-52-calendar-datetime/story) | — | — |
