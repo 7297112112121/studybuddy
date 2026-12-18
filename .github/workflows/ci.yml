@@ -502,10 +502,14 @@ jobs:
           docker exec ci-postgres pg_isready -U studybuddy -d studybuddy >/dev/null
           docker exec ci-redis redis-cli ping >/dev/null
           npm run db:migrate
-          PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy -tc \
-            "SELECT 1 FROM pg_database WHERE datname = 'studybuddy_agent'" | grep -q 1 || \
-          PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy \
-            -c "CREATE DATABASE studybuddy_agent"
+          agent_db="$(
+            PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy \
+              -tAc "SELECT 1 FROM pg_database WHERE datname = 'studybuddy_agent'"
+          )"
+          if [ "$agent_db" != "1" ]; then
+            PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy \
+              -c "CREATE DATABASE studybuddy_agent"
+          fi
           (
             pip3 install --quiet uv
             cd agent-service
