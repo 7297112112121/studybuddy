@@ -1,8 +1,8 @@
 ---
 title: "Proposal 附录: AXY-52 日程起止时间扩充到年月日"
 description: "日程条目启用时间范围支持年月日且可跨日,页面表单、AI 日程与计划同口径"
-version: 0.1
-status: draft
+version: 1.0
+status: approved
 related:
   - ./proposal
 normative_language: zh-CN
