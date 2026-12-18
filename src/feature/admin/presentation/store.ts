@@ -211,16 +211,13 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
       set({ loaded: true, loadError: true });
       return result;
     }
-    set((state) => ({
-      // 装载以服务端清单为真源;选中项在合并清单中则同步还原草稿
+    set({
+      // 装载以服务端清单为真源;草稿不随装载还原——跨页面往返保留编辑
+      // 中内容,还原/同步只走 selectAgent 与保存/放弃显式动作
       agents: result.data,
       loaded: true,
       loadError: false,
-      ...(state.selectedId !== null &&
-      result.data.some((item) => item.id === state.selectedId)
-        ? { draft: result.data.find((item) => item.id === state.selectedId) }
-        : {}),
-    }));
+    });
     return result;
   },
 

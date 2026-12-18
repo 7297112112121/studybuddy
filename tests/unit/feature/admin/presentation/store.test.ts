@@ -67,7 +67,7 @@ const AGENT_VIEW = {
 };
 
 describe("loadAgents 装载编排", () => {
-  it("清单写入与 loaded 落定,选中项草稿同步还原并补全配置默认", async () => {
+  it("清单写入与 loaded 落定,不触碰已有草稿还原口径", async () => {
     stubContractFetch({
       "/api/admin/agents": { ok: true, data: [AGENT_VIEW] },
     });
@@ -79,8 +79,7 @@ describe("loadAgents 装载编排", () => {
     const state = useAdminAgentsStore.getState();
     expect(state.agents).toEqual([AGENT_VIEW]);
     expect(state.loaded).toBe(true);
-    expect(state.draft?.name).toBe(AGENT_VIEW.name);
-    expect(state.draft?.chatConfig).toEqual(AGENT_CHAT_CONFIG_DEFAULTS);
+    expect(state.draft).toBeNull();
   });
 
   it("失败契约结果透传,loaded 落定", async () => {
@@ -1297,7 +1296,7 @@ describe("投送域空守卫(变异加固)", () => {
 });
 
 describe("清单合并与发布选中项(变异加固)", () => {
-  it("loadAgents 多项清单:草稿仅随命中项还原", async () => {
+  it("loadAgents 多项清单:草稿不随装载还原", async () => {
     const AGENT_B = { ...AGENT_VIEW, id: "agt-2", name: "乙" };
     stubContractFetch({
       "/api/admin/agents": { ok: true, data: [AGENT_VIEW, AGENT_B] },
@@ -1308,8 +1307,7 @@ describe("清单合并与发布选中项(变异加固)", () => {
 
     const state = useAdminAgentsStore.getState();
     expect(state.agents).toHaveLength(2);
-    expect(state.draft?.id).toBe("agt-2");
-    expect(state.draft?.name).toBe("乙");
+    expect(state.draft).toBeNull();
   });
 
   it("confirmPublish 多项清单只写回选中项", async () => {
