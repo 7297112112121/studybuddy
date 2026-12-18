@@ -1,9 +1,8 @@
 /**
  * 业务分配面板呈现基线测试(feature/agent-publish/presentation/components/
  * BusinessAssignPanel):双 store 以桩状态注入,intl 以 zh-CN admin 命名空间
- * 包装;证三栏骨架、agent 清单排除预定义并按发布态分组、radio 选中态随
- * 绑定切换、预定义绑定只读选中条目、未发布禁用、确认弹窗链与失败条;
- * 装载编排归 store 轨。
+ * 包装;证三栏骨架、agent 清单按发布态分组(含预定义)、radio 选中态随
+ * 绑定切换、未发布禁用、确认弹窗链与失败条;装载编排归 store 轨。
  */
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -104,14 +103,14 @@ describe("BusinessAssignPanel 三栏骨架", () => {
 });
 
 describe("右栏 agent 清单", () => {
-  it("排除系统预定义并按已发布/未发布分组计数", () => {
+  it("按已发布/未发布分组计数,预定义实例同样入组", () => {
     agentsState.agents = [PUBLISHED_A, UNPUBLISHED_C, PRESET_D];
     renderPanel();
 
-    expect(screen.getByText("已发布(1)")).toBeTruthy();
+    expect(screen.getByText("已发布(2)")).toBeTruthy();
     expect(screen.getByText("未发布(1)")).toBeTruthy();
     expect(screen.getByTestId("business-agent-agt-a")).toBeTruthy();
-    expect(screen.queryByTestId("business-agent-agt-d")).toBeNull();
+    expect(screen.getByTestId("business-agent-agt-d")).toBeTruthy();
   });
 
   it("未发布条目禁用带提示,已发布条目可点", () => {
@@ -145,29 +144,6 @@ describe("右栏 agent 清单", () => {
     ).toBeNull();
   });
 
-  it("绑定目标为预定义实例时顶部追加只读选中条目", () => {
-    bindingState.binding = {
-      state: "bound",
-      agentId: "agt-d",
-      agentName: "预定义丁",
-    };
-    agentsState.agents = [PUBLISHED_A];
-    renderPanel();
-
-    const readonlyEntry = screen.getByTestId("business-bound-preset");
-    expect(readonlyEntry.textContent).toContain("预定义丁");
-    expect(screen.queryByTestId("business-agent-agt-d")).toBeNull();
-  });
-
-  it("绑定 agent 已删(名称不可解析)呈缺失文案", () => {
-    bindingState.binding = { state: "invalid", agentId: "agt-x" };
-    renderPanel();
-
-    expect(screen.getByTestId("business-bound-preset").textContent).toContain(
-      "该 agent 已不存在",
-    );
-  });
-
   it("无 agent 呈现空态", () => {
     renderPanel();
 
@@ -194,16 +170,16 @@ describe("失败条", () => {
 });
 
 describe("绑定确认链", () => {
-  it("点击已发布条目开确认弹窗,确认转 setGradingBinding", () => {
-    agentsState.agents = [PUBLISHED_A];
+  it("点击已发布条目(含预定义)开确认弹窗,确认转 setGradingBinding", () => {
+    agentsState.agents = [PRESET_D];
     renderPanel();
 
-    fireEvent.click(screen.getByTestId("business-agent-agt-a"));
+    fireEvent.click(screen.getByTestId("business-agent-agt-d"));
     expect(screen.getByText("确认绑定批改 agent")).toBeTruthy();
-    expect(screen.getByText(/按「爱学伴」执行/)).toBeTruthy();
+    expect(screen.getByText(/按「预定义丁」执行/)).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("business-binding-confirm"));
-    expect(setGradingBindingMock).toHaveBeenCalledWith("agt-a");
+    expect(setGradingBindingMock).toHaveBeenCalledWith("agt-d");
   });
 
   it("取消关闭弹窗不提交", () => {

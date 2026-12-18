@@ -2,10 +2,11 @@
 
 /**
  * 业务分配面板(三栏组合层):左业务列表(当前仅作业批改,结构可扩展)、
- * 中业务简介与当前绑定状态、右 agent 清单(排除系统预定义,按已发布/
- * 未发布分组);点击已发布 agent 经确认弹窗绑定,成功后绑定视图由 store
- * 写回即时刷新。绑定取数走自带切片 useGradingBindingStore,agent 全清单
- * 经 useAdminAgentsStore(跨页共享持有层,装载幂等)。
+ * 中业务简介、右 agent 清单(全部 agent 按已发布/未发布分组,单选形态);
+ * 管理员点击已发布组内任意 agent(含预定义实例)经确认弹窗绑定,绑定
+ * agent 即选中态,成功后绑定视图由 store 写回即时切换。绑定取数走自带
+ * 切片 useGradingBindingStore,agent 全清单经 useAdminAgentsStore(跨页
+ * 共享持有层,装载幂等)。
  */
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -37,7 +38,7 @@ export default function BusinessAssignPanel() {
     (s) => s.loadGradingBinding,
   );
   const setGradingBinding = useGradingBindingStore((s) => s.setGradingBinding);
-  // agent 全清单:右栏候选源(排除系统预定义,按发布态分组)
+  // agent 全清单:右栏候选源(全部 agent 按发布态分组,绑定不排除预定义)
   const agents = useAdminAgentsStore((s) => s.agents);
   const loadAgents = useAdminAgentsStore((s) => s.loadAgents);
   const [selectedBusiness, setSelectedBusiness] =
@@ -53,11 +54,8 @@ export default function BusinessAssignPanel() {
     void loadAgents();
   }, [loadAgents]);
 
-  const candidates = agents.filter((agent) => agent.isPreset !== true);
-  const publishedList = candidates.filter((agent) => agent.published !== false);
-  const unpublishedList = candidates.filter(
-    (agent) => agent.published === false,
-  );
+  const publishedList = agents.filter((agent) => agent.published !== false);
+  const unpublishedList = agents.filter((agent) => agent.published === false);
   const boundAgentId =
     binding?.state === "bound" || binding?.state === "invalid"
       ? binding.agentId
@@ -164,31 +162,7 @@ export default function BusinessAssignPanel() {
           {t("agentList")}
         </div>
         <div className="flex-1 overflow-y-auto px-3 py-3">
-          {/* 绑定目标不在候选清单(预定义实例或已删 agent)时,顶部追加
-              只读选中条目,保证绑定结果始终在右栏可见 */}
-          {boundAgentId !== null &&
-          !candidates.some((agent) => agent.id === boundAgentId) ? (
-            <div className="mb-3" data-testid="business-bound-preset">
-              <button
-                type="button"
-                disabled
-                className="flex w-full cursor-not-allowed items-center gap-2 rounded-md border border-border bg-muted/40 px-2 py-1.5 text-left text-xs text-muted-foreground"
-              >
-                <span
-                  aria-hidden
-                  className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-primary"
-                >
-                  <span className="h-2 w-2 rounded-full bg-primary" />
-                </span>
-                <span className="truncate">
-                  {binding?.state === "bound" || binding?.state === "invalid"
-                    ? (binding.agentName ?? t("agentMissing"))
-                    : ""}
-                </span>
-              </button>
-            </div>
-          ) : null}
-          {candidates.length === 0 ? (
+          {agents.length === 0 ? (
             <p
               className="px-1 py-6 text-center text-xs text-muted-foreground"
               data-testid="business-agents-empty"

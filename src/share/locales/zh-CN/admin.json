@@ -296,7 +296,6 @@
     "publishedGroup": "已发布",
     "unpublishedGroup": "未发布",
     "unpublishedHint": "未发布 agent 不可绑定,请先发布",
-    "agentMissing": "该 agent 已不存在",
     "emptyAgents": "暂无 agent",
     "loadFailed": "绑定信息加载失败",
     "retry": "重试",
