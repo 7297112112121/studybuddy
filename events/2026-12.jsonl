@@ -141,3 +141,4 @@
 {"seq":141,"task_id":"AXY-51","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-18T04:50:16.830Z","actor":"7297112112121"}
 {"seq":142,"task_id":"AXY-50","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-18T04:54:26.327Z","actor":"7297112112121"}
 {"seq":143,"task_id":"SKILL-16","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-18T07:03:37.333Z","actor":"7297112112121"}
+{"seq":144,"task_id":"SKILL-16","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"2d34f917a5bbff24bea447ebea9891c7549c5b55","evidence_hash":"b681df85b4383ab0e73f1e6c9ecb6a5099df3bf1104d540d5ff4612dd3f0014a","ts":"2026-12-18T07:29:43.729Z","actor":"ci"}
