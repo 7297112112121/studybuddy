@@ -1,4 +1,3 @@
-
 set -euo pipefail
 
 docker run -d --name ci-postgres \
@@ -6,24 +5,23 @@ docker run -d --name ci-postgres \
   -e POSTGRES_PASSWORD=studybuddy \
   -e POSTGRES_DB=studybuddy \
   -p 5432:5432 \
-  pgvector/pgvector:pg17
+  pgvector/pgvector:pg17 &
+pg_pid=$!
 
-docker run -d --name ci-redis -p 6379:6379 redis:7-alpine
+docker run -d --name ci-redis -p 6379:6379 redis:7-alpine &
+redis_pid=$!
 
-for _ in $(seq 1 30); do
-  if docker exec ci-postgres pg_isready -U studybuddy -d studybuddy >/dev/null 2>&1; then
-    break
+wait "$pg_pid"
+wait "$redis_pid"
+
+for _ in $(seq 1 60); do
+  if docker exec ci-postgres pg_isready -U studybuddy -d studybuddy >/dev/null 2>&1 \
+    && docker exec ci-redis redis-cli ping >/dev/null 2>&1; then
+    echo "infra ready: postgres + redis"
+    exit 0
   fi
   sleep 1
 done
-docker exec ci-postgres pg_isready -U studybuddy -d studybuddy >/dev/null
 
-for _ in $(seq 1 30); do
-  if docker exec ci-redis redis-cli ping >/dev/null 2>&1; then
-    break
-  fi
-  sleep 1
-done
-docker exec ci-redis redis-cli ping >/dev/null
-
-echo "infra ready: postgres + redis"
+echo "infra timeout: postgres + redis"
+exit 1
