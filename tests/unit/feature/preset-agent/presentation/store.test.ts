@@ -64,6 +64,56 @@ describe("addPresetInstance 添加编排", () => {
     expect(usePresetAgentsStore.getState().addErrorPresetId).toBeNull();
   });
 
+  it("添加成功把命中条目转已添加并回实例 id(AXY-50 编码期补,覆盖映射真臂)", async () => {
+    usePresetAgentsStore.setState({
+      presets: [
+        {
+          presetId: "helper-agent",
+          name: "甲",
+          description: "d",
+          added: false,
+        },
+        { presetId: "other", name: "乙", description: "d", added: false },
+      ],
+    });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true, data: { agentId: "agt-new-1" } }),
+    });
+    await usePresetAgentsStore.getState().addPresetInstance("helper-agent");
+    const presets = usePresetAgentsStore.getState().presets;
+    expect(presets[0]).toEqual({
+      presetId: "helper-agent",
+      name: "甲",
+      description: "d",
+      added: true,
+      agentId: "agt-new-1",
+    });
+    expect(presets[1]?.added).toBe(false);
+  });
+
+  it("防重拒绝归已添加态不清失败态(BR-02 呈现,S-05)", async () => {
+    usePresetAgentsStore.setState({
+      presets: [
+        {
+          presetId: "helper-agent",
+          name: "甲",
+          description: "d",
+          added: false,
+        },
+      ],
+    });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: false, error: "PRESET_ALREADY_ADDED" }),
+    });
+    await usePresetAgentsStore.getState().addPresetInstance("helper-agent");
+    const state = usePresetAgentsStore.getState();
+    expect(state.addingPresetId).toBeNull();
+    expect(state.addErrorPresetId).toBeNull();
+    expect(state.presets[0]?.added).toBe(true);
+  });
+
   it("添加失败置该条目行内失败态并清在途(S-05/S-11)", async () => {
     fetchMock.mockResolvedValue({
       ok: true,
