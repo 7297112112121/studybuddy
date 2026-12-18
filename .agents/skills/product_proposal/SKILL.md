@@ -37,17 +37,17 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 
 ## 工作流（9 步，按顺序执行）
 
-裁剪只裁步骤内深度、不裁步骤本身（小需求缩检索范围、压建模至最小五项、简质量维度）；模板章节不可删，不适用写「不适用/无」并说明理由；「不做/延后」项不进第 4–7 步分析。
+裁剪只裁步骤内深度、不裁步骤本身（小需求缩检索范围、压建模至最小五项、简质量维度）；模板章节按主文 1–4 节 + 附录 1–7 节固定，条件节（附录 5.2 实现约束、附录第 7 节决策理由展开）无内容时整节省略，其余章节不可删，不适用写「不适用/无」并说明理由；story.md 为故事真源，故事复述与 AC 原文引用不复制；「不做/延后」项不进第 4–7 步分析。
 
 | # | 步骤 | 一句话 | 细则 |
 | - | ---- | ------ | ---- |
-| 1 | 输入校验与故事复述澄清 | 复述角色/目标/价值，列假设与待澄清问题；**不做可行性结论** | [references/steps/step-1.md](references/steps/step-1.md) |
+| 1 | 输入校验与故事复述澄清 | 列假设与待澄清问题（复述回放确认不落盘，story.md 为真源）；**不做可行性结论** | [references/steps/step-1.md](references/steps/step-1.md) |
 | 2 | 现状与影响面复查 | 功能匹配矩阵 + 相关模块/依赖/历史决策/质量基线/事故/技术债，**只写事实** | [references/steps/step-2.md](references/steps/step-2.md) |
 | 3 | 范围决策 | 本期要做/不做/延后 + 理由 + 非目标，**只写决策** | [references/steps/step-3.md](references/steps/step-3.md) |
 | 4 | 业务建模 | 实体聚合、关系边界、状态机、规则不变量、权限矩阵、领域事件、外部依赖与数据所有权 | [references/steps/step-4.md](references/steps/step-4.md) + [references/modeling-guide.md](references/modeling-guide.md) |
-| 5 | 方案与技术可行性 | 实现路径、迁移、集成、权限模型、可测试性、技术风险；**不做详细架构设计** | [references/steps/step-5.md](references/steps/step-5.md) |
+| 5 | 方案与技术可行性 | 实现路径、实现约束（仅非默认项）、技术风险；**不做详细架构设计** | [references/steps/step-5.md](references/steps/step-5.md) |
 | 6 | 质量属性评估 | 性能/安全/可靠性/兼容性/可观测性/合规，每项基线/目标/验证方式；安全覆盖注入、越权、审计 | [references/steps/step-6.md](references/steps/step-6.md) |
-| 7 | 验收标准与测试策略 | AC 映射到业务规则、状态转换、领域事件；测试要点、成功指标、监控指标 | [references/steps/step-7.md](references/steps/step-7.md) |
+| 7 | 验收标准与测试策略 | AC 映射（BR/状态转换/EV）与测试要点同表，成功指标；**单一映射表** | [references/steps/step-7.md](references/steps/step-7.md) |
 | 8 | 编写 proposal 草稿并自检 | 按 [templates/proposal.md](templates/proposal.md) 两段式落盘(主文 + 附录),version 0.x,status draft,逐项自检 | [references/steps/step-8.md](references/steps/step-8.md) + [references/checklist-mid.md](references/checklist-mid.md) |
 | 9 | 评审修订与批准正式化 | 评审→修订→指定审批人批准→version 1.0→触发衔接技能 | [references/steps/step-9.md](references/steps/step-9.md) |
 
