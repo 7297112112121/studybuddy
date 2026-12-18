@@ -1,9 +1,10 @@
-# 第 8 步：《实施计划》落盘与设计产出提交（暂停门八）
+# 第 8 步：《实施计划》落盘与设计产出提交（门四·下半）
 
 - **输入**：第 2–7 步全部产出。
 - **动作**：
-  1. 按 [templates/implementation_plan.md](../../templates/implementation_plan.md) 汇总任务、契约、测试映射，落盘 `docs/dev/AXY-<N>-<slug>/implementation-plan.md`；提请开发者确认；确认后交接 plan_and_implement；
-  2. 将第 4–7 步落盘的设计产出代码文件与《核心实现设计方案》（`implementation-design.md`）一次性提交到当前功能分支——提交信息 Conventional Commits 中文（如 `feat(AXY-<N>): <特性名> 设计契约、全红测试与骨架`）；《实施计划》不入提交；不推送，PR 收束归 worktree-pr。
+  1. 按 [templates/implementation_plan.md](../../templates/implementation_plan.md) 汇总任务、契约、测试映射，落盘 `docs/dev/AXY-<N>-<slug>/implementation-plan.md`；《实施计划》与第 7 步【前端骨架确认】并入门四一轮呈报；确认后交接 plan_and_implement；
+  2. 将第 4–7 步落盘的设计产出代码文件与《核心实现设计方案》（`implementation-design.md`）一次性提交到当前功能分支——提交信息 Conventional Commits 中文（如 `feat(AXY-<N>): <特性名> 设计契约、全红测试与骨架`）；《实施计划》不入提交；不推送，PR 收束归 worktree-pr；
+  3. 一次性产物核对（R-17）：提交仅含跨会话协作件，UI 迭代过程残留与临时文件清出，不留存工作区。
 - **输出**：《实施计划》文件 +【实施计划】（对话汇报）+ 功能分支上的设计产出提交。
 - **DoD**：《实施计划》文件落盘、章节完整（头部信息、复用盘点、场景契约映射、契约与模型变更、TDD 脚手架状态、任务拆解、开发者确认记录）、覆盖前后端所有约定、开发者确认记录已填，**本步严禁缺失**；提交仅含设计产出文件（契约 / schema / 测试 / 骨架 / 《核心实现设计方案》），无业务逻辑实现、无迁移产物；《实施计划》保持未提交；提交后工作区除《实施计划》外干净。
 - **生命周期**：《实施计划》仅用于编码阶段追踪；编码收束（plan_and_implement 收尾）经开发者确认成果后删除，不入提交。《核心实现设计方案》随设计产出入库，不随编码删除。
