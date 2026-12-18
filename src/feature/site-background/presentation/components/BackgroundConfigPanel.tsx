@@ -22,6 +22,7 @@ import {
 import AppBackground from "@/components/AppBackground";
 import { Switch } from "@/components/ui/switch";
 import {
+  ANIMATED_BACKGROUND_CANDIDATES,
   BACKGROUND_CANDIDATES,
   type BackgroundCandidate,
 } from "@/config/background";
@@ -57,6 +58,18 @@ export default function BackgroundConfigPanel() {
     window.location.reload();
   };
 
+  // 动画开关:提交成功后同样整页刷新(即改即存不改根布局运行时取值);
+  // 当前候选无动画效果时禁用,避免误以为开关对该背景生效
+  const switchAnimation = async (enabled: boolean) => {
+    await store.updateAnimationEnabled(enabled);
+    if (useSiteBackgroundStore.getState().error === null) {
+      window.location.reload();
+    }
+  };
+  const currentAnimated = ANIMATED_BACKGROUND_CANDIDATES.some(
+    (key) => key === store.config?.candidate,
+  );
+
   return (
     <section className="flex flex-col gap-6">
       <h2 className="text-lg font-semibold">{t("title")}</h2>
@@ -84,11 +97,31 @@ export default function BackgroundConfigPanel() {
                 <AppBackground candidate={candidate} animationEnabled={false} />
               </div>
               <div className="flex items-center justify-between gap-2 px-3 py-2">
-                <span className="text-sm font-medium">{t(candidate)}</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="truncate text-sm font-medium">
+                    {t(candidate)}
+                  </span>
+                  <span
+                    data-testid={`candidate-animation-${candidate}`}
+                    className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                      ANIMATED_BACKGROUND_CANDIDATES.some(
+                        (key) => key === candidate,
+                      )
+                        ? "bg-primary/10 text-primary"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {ANIMATED_BACKGROUND_CANDIDATES.some(
+                      (key) => key === candidate,
+                    )
+                      ? t("animationBadgeOn")
+                      : t("animationBadgeOff")}
+                  </span>
+                </span>
                 {current && (
                   <span
                     data-testid={`candidate-current-${candidate}`}
-                    className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                    className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
                   >
                     {t("currentBadge")}
                   </span>
@@ -98,16 +131,25 @@ export default function BackgroundConfigPanel() {
           );
         })}
       </div>
-      <label className="flex items-center gap-3 text-sm">
-        <span>{t("animationLabel")}</span>
-        <Switch
-          data-testid="animation-switch"
-          checked={store.config.animationEnabled}
-          onCheckedChange={(checked) =>
-            void store.updateAnimationEnabled(checked)
-          }
-        />
-      </label>
+      <div className="flex flex-col gap-1">
+        <label className="flex items-center gap-3 text-sm">
+          <span>{t("animationLabel")}</span>
+          <Switch
+            data-testid="animation-switch"
+            checked={store.config.animationEnabled}
+            disabled={!currentAnimated}
+            onCheckedChange={(checked) => void switchAnimation(checked)}
+          />
+        </label>
+        {!currentAnimated && (
+          <p
+            data-testid="animation-unavailable"
+            className="text-xs text-muted-foreground"
+          >
+            {t("animationUnavailableHint")}
+          </p>
+        )}
+      </div>
       {store.error !== null && (
         <p data-testid="background-save-error">{t("saveError")}</p>
       )}

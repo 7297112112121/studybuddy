@@ -28,10 +28,13 @@ const backgroundStore = vi.hoisted(() => ({
 }));
 
 vi.mock("@/feature/site-background/presentation/store", () => ({
-  // 选择器感知桩:整态订阅回全对象,选择器订阅回所选字段
-  useSiteBackgroundStore: (
-    selector?: (state: typeof backgroundStore) => unknown,
-  ) => (selector ? selector(backgroundStore) : backgroundStore),
+  // 选择器感知桩:整态订阅回全对象,选择器订阅回所选字段;静态 getState
+  // 与真 store API 对齐(组件提交链读取最新态判定失败与否)
+  useSiteBackgroundStore: Object.assign(
+    (selector?: (state: typeof backgroundStore) => unknown) =>
+      selector ? selector(backgroundStore) : backgroundStore,
+    { getState: () => backgroundStore },
+  ),
 }));
 
 function renderPanel() {
@@ -124,6 +127,24 @@ describe("BackgroundConfigPanel 就绪呈现与事件直转", () => {
     expect(switchEl.getAttribute("data-state")).toBe("unchecked");
     fireEvent.click(switchEl);
     expect(backgroundStore.updateAnimationEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it("候选卡片标注有无动画(星点支持/极光无动画)", () => {
+    renderPanel();
+    expect(screen.getByTestId("candidate-animation-stars").textContent).toBe(
+      "支持动画",
+    );
+    expect(screen.getByTestId("candidate-animation-aurora").textContent).toBe(
+      "无动画",
+    );
+  });
+
+  it("当前候选无动画时动画开关禁用并呈现提示", () => {
+    backgroundStore.config = { candidate: "aurora", animationEnabled: false };
+    renderPanel();
+    const switchEl = screen.getByTestId("animation-switch");
+    expect(switchEl.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByTestId("animation-unavailable")).not.toBeNull();
   });
 
   it("保存失败时错误提示就地呈现", () => {

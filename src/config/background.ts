@@ -14,3 +14,7 @@ export const BACKGROUND_CANDIDATES = ["stars", "aurora"] as const;
 
 /** 全站默认背景候选:构建期常量(AXY-48 裁决 5,治理后沿用星点)。 */
 export const DEFAULT_BACKGROUND_CANDIDATE: BackgroundCandidate = "stars";
+
+/** 具备动画效果的候选值域:动画开关仅对此类候选有意义(极光候选装饰层
+ *  无动画节点,开关对其无效果,呈现侧据此禁用与标注)。 */
+export const ANIMATED_BACKGROUND_CANDIDATES = ["stars"] as const;
