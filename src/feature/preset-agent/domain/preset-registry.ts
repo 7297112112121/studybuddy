@@ -24,9 +24,27 @@ export type ParsedPresetRegistry = {
   invalid: InvalidPresetEntry[];
 };
 
-/** 预定义定义条目解析:逐条过校验真源,失配剔除归集(实现归编码期)。 */
+/** 预定义定义条目解析:逐条过校验真源,失配剔除归集(BR-06)。 */
 export function parsePresetRegistry(): ParsedPresetRegistry {
-  // TODO(AXY-50 编码期):逐条 presetAgentDefinitionSchema.safeParse,
-  // 失配条目归集 invalid(尽量识别 presetId)后剔除,可用项保序返回。
-  throw new Error("NOT_IMPLEMENTED");
+  const presets: PresetAgentDefinitionInput[] = [];
+  const invalid: InvalidPresetEntry[] = [];
+  for (const entry of PRESET_AGENTS) {
+    const parsed = presetAgentDefinitionSchema.safeParse(entry);
+    if (parsed.success) {
+      presets.push(parsed.data);
+      continue;
+    }
+    const presetId =
+      typeof entry === "object" &&
+      entry !== null &&
+      typeof (entry as { presetId?: unknown }).presetId === "string"
+        ? (entry as { presetId: string }).presetId
+        : null;
+    const issue = parsed.error.issues[0];
+    invalid.push({
+      presetId,
+      reason: `${issue?.path.join(".") ?? "<entry>"}: ${issue?.message ?? "invalid"}`,
+    });
+  }
+  return { presets, invalid };
 }

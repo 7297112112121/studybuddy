@@ -1,0 +1,230 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d2bf9651-e012-4b62-b82d-8213ed8ee801",
+  "prevIds": [
+    "be096c1d-9324-42a9-bf8e-04c83f3d2901"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "preset_agent_registry"
+      ],
+      "writes": [
+        "s|tbl|public.preset_agent_registry",
+        "n|tbl|public.preset_agent_registry",
+        "e|tbl|public.preset_agent_registry",
+        "n|rel|public.preset_agent_registry",
+        "n|type|public.preset_agent_registry",
+        "n|rel|public.preset_agent_registry_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "preset_agent_registry",
+        "preset_agent_registry_preset_user_unique"
+      ],
+      "writes": [
+        "s|idx|public.preset_agent_registry_preset_user_unique",
+        "n|idx|public.preset_agent_registry_preset_user_unique",
+        "e|idx|public.preset_agent_registry_preset_user_unique",
+        "n|rel|public.preset_agent_registry_preset_user_unique"
+      ],
+      "reads": [
+        "n|tbl|public.preset_agent_registry",
+        "n|sch|public",
+        "n|col|public.preset_agent_registry.preset_id",
+        "n|col|public.preset_agent_registry.user_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "preset_agent_registry",
+        "preset_agent_registry_agent_unique"
+      ],
+      "writes": [
+        "s|idx|public.preset_agent_registry_agent_unique",
+        "n|idx|public.preset_agent_registry_agent_unique",
+        "e|idx|public.preset_agent_registry_agent_unique",
+        "n|rel|public.preset_agent_registry_agent_unique"
+      ],
+      "reads": [
+        "n|tbl|public.preset_agent_registry",
+        "n|sch|public",
+        "n|col|public.preset_agent_registry.agent_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "preset_agent_registry",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preset_agent_registry",
+        "name": "id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preset_agent_registry",
+        "name": "preset_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preset_agent_registry",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preset_agent_registry",
+        "name": "agent_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preset_agent_registry",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preset_agent_registry",
+        "name": "preset_agent_registry_preset_user_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "preset_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preset_agent_registry",
+        "name": "preset_agent_registry_agent_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "agent_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "preset_agent_registry",
+        "name": "preset_agent_registry_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

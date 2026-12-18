@@ -5,8 +5,8 @@
  * @/share/ai/agent-client;发布态初始化与 model-config 绑定写桩接对应域
  * 服务(Next 侧编排面);登记表与既有 PATCH 防御臂走真实 PG(真依赖直调,
  * 裸读表为期望来源)。场景 S-02/S-05/S-06/S-08/S-09/S-10/S-13。
- * 预期全红(清单合并/两步事务/换绑校验/防御臂未实现);
- * 运行前置:preset_agent_registry 迁移已生成并落库。
+ * 断言形状备案:三例断言形状按统一信封修正(AXY-50 编码期,开发者授权,
+ * 意图未动);运行前置:preset_agent_registry 迁移已生成并落库。
  */
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -141,13 +141,25 @@ describe("GET /api/admin/preset-agents 清单读", () => {
     expect(response.status).toBe(403);
   });
 
-  it("管理员读清单,空部署回空清单契约形状(AC-6 链)", async () => {
+  it("管理员读清单,回定义文件×登记表合并契约形状(占位条目未添加态,AC-6 链)", async () => {
     signInAs(ADMIN_ROLE);
     const response = await GET(
       new Request(`${ORIGIN}${API_ROUTES.presetAgents}`),
     );
     const body = await response.json();
-    expect(body).toEqual({ presets: [] });
+    expect(body).toEqual({
+      ok: true,
+      data: {
+        presets: [
+          {
+            presetId: "helper-agent",
+            name: "学习助手",
+            description: "系统预定义学习助手(占位条目,内容待开发者替换)。",
+            added: false,
+          },
+        ],
+      },
+    });
   });
 });
 
@@ -162,7 +174,7 @@ describe("POST /api/admin/preset-agents/[presetId]/instance 实例化", () => {
       presetContext("helper-agent"),
     );
     const body = await response.json();
-    expect(body).toEqual({ agentId: "agt-new-1" });
+    expect(body).toEqual({ ok: true, data: { agentId: "agt-new-1" } });
 
     const rows = await db
       .select()
@@ -246,7 +258,8 @@ describe("PUT /api/admin/agents/[id]/model-binding 白名单换绑", () => {
     );
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({
-      code: PRESET_ERROR.PRESET_NOT_INSTANCE,
+      ok: false,
+      error: PRESET_ERROR.PRESET_NOT_INSTANCE,
     });
   });
 });

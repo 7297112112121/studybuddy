@@ -332,6 +332,62 @@ describe("saveDraft 更新分支", () => {
   });
 });
 
+describe("saveDraft 预定义分支", () => {
+  it("预定义实例保存走白名单换绑:仅 PUT model-binding,不 PATCH 不 persistAgentTools", async () => {
+    const fetchMock = stubContractFetch({
+      "PUT /api/admin/agents/agt-1/model-binding": { ok: true },
+    });
+    const presetAgent = { ...AGENT_VIEW, isPreset: true };
+    useAdminAgentsStore.setState({
+      agents: [presetAgent],
+      selectedId: "agt-1",
+      draft: {
+        ...presetAgent,
+        modelConfigId: "cfg-9",
+        chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+      },
+    });
+
+    const result = await useAdminAgentsStore.getState().saveDraft();
+
+    expect(result?.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "/api/admin/agents/agt-1/model-binding",
+    );
+    const state = useAdminAgentsStore.getState();
+    expect(state.agents[0]?.modelConfigId).toBe("cfg-9");
+    expect(state.saveError).toBe(false);
+  });
+
+  it("预定义实例换绑失败置 saveError 且契约结果透传,清单不写回", async () => {
+    const fetchMock = stubContractFetch({
+      "PUT /api/admin/agents/agt-1/model-binding": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    const presetAgent = { ...AGENT_VIEW, isPreset: true };
+    useAdminAgentsStore.setState({
+      agents: [presetAgent],
+      selectedId: "agt-1",
+      draft: {
+        ...presetAgent,
+        modelConfigId: "cfg-9",
+        chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+      },
+    });
+
+    const result = await useAdminAgentsStore.getState().saveDraft();
+
+    expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
+    expect(useAdminAgentsStore.getState().saveError).toBe(true);
+    expect(useAdminAgentsStore.getState().agents[0]?.modelConfigId).toBe(
+      "cfg-1",
+    );
+  });
+});
+
 describe("discardDraft 放弃还原", () => {
   it("草稿还原为选中项全量原值并清错误标记", () => {
     useAdminAgentsStore.setState({

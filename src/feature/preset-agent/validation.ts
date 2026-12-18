@@ -57,6 +57,12 @@ export type PresetAgentView = z.infer<typeof presetAgentViewSchema>;
 /** 读端点响应复验组合:预定义清单。 */
 export const presetAgentViewsSchema = z.array(presetAgentViewSchema);
 
+/** 清单读端点响应载荷(端点壳 {presets:[...]} 信封;AXY-50 编码期小修正
+ *  登记:requests 复验形状与端点壳对齐)。 */
+export const presetAgentsEnvelopeSchema = z.object({
+  presets: presetAgentViewsSchema,
+});
+
 /** 添加回执:实例化后的框架 agent id。 */
 export const presetAgentCreatedViewSchema = z.object({ agentId: z.string() });
 export type PresetAgentCreatedView = z.infer<

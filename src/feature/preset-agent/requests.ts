@@ -13,7 +13,7 @@ import type { ApiErrorCode, ApiResult } from "@/config/error";
 import type { PresetErrorCode } from "@/feature/preset-agent/error";
 import {
   presetAgentCreatedViewSchema,
-  presetAgentViewsSchema,
+  presetAgentsEnvelopeSchema,
   type PresetAgentCreatedView,
   type PresetAgentModelBindingUpdateInput,
   type PresetAgentView,
@@ -22,14 +22,14 @@ import {
 /** 预定义域失败码并集:公共码 + 域码。 */
 type PresetApiErrorCode = ApiErrorCode | PresetErrorCode;
 
-/** 读端点:列预定义清单(登记表合并后的 added/agentId 视图)。 */
+/** 读端点:列预定义清单(登记表合并后的 added/agentId 视图,信封带 presets 键)。 */
 export function fetchPresetAgents(): Promise<
-  ApiResult<PresetAgentView[], PresetApiErrorCode>
+  ApiResult<{ presets: PresetAgentView[] }, PresetApiErrorCode>
 > {
-  return requestContractResult<PresetAgentView[]>(
+  return requestContractResult<{ presets: PresetAgentView[] }>(
     API_ROUTES.presetAgents,
     undefined,
-    presetAgentViewsSchema,
+    presetAgentsEnvelopeSchema,
   );
 }
 

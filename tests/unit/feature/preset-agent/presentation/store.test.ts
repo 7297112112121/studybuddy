@@ -24,14 +24,17 @@ describe("loadPresetAgents 清单装载", () => {
     fetchMock.mockResolvedValue({
       ok: true,
       json: async () => ({
-        presets: [
-          {
-            presetId: "helper-agent",
-            name: "助手甲",
-            description: "说明",
-            added: false,
-          },
-        ],
+        ok: true,
+        data: {
+          presets: [
+            {
+              presetId: "helper-agent",
+              name: "助手甲",
+              description: "说明",
+              added: false,
+            },
+          ],
+        },
       }),
     });
     await usePresetAgentsStore.getState().loadPresetAgents();
@@ -40,7 +43,10 @@ describe("loadPresetAgents 清单装载", () => {
   });
 
   it("装载失败置 loadError 不抛出(S-12)", async () => {
-    fetchMock.mockResolvedValue({ ok: false, status: 500 });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: false, error: "LOAD_FAILED" }),
+    });
     await usePresetAgentsStore.getState().loadPresetAgents();
     expect(usePresetAgentsStore.getState().loadError).toBe(true);
     expect(usePresetAgentsStore.getState().presets).toEqual([]);
@@ -51,7 +57,7 @@ describe("addPresetInstance 添加编排", () => {
   it("添加成功清在途与失败态(S-02)", async () => {
     fetchMock.mockResolvedValue({
       ok: true,
-      json: async () => ({ agentId: "agt-new-1" }),
+      json: async () => ({ ok: true, data: { agentId: "agt-new-1" } }),
     });
     await usePresetAgentsStore.getState().addPresetInstance("helper-agent");
     expect(usePresetAgentsStore.getState().addingPresetId).toBeNull();
@@ -59,7 +65,10 @@ describe("addPresetInstance 添加编排", () => {
   });
 
   it("添加失败置该条目行内失败态并清在途(S-05/S-11)", async () => {
-    fetchMock.mockResolvedValue({ ok: false, status: 500 });
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: false, error: "SAVE_FAILED" }),
+    });
     await usePresetAgentsStore.getState().addPresetInstance("helper-agent");
     expect(usePresetAgentsStore.getState().addErrorPresetId).toBe(
       "helper-agent",

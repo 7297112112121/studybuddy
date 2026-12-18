@@ -23,4 +23,13 @@ export type PresetAgentDefinition = {
 };
 
 /** 预定义清单:随部署自带;空数组即管理面板空态(AC-6)。 */
-export const PRESET_AGENTS: PresetAgentDefinition[] = [];
+export const PRESET_AGENTS: PresetAgentDefinition[] = [
+  // D2 占位条目(AXY-50 编码期,开发者已授权):仅保接口轨与演示可跑,
+  // 提示词/对话配置留空走框架出厂默认;实际内容由开发者替换后随条目
+  // 即时生效(文件为运行时读取,实例化为快照不跟随文件更新,D-02)。
+  {
+    presetId: "helper-agent",
+    name: "学习助手",
+    description: "系统预定义学习助手(占位条目,内容待开发者替换)。",
+  },
+];

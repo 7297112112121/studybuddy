@@ -14,6 +14,10 @@ import {
 } from "@/feature/dispatch/error";
 import { PRACTICE_ERROR_STATUS } from "@/feature/practice/error";
 import {
+  PRESET_ERROR_STATUS,
+  type PresetErrorCode,
+} from "@/feature/preset-agent/error";
+import {
   CLASSROOM_CODE_NAME_DUPLICATE,
   CLASSROOM_ERROR_STATUS,
 } from "@/feature/classroom/error";
@@ -50,7 +54,8 @@ type ContractErrorCode =
   | typeof USERNAME_ALREADY_REGISTERED
   | typeof CLASSROOM_CODE_NAME_DUPLICATE
   | AiErrorCode
-  | keyof typeof PRACTICE_ERROR_STATUS;
+  | keyof typeof PRACTICE_ERROR_STATUS
+  | PresetErrorCode;
 
 /** 按方向取技术报错兜底码;兜底码不含输入无效(INVALID_INPUT),后者带字段级错误单独成臂。 */
 function fallbackCode(
@@ -192,4 +197,5 @@ const ERROR_STATUS: Record<ContractErrorCode, number> = {
   ...AI_ERROR_STATUS,
   ...DISPATCH_ERROR_STATUS,
   ...PRACTICE_ERROR_STATUS,
+  ...PRESET_ERROR_STATUS,
 };

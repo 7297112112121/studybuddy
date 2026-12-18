@@ -3,7 +3,8 @@
  * 桩接相邻层(@/config/db、@/share/ai/agent-client、model-config 绑定写、
  * @/config/logger),证防重两步事务(唯一约束抢占+回滚)、白名单换绑
  * 校验与删除清理臂;场景 S-02/S-04/S-05/S-07/S-08/S-09/S-11。
- * 预期全红(实现未落地)。
+ * 桩接说明:定义来源(parsePresetRegistry)与回填 update 链为脚手架桩
+ * (AXY-50 编码期补位,断言未动)。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -18,6 +19,7 @@ import {
   deletePresetRegistryByAgent,
   updatePresetAgentModelBinding,
 } from "@/feature/preset-agent/application/usecases/service";
+import { parsePresetRegistry } from "@/feature/preset-agent/domain/preset-registry";
 
 vi.mock("@/config/db", () => ({
   db: {
@@ -37,18 +39,26 @@ vi.mock("@/feature/model-config/application/usecases/service", () => ({
 vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
+vi.mock("@/feature/preset-agent/domain/preset-registry", () => ({
+  parsePresetRegistry: vi.fn(),
+}));
 
 const selectMock = vi.mocked(db.select);
 const insertMock = vi.mocked(db.insert);
+const updateMock = vi.mocked(db.update);
 const deleteMock = vi.mocked(db.delete);
 const adminCreateAgentMock = vi.mocked(adminCreateAgent);
 const upsertAgentModelBindingMock = vi.mocked(upsertAgentModelBinding);
+const parsePresetRegistryMock = vi.mocked(parsePresetRegistry);
 const loggerInfoMock = vi.mocked(logger.info);
 
 beforeEach(() => {
-  [selectMock, insertMock, deleteMock].forEach((m) => m.mockReset());
+  [selectMock, insertMock, updateMock, deleteMock].forEach((m) =>
+    m.mockReset(),
+  );
   adminCreateAgentMock.mockReset();
   upsertAgentModelBindingMock.mockReset();
+  parsePresetRegistryMock.mockReset();
   loggerInfoMock.mockReset();
 });
 
@@ -84,8 +94,29 @@ function stubSelectRows(rows: Array<Record<string, unknown>>): void {
   } as never);
 }
 
+/** 桩定定义来源:parsePresetRegistry 返回可用条目清单(service 判 MISSING)。 */
+function stubDefinitions(presets: Array<Record<string, unknown>>): void {
+  parsePresetRegistryMock.mockReturnValue({ presets, invalid: [] } as never);
+}
+
+/** 桩定回填 update 链:set/where 链尾恒已决(两步事务第二步回填)。 */
+function stubUpdate(): void {
+  updateMock.mockReturnValue({
+    set: vi.fn(() => ({ where: vi.fn().mockResolvedValue(undefined) })),
+  } as never);
+}
+
 describe("addPresetInstance 实例化添加", () => {
   it("登记抢占成功且框架创建成功时返回实例 id 并留痕(S-02)", async () => {
+    stubDefinitions([
+      {
+        presetId: "helper-agent",
+        name: "n",
+        description: "d",
+        systemPrompt: "p",
+      },
+    ]);
+    stubUpdate();
     const { valuesMock } = stubInsertReturning([{ agentId: "agt-new-1" }]);
     adminCreateAgentMock.mockResolvedValue({ id: "agt-new-1" });
 
@@ -100,6 +131,14 @@ describe("addPresetInstance 实例化添加", () => {
   });
 
   it("登记已被占用时拒绝且不创建框架实例(S-05)", async () => {
+    stubDefinitions([
+      {
+        presetId: "helper-agent",
+        name: "n",
+        description: "d",
+        systemPrompt: "p",
+      },
+    ]);
     stubInsertReturning([]);
     await expect(
       addPresetInstance({
@@ -112,6 +151,7 @@ describe("addPresetInstance 实例化添加", () => {
   });
 
   it("未知预定义标识时抛 PRESET_MISSING 不落库(S-10)", async () => {
+    stubDefinitions([]);
     await expect(
       addPresetInstance({
         presetId: "no-such",
@@ -123,6 +163,14 @@ describe("addPresetInstance 实例化添加", () => {
   });
 
   it("框架创建失败时回滚登记行并原样上抛(S-11)", async () => {
+    stubDefinitions([
+      {
+        presetId: "helper-agent",
+        name: "n",
+        description: "d",
+        systemPrompt: "p",
+      },
+    ]);
     stubInsertReturning([{ agentId: "agt-new-1" }]);
     const { whereMock } = stubDelete();
     adminCreateAgentMock.mockRejectedValue(new Error("framework down"));
