@@ -25,6 +25,7 @@ function renderList(overrides: Partial<ListProps> = {}) {
     <NextIntlClientProvider locale="zh-CN" messages={{ chat: chatMessages }}>
       <AgentChatList
         agents={AGENTS}
+        previews={[]}
         selectedAgentId={null}
         onSelect={vi.fn()}
         {...overrides}
@@ -97,5 +98,47 @@ describe("AgentChatList agent 聊天列表", () => {
     expect(document.activeElement).toBe(
       screen.getByRole("option", { name: "答疑伙伴" }),
     );
+  });
+
+  it("条目卡片呈现最近消息预览与角标时间(跨日 MM-DD)", () => {
+    renderList({
+      previews: [
+        {
+          agentId: "agt-1",
+          preview: "你好,今天我们按计划先过一遍函数章节。",
+          updatedAt: "2026-12-01T08:00:00Z",
+        },
+      ],
+    });
+
+    expect(
+      screen.getByText("你好,今天我们按计划先过一遍函数章节。"),
+    ).toBeDefined();
+    expect(screen.getByText("12-01")).toBeDefined();
+  });
+
+  it("当日角标时间呈 HH:MM", () => {
+    const now = new Date();
+    // 本地当日 09:30 构造→ISO 回读仍为当日,时区无关
+    const sameDay = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+      9,
+      30,
+    ).toISOString();
+    renderList({
+      previews: [{ agentId: "agt-1", preview: "早上好", updatedAt: sameDay }],
+    });
+
+    expect(screen.getByText("09:30")).toBeDefined();
+  });
+
+  it("空预览与缺失预览均呈占位文案", () => {
+    renderList({
+      previews: [{ agentId: "agt-1", preview: "", updatedAt: "" }],
+    });
+
+    expect(screen.getAllByText("暂无消息").length).toBe(2);
   });
 });

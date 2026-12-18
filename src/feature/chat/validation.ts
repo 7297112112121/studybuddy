@@ -231,6 +231,16 @@ export const chatSessionViewSchema = z.object({
 
 export type ChatSessionView = z.infer<typeof chatSessionViewSchema>;
 
+/** agent 消息预览:预览聚合读端点成功载荷(无会话/无消息 preview 与
+    updatedAt 空串;updatedAt 供条目角标时间呈现)。 */
+export const chatAgentPreviewViewSchema = z.object({
+  agentId: z.string(),
+  preview: z.string(),
+  updatedAt: z.string(),
+});
+export const chatAgentPreviewViewsSchema = z.array(chatAgentPreviewViewSchema);
+export type ChatAgentPreviewView = z.infer<typeof chatAgentPreviewViewSchema>;
+
 /** 聊天消息视图的文本部件。 */
 export const chatMessageTextPartSchema = z.object({
   type: z.literal("text"),

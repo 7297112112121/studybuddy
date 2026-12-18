@@ -59,6 +59,7 @@ export const API_ROUTES = {
   classroomRunInput: "/api/classroom/run/input",
   classroomRunTerminate: "/api/classroom/run/terminate",
   chatMessages: "/api/chat/messages",
+  chatPreviews: "/api/chat/previews",
   chatSessions: "/api/chat/sessions",
   internalAgentOwners: "/api/internal/agent-owners",
   internalCalendarConfirmRequests: "/api/internal/calendar/confirm-requests",
