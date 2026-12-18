@@ -1,6 +1,8 @@
 ---
 name: product_proposal
 description: 将已批准的用户故事转化为经评审批准的 SDD proposal,批准后触发 /product_design。触发条件——用户要求编写/评审/批准 product proposal,或提供 story 要求进入 proposal 阶段。用户故事尚不存在或未经结构化时用 product_story,不应触发本技能。
+discipline:
+  - SDD渐进式披露纪律.md
 ---
 
 # 产品提案（product_proposal）
@@ -9,79 +11,50 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 
 ## 概述
 
-产品侧第二技能，上游为 product_story（已批准的用户故事），下游为 product_design（SDD 设计，代码即设计）。本技能把一个已批准的用户故事转化为**经评审、经批准的 proposal**——需求规范文档。proposal 装载故事装不下的规范内容：现状差距、范围与非目标、业务建模、技术可行性、质量属性、测试策略与审批记录。
-
-**硬边界：本技能不写详细前后端架构设计。** 数据模型 DDL、接口/读写服务签名、组件树、布局骨架等详细设计全部交给衔接技能；本技能止步于「方案与技术可行性」层面的实现路径与约束。
-
-## 何时使用 / 不使用
-
-**使用**：用户要求编写/评审/批准 product proposal；提供了 story 要求进入 proposal 阶段；既有 proposal 需要评审修订或批准正式化。
-
-**不使用**：
-
-- 用户故事尚不存在或未经结构化——用 product_story；
-- proposal 已批准、要进入开发落地——用 product_design；
-- 纯技术决策（选库、目录结构等）——走 ADR 流程；
-- 业务逻辑实现与测试代码——归 plan_and_implement 及开发侧流程。
+产品侧第二技能（上游 product_story，下游 product_design）。把已批准故事转化为**经评审、经批准的 proposal**——需求规范文档（现状/范围/业务建模/可行性/质量属性/测试策略/审批）。**硬边界：不写详细前后端架构设计**（DDL、签名、组件树、布局骨架归衔接技能）。使用：编写/评审/批准 proposal 或提供 story 进入；未结构化归 product_story，已批准落地归 product_design，纯技术决策走 ADR，业务实现与测试归 plan_and_implement。
 
 ## 硬门禁（HARD-GATE）
 
-1. **输入缺失不臆造。** story、验收标准、约束、相关文档任一缺失时，列待澄清问题向提出者求证并记入 proposal 附录第 1 节；story 中不存在的需求禁止自行添加。
-2. **事实与决策分开。** 第 2 步现状复查只写事实，第 3 步范围决策只写决策；两者禁止混写在同一输出中。
-3. **草稿未经评审不得批准。** 状态必须经 pending_review 后才能 approved；批准必须由**指定审批人**作出并记录审批记录（审批人、日期、结论），禁止无审批记录放行，禁止以「用户批准」名义绕过记录。
-4. **状态与版本规则。** status 枚举仅 draft / pending_review / approved / rejected / superseded，禁止枚举外状态；version 0.x 起草、批准升 1.0、批准后修订按 SemVer 递增——状态与版本规则仅承载于本技能，不外置纪律文件。
-5. **不越界。** 第 1 步不得给出最终可行性结论；第 3 步只做范围决策；第 5 步只做技术可行性不重复范围决策；安全（注入、越权、审计）统一放第 6 步安全评估；历史质量基线与历史事故只在第 2 步查一次。
-6. **禁止复制模板空章节。** 某节无内容时写「不适用/无」并说明理由；禁止对「本期不做/延后」的功能做技术可行性或质量分析。
+1. **输入缺失不臆造。** story、验收标准、约束、相关文档任一缺失列待澄清（附录 1）向提出者求证；story 外需求禁止添加。
+2. **事实与决策分开。** 第 2 步只写事实，第 3 步只写决策，禁止混写。
+3. **草稿未经评审不得批准。** 须经 pending_review 后由**指定审批人**批准并记录（审批人/日期/结论）；禁止无记录放行与「用户批准」名义绕过。
+4. **状态与版本规则。** status 仅 draft/pending_review/approved/rejected/superseded；version 0.x 起草、批准升 1.0、批准后修订按 SemVer；规则仅承载于本技能。
+5. **不越界。** 第 1 步不出可行性结论；第 3 步只做范围决策；第 5 步只做技术可行性；安全（注入/越权/审计）统一放第 6 步；历史基线/事故只在第 2 步查一次。
+6. **禁止复制模板空章节。** 无内容写「不适用/无」+ 理由；禁止对「不做/延后」项做可行性或质量分析。
 7. **单 proposal 迭代。** 一次只处理一个故事的一个 proposal，禁止批量产出。
-8. **依赖门控。** deps_declared 所列上游故事未准出（exited）时，不得启动第 2 步现状复查与第 4 步业务建模——依赖真源是 ai-state 事件流（`node scripts/ai-state/replay.mjs ready` 核对；story「依赖」字段仅为复述），上游 story/proposal 是本技能的事实输入，树上不可见即输入缺失（同门禁 1）；第 1 步输入校验与故事复述可先行。
+8. **依赖门控。** deps_declared 上游未准出（exited）时不得启动第 2 步复查与第 4 步建模——真源 ai-state 事件流（`replay.mjs ready` 核对；story「依赖」仅复述），上游不可见即输入缺失（同门禁 1）；第 1 步可先行。
 
-## 工作流（9 步，按顺序执行）
+## 工作流（9 步，按顺序执行，按步加载）
 
-裁剪只裁步骤内深度、不裁步骤本身（小需求缩检索范围、压建模至最小五项、简质量维度）；模板章节按主文 1–4 节 + 附录 1–7 节固定，条件节（附录 5.2 实现约束、附录第 7 节决策理由展开）无内容时整节省略，其余章节不可删，不适用写「不适用/无」并说明理由；story.md 为故事真源，故事复述与 AC 原文引用不复制；「不做/延后」项不进第 4–7 步分析。
+裁剪只裁步骤深度、不裁步骤；模板主文 1–4 节 + 附录 1–7 节固定，条件节（附录 5.2、第 7 节）无内容整节省略，其余不可删，不适用写「不适用/无」+ 理由；story.md 为真源，复述与 AC 原文不复制；「不做/延后」项不进第 4–7 步。
 
-| # | 步骤 | 一句话 | 细则 |
-| - | ---- | ------ | ---- |
-| 1 | 输入校验与故事复述澄清 | 列假设与待澄清问题（复述回放确认不落盘，story.md 为真源）；**不做可行性结论** | [references/steps/step-1.md](references/steps/step-1.md) |
-| 2 | 现状与影响面复查 | 功能匹配矩阵 + 相关模块/依赖/历史决策/质量基线/事故/技术债，**只写事实** | [references/steps/step-2.md](references/steps/step-2.md) |
-| 3 | 范围决策 | 本期要做/不做/延后 + 理由 + 非目标，**只写决策** | [references/steps/step-3.md](references/steps/step-3.md) |
-| 4 | 业务建模 | 实体聚合、关系边界、状态机、规则不变量、权限矩阵、领域事件、外部依赖与数据所有权 | [references/steps/step-4.md](references/steps/step-4.md) + [references/modeling-guide.md](references/modeling-guide.md) |
-| 5 | 方案与技术可行性 | 实现路径、实现约束（仅非默认项）、技术风险；**不做详细架构设计** | [references/steps/step-5.md](references/steps/step-5.md) |
-| 6 | 质量属性评估 | 性能/安全/可靠性/兼容性/可观测性/合规，每项基线/目标/验证方式；安全覆盖注入、越权、审计 | [references/steps/step-6.md](references/steps/step-6.md) |
-| 7 | 验收标准与测试策略 | AC 映射（BR/状态转换/EV）与测试要点同表，成功指标；**单一映射表** | [references/steps/step-7.md](references/steps/step-7.md) |
-| 8 | 编写 proposal 草稿并自检 | 按 [templates/proposal.md](templates/proposal.md) 两段式落盘(主文 + 附录),version 0.x,status draft,逐项自检 | [references/steps/step-8.md](references/steps/step-8.md) + [references/checklist-mid.md](references/checklist-mid.md) |
-| 9 | 评审修订与批准正式化 | 评审→修订→指定审批人批准→version 1.0→触发衔接技能 | [references/steps/step-9.md](references/steps/step-9.md) |
+按 [SDD渐进式披露纪律](../../rules/SDD渐进式披露纪律.md)（`.agents/rules/`，缺失即停询问开发者）：第 1 步复核档位写入 frontmatter `tier`；澄清配额 1 次；执行第 N 步才读该步文件与直链必读项；轻量档体量门见第 8 步。
 
-## 状态流转
-
-```
-draft ──提请评审──> pending_review ──指定审批人批准──> approved
-                          │                              │
-                          ├──驳回──> rejected             └──被新 proposal 替代──> superseded
-                          └──退回修改──> draft
-```
-
-状态流转操作语义见 [references/steps/step-9.md](references/steps/step-9.md)「评审与状态流转规则」。
+| # | 步骤 | 细则 |
+| - | ---- | ---- |
+| 1 | 输入校验与故事复述澄清（含档位复核） | [step-1](references/steps/step-1.md) |
+| 2 | 现状与影响面复查（只写事实） | [step-2](references/steps/step-2.md) |
+| 3 | 范围决策（只写决策） | [step-3](references/steps/step-3.md) |
+| 4 | 业务建模（最小五项） | [step-4](references/steps/step-4.md) |
+| 5 | 方案与技术可行性 | [step-5](references/steps/step-5.md) |
+| 6 | 质量属性评估（六维度 + 安全） | [step-6](references/steps/step-6.md) |
+| 7 | 验收标准与测试策略（单一映射表） | [step-7](references/steps/step-7.md) |
+| 8 | 编写 proposal 草稿并自检（两段式，0.x/draft） | [step-8](references/steps/step-8.md) |
+| 9 | 评审修订与批准正式化（1.0/approved） | [step-9](references/steps/step-9.md) |
 
 ## 分支衔接
 
-**流程前后继**：上游——product_story（已批准用户故事）；下游——product_design（批准后触发）。
-
-**proposal 随故事树进行**：story 已在主树落盘合并（见 product_story 分支衔接）；本技能在已建的故事树 `feat/AXY-<N>-<slug>` 上进行（同目录 `docs/product/AXY-<N>-<slug>/`），编写、评审、批准全部在该分支上进行；proposal 不单独收束合并，随故事分支在完工时一并经 worktree-pr 合并——story 小 PR 与故事完工 PR 各自独立。
-
-**依赖门控**：deps_declared 所列上游故事未准出时，第 2 步与第 4 步不得启动（`replay.mjs ready` 核对，硬门禁 8）；互不依赖的兄弟故事的故事分支可并行，合并顺序按 ai-state 事件流登记顺序。
+- 上下游：product_story → product_design。
+- 随故事树 `feat/AXY-<N>-<slug>`（目录 `docs/product/AXY-<N>-<slug>/`）编写、评审、批准；不单独收束，随故事分支经 worktree-pr 合并。
+- 依赖门控：上游未准出时第 2、4 步不得启动（`replay.mjs ready`，硬门禁 8）；兄弟分支可并行，合并顺序按 ai-state 登记。
 
 ## 输出物
 
-- `docs/product/AXY-<N>-<slug>/proposal.md` — proposal 决策表主文（与 story.md 同目录，模板见 [templates/proposal.md](templates/proposal.md)）
-- `docs/product/AXY-<N>-<slug>/proposal-appendix.md` — 理由附录（同目录，与主文同版本演进，模板见 [templates/proposal-appendix.md](templates/proposal-appendix.md)）
-- 第 9 步批准后向衔接技能传递的交接清单：业务约束、质量目标、风险清单、未决项
+- `docs/product/AXY-<N>-<slug>/proposal.md` + `proposal-appendix.md`（模板 [proposal.md](templates/proposal.md) / [proposal-appendix.md](templates/proposal-appendix.md)）
+- 交接清单：业务约束/质量目标/风险清单/未决项 + 档位
 
 ## 衔接技能
 
-proposal 获批准（status approved、version 1.0）后，触发 `/product_design`（统一 SDD 设计技能，覆盖前后端）；交接四项（业务约束、质量目标、风险清单、未决项）与触发条件细则见 [references/steps/step-9.md](references/steps/step-9.md)「衔接技能触发条件」。
+批准（approved、1.0）后触发 `/product_design`；交接与触发条件见 [step-9](references/steps/step-9.md)「衔接技能触发条件」。rejected 修订后从第 8 步重入；superseded 不触发。
 
-被 rejected 的 proposal 修订后从第 8 步重新进入流程；superseded 的 proposal 不再触发衔接技能。
-
-## 反模式对照表
-
-见 [references/anti-patterns.md](references/anti-patterns.md)（流程起手读一次）。
+反模式见 [references/anti-patterns.md](references/anti-patterns.md)。
