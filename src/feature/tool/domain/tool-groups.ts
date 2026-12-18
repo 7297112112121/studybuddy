@@ -10,9 +10,13 @@ import {
   type AdminToolView,
 } from "@/feature/tool/validation";
 
-/** 组展示名映射:新组随工具行种子在此登记展示词汇。 */
+/** 组展示名映射:新组随工具行种子在此登记展示词汇(中文业务命名,
+ *  不出现 CRUD 等技术术语)。 */
 const TOOL_GROUP_DISPLAY_NAMES: Record<string, string> = {
-  [TOOL_GROUP_CALENDAR_CRUD]: "日程CRUD",
+  [TOOL_GROUP_CALENDAR_CRUD]: "日程管理",
+  plan_crud: "计划管理",
+  classroom_crud: "课堂代码管理",
+  question_bank: "题库管理",
 };
 
 /** 组展示名取值(服务端组视图与前端派生共用同一词汇)。 */

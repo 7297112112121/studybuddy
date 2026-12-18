@@ -109,7 +109,7 @@ describe("AgentConfigForm 配置表单", () => {
       </NextIntlClientProvider>,
     );
 
-    fireEvent.click(screen.getByRole("checkbox", { name: /日程CRUD/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /日程管理/ }));
 
     const calls = onToggleTool.mock.calls as Array<[string, boolean]>;
     expect(calls.filter(([toolId]) => toolId !== "tool-9")).toEqual([
@@ -160,7 +160,7 @@ describe("AgentConfigForm 配置表单", () => {
       </NextIntlClientProvider>,
     );
 
-    fireEvent.click(screen.getByRole("checkbox", { name: /日程CRUD/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /日程管理/ }));
 
     const calls = onToggleTool.mock.calls as Array<[string, boolean]>;
     expect(calls).toEqual([
