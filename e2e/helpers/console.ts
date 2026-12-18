@@ -52,6 +52,12 @@ const GLOBAL_WHITELIST: WhitelistEntry[] = [
     reason:
       "退出登录后旧页 ChatRail 重取,未登录 401 属登录态切换既有噪音,UI 由会话守卫承接",
   },
+  {
+    source: /\/api\/chat\/previews/,
+    status: 401,
+    reason:
+      "退出登录后旧页 ChatRail 重取,未登录 401 属登录态切换既有噪音(与 /api/chat/agents 同口径)",
+  },
 ];
 
 /** 条目是否命中(issue 与白名单匹配)。 */

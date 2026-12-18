@@ -2,7 +2,9 @@
  * 日程日历周视图 e2e(AXY-22+23 用例家族归并):月视图交互已随单屏双栏
  * 重做移除,原 AXY-22 月视图域用例按 e2e 纪律迁移归并于本文件。被测交互
  * 已不存在的用例删除:周↔月切换、编辑改所属日期(编辑卡无日期控件)、
- * ?month= 深链回退、迷你月历条目摘要(侧栏宽度裁决不带摘要)。
+ * ?month= 深链回退、迷你月历条目摘要(侧栏宽度裁决不带摘要)。UI-1 增补:
+ * 翻周导航行退役(周导航=周一锚深链/迷你月历点日)、右栏两卡并一卡
+ * (AgendaSideCard 分段互斥渲染,断言前先切分页)。
  * 周一锚深链用固定字面;今日锚语义(实时线/今日高亮/今日读域)保留真实时钟。
  */
 import { expect, test, type Page, type Route } from "@playwright/test";
@@ -46,6 +48,30 @@ function todayPanel(page: Page) {
   return page.getByTestId("today-panel");
 }
 
+/** 右栏合并卡分段切换(UI-1 两卡并一卡):两分页互斥渲染,断言前先切到位。 */
+async function openAgendaTab(
+  page: Page,
+  tab: "today" | "unscheduled",
+): Promise<void> {
+  await page
+    .getByRole("button", { name: tab === "today" ? "今日安排" : "本周未安排" })
+    .click();
+}
+
+/** 日期字面 → 所在周周一(周导航唯一入口:翻周导航行已随 UI-1 退役)。 */
+function mondayOf(date: string): string {
+  const d = new Date(`${date}T00:00:00`);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return fmt(d);
+}
+
+/** 日期字面 ± 天数(周锚深链派生用)。 */
+function addDays(date: string, days: number): string {
+  const d = new Date(`${date}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return fmt(d);
+}
+
 test.describe("AXY-22+23 日程日历周视图", () => {
   test("R9:未登录直达 /calendar → 重定向 /login,响应不含日历内容", async ({
     page,
@@ -85,13 +111,13 @@ test.describe("AXY-22+23 日程日历周视图", () => {
     // 实时线在场(R2/D-05:开屏即今天所在周,免切换可见)
     await expect(page.getByTestId("now-line")).toBeVisible();
 
-    // 翻上一周 → 实时线隐藏;「今天」返回 → 恢复(R11)。导航为服务端 Link(asChild → <a>)
-    await page.getByRole("link", { name: "上一周" }).click();
-    await expect(page).toHaveURL(/\/calendar\?week=\d{4}-\d{2}-\d{2}$/);
+    // 翻上一周 → 实时线隐藏;回到本周 → 恢复(R11)。周导航=周一锚深链
+    // (翻周导航行已随 UI-1 退役,迷你月历点日与深链同入口)
+    await page.goto(`/calendar?week=${addDays(mondayOf(today), -7)}`);
     await expect(page.getByTestId("now-line")).toHaveCount(0);
     await expect(page.getByText("这周还没有安排")).toBeVisible();
 
-    await page.getByRole("link", { name: "今天" }).click();
+    await page.goto("/calendar");
     await expect(page.getByTestId("now-line")).toBeVisible();
     await expect(weekBlock(page, "高数复习")).toBeVisible();
   });
@@ -208,15 +234,19 @@ test.describe("AXY-22+23 日程日历周视图", () => {
     await dialog.getByRole("button", { name: "添加" }).click();
     await expect(dialog).toHaveCount(0);
 
+    // 分页互斥:无时间条目归未安排分页(UI-1 合并卡默认今日安排分页)
+    await openAgendaTab(page, "unscheduled");
     const unscheduled = unscheduledPanel(page);
     await expect(unscheduled.getByText("交英语作业")).toBeVisible();
     await expect(weekBlock(page, "交英语作业")).toHaveCount(0);
 
-    // 两卡互斥:无时间条目归未安排卡,今日日程卡只收已安排时间——不含、呈空态
+    // 今日安排分页只收已安排时间——不含、呈空态
+    await openAgendaTab(page, "today");
     await expect(todayPanel(page).getByText("交英语作业")).toHaveCount(0);
     await expect(todayPanel(page).getByText("这天还没有安排")).toBeVisible();
 
     // 点行进编辑卡预填原值(行内无编辑按钮,AXY-34 点行编辑)
+    await openAgendaTab(page, "unscheduled");
     await unscheduled.getByRole("button", { name: "交英语作业" }).click();
     await expect(
       page.getByRole("dialog").locator("#calendar-entry-title"),
@@ -224,15 +254,16 @@ test.describe("AXY-22+23 日程日历周视图", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    // 跨周导航:固定周一字面深链 → 条目随查看周隐藏;「今天」返回 → 恢复(R10)
+    // 跨周导航:固定周一字面深链 → 条目随查看周隐藏;回到本周 → 恢复(R10)
     await page.goto("/calendar?week=2026-11-09");
+    await openAgendaTab(page, "unscheduled");
     await expect(unscheduled.getByText("交英语作业")).toHaveCount(0);
     await expect(
       unscheduled.getByText("本周没有未安排时间的事项"),
     ).toBeVisible();
 
-    await page.getByRole("link", { name: "今天" }).click();
-    await expect(page).toHaveURL(/\/calendar\?week=\d{4}-\d{2}-\d{2}$/);
+    await page.goto("/calendar");
+    await openAgendaTab(page, "unscheduled");
     await expect(unscheduled.getByText("交英语作业")).toBeVisible();
   });
 
@@ -272,6 +303,7 @@ test.describe("AXY-22+23 日程日历周视图", () => {
     await expect(dialog).toHaveCount(0);
 
     await expect(todayPanel(page).getByText("14:00–15:30")).toBeVisible();
+    await openAgendaTab(page, "unscheduled");
     const unscheduledRow = unscheduledPanel(page)
       .locator("ul > li")
       .filter({ hasText: "交英语作业" });
@@ -413,6 +445,7 @@ test.describe("AXY-34 日程表单与入口调整", () => {
     await dialog.locator("#calendar-entry-title").fill("周计划整理");
     await dialog.getByRole("button", { name: "添加" }).click();
     await expect(dialog).toHaveCount(0);
+    await openAgendaTab(page, "unscheduled");
     await expect(unscheduledPanel(page).getByText("周计划整理")).toBeVisible();
     await expect(weekBlock(page, "周计划整理")).toHaveCount(0);
   });
@@ -457,7 +490,8 @@ test.describe("AXY-34 日程表单与入口调整", () => {
     await createDialog.getByRole("button", { name: "添加" }).click();
     await expect(createDialog).toHaveCount(0);
 
-    // 点行进编辑卡:预填标题,开关初始关(AC-6)
+    // 点行进编辑卡:预填标题,开关初始关(AC-6)——先切未安排分页
+    await openAgendaTab(page, "unscheduled");
     await unscheduledPanel(page)
       .getByRole("button", { name: "交英语作业" })
       .click();
@@ -479,6 +513,7 @@ test.describe("AXY-34 日程表单与入口调整", () => {
     await expect(dialog).toHaveCount(0);
     await expect(unscheduledPanel(page).getByText("交英语作业")).toHaveCount(0);
     await expect(weekBlock(page, "交英语作业")).toBeVisible();
+    await openAgendaTab(page, "today");
     await expect(todayPanel(page).getByText("09:00–10:00")).toBeVisible();
   });
 
@@ -498,10 +533,13 @@ test.describe("AXY-34 日程表单与入口调整", () => {
     await dialog.getByRole("button", { name: "添加" }).click();
     await expect(dialog).toHaveCount(0);
 
-    // 负空间直证:行内「编辑」按钮不存在(两卡),头部「新建」不存在
+    // 负空间直证:行内「编辑」按钮不存在,合并卡无「新建」头部(UI-1 合并卡无头部区;
+    // 收窄到卡内,周网格槽位按钮名含「新建条目」子串)
     await expect(page.getByRole("button", { name: "编辑" })).toHaveCount(0);
     await expect(
-      unscheduledPanel(page).getByRole("button", { name: "新建" }),
+      page
+        .getByTestId("agenda-side-card")
+        .getByRole("button", { name: "新建" }),
     ).toHaveCount(0);
 
     // 今日卡带时间行主体不可点(无时间条目专属点行编辑)
@@ -509,10 +547,11 @@ test.describe("AXY-34 日程表单与入口调整", () => {
       todayPanel(page).getByRole("button", { name: "高数复习" }),
     ).toHaveCount(0);
 
-    // 删除按钮仍在场(两卡)
+    // 删除按钮仍在场(两分页)——未安排分页需先切换
     await expect(
       todayPanel(page).getByRole("button", { name: "删除" }),
     ).toBeVisible();
+    await openAgendaTab(page, "unscheduled");
     await expect(
       unscheduledPanel(page).getByRole("button", { name: "删除" }),
     ).toBeVisible();

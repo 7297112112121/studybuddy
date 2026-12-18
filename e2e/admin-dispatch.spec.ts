@@ -101,7 +101,7 @@ async function bootstrapPublishedAgent(
     .getByTestId("agent-list")
     .getByRole("button", { name: new RegExp(agentName) });
   await expect(listItem).toBeVisible();
-  await expect(listItem.getByText("未发布")).toBeVisible();
+  await expect(listItem.getByTitle("未发布")).toBeVisible();
 
   await listItem.click();
   await page.getByRole("button", { name: "对外发布" }).click();
@@ -110,7 +110,7 @@ async function bootstrapPublishedAgent(
     .getByRole("alertdialog")
     .getByRole("button", { name: "对外发布" })
     .click();
-  await expect(listItem.getByText("已发布")).toBeVisible();
+  await expect(listItem.getByTitle("已发布")).toBeVisible();
   return agentName;
 }
 
