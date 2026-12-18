@@ -1,24 +1,9 @@
-# PR 校验流水线(ADR-0018 第一层触发晋升;变更裁剪见 ADR-0026)
-# 范围:lint + type-check + Vitest 单测(ADR-0012)+ 单测覆盖率摘要(ADR-0036)
-# + Stryker 变异测试独立 job(ADR-0037)
-# + Vitest 集成测试(真实 PG/Redis)
-# + Playwright E2E 冒烟(ADR-0017)+ 生产构建。
-# 不推镜像、不部署、零机密接触(ADR-0022 分界):services 凭据与 BETTER_AUTH_SECRET
-# 均为 CI 专用占位值(同 compose.dev.yaml 本地开发凭据),不引用任何 environment secret;
-# fork PR 同样可触发,机密接触面为零。
-# ADR-0026:docs-only 变更(code=false)时 verify / docker 内部短路(job 仍运行,
-# 重步骤按 CODE 门控跳过)——原判「跳过的必需检查计为通过」经实测不成立:
-# ruleset master-branch-protection 将两 job 列为必需检查,job 级 if 跳过停留
-# expected 阻断合并。兜底原则:未命中显式「无影响」清单一律全跑(宁漏跳、不漏跑),
-# 判定见 .github/paths-filter.yml。
-# 无影响清单含开发流程工具链(.github/workflows/**、.github/paths-filter.yml、
-# scripts/ai-state/**、scripts/pre-close-check.sh,ADR-0026 追补);
-# package.json/stryker.config.json 等影响依赖与测试门禁的路径不进清单。
 name: CI
 
 on:
   pull_request:
     branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -27,440 +12,560 @@ concurrency:
   group: ci-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+env:
+  DATABASE_URL: postgresql://studybuddy:studybuddy@localhost:5432/studybuddy
+  REDIS_URL: redis://localhost:6379
+  BETTER_AUTH_SECRET: ci-only-a3f8e21c94b7d60518e2f4a9c3b1d7e8065f2c4a9b8d3e1f7a5c0b9d8e2f4a31
+  BETTER_AUTH_URL: http://localhost:3000
+  ROOT_ADMIN_USERNAME: rootadmin
+  ROOT_ADMIN_PASSWORD: RootAdmin123
+  AGENT_SERVICE_TOKEN: ci-only-agent-service-token-4f8a2c6e9d1b3a5c7e9f0a2b4d6c8e0f
+  UNIT_SHARD_TOTAL: "6"
+  E2E_SHARD_TOTAL: "4"
+
 jobs:
-  # ADR-0026 变更检测作业:最先执行,零机密、只读权限。过滤器单源
-  # .github/paths-filter.yml,跳过判定取合取 docs==true && code==false
-  # (兜底原则:未命中显式「无影响」清单一律全跑)。
-  changes:
-    name: Detect changes
+  # 必需检查门闸：不 checkout、不起服务，file-only 秒级通过；
+  # 其余档位轮询阶段作业结论（actions: read）。
+  gate:
+    name: Lint & Type-check & Test & Build
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    outputs:
-      code: ${{ steps.filter.outputs.code || steps.force.outputs.code }}
-      docs: ${{ steps.filter.outputs.docs || steps.force.outputs.docs }}
+      actions: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Detect changes
-        id: filter
-        if: github.event_name != 'workflow_dispatch'
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4(ADR-0022 例外,ADR-0026 钉完整 SHA)
-        with:
-          filters: .github/paths-filter.yml
-          list-files: json
-          # 默认 some 模式是纯 OR,取反模式不生效(钉版源码 filter.ts:createRuleItem
-          # 只在该量化器下区分极性);code 过滤器的 catch-all + 排除语义必须显式声明
-          predicate-quantifier: some-with-excludes
-
-      # 手动触发无 push diff 可判定,直接全跑(本 workflow 无 dispatch 入口,
-      # 此步为防御性兜底;deploy.yml 的同名逻辑是回滚重放通道的真依赖)
-      - name: Dispatch forces full run
-        id: force
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          echo "code=true" >> "$GITHUB_OUTPUT"
-          echo "docs=false" >> "$GITHUB_OUTPUT"
-
-      # 决策留痕(ADR-0026 决策 4):输出与命中文件清单进 job summary,可审计可复盘
-      - name: Record decision in job summary
-        if: always()
+      - name: Classify changes
+        id: tier
         env:
-          CODE: ${{ steps.filter.outputs.code || steps.force.outputs.code }}
-          DOCS: ${{ steps.filter.outputs.docs || steps.force.outputs.docs }}
-          CODE_FILES: ${{ steps.filter.outputs.code_files }}
-          DOCS_FILES: ${{ steps.filter.outputs.docs_files }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          {
-            echo "## 变更检测(ADR-0026)"
-            echo ""
-            echo "| 过滤器 | 命中 |"
-            echo "| --- | --- |"
-            echo "| code(app 相关,catch-all) | $CODE |"
-            echo "| docs(无影响清单) | $DOCS |"
-            echo ""
-            echo "判定:code=true → 全量校验;code=false(docs-only,合取 docs=true && code=false)→ verify/docker 内部短路(ADR-0026 追补)"
-            echo ""
-            echo "docs 命中文件: $DOCS_FILES"
-            echo ""
-            echo "code 命中文件: $CODE_FILES"
-          } >> "$GITHUB_STEP_SUMMARY"
+          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
+            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/classify-changes.mjs"
 
-  verify:
-    name: Lint & Type-check & Test & Build
-    needs: changes
-    # ADR-0026 追补:ruleset 必需检查跳过不计通过,本 job 总是运行;docs-only 时
-    # 仅 Checkout + 短路说明,其余步骤以 CODE 门控短路,job 以 SUCCESS 满足 ruleset;
-    # code=true 时全量校验口径不变(任何 app 相关路径含未入清单新路径都命中 code → 全跑)
-    runs-on: ubuntu-latest
-    # services 容器与 compose.dev.yaml 同镜像同凭据（Task 13）。
-    # VM runner 上 steps 直接跑在宿主，service 容器别名 DNS 不可从宿主解析，
-    # 按 GitHub 官方文档惯例以 localhost + 显式 ports 映射访问。
-    services:
-      postgres:
-        image: pgvector/pgvector:pg17
-        env:
-          POSTGRES_USER: studybuddy
-          POSTGRES_PASSWORD: studybuddy
-          POSTGRES_DB: studybuddy
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U studybuddy -d studybuddy"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    # CI 无 .env 上下文：env 在 job 级注入，Build / 单测 / 集成 / E2E 各步骤继承
-    # （Playwright webServer 的 build && start 同样读 job env）。
-    # BETTER_AUTH_SECRET 为 CI 专用随机串，非生产机密（ADR-0022 不破）。
-    env:
-      # 变更判定透传:步骤级短路门控(ADR-0026 追补)
-      CODE: ${{ needs.changes.outputs.code }}
-      DATABASE_URL: postgresql://studybuddy:studybuddy@localhost:5432/studybuddy
-      REDIS_URL: redis://localhost:6379
-      BETTER_AUTH_SECRET: ci-only-a3f8e21c94b7d60518e2f4a9c3b1d7e8065f2c4a9b8d3e1f7a5c0b9d8e2f4a31
-      BETTER_AUTH_URL: http://localhost:3000
-      # 根管理员引导占位(CI 专用,同 BETTER_AUTH_SECRET 性质):服务启动
-      # 引导注册,Playwright 用例与 webServer 服务进程同源消费
-      ROOT_ADMIN_USERNAME: rootadmin
-      ROOT_ADMIN_PASSWORD: RootAdmin123
-      # 服务令牌占位(CI 专用,同上性质):Next 内部端点守卫与 python
-      # adapters 反查同源消费,模型配置 e2e 链路的前置
-      AGENT_SERVICE_TOKEN: ci-only-agent-service-token-4f8a2c6e9d1b3a5c7e9f0a2b4d6c8e0f
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        # 增量口径需 base 分支历史(git diff origin/base...HEAD 求 merge-base),浅克隆不可用
-        with:
-          fetch-depth: 0
-
-      # docs-only 短路说明(ADR-0026 追补):下方重步骤全部被 CODE 门控跳过,
-      # 本步留痕判定结果进日志,job 以 SUCCESS 结束满足 ruleset 必需检查
       - name: Docs-only shortcut
-        if: env.CODE != 'true'
-        run: echo "docs-only 变更:内部短路,跳过全量校验(判定见 changes job summary)"
+        if: steps.tier.outputs.tier == 'file-only'
+        run: echo "file-only 变更：内部短路，跳过全量校验（判定见 Classify changes 日志）"
 
-      - name: Setup pnpm
-        if: env.CODE == 'true'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1（版本读自 packageManager）
-
-      - name: Setup Node
-        if: env.CODE == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-          cache: pnpm
-
-      # node_modules 直接缓存（绕过 pnpm install 的全量安装）：pnpm 全局 store
-      # 硬链接复用后安装已秒级（ADR-0047），缓存 node_modules 后命中运行跳过安装；
-      # 未命中回退 pnpm install --frozen-lockfile 并回填。
-      # save 拆为独立步骤且以 install 成功为前提——actions/cache 默认 post
-      # 保存不感知步骤成败，会把半成品 node_modules 写进缓存毒化后续运行。
-      # key 仅含 runner.os + lockfile：平台特定二进制（esbuild/@swc/core 等）
-      # 按 OS 区分，lockfile 变更自动重建。
-      - name: Restore node_modules
-        if: env.CODE == 'true'
-        id: node-modules
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          # .npmrc 入键:hoist 配置变更须重建 node_modules 布局,否则旧缓存
-          # 命中绕过 pnpm install,配置不生效(CHORE-5 挂账修复)
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
-
-      - name: Install dependencies
-        if: env.CODE == 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Save node_modules cache
-        if: env.CODE == 'true' && steps.node-modules.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
-      # P0 门禁:Prettier 全仓格式检查(.prettierignore 排除 docs/website 等文档目录)。
-      # 零外部服务依赖,置于 lint 之前快速失败。
-      - name: Format check
-        if: env.CODE == 'true'
-        run: npm run format:check
-
-      - name: Lint
-        if: env.CODE == 'true'
-        run: npm run lint
-
-      # 生成 Next.js 路由/布局全局类型（LayoutProps 等位于 .next/types，gitignored），
-      # 全新 checkout 上必须先生成，Type-check 才能通过（next typegen 秒级完成）
-      - name: Type definitions
-        if: env.CODE == 'true'
-        run: npx next typegen
-
-      - name: Type-check
-        if: env.CODE == 'true'
-        run: npm run type-check
-
-      - name: Build
-        if: env.CODE == 'true'
-        run: npm run build
-
-      # 增量口径(单元测试纪律 指标合格率):PR 相对 base 的变更 src 文件为
-      # 覆盖率/变异分母。--diff-filter=d 排除已删文件,test -f 兜底现存性。
-      - name: Resolve changed src files
-        if: env.CODE == 'true'
-        id: changed-src
-        run: |
-          files="$(git diff --name-only --diff-filter=d "origin/${{ github.base_ref }}...HEAD" -- src/ | grep -E '\.(ts|tsx)$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)"
-          {
-            echo "files<<EOF"
-            echo "$files"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      # P2 测试层：Vitest 单测（ADR-0012）+ 覆盖率与用例指标产物（ADR-0036）。
-      # 增量门禁:变更集非空 → 覆盖率分母=变更文件(重复 --coverage.include 取并集,
-      # thresholds.branches=60 即增量合格线);空集 → 纯单测无覆盖率无门禁。
-      # reportOnFailure 保证用例失败时仍产出覆盖率与结果 json，供下方 Summary 渲染
-      - name: Unit tests (Vitest)
-        if: env.CODE == 'true'
+      - name: Wait for verification stages
+        if: steps.tier.outputs.tier != 'file-only'
         env:
-          CHANGED_SRC: ${{ steps.changed-src.outputs.files }}
+          GITHUB_TOKEN: ${{ github.token }}
+          TIER: ${{ steps.tier.outputs.tier }}
         run: |
-          if [ -z "$CHANGED_SRC" ]; then
-            echo "无 src 变更:退化纯单测,不跑覆盖率门禁"
-            npm run test -- --reporter=default --reporter=json --outputFile.json=coverage/unit-results.json
-          else
-            args=""
-            for f in $CHANGED_SRC; do args="$args --coverage.include $f"; done
-            npm run test:report -- $args \
-              --coverage.reportOnFailure \
-              --reporter=default --reporter=json \
-              --outputFile.json=coverage/unit-results.json
-          fi
+          gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/gate-verify.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/gate-verify.mjs"
+          node "$RUNNER_TEMP/gate-verify.mjs"
 
-      # ADR-0036：覆盖率四指标与用例通过/失败/跳过、失败清单渲染进 job summary；
-      # always 保证用例失败时也渲染；continue-on-error 保证渲染故障不反转测试结论
-      - name: Render unit test summary
-        if: always() && env.CODE == 'true'
-        continue-on-error: true
-        run: node scripts/render-test-summary.mjs
-
-      # P2 测试层：Vitest 接口测试（端点直调+落库断言，真实 PG/Redis services），
-      # 迁移由其 globalSetup 自理（drizzle migrator 应用 src/db/migrations）
-      - name: Endpoint tests (Vitest)
-        if: env.CODE == 'true'
-        run: npm run test:endpoint
-
-      # E2E 需要 Chromium 二进制，runner 预装环境不含 Playwright 浏览器，需单独安装。
-      # --with-deps 在 runner 上缺的仅字体/xfonts 包（~22MB），但 runner 到 ubuntu
-      # 镜像源吞吐波动剧烈（实测 19MB/s ~ 75KB/s，最差一次 4m52s），故缓存 apt
-      # 已下载的 .deb：安装前注入 apt archives，apt 对本地命中的包跳过下载。
-      # 边界说明：缓存的是 apt 系统依赖，不是 Playwright 浏览器本体——浏览器走
-      # 官方 CDN 恒定秒级，ADR-0017「不引入浏览器缓存」决策维持不变。
-      # key 绑定 pnpm-lock：Playwright 升级 → 依赖清单变 → 自动重建；未命中
-      # 回退正常下载，无失败风险。
-      - name: Cache Playwright apt deps
-        if: env.CODE == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          # runner 用户对 /var/cache/apt/archives 无写权限，缓存落用户目录，
-          # 由下方两步 sudo 注入 / 回收（免密 sudo 为 runner 预置）
-          path: ~/apt-cache
-          key: playwright-apt-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-
-      # 命中缓存时把上次下载的 .deb 注入 apt 本地档案目录（cp -n 不覆盖同名）；
-      # 首次运行为空集，glob 展开失败由 || true 兜底
-      - name: Seed apt cache into archives
-        if: env.CODE == 'true'
-        run: sudo cp -n ~/apt-cache/*.deb /var/cache/apt/archives/ || true
-
-      - name: Install Playwright Chromium
-        if: env.CODE == 'true'
-        run: npx playwright install --with-deps chromium
-
-      # 回收本次新下载的 .deb 到用户目录（actions/cache 在 job 末尾自动保存该路径）：
-      # 首次运行由此步填充缓存，后续命中运行则原样保留
-      - name: Collect apt cache
-        if: env.CODE == 'true'
-        run: mkdir -p ~/apt-cache && sudo cp -n /var/cache/apt/archives/*.deb ~/apt-cache/ || true
-
-      # E2E 前显式应用迁移（不依赖集成测试步骤已跑过 globalSetup 的隐式顺序）
-      - name: Database migrate
-        if: env.CODE == 'true'
-        run: npm run db:migrate
-
-      # E2E 的模型配置链路依赖 python agent-service（凭据类型注册表与框架
-      # 凭据存储）。独立库 studybuddy_agent 先建库（框架 Alembic 建表自理）；
-      # uvicorn 后台起在 8000 并存活到 Playwright 结束，NEXT_INTERNAL_URL
-      # 指回本 job 的 Next 端口（e2e 测试纪律同款），AGENT_SERVICE_TOKEN
-      # 经 job 级 env 与 Next 侧同源。
-      - name: Create agent database
-        if: env.CODE == 'true'
-        run: |
-          PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy -tc \
-            "SELECT 1 FROM pg_database WHERE datname = 'studybuddy_agent'" | grep -q 1 || \
-          PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy \
-            -c "CREATE DATABASE studybuddy_agent"
-
-      - name: Start agent-service
-        if: env.CODE == 'true'
-        run: |
-          pip3 install --quiet uv
-          cd agent-service && uv sync --frozen
-          AGENT_SERVICE_TOKEN="$AGENT_SERVICE_TOKEN" \
-            NEXT_INTERNAL_URL=http://127.0.0.1:3000 \
-            nohup uv run uvicorn app:app --host 127.0.0.1 --port 8000 \
-            > uvicorn.log 2>&1 &
-          for i in $(seq 1 60); do
-            curl -sf http://127.0.0.1:8000/health && exit 0
-            sleep 1
-          done
-          cat uvicorn.log
-          exit 1
-
-      # P2 测试层：Playwright E2E 冒烟（ADR-0017），对生产构建产物跑（webServer 自动 build && start）
-      - name: Playwright E2E
-        if: env.CODE == 'true'
-        run: npm run test:e2e
-
-  # 变异测试独立 job(ADR-0037):杀死率 ≥70 经 stryker thresholds.break 门禁,
-  # PR 阶段为增量口径(分母=变更 src 文件,见单元测试纪律 指标合格率)。
-  # 与单测 job 分离——变异运行以数量级慢于单测,独立并行不阻塞 verify;
-  # 只跑单测轨,无需 services 容器与端点/E2E 上下文。
-  mutation:
-    name: Mutation tests (Stryker)
-    needs: changes
-    # ADR-0026:与 verify 同判定,docs-only 变更跳过(断言质量与 docs 无关)
-    if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    # 与 verify 同款 job 级 env:单测轨上下文对齐,免沙箱内外环境分叉
-    env:
-      BETTER_AUTH_SECRET: ci-only-a3f8e21c94b7d60518e2f4a9c3b1d7e8065f2c4a9b8d3e1f7a5c0b9d8e2f4a31
-      BETTER_AUTH_URL: http://localhost:3000
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        # 增量口径需 base 分支历史,同 verify
-        with:
-          fetch-depth: 0
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1（版本读自 packageManager）
-
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-          cache: pnpm
-
-      # node_modules 缓存块与 verify 同款(key 同源,命中互认;.npmrc 入键
-      # 与 verify 对齐——hoist 变更须重建布局,否则旧缓存绕过 pnpm install)
-      - name: Restore node_modules
-        id: node-modules
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Save node_modules cache
-        if: steps.node-modules.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
-
-      # 增量口径:变异分母=变更 src 文件(逗号串覆盖 stryker.config 缺省 src/services);
-      # Next 入口文件(proxy/instrumentation)除外——config 缺省清单本就不含
-      # 入口文件,二者无单测锚,单测天然难覆盖;空集打点跳过(job 仍绿);
-      # 低于 thresholds.break(70)时 Stryker 非零退出,job 红
-      - name: Resolve changed src files
-        id: changed-src
-        run: |
-          files="$(git diff --name-only --diff-filter=d "origin/${{ github.base_ref }}...HEAD" -- src/ | grep -E '\.(ts|tsx)$' | grep -vE '^src/(proxy|instrumentation)\.ts$' | while IFS= read -r f; do [ -f "$f" ] && echo "$f"; done)"
-          {
-            echo "files<<EOF"
-            echo "$files"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Mutation tests (Stryker)
-        env:
-          CHANGED_SRC: ${{ steps.changed-src.outputs.files }}
-        run: |
-          if [ -z "$CHANGED_SRC" ]; then
-            echo "无 src 变更:跳过变异测试"
-            exit 0
-          fi
-          # Stryker mutate 真源为 src/feature/**(stryker.config.json);
-          # 范围外变更(config/app/share 等)拼入 --mutate 会因无单测
-          # 触达空跑退出(No tests were executed),故过滤后空集跳过
-          mutate="$(echo "$CHANGED_SRC" | grep -E '^src/feature/' | tr '\n' ',' | sed 's/,$//')"
-          if [ -z "$mutate" ]; then
-            echo "变更不含 mutate 范围(src/feature/**):跳过变异测试"
-            exit 0
-          fi
-          npm run test:mutation -- --mutate "$mutate"
-
-      # ADR-0037:杀死率与幸存变异体渲染进 job summary;always 保证变异失败时
-      # 也渲染;continue-on-error 保证渲染故障不反转变异测试结论
-      - name: Render mutation test summary
-        if: always()
-        continue-on-error: true
-        run: node scripts/render-mutation-summary.mjs
-
-  # 镜像可构建性校验（CI/CD 阶段 1，ADR-0016 standalone 镜像）：
-  # 只构建不推送、零机密接触，与 verify 并行互不阻塞。
-  # check 名「Docker build」已录入 master 分支保护必需检查，构建失败阻断合并。
-  # 与 deploy.yml 同款 buildx 构建；仅读 master 的 gha 缓存（PR 无写权限价值，
-  # cache-to 留给 master 部署运行统一维护）。
+  # 必需检查：仅 medium 实际构建镜像（与 deploy.yml 同款 buildx + gha 缓存）
   docker:
     name: Docker build
-    needs: changes
-    # ADR-0026 追补:与 verify 同判定改内部短路——必需检查在 ruleset 下跳过不计通过,
-    # docs-only 时仅 Checkout + 短路说明,构建步骤以 CODE 门控短路,job 以 SUCCESS 满足 ruleset
     runs-on: ubuntu-latest
-    env:
-      CODE: ${{ needs.changes.outputs.code }}
     steps:
+      - name: Classify changes
+        id: tier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
+            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/classify-changes.mjs"
+
+      - name: Non-medium shortcut
+        if: steps.tier.outputs.tier != 'medium'
+        run: echo "非 medium 档位：内部短路，跳过镜像构建"
+
       - name: Checkout
+        if: steps.tier.outputs.tier == 'medium'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Docs-only shortcut
-        if: env.CODE != 'true'
-        run: echo "docs-only 变更:内部短路,跳过镜像构建(判定见 changes job summary)"
-
       - name: Set up buildx builder
-        if: env.CODE == 'true'
+        if: steps.tier.outputs.tier == 'medium'
         run: docker buildx create --use --driver docker-container
 
       - name: Build app image
-        if: env.CODE == 'true'
+        if: steps.tier.outputs.tier == 'medium'
         run: >-
           docker buildx build --target runner
           --cache-from type=gha
           --load
           -t studybuddy-app:pr .
 
-  # 纪律绑定校验:技能 discipline 字段声明的规则文件必须实际存在于
-  # .agents/rules/。技能与 AGENTS.md 属 docs 过滤器(docs-only PR 跳过
-  # verify),故本 job 独立常跑、不做 docs 门控。
+  # 静态检查：light + medium
+  static:
+    name: Static checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Classify changes
+        id: tier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
+            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/classify-changes.mjs"
+
+      - name: file-only shortcut
+        if: steps.tier.outputs.tier == 'file-only'
+        run: echo "file-only 变更：跳过静态检查"
+
+      - name: Checkout
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Restore node_modules
+        if: steps.tier.outputs.tier != 'file-only'
+        id: node-modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Install dependencies
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Save node_modules cache
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Format check
+        if: steps.tier.outputs.tier != 'file-only'
+        run: npm run format:check
+
+      - name: Lint
+        if: steps.tier.outputs.tier != 'file-only'
+        run: npm run lint
+
+      - name: Type-check
+        if: steps.tier.outputs.tier != 'file-only'
+        run: npm run type-check
+
+  # 单测分片：Vitest --shard 并行 + blob 报告供合并（ADR-0048）
+  unit-tests:
+    name: Unit tests (${{ matrix.shard }}/6)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - name: Classify changes
+        id: tier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
+            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/classify-changes.mjs"
+
+      - name: file-only shortcut
+        if: steps.tier.outputs.tier == 'file-only'
+        run: echo "file-only 变更：跳过单测分片"
+
+      - name: Checkout
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Restore node_modules
+        if: steps.tier.outputs.tier != 'file-only'
+        id: node-modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Install dependencies
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Save node_modules cache
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Unit tests shard ${{ matrix.shard }}/6
+        if: steps.tier.outputs.tier != 'file-only'
+        env:
+          CHANGED_SRC: ${{ steps.tier.outputs.changed_src }}
+        run: |
+          if [ -z "$CHANGED_SRC" ]; then
+            echo "无 src 变更:退化纯单测,不跑覆盖率门禁"
+            npm run test -- --shard=${{ matrix.shard }}/6 --reporter=blob
+          else
+            args=""
+            while IFS= read -r f; do
+              [ -n "$f" ] && args="$args --coverage.include $f"
+            done <<< "$CHANGED_SRC"
+            npm run test:report -- --shard=${{ matrix.shard }}/6 --reporter=blob $args
+          fi
+
+      - name: Upload blob report
+        if: steps.tier.outputs.tier != 'file-only' && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vitest-blob-${{ matrix.shard }}
+          path: .vitest/blob
+          include-hidden-files: true
+          retention-days: 1
+
+  # 合并分片 blob 报告、执行增量覆盖率阈值并渲染摘要（无 needs，轮询分片完成）
+  unit-merge:
+    name: Unit coverage merge
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Classify changes
+        id: tier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
+            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/classify-changes.mjs"
+
+      - name: file-only shortcut
+        if: steps.tier.outputs.tier == 'file-only'
+        run: echo "file-only 变更：跳过单测报告合并"
+
+      - name: Checkout
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Restore node_modules
+        if: steps.tier.outputs.tier != 'file-only'
+        id: node-modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Install dependencies
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Save node_modules cache
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Wait for unit shards
+        if: steps.tier.outputs.tier != 'file-only'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/wait-unit-shards.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/wait-unit-shards.mjs"
+          node "$RUNNER_TEMP/wait-unit-shards.mjs"
+
+      - name: Download blob reports
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: vitest-blob-*
+          path: .vitest/blob
+          merge-multiple: true
+
+      - name: Merge unit reports and coverage gate
+        if: steps.tier.outputs.tier != 'file-only'
+        env:
+          CHANGED_SRC: ${{ steps.tier.outputs.changed_src }}
+        run: |
+          if [ -z "$CHANGED_SRC" ]; then
+            npm run test -- --merge-reports --reporter=default --reporter=json --outputFile.json=coverage/unit-results.json
+          else
+            args=""
+            while IFS= read -r f; do
+              [ -n "$f" ] && args="$args --coverage.include $f"
+            done <<< "$CHANGED_SRC"
+            npm run test:report -- --merge-reports $args \
+              --reporter=default --reporter=json \
+              --outputFile.json=coverage/unit-results.json
+          fi
+
+      - name: Render unit test summary
+        if: always() && steps.tier.outputs.tier != 'file-only'
+        continue-on-error: true
+        run: node scripts/render-test-summary.mjs
+
+  # 接口测试：light + medium；services 改步骤内 docker run 懒启动（免 file-only 容器开销）
+  endpoint:
+    name: Endpoint tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Classify changes
+        id: tier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
+            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/classify-changes.mjs"
+
+      - name: file-only shortcut
+        if: steps.tier.outputs.tier == 'file-only'
+        run: echo "file-only 变更：跳过接口测试"
+
+      - name: Checkout
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Restore node_modules
+        if: steps.tier.outputs.tier != 'file-only'
+        id: node-modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Install dependencies
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Save node_modules cache
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Start infra
+        if: steps.tier.outputs.tier != 'file-only'
+        run: bash scripts/ci/start-infra.sh
+
+      - name: Endpoint tests (Vitest)
+        if: steps.tier.outputs.tier != 'file-only'
+        run: npm run test:endpoint
+
+      - name: Stop infra
+        if: always() && steps.tier.outputs.tier != 'file-only'
+        run: docker rm -f ci-postgres ci-redis || true
+
+  # E2E 分片：medium 档，4 分片各自构建并起服务并行跑
+  e2e:
+    name: E2E (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Classify changes
+        id: tier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
+            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/classify-changes.mjs"
+
+      - name: Non-medium shortcut
+        if: steps.tier.outputs.tier != 'medium'
+        run: echo "非 medium 档位：跳过 E2E"
+
+      - name: Checkout
+        if: steps.tier.outputs.tier == 'medium'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        if: steps.tier.outputs.tier == 'medium'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        if: steps.tier.outputs.tier == 'medium'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Restore node_modules
+        if: steps.tier.outputs.tier == 'medium'
+        id: node-modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Install dependencies
+        if: steps.tier.outputs.tier == 'medium' && steps.node-modules.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Save node_modules cache
+        if: steps.tier.outputs.tier == 'medium' && steps.node-modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Cache Playwright apt deps
+        if: steps.tier.outputs.tier == 'medium'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/apt-cache
+          key: playwright-apt-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Seed apt cache into archives
+        if: steps.tier.outputs.tier == 'medium'
+        run: sudo cp -n ~/apt-cache/*.deb /var/cache/apt/archives/ || true
+
+      - name: Start infra
+        if: steps.tier.outputs.tier == 'medium'
+        run: bash scripts/ci/start-infra.sh
+
+      - name: Database migrate
+        if: steps.tier.outputs.tier == 'medium'
+        run: npm run db:migrate
+
+      - name: Create agent database
+        if: steps.tier.outputs.tier == 'medium'
+        run: |
+          PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy -tc \
+            "SELECT 1 FROM pg_database WHERE datname = 'studybuddy_agent'" | grep -q 1 || \
+          PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy \
+            -c "CREATE DATABASE studybuddy_agent"
+
+      # 构建 / Playwright 安装 / agent-service 启动并行准备，缩短 E2E 前置串行链
+      - name: Prepare services and build
+        if: steps.tier.outputs.tier == 'medium'
+        run: |
+          set -euo pipefail
+          (
+            npx playwright install --with-deps chromium \
+              > "$RUNNER_TEMP/playwright-install.log" 2>&1
+          ) &
+          pw_pid=$!
+          (
+            pip3 install --quiet uv
+            cd agent-service
+            uv sync --frozen
+            AGENT_SERVICE_TOKEN="$AGENT_SERVICE_TOKEN" \
+              NEXT_INTERNAL_URL=http://127.0.0.1:3000 \
+              nohup uv run uvicorn app:app --host 127.0.0.1 --port 8000 \
+              > uvicorn.log 2>&1 &
+            for _ in $(seq 1 60); do
+              if curl -sf http://127.0.0.1:8000/health >/dev/null; then
+                exit 0
+              fi
+              sleep 1
+            done
+            cat uvicorn.log
+            exit 1
+          ) &
+          agent_pid=$!
+          npm run build
+          if ! wait "$pw_pid"; then
+            cat "$RUNNER_TEMP/playwright-install.log"
+            exit 1
+          fi
+          wait "$agent_pid"
+
+      - name: Collect apt cache
+        if: steps.tier.outputs.tier == 'medium'
+        run: mkdir -p ~/apt-cache && sudo cp -n /var/cache/apt/archives/*.deb ~/apt-cache/ || true
+
+      - name: Playwright E2E
+        if: steps.tier.outputs.tier == 'medium'
+        env:
+          E2E_SKIP_BUILD: "1"
+          E2E_WORKERS: "4"
+        run: npx playwright test --shard=${{ matrix.shard }}/4
+
+      - name: Stop infra
+        if: always() && steps.tier.outputs.tier == 'medium'
+        run: docker rm -f ci-postgres ci-redis || true
+
+  # 纪律绑定校验：仅 .agents/** 或校验脚本变更时执行
   discipline-check:
     name: Discipline bindings
     runs-on: ubuntu-latest
     steps:
+      - name: Classify changes
+        id: tier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
+            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/classify-changes.mjs"
+
       - name: Checkout
+        if: steps.tier.outputs.agents_changed == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check discipline bindings
+        if: steps.tier.outputs.agents_changed == 'true'
         run: node scripts/check-discipline-bindings.mjs

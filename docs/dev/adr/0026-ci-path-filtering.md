@@ -7,7 +7,7 @@ description: paths-filter v4 job 裁剪
 
 ## 状态
 
-已接受
+已接受（PR 侧裁剪改由 ADR-0048 三档清单判定；deploy 侧仍适用本 ADR）
 
 ## 日期
 
