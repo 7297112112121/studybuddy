@@ -28,6 +28,13 @@ export async function listPresetAgents(
       presetId: definition.presetId,
       name: definition.name,
       description: definition.description,
+      // 配置展示字段随视图透出(添加确认弹窗呈现;未配置即缺省)
+      ...(definition.systemPrompt !== undefined
+        ? { systemPrompt: definition.systemPrompt }
+        : {}),
+      ...(definition.chatConfig !== undefined
+        ? { chatConfig: definition.chatConfig }
+        : {}),
       added: row !== undefined,
       ...(row ? { agentId: row.agentId } : {}),
     };

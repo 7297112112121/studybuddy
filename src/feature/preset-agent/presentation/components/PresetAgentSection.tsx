@@ -2,13 +2,23 @@
 
 /**
  * 预定义 agent 区段(AXY-50):AgentManagerPanel 侧栏内嵌区段——清单行式
- * 列表(名称+说明+添加钮)、已添加禁用态、添加在途/行内失败、装载失败
- * 重试与空态(BR-06)。呈现壳订阅 preset store,事件直转 action;组件
+ * 列表(名称+说明+添加钮)、已添加禁用态、装载失败重试与空态(BR-06)。
+ * 卡片「添加」为弹窗入口:确认弹窗列出全部预定义 agent 及其配置(名称/
+ * 描述/系统提示词/对话配置摘要),逐条目确认添加(已添加禁用),确认走
+ * store addPresetInstance。呈现壳订阅 preset store,事件直转 action;组件
  * 蓝本 studybuddyui/components/preset-agent-section/。
  */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { usePresetAgentsStore } from "@/feature/preset-agent/presentation/store";
 
 export default function PresetAgentSection() {
@@ -19,6 +29,8 @@ export default function PresetAgentSection() {
   const addErrorPresetId = usePresetAgentsStore((s) => s.addErrorPresetId);
   const loadPresetAgents = usePresetAgentsStore((s) => s.loadPresetAgents);
   const addPresetInstance = usePresetAgentsStore((s) => s.addPresetInstance);
+  // 配置确认弹窗开合态(卡片添加钮仅开弹窗,添加动作收口到弹窗内条目)
+  const [configOpen, setConfigOpen] = useState(false);
 
   // 区段唯一消费方,装载 effect 内联本件(单消费者不建公共 hooks)
   useEffect(() => {
@@ -72,7 +84,7 @@ export default function PresetAgentSection() {
                     <button
                       type="button"
                       disabled={addingPresetId !== null}
-                      onClick={() => void addPresetInstance(preset.presetId)}
+                      onClick={() => setConfigOpen(true)}
                       data-testid={`preset-add-${preset.presetId}`}
                       className="shrink-0 rounded-lg border border-primary/50 px-2.5 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                     >
@@ -94,6 +106,85 @@ export default function PresetAgentSection() {
           })}
         </ul>
       )}
+      <AlertDialog open={configOpen}>
+        <AlertDialogContent className="max-h-[80vh] max-w-lg overflow-y-auto">
+          <AlertDialogTitle>{t("preset.configTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("preset.configDesc")}
+          </AlertDialogDescription>
+          <ul className="space-y-3">
+            {presets.map((preset) => {
+              const adding = addingPresetId === preset.presetId;
+              const failed = addErrorPresetId === preset.presetId;
+              return (
+                <li
+                  key={preset.presetId}
+                  data-testid={`preset-config-${preset.presetId}`}
+                  className="rounded-lg border border-border p-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-foreground">
+                      {preset.name}
+                    </p>
+                    {preset.added ? (
+                      <span
+                        aria-disabled="true"
+                        data-testid={`preset-config-added-${preset.presetId}`}
+                        className="shrink-0 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-[11px] font-medium text-primary opacity-40 select-none"
+                      >
+                        {t("preset.added")}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        data-testid={`preset-confirm-add-${preset.presetId}`}
+                        disabled={addingPresetId !== null}
+                        onClick={() => void addPresetInstance(preset.presetId)}
+                        className="shrink-0 rounded-lg border border-primary/50 bg-transparent px-2.5 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {adding ? t("preset.adding") : t("preset.confirmAdd")}
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    {preset.description}
+                  </p>
+                  {preset.systemPrompt ? (
+                    <pre
+                      title={preset.systemPrompt}
+                      data-testid={`preset-config-prompt-${preset.presetId}`}
+                      className="mt-2 line-clamp-4 overflow-hidden rounded-md border border-border bg-muted/40 p-2 font-sans text-[11px] leading-4 whitespace-pre-wrap text-muted-foreground"
+                    >
+                      {preset.systemPrompt}
+                    </pre>
+                  ) : null}
+                  <p
+                    data-testid={`preset-config-chat-${preset.presetId}`}
+                    className="mt-2 text-[11px] text-muted-foreground"
+                  >
+                    {preset.chatConfig
+                      ? t("preset.chatConfigCustom")
+                      : t("preset.chatConfigDefault")}
+                  </p>
+                  {failed && (
+                    <p
+                      role="alert"
+                      className="mt-2 rounded-lg border border-destructive/40 bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive"
+                    >
+                      {t("preset.addFailed")}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setConfigOpen(false)}>
+              {t("preset.close")}
+            </AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

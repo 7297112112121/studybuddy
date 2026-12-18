@@ -41,6 +41,7 @@ const PRESET_A = {
   presetId: "helper-agent",
   name: "助手甲",
   description: "一句话说明占位",
+  systemPrompt: "提示词占位文本",
   added: false,
 };
 const PRESET_B = {
@@ -118,11 +119,50 @@ describe("PresetAgentSection 呈现基线", () => {
     expect(screen.getByTestId("preset-add-error-helper-agent")).toBeTruthy();
   });
 
-  it("点击添加钮直转 store action(事件直转)", () => {
+  it("点击添加钮仅开配置确认弹窗,不直接转 store action", () => {
     storeState.presets = [PRESET_A];
     renderSection();
     fireEvent.click(screen.getByTestId("preset-add-helper-agent"));
+    expect(screen.getByTestId("preset-config-helper-agent")).toBeTruthy();
+    expect(addPresetInstanceMock).not.toHaveBeenCalled();
+  });
+
+  it("确认弹窗展示各预定义条目配置(提示词与对话配置摘要)", () => {
+    storeState.presets = [PRESET_A, PRESET_B];
+    renderSection();
+    fireEvent.click(screen.getByTestId("preset-add-helper-agent"));
+    expect(
+      screen.getByTestId("preset-config-prompt-helper-agent").textContent,
+    ).toContain("提示词占位文本");
+    expect(
+      screen.getByTestId("preset-config-chat-helper-agent").textContent,
+    ).toBe("对话配置:出厂默认");
+    expect(screen.getByTestId("preset-config-chat-b-helper").textContent).toBe(
+      "对话配置:出厂默认",
+    );
+  });
+
+  it("弹窗内确认添加直转 store action,已添加条目呈禁用已添加态", () => {
+    storeState.presets = [PRESET_A, PRESET_B];
+    renderSection();
+    fireEvent.click(screen.getByTestId("preset-add-helper-agent"));
+
+    fireEvent.click(screen.getByTestId("preset-confirm-add-helper-agent"));
     expect(addPresetInstanceMock).toHaveBeenCalledWith("helper-agent");
+
+    expect(screen.getByTestId("preset-config-added-b-helper")).toBeTruthy();
+    expect(screen.queryByTestId("preset-confirm-add-b-helper")).toBeNull();
+  });
+
+  it("弹窗内添加失败呈行内错误条,弹窗保持打开", () => {
+    storeState.presets = [PRESET_A];
+    storeState.addErrorPresetId = "helper-agent";
+    renderSection();
+    fireEvent.click(screen.getByTestId("preset-add-helper-agent"));
+    expect(screen.getByTestId("preset-confirm-add-helper-agent")).toBeTruthy();
+    expect(
+      screen.getByTestId("preset-config-helper-agent").textContent,
+    ).toContain("添加失败,请稍后重试");
   });
 
   it("装载 effect 内联区件:挂载即触发清单装载(S-01)", () => {

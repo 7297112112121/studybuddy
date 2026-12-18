@@ -277,6 +277,12 @@
     "adding": "添加中",
     "addFailed": "添加失败,请稍后重试",
     "presetBadge": "预定义",
+    "configTitle": "系统预定义 agent",
+    "configDesc": "查看预定义 agent 配置,确认后实例化到当前账户。",
+    "confirmAdd": "确认添加",
+    "chatConfigCustom": "对话配置:自定义",
+    "chatConfigDefault": "对话配置:出厂默认",
+    "close": "关闭",
     "presetReadonlyHint": "预定义 agent 仅可更换模型配置,其余配置不可修改。"
   },
   "gradingBinding": {
