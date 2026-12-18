@@ -4,7 +4,13 @@
  * store 测试,呈现细节不在此重复。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import BackgroundConfigPanel from "@/feature/site-background/presentation/components/BackgroundConfigPanel";
@@ -22,15 +28,18 @@ const backgroundStore = vi.hoisted(() => ({
 }));
 
 vi.mock("@/feature/site-background/presentation/store", () => ({
-  // 选择器感知桩:整态订阅回全对象,选择器订阅回所选字段
-  useSiteBackgroundStore: (
-    selector?: (state: typeof backgroundStore) => unknown,
-  ) => (selector ? selector(backgroundStore) : backgroundStore),
+  // 选择器感知桩:整态订阅回全对象,选择器订阅回所选字段;静态 getState
+  // 与真 store API 对齐(组件提交链读取最新态判定失败与否)
+  useSiteBackgroundStore: Object.assign(
+    (selector?: (state: typeof backgroundStore) => unknown) =>
+      selector ? selector(backgroundStore) : backgroundStore,
+    { getState: () => backgroundStore },
+  ),
 }));
 
 function renderPanel() {
   return render(
-    <NextIntlClientProvider messages={adminMessages} locale="zh-CN">
+    <NextIntlClientProvider messages={{ admin: adminMessages }} locale="zh-CN">
       <BackgroundConfigPanel />
     </NextIntlClientProvider>,
   );
@@ -78,18 +87,89 @@ describe("BackgroundConfigPanel 就绪呈现与事件直转", () => {
     expect(aurora.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("点击候选按钮直转持有层更新 action(携带候选键)", () => {
+  it("候选卡片内嵌静态预览(动画关,复用 AppBackground 挂接)", () => {
     renderPanel();
-    fireEvent.click(screen.getByTestId("candidate-aurora"));
-    expect(backgroundStore.updateCandidate).toHaveBeenCalledWith("aurora");
+    const card = screen.getByTestId("candidate-aurora");
+    expect(card.querySelector('[data-animation="off"]')).not.toBeNull();
+    expect(within(card).getByTestId("aurora-sky")).not.toBeNull();
   });
 
-  it("动画开关 checked 反映配置值,切换直转持有层更新 action", () => {
+  it("当前候选卡片呈现当前背景徽标,另一候选不呈现", () => {
+    renderPanel();
+    expect(screen.getByTestId("candidate-current-stars")).not.toBeNull();
+    expect(screen.queryByTestId("candidate-current-aurora")).toBeNull();
+  });
+
+  it("点击候选仅本地选中供预览,不直接开弹窗或转持有层更新", () => {
+    renderPanel();
+    const aurora = screen.getByTestId("candidate-aurora");
+
+    // 默认选中跟随当前配置(stars),「使用本背景」禁用
+    expect(screen.getByTestId("use-background").hasAttribute("disabled")).toBe(
+      true,
+    );
+
+    fireEvent.click(aurora);
+    expect(aurora.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByTestId("background-confirm")).toBeNull();
+    expect(backgroundStore.updateCandidate).not.toHaveBeenCalled();
+    expect(screen.getByTestId("use-background").hasAttribute("disabled")).toBe(
+      false,
+    );
+  });
+
+  it("使用本背景 → 确认弹窗 → 确认后直转持有层更新(携带候选键)", async () => {
+    // jsdom location 不可重定义:reload 断言不可桩化,以提交链收口呈现
+    // 契约,整页刷新行为由浏览器侧验收
+    backgroundStore.updateCandidate.mockResolvedValue(undefined);
+    renderPanel();
+    fireEvent.click(screen.getByTestId("candidate-aurora"));
+    fireEvent.click(screen.getByTestId("use-background"));
+    expect(screen.getByTestId("background-confirm")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.queryByTestId("background-confirm")).toBeNull();
+    expect(backgroundStore.updateCandidate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("use-background"));
+    fireEvent.click(screen.getByTestId("background-confirm"));
+    await vi.waitFor(() => {
+      expect(backgroundStore.updateCandidate).toHaveBeenCalledWith("aurora");
+    });
+  });
+
+  it("动画开关点击打开确认弹窗,确认后直转持有层更新 action", async () => {
+    backgroundStore.updateAnimationEnabled.mockResolvedValue(undefined);
     renderPanel();
     const switchEl = screen.getByTestId("animation-switch");
     expect(switchEl.getAttribute("data-state")).toBe("unchecked");
+
     fireEvent.click(switchEl);
-    expect(backgroundStore.updateAnimationEnabled).toHaveBeenCalledWith(true);
+    expect(backgroundStore.updateAnimationEnabled).not.toHaveBeenCalled();
+    expect(screen.getByTestId("background-confirm")).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("background-confirm"));
+    await vi.waitFor(() => {
+      expect(backgroundStore.updateAnimationEnabled).toHaveBeenCalledWith(true);
+    });
+  });
+
+  it("候选卡片标注有无动画(星点支持/极光无动画)", () => {
+    renderPanel();
+    expect(screen.getByTestId("candidate-animation-stars").textContent).toBe(
+      "支持动画",
+    );
+    expect(screen.getByTestId("candidate-animation-aurora").textContent).toBe(
+      "无动画",
+    );
+  });
+
+  it("当前候选无动画时动画开关禁用并呈现提示", () => {
+    backgroundStore.config = { candidate: "aurora", animationEnabled: false };
+    renderPanel();
+    const switchEl = screen.getByTestId("animation-switch");
+    expect(switchEl.hasAttribute("disabled")).toBe(true);
+    expect(screen.getByTestId("animation-unavailable")).not.toBeNull();
   });
 
   it("保存失败时错误提示就地呈现", () => {

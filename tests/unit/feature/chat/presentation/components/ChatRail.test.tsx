@@ -16,6 +16,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 
 import ChatRail from "@/feature/chat/presentation/components/ChatRail";
+import { requestContractResult } from "@/share/api/contract";
 import chatMessages from "@/share/locales/zh-CN/chat.json";
 
 const railState = vi.hoisted(() => ({
@@ -59,7 +60,12 @@ vi.mock("@ai-sdk/react", () => ({
   }),
 }));
 
-beforeEach(() => {});
+beforeEach(() => {
+  // 预览/历史读统一走契约切面桩:默认空载荷,预览用例各自覆写
+  vi.mocked(requestContractResult)
+    .mockReset()
+    .mockResolvedValue({ ok: true, data: [] } as never);
+});
 
 afterEach(() => {
   cleanup();
@@ -137,6 +143,47 @@ describe("ChatRail 聊天轨组合层", () => {
     expect(screen.getByText("暂无可用的学习伙伴,请联系管理员")).toBeDefined();
     expect(screen.queryByRole("option")).toBeNull();
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("列表面板在场即拉预览并呈现最近消息摘要", async () => {
+    vi.mocked(requestContractResult).mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          agentId: "agt-1",
+          preview: "最新消息预览文本",
+          updatedAt: "2026-12-19T09:00:00Z",
+        },
+      ],
+    } as never);
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
+    railState.loaded = true;
+    railState.agents = [
+      { id: "agt-1", name: "学习规划师", createdAt: "2026-12-01T08:00:00Z" },
+    ];
+
+    renderRail();
+
+    await waitFor(() =>
+      expect(screen.getByText("最新消息预览文本")).toBeDefined(),
+    );
+  });
+
+  it("预览拉取失败静默:列表照常呈现,失败分支不触发", async () => {
+    vi.mocked(requestContractResult).mockResolvedValue({
+      ok: false,
+      error: "LOAD_FAILED",
+    } as never);
+    railState.loadAgents.mockResolvedValue({ ok: true, data: [] });
+    railState.loaded = true;
+    railState.agents = [
+      { id: "agt-1", name: "学习规划师", createdAt: "2026-12-01T08:00:00Z" },
+    ];
+
+    renderRail();
+
+    expect(screen.getByRole("option", { name: "学习规划师" })).toBeDefined();
+    expect(failureDispatch).not.toHaveBeenCalled();
   });
 
   it("自动建会话失败呈现失败重试行,重试重发 selectAgent", async () => {

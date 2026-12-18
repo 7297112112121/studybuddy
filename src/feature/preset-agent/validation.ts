@@ -43,11 +43,14 @@ export type PresetAgentDefinitionInput = z.infer<
   typeof presetAgentDefinitionSchema
 >;
 
-/** 预定义清单视图:added 即已添加态判定真源(登记表合并结果)。 */
+/** 预定义清单视图:added 即已添加态判定真源(登记表合并结果);配置
+ *  展示字段(添加确认弹窗呈现)由定义文件同源透出,未配置即缺省。 */
 export const presetAgentViewSchema = z.object({
   presetId: z.string(),
   name: z.string(),
   description: z.string(),
+  systemPrompt: z.string().optional(),
+  chatConfig: adminAgentChatConfigSchema.optional(),
   added: z.boolean(),
   agentId: z.string().optional(),
 });

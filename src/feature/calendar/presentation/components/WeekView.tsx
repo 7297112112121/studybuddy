@@ -1,20 +1,17 @@
 "use client";
 
 /**
- * 周视图组合层：接线卡片头部翻周链接、星期表头与时间网格；实时线时钟
- * （useNowMinutes）与纵向滚动锚定内联本层；编辑卡开合在页面组合层，本层
- * 只承接回调透传；整周空态与导航读域失败态由本层条件渲染。
+ * 周视图组合层：接线星期表头与时间网格；实时线时钟（useNowMinutes）与
+ * 纵向滚动锚定内联本层；编辑卡开合在页面组合层，本层只承接回调透传；
+ * 整周空态与导航读域失败态由本层条件渲染。
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
-import type { CalendarNavLinks } from "../routes";
 import { groupEntriesByDate, PX_PER_MINUTE } from "../../domain/grid";
 import type { WeekDay } from "../../domain/week";
 import WeekHeader from "./WeekHeader";
@@ -49,8 +46,6 @@ type WeekViewProps = {
   days: WeekDay[];
   /** 该周全部条目。 */
   entries: CalendarEntryView[];
-  /** 翻周链接（前/今天/后）。 */
-  nav: CalendarNavLinks;
   /** 导航读域加载失败：呈现失败文案与重试，替代整周空态。 */
   loadFailed: boolean;
   /** 失败重试：重载当前读域。 */
@@ -63,7 +58,6 @@ type WeekViewProps = {
 export default function WeekView({
   days,
   entries,
-  nav,
   loadFailed,
   onRetry,
   onCreate,
@@ -91,22 +85,6 @@ export default function WeekView({
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-white/25 bg-aurora-ink/40 p-3 md:p-4">
-      {/* 卡片头部：翻周落点（原页级导航的周臂上移，周即页面唯一主轴） */}
-      <div className="flex items-center justify-end gap-1">
-        <Button variant="ghost" size="icon" asChild>
-          <Link href={nav.prevHref} aria-label={t("week.prevWeek")}>
-            <ChevronLeft />
-          </Link>
-        </Button>
-        <Button variant="outline" size="sm" asChild>
-          <Link href={nav.todayHref}>{t("week.today")}</Link>
-        </Button>
-        <Button variant="ghost" size="icon" asChild>
-          <Link href={nav.nextHref} aria-label={t("week.nextWeek")}>
-            <ChevronRight />
-          </Link>
-        </Button>
-      </div>
       {/* 单一横滚容器：表头/全天区/网格同步滚动，纵轴列不错位 */}
       <div className="overflow-x-auto">
         <div className="min-w-[720px]">
@@ -136,7 +114,7 @@ export default function WeekView({
           <div
             ref={scrollRef}
             data-testid="week-scroll"
-            className="max-h-[26rem] overflow-y-auto"
+            className="max-h-[26rem] overflow-y-auto lg:max-h-[calc(100vh-24.2rem)]"
           >
             <WeekTimeGrid
               days={days}

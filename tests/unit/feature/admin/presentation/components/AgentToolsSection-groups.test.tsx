@@ -49,7 +49,7 @@ const PLAIN_TOOL: AdminToolView = {
 
 const GROUP: AdminToolGroupView = {
   groupKey: TOOL_GROUP_CALENDAR_CRUD,
-  name: "日程CRUD",
+  name: "日程管理",
   memberToolIds: ["tool-1", "tool-2", "tool-3", "tool-4"],
   enabled: true,
 };
@@ -80,8 +80,8 @@ describe("AgentToolsSection 组级勾选(S-13)", () => {
   it("组行以组名呈现且为勾选态", () => {
     renderSection();
 
-    expect(screen.getByText("日程CRUD")).toBeDefined();
-    const groupRow = screen.getByRole("checkbox", { name: /日程CRUD/ });
+    expect(screen.getByText("日程管理")).toBeDefined();
+    const groupRow = screen.getByRole("checkbox", { name: /日程管理/ });
     expect((groupRow as HTMLInputElement).checked).toBe(true);
   });
 
@@ -94,7 +94,7 @@ describe("AgentToolsSection 组级勾选(S-13)", () => {
   it("点击组勾选 → onToggleGroup 收组键与目标态", () => {
     const { onToggleGroup } = renderSection();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: /日程CRUD/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /日程管理/ }));
 
     expect(onToggleGroup).toHaveBeenCalledWith(TOOL_GROUP_CALENDAR_CRUD, false);
   });

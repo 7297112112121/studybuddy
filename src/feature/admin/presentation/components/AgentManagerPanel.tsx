@@ -6,12 +6,14 @@
  * 字段高亮自证,不再设对比视图。(AXY-31:新建与删除入口恢复——
  * 创建经 AgentCreateDialog 一步填全,删除经确认弹窗随链级联。)
  */
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { AdminAgentView } from "@/feature/admin/validation";
 import type { AdminToolView } from "@/feature/tool/validation";
 import type { ModelConfigView } from "@/feature/model-config/validation";
 import { diffFieldKeys } from "@/feature/admin/domain/agent-config";
+import { AI_ERROR } from "@/share/ai/error";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,8 +28,7 @@ import AgentConfigForm from "./AgentConfigForm";
 import AgentCreateDialog from "./AgentCreateDialog";
 import DispatchSection from "./DispatchSection";
 import DispatchDialog from "./DispatchDialog";
-import { PresetAgentSection } from "@/feature/preset-agent";
-import GradingBindingSection from "@/feature/agent-publish/presentation/components/GradingBindingSection";
+import { PresetAddDialog } from "@/feature/preset-agent";
 
 export type AdminAgentItem = AdminAgentView;
 
@@ -53,10 +54,14 @@ type AgentManagerPanelProps = {
   onSave: () => void;
   onDiscard: () => void;
   onRetry: () => void;
+  /** 预定义添加后刷新 agent 清单(新实例入系统预定义分组)。 */
+  onReloadAgents: () => void;
   /** 发布/取消发布请求在途:弹窗确认钮禁用防双发。 */
   publishing: boolean;
   /** 发布操作失败标记:风险弹窗内呈现失败条。 */
   publishError: boolean;
+  /** 发布操作失败错误码:MODEL_MISSING 呈现先绑模型指引,其余归一笼统失败。 */
+  publishErrorCode: string | null;
   /** 风险弹窗承载的待变更发布态(true=发布/false=取消;null 即弹窗关)。 */
   pendingPublish: boolean | null;
   /** 发起发布/取消发布(风险弹窗开合入口,目标态直传)。 */
@@ -124,6 +129,8 @@ type AgentManagerPanelProps = {
 
 export default function AgentManagerPanel(props: AgentManagerPanelProps) {
   const t = useTranslations("admin");
+  // 预定义添加弹窗开合态(入口钮仅开弹窗,添加动作收口到弹窗内条目)
+  const [presetOpen, setPresetOpen] = useState(false);
   const selected =
     props.agents.find((agent) => agent.id === props.selectedId) ?? null;
   const draft = props.draft;
@@ -131,23 +138,90 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
     selected != null &&
     draft != null &&
     diffFieldKeys(selected, draft).length > 0;
+  // 清单分类(按来源):系统预定义实例与管理员自建 agent 各成一组
+  const presetAgents = props.agents.filter((agent) => agent.isPreset === true);
+  const adminAgents = props.agents.filter((agent) => agent.isPreset !== true);
+
+  // 条目头像取色板:id 字符码求和稳定取色(同名同色,刷新不变)
+  const AVATAR_COLOR_POOL = [
+    "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300",
+    "bg-violet-500/15 text-violet-600 dark:text-violet-300",
+    "bg-orange-500/15 text-orange-600 dark:text-orange-300",
+    "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300",
+    "bg-pink-500/15 text-pink-600 dark:text-pink-300",
+    "bg-blue-500/15 text-blue-600 dark:text-blue-300",
+  ];
+  const avatarColorOf = (id: string) =>
+    AVATAR_COLOR_POOL[
+      [...id].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) %
+        AVATAR_COLOR_POOL.length
+    ];
+
+  const renderAgentRow = (agent: AdminAgentView) => {
+    const active = agent.id === props.selectedId;
+    const published = agent.published !== false;
+    // 条目右角日期(MM-DD);空/不可解析不呈现(未持久占位行)
+    const date = new Date(agent.createdAt);
+    const rowDate =
+      agent.createdAt && !Number.isNaN(date.getTime())
+        ? `${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+        : null;
+    return (
+      <button
+        key={agent.id}
+        type="button"
+        onClick={() => props.onSelect(agent.id)}
+        className={`mx-2 flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
+          active ? "bg-accent" : "hover:bg-muted active:bg-accent"
+        }`}
+      >
+        <span
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${avatarColorOf(agent.id)}`}
+        >
+          {agent.name.slice(0, 1)}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-sm font-medium">{agent.name}</span>
+          <span className="line-clamp-2 text-[11px] leading-4 text-muted-foreground">
+            {agent.systemPrompt}
+          </span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-1.5">
+          {rowDate != null && (
+            <span className="text-[10px] text-muted-foreground">{rowDate}</span>
+          )}
+          <span
+            data-testid={`agent-status-${agent.id}`}
+            title={published ? t("panel.published") : t("panel.unpublished")}
+            className={`h-2 w-2 rounded-full ${
+              published ? "bg-emerald-500" : "bg-red-500"
+            }`}
+          />
+        </span>
+      </button>
+    );
+  };
 
   return (
     <div className="flex h-full min-h-0 w-full overflow-hidden rounded-xl border border-border bg-card">
       <aside className="flex w-[280px] shrink-0 flex-col border-r border-border">
-        <div className="border-b border-border px-3 py-2">
+        <div className="flex gap-2 border-b border-border px-3 py-2">
           <button
             type="button"
             onClick={props.onCreate}
-            className="h-8 w-full rounded-lg border border-primary/50 px-3 text-sm text-primary transition-colors hover:bg-primary/10 active:bg-primary/15"
+            className="h-8 flex-1 rounded-lg border border-primary/50 px-2 text-sm text-primary transition-colors hover:bg-primary/10 active:bg-primary/15"
           >
             {t("panel.create")}
           </button>
+          <button
+            type="button"
+            onClick={() => setPresetOpen(true)}
+            data-testid="open-preset-dialog"
+            className="h-8 flex-1 rounded-lg border border-primary/50 px-2 text-sm text-primary transition-colors hover:bg-primary/10 active:bg-primary/15"
+          >
+            {t("panel.addPreset")}
+          </button>
         </div>
-        {/* 系统预定义区段(AXY-50):自带 preset store 装载与事件 */}
-        <PresetAgentSection />
-        {/* 批改业务绑定区段(AXY-51):自带绑定 store 装载与事件 */}
-        <GradingBindingSection />
         <div className="flex-1 overflow-y-auto pb-2" data-testid="agent-list">
           {props.loadError ? (
             <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
@@ -168,53 +242,29 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
               {t("panel.emptyList")}
             </p>
           ) : (
-            props.agents.map((agent) => {
-              const active = agent.id === props.selectedId;
-              return (
-                <button
-                  key={agent.id}
-                  type="button"
-                  onClick={() => props.onSelect(agent.id)}
-                  className={`flex w-full flex-col gap-1 border-l-2 px-4 py-2.5 text-left transition-colors ${
-                    active
-                      ? "border-primary bg-accent"
-                      : "border-transparent hover:bg-muted active:bg-accent"
-                  }`}
-                >
-                  <span className="flex items-center gap-2 text-sm font-medium">
-                    <span className="truncate">{agent.name}</span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                        agent.editable
-                          ? "bg-primary/15 text-primary"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {agent.editable
-                        ? t("panel.editable")
-                        : t("panel.readonly")}
-                    </span>
-                    <span
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                        agent.published === false
-                          ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {agent.published === false
-                        ? t("panel.unpublished")
-                        : t("panel.published")}
-                    </span>
-                  </span>
-                  <span className="text-[11px] text-muted-foreground">
-                    {t("panel.createdAt", { time: agent.createdAt })}
-                  </span>
-                </button>
-              );
-            })
+            <>
+              <div data-testid="agent-group-preset">
+                <p className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+                  {t("panel.presetGroup")}({presetAgents.length})
+                </p>
+                {presetAgents.map(renderAgentRow)}
+              </div>
+              <div data-testid="agent-group-admin">
+                <p className="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+                  {t("panel.adminGroup")}({adminAgents.length})
+                </p>
+                {adminAgents.map(renderAgentRow)}
+              </div>
+            </>
           )}
         </div>
       </aside>
+      {/* 预定义添加弹窗:装载/添加事件内聚弹窗组件,添加后刷新 agent 清单 */}
+      <PresetAddDialog
+        open={presetOpen}
+        onClose={() => setPresetOpen(false)}
+        onAdded={() => props.onReloadAgents()}
+      />
       <section className="flex min-w-0 flex-1 flex-col">
         {selected == null || draft == null ? (
           <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
@@ -345,20 +395,29 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                     {props.publishError && (
                       <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                         <span aria-hidden>⚠</span>
-                        <span>{t("panel.publishFailed")}</span>
+                        <span>
+                          {props.publishErrorCode === AI_ERROR.MODEL_MISSING
+                            ? t("panel.publishModelMissing")
+                            : t("panel.publishFailed")}
+                        </span>
                       </div>
                     )}
                     <AlertDialogFooter>
                       {/* 取消经 onOpenChange(false) 单路径收口,不双发 */}
                       <AlertDialogCancel>{t("panel.cancel")}</AlertDialogCancel>
-                      <AlertDialogAction
+                      {/* 确认钮为普通 button:AlertDialogAction 点击自动关
+                          弹窗,失败条会随关弹窗丢失(与预定义添加弹窗同坑),
+                          失败后弹窗保持打开由用户显式取消 */}
+                      <button
+                        type="button"
                         disabled={props.publishing}
                         onClick={props.onConfirmPublish}
+                        className="h-9 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:bg-primary/95 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {props.pendingPublish
                           ? t("panel.publish")
                           : t("panel.unpublish")}
-                      </AlertDialogAction>
+                      </button>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>

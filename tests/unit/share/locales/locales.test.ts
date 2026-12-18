@@ -28,15 +28,8 @@ describe("calendar.week 文案键(AXY-23)", () => {
     expect(week.loadFailed).toBe("加载失败,请重试");
   });
 
-  it("其余六键存在且非空字符串", () => {
-    const keys = [
-      "prevWeek",
-      "nextWeek",
-      "today",
-      "retry",
-      "nowLine",
-      "createAt",
-    ] as const;
+  it("其余三键存在且非空字符串(UI-1 翻周导航行移除,prevWeek/nextWeek/today 退场)", () => {
+    const keys = ["retry", "nowLine", "createAt"] as const;
     for (const key of keys) {
       expect(week[key], `calendar.week.${key}`).toBeTruthy();
     }
@@ -59,12 +52,9 @@ describe("calendar.week 编辑卡标题键(AXY-23 Task 7 补口)", () => {
 });
 
 describe("calendar.unscheduled 文案键(右栏未安排卡)", () => {
-  it("title / empty 存在且非空字符串(AXY-34 移除卡头新建入口,create 键退场)", () => {
+  it("empty 存在且非空字符串(UI-1 合并卡承接壳与切换器,title 键退役)", () => {
     const unscheduled = readCalendarJson().unscheduled ?? {};
-    const keys = ["title", "empty"] as const;
-    for (const key of keys) {
-      expect(unscheduled[key], `calendar.unscheduled.${key}`).toBeTruthy();
-    }
+    expect(unscheduled.empty, "calendar.unscheduled.empty").toBeTruthy();
   });
 });
 

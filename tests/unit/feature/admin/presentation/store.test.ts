@@ -67,7 +67,7 @@ const AGENT_VIEW = {
 };
 
 describe("loadAgents 装载编排", () => {
-  it("清单写入与 loaded 落定,选中项草稿同步还原并补全配置默认", async () => {
+  it("清单写入与 loaded 落定,不触碰已有草稿还原口径", async () => {
     stubContractFetch({
       "/api/admin/agents": { ok: true, data: [AGENT_VIEW] },
     });
@@ -79,8 +79,7 @@ describe("loadAgents 装载编排", () => {
     const state = useAdminAgentsStore.getState();
     expect(state.agents).toEqual([AGENT_VIEW]);
     expect(state.loaded).toBe(true);
-    expect(state.draft?.name).toBe(AGENT_VIEW.name);
-    expect(state.draft?.chatConfig).toEqual(AGENT_CHAT_CONFIG_DEFAULTS);
+    expect(state.draft).toBeNull();
   });
 
   it("失败契约结果透传,loaded 落定", async () => {
@@ -660,12 +659,14 @@ describe("发布域编排(AXY-26 骨架红靶,实现轨落地后转绿)", () => 
       agents: [AGENT_VIEW],
       selectedId: "agt-1",
       publishError: true,
+      publishErrorCode: AI_ERROR.MODEL_MISSING,
     });
 
     useAdminAgentsStore.getState().requestPublish(true);
 
     expect(useAdminAgentsStore.getState().pendingPublish).toBe(true);
     expect(useAdminAgentsStore.getState().publishError).toBe(false);
+    expect(useAdminAgentsStore.getState().publishErrorCode).toBeNull();
   });
 
   it("confirmPublish 提交发布(幂等)并写回清单行与草稿,收弹窗", async () => {
@@ -706,7 +707,33 @@ describe("发布域编排(AXY-26 骨架红靶,实现轨落地后转绿)", () => 
     await useAdminAgentsStore.getState().confirmPublish();
 
     expect(useAdminAgentsStore.getState().publishError).toBe(true);
+    expect(useAdminAgentsStore.getState().publishErrorCode).toBe(
+      API_ERROR.SAVE_FAILED,
+    );
     expect(useAdminAgentsStore.getState().pendingPublish).toBe(false);
+  });
+
+  it("confirmPublish MODEL_MISSING 失败随码写回,弹窗按码呈现先绑模型指引(BR-4)", async () => {
+    stubContractFetch({
+      "PUT /api/admin/agents/agt-1/publish": {
+        ok: false,
+        error: AI_ERROR.MODEL_MISSING,
+      },
+    });
+    useAdminAgentsStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draft: AGENT_VIEW,
+      pendingPublish: true,
+    });
+
+    await useAdminAgentsStore.getState().confirmPublish();
+
+    expect(useAdminAgentsStore.getState().publishError).toBe(true);
+    expect(useAdminAgentsStore.getState().publishErrorCode).toBe(
+      AI_ERROR.MODEL_MISSING,
+    );
+    expect(useAdminAgentsStore.getState().pendingPublish).toBe(true);
   });
 
   it("cancelPublish 收弹窗清失败标记,发布状态不变(AC-3)", () => {
@@ -714,12 +741,14 @@ describe("发布域编排(AXY-26 骨架红靶,实现轨落地后转绿)", () => 
       agents: [AGENT_VIEW],
       pendingPublish: false,
       publishError: true,
+      publishErrorCode: AI_ERROR.MODEL_MISSING,
     });
 
     useAdminAgentsStore.getState().cancelPublish();
 
     expect(useAdminAgentsStore.getState().pendingPublish).toBeNull();
     expect(useAdminAgentsStore.getState().publishError).toBe(false);
+    expect(useAdminAgentsStore.getState().publishErrorCode).toBeNull();
     expect(useAdminAgentsStore.getState().agents[0]?.published).toBe(true);
   });
 });
@@ -1297,7 +1326,7 @@ describe("投送域空守卫(变异加固)", () => {
 });
 
 describe("清单合并与发布选中项(变异加固)", () => {
-  it("loadAgents 多项清单:草稿仅随命中项还原", async () => {
+  it("loadAgents 多项清单:草稿不随装载还原", async () => {
     const AGENT_B = { ...AGENT_VIEW, id: "agt-2", name: "乙" };
     stubContractFetch({
       "/api/admin/agents": { ok: true, data: [AGENT_VIEW, AGENT_B] },
@@ -1308,8 +1337,7 @@ describe("清单合并与发布选中项(变异加固)", () => {
 
     const state = useAdminAgentsStore.getState();
     expect(state.agents).toHaveLength(2);
-    expect(state.draft?.id).toBe("agt-2");
-    expect(state.draft?.name).toBe("乙");
+    expect(state.draft).toBeNull();
   });
 
   it("confirmPublish 多项清单只写回选中项", async () => {

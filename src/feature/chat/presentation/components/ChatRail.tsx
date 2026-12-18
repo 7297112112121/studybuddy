@@ -10,6 +10,8 @@ import { useTranslations } from "next-intl";
 import { ArrowLeft } from "lucide-react";
 
 import { useApiFailureHandler } from "@/share/api/contract";
+import { fetchChatPreviews } from "@/feature/chat/requests";
+import type { ChatAgentPreviewView } from "@/feature/chat/validation";
 import { useChatStore } from "@/feature/chat/presentation/store";
 
 import AgentChatList from "./AgentChatList";
@@ -28,6 +30,23 @@ export default function ChatRail() {
   const [view, setView] = useState<"list" | "chat">("list");
   const [loadFailed, setLoadFailed] = useState(false);
   const [createFailed, setCreateFailed] = useState(false);
+  // 各 agent 最近消息预览(增强信息:失败静默,列表照常呈现)
+  const [previews, setPreviews] = useState<ChatAgentPreviewView[]>([]);
+
+  // 列表面板在场即拉预览(首轮装载落定与聊天返回回流共用);失败静默
+  const loadPreviews = useCallback(() => {
+    void fetchChatPreviews().then((result) => {
+      if (result.ok) {
+        setPreviews(result.data);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    if (loaded && view === "list") {
+      loadPreviews();
+    }
+  }, [loaded, view, loadPreviews]);
 
   // 首轮装载与重试共用同一链;失败经失败分支策略呈现重试行
   const loadEntry = useCallback(() => {
@@ -96,6 +115,7 @@ export default function ChatRail() {
       <div className="flex min-h-0 flex-1 flex-col p-3">
         <AgentChatList
           agents={agents}
+          previews={previews}
           selectedAgentId={selectedAgentId}
           onSelect={handleSelect}
         />

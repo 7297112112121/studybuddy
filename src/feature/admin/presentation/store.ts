@@ -61,6 +61,9 @@ type AdminAgentsState = {
   publishing: boolean;
   /** 发布操作失败标记:风险弹窗内呈现失败条。 */
   publishError: boolean;
+  /** 发布操作失败错误码:弹窗内按码区分呈现具体原因(MODEL_MISSING
+   *  指引先绑模型),成功/重开弹窗即清除。 */
+  publishErrorCode: string | null;
   /** 风险弹窗承载的待变更发布态(true=发布/false=取消;null 即弹窗关)。 */
   pendingPublish: boolean | null;
   /** 新建弹窗开合态(true=弹窗开)。 */
@@ -183,6 +186,7 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
   agentToolIds: [],
   publishing: false,
   publishError: false,
+  publishErrorCode: null,
   pendingPublish: null,
   createOpen: false,
   creating: false,
@@ -211,16 +215,13 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
       set({ loaded: true, loadError: true });
       return result;
     }
-    set((state) => ({
-      // 装载以服务端清单为真源;选中项在合并清单中则同步还原草稿
+    set({
+      // 装载以服务端清单为真源;草稿不随装载还原——跨页面往返保留编辑
+      // 中内容,还原/同步只走 selectAgent 与保存/放弃显式动作
       agents: result.data,
       loaded: true,
       loadError: false,
-      ...(state.selectedId !== null &&
-      result.data.some((item) => item.id === state.selectedId)
-        ? { draft: result.data.find((item) => item.id === state.selectedId) }
-        : {}),
-    }));
+    });
     return result;
   },
 
@@ -331,21 +332,29 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
       throw new Error("未选中项不可发布");
     }
     // 仅开弹窗不提交,目标态交弹窗承载
-    set({ pendingPublish: published, publishError: false });
+    set({
+      pendingPublish: published,
+      publishError: false,
+      publishErrorCode: null,
+    });
   },
 
   confirmPublish: async () => {
     const { agents, selectedId, pendingPublish } = get();
     const selected = agents.find((agent) => agent.id === selectedId);
     if (!selected || pendingPublish === null) return null;
-    set({ publishing: true, publishError: false });
+    set({ publishing: true, publishError: false, publishErrorCode: null });
     // 幂等无效果:重复确认服务端无二次效果;不级联清理既有会话
     const result = await fetchAdminSetAgentPublish(selected.id, {
       published: pendingPublish,
     });
     if (!result.ok) {
-      // 失败留弹窗重试
-      set({ publishing: false, publishError: true });
+      // 失败留弹窗重试:错误码随行,弹窗内按码呈现具体原因
+      set({
+        publishing: false,
+        publishError: true,
+        publishErrorCode: result.error,
+      });
       return result;
     }
     // 写端点成功无载荷:以确认的目标态写回清单行与草稿(真源在服务端,
@@ -365,7 +374,8 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
     return result;
   },
 
-  cancelPublish: () => set({ pendingPublish: null, publishError: false }),
+  cancelPublish: () =>
+    set({ pendingPublish: null, publishError: false, publishErrorCode: null }),
 
   requestCreate: () => set({ createOpen: true, createError: false }),
 

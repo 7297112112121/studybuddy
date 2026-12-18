@@ -32,6 +32,7 @@ export default function AdminAgentsClient() {
     discardDraft,
     publishing,
     publishError,
+    publishErrorCode,
     pendingPublish,
     requestPublish,
     confirmPublish,
@@ -126,8 +127,10 @@ export default function AdminAgentsClient() {
       onSave={() => void saveDraft()}
       onDiscard={discardDraft}
       onRetry={() => void loadAgents()}
+      onReloadAgents={() => void loadAgents()}
       publishing={publishing}
       publishError={publishError}
+      publishErrorCode={publishErrorCode}
       pendingPublish={pendingPublish}
       onTogglePublish={requestPublish}
       onConfirmPublish={() => void confirmPublish()}

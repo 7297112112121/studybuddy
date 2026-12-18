@@ -9,14 +9,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // 子组件隔离:预定义区段自带装载与失败态(独立 8 例呈现基线),面板靶
 // 只证 admin 主从编排,隔离其「重试」钮对按钮查询的干扰(AXY-50 编码期)
 vi.mock("@/feature/preset-agent", () => ({
-  PresetAgentSection: () => null,
+  PresetAddDialog: () => null,
 }));
-
-// 子组件隔离:批改绑定区段自带装载与失败态(AXY-51,同预定义区段先例)
-vi.mock(
-  "@/feature/agent-publish/presentation/components/GradingBindingSection",
-  () => ({ default: () => null }),
-);
 
 import {
   cleanup,
@@ -63,8 +57,10 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
     onSave: vi.fn(),
     onDiscard: vi.fn(),
     onRetry: vi.fn(),
+    onReloadAgents: vi.fn(),
     publishing: false,
     publishError: false,
+    publishErrorCode: null,
     pendingPublish: null,
     onTogglePublish: vi.fn(),
     onConfirmPublish: vi.fn(),
@@ -203,25 +199,28 @@ describe("AgentManagerPanel 主从面板", () => {
     expect(props.onSelect).toHaveBeenCalledWith("agt-1");
   });
 
-  it("只读项呈现只读标记,可编辑项呈现可编辑标记与创建时间", () => {
+  it("条目卡片呈现摘要/日期与发布状态点(已发布绿/未发布红)", () => {
     renderPanel(
       baseProps({
-        agents: [AGENT, { ...AGENT, id: "agt-2", editable: false, name: "乙" }],
-        selectedId: "agt-1",
+        agents: [
+          AGENT,
+          { ...AGENT, id: "agt-2", name: "乙", published: false },
+        ],
       }),
     );
 
-    expect(screen.getByText("可编辑")).toBeDefined();
-    expect(screen.getByText("只读")).toBeDefined();
-    expect(
-      screen.getAllByText("创建于 2026-12-01T10:00:00").length,
-    ).toBeGreaterThan(0);
-    const editableBadge = screen.getByText("可编辑");
-    expect(editableBadge.className).toContain("bg-primary/15");
-    expect(screen.getByText("只读").className).toContain("bg-muted");
+    expect(screen.getAllByText("提示词原文").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("12-01").length).toBe(2);
+    expect(screen.getByText("示")).toBeDefined();
+    const publishedDot = screen.getByTestId("agent-status-agt-1");
+    expect(publishedDot.className).toContain("bg-emerald-500");
+    expect(publishedDot.getAttribute("title")).toBe("已发布");
+    const unpublishedDot = screen.getByTestId("agent-status-agt-2");
+    expect(unpublishedDot.className).toContain("bg-red-500");
+    expect(unpublishedDot.getAttribute("title")).toBe("未发布");
   });
 
-  it("清单选中项高亮主色,未选中项描边透明", () => {
+  it("清单选中项高亮,未选中项无高亮底色", () => {
     renderPanel(
       baseProps({
         agents: [AGENT, { ...AGENT, id: "agt-2", name: "乙" }],
@@ -229,12 +228,15 @@ describe("AgentManagerPanel 主从面板", () => {
       }),
     );
 
-    const items = screen.getAllByText("创建于 2026-12-01T10:00:00");
-    const activeItem = items[0]?.closest("button");
-    const inactiveItem = items[1]?.closest("button");
-    expect(activeItem?.className).toContain("border-primary");
-    expect(activeItem?.className).toContain("bg-accent");
-    expect(inactiveItem?.className).toContain("border-transparent");
+    const activeItem = screen
+      .getByTestId("agent-status-agt-1")
+      .closest("button");
+    const inactiveItem = screen
+      .getByTestId("agent-status-agt-2")
+      .closest("button");
+    // (?<!:) 排除 active:bg-accent 悬停/按压变体的子串
+    expect(activeItem?.className).toMatch(/(?<!:)bg-accent/);
+    expect(inactiveItem?.className).not.toMatch(/(?<!:)bg-accent/);
   });
 
   it("空清单呈现空态文案", () => {
@@ -308,16 +310,20 @@ describe("AgentManagerPanel 主从面板", () => {
 describe("发布域(agent 发布闸门)", () => {
   const AGENT_UNPUBLISHED: AdminAgentView = { ...AGENT, published: false };
 
-  it("清单行呈现发布状态徽标(缺省=已发布,false=未发布)", () => {
+  it("清单行状态点承载发布态(缺省=绿点已发布,false=红点未发布)", () => {
     renderPanel(baseProps());
 
-    expect(screen.getByText("已发布")).toBeDefined();
+    const publishedDot = screen.getByTestId("agent-status-agt-1");
+    expect(publishedDot.className).toContain("bg-emerald-500");
+    expect(publishedDot.getAttribute("title")).toBe("已发布");
 
     cleanup();
     renderPanel(
       baseProps({ agents: [AGENT_UNPUBLISHED], draft: AGENT_UNPUBLISHED }),
     );
-    expect(screen.getByText("未发布")).toBeDefined();
+    const unpublishedDot = screen.getByTestId("agent-status-agt-1");
+    expect(unpublishedDot.className).toContain("bg-red-500");
+    expect(unpublishedDot.getAttribute("title")).toBe("未发布");
   });
 
   it("操作条发布钮按当前态翻转:已发布呈「取消对外发布」,未发布呈「对外发布」", () => {
@@ -390,6 +396,19 @@ describe("发布域(agent 发布闸门)", () => {
     renderPanel(baseProps({ pendingPublish: true, publishError: true }));
 
     expect(screen.getByText("操作没有成功,请重试")).toBeDefined();
+  });
+
+  it("MODEL_MISSING 失败条呈现先绑模型指引,不落笼统失败文案", () => {
+    renderPanel(
+      baseProps({
+        pendingPublish: true,
+        publishError: true,
+        publishErrorCode: "AI_MODEL_MISSING",
+      }),
+    );
+
+    expect(screen.getByText(/未绑定模型/)).toBeDefined();
+    expect(screen.queryByText("操作没有成功,请重试")).toBeNull();
   });
 
   it("弹窗关(pendingPublish 为 null)不呈现风险弹窗", () => {

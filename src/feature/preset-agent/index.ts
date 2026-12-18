@@ -20,7 +20,7 @@ export {
   usePresetAgentsStore,
   type PresetAgentsState,
 } from "./presentation/store";
-export { default as PresetAgentSection } from "./presentation/components/PresetAgentSection";
+export { default as PresetAddDialog } from "./presentation/components/PresetAddDialog";
 export {
   fetchPresetAgents,
   fetchPresetAddInstance,

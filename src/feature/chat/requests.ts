@@ -7,10 +7,12 @@ import { requestContractResult } from "@/share/api/contract";
 import { API_ROUTES } from "@/config/routes";
 import type { ApiErrorCode, ApiResult } from "@/config/error";
 import {
+  chatAgentPreviewViewsSchema,
   chatAgentViewsSchema,
   chatMessageViewsSchema,
   chatSessionCreatedViewSchema,
   chatSessionViewsSchema,
+  type ChatAgentPreviewView,
   type ChatAgentView,
   type ChatMessageView,
   type ChatSessionView,
@@ -35,6 +37,17 @@ export function fetchChatSessions(
     `${API_ROUTES.chatSessions}?agentId=${encodeURIComponent(agentId)}`,
     undefined,
     chatSessionViewsSchema,
+  );
+}
+
+/** 读端点:列可见 agent 的最近会话消息预览,载荷经响应契约 schema 复验。 */
+export function fetchChatPreviews(): Promise<
+  ApiResult<ChatAgentPreviewView[], ApiErrorCode>
+> {
+  return requestContractResult<ChatAgentPreviewView[]>(
+    API_ROUTES.chatPreviews,
+    undefined,
+    chatAgentPreviewViewsSchema,
   );
 }
 

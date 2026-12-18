@@ -4,6 +4,7 @@
  * 工具管理面板:左清单(分类与启用徽标)右详情;mcp 工具走编辑表单,
  * 内部工具只读展示仅启停;禁用已绑定工具时列受影响 agent 确认弹窗。
  */
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -75,6 +76,49 @@ function CategoryBadge({
   );
 }
 
+/** 清单行共用形:名+分类徽标+启停状态点;组内成员行缩进复用同形。 */
+function ToolRow({
+  tool,
+  active,
+  categoryLabel,
+  enabledLabel,
+  disabledLabel,
+  onSelect,
+}: {
+  tool: AdminToolView;
+  active: boolean;
+  categoryLabel: string;
+  enabledLabel: string;
+  disabledLabel: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(tool.id)}
+      className={`flex w-full flex-col gap-1 border-l-2 px-4 py-2.5 text-left transition-colors ${
+        active
+          ? "border-primary bg-accent"
+          : "border-transparent hover:bg-muted active:bg-accent"
+      }`}
+    >
+      <span className="flex items-center gap-2">
+        <span className="truncate text-sm font-medium">{tool.name}</span>
+        <CategoryBadge category={tool.category} label={categoryLabel} />
+      </span>
+      <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+        <span
+          aria-hidden
+          className={`h-1.5 w-1.5 rounded-full ${
+            tool.enabled ? "bg-emerald-500" : "bg-muted-foreground/40"
+          }`}
+        />
+        {tool.enabled ? enabledLabel : disabledLabel}
+      </span>
+    </button>
+  );
+}
+
 export default function ToolPanel(props: ToolPanelProps) {
   const t = useTranslations("admin");
   const selected =
@@ -82,6 +126,20 @@ export default function ToolPanel(props: ToolPanelProps) {
   const isNew = selected === null && props.selectedId !== null;
   const draft = props.draft;
   const kickAgents = props.kickAgents ?? [];
+  // 组折叠态(本地呈现词汇):默认展开,组头点击切换,组级开关不受影响
+  const [collapsedKeys, setCollapsedKeys] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const toggleCollapsed = (groupKey: string) =>
+    setCollapsedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(groupKey)) {
+        next.delete(groupKey);
+      } else {
+        next.add(groupKey);
+      }
+      return next;
+    });
 
   const fieldTone = (key: string) =>
     props.fieldErrors.has(key) ? "border-destructive" : "border-input";
@@ -107,10 +165,22 @@ export default function ToolPanel(props: ToolPanelProps) {
           {(props.groups ?? []).map((group) => (
             <div
               key={group.groupKey}
-              className="flex items-center gap-2 border-b border-border px-4 py-2.5"
+              data-testid={`tool-group-${group.groupKey}`}
+              className="border-b border-border"
             >
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex items-center gap-2">
+              <div className="flex items-center gap-2 px-4 py-2.5">
+                <button
+                  type="button"
+                  aria-expanded={!collapsedKeys.has(group.groupKey)}
+                  onClick={() => toggleCollapsed(group.groupKey)}
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                >
+                  <span
+                    aria-hidden
+                    className="shrink-0 text-[10px] text-muted-foreground"
+                  >
+                    {collapsedKeys.has(group.groupKey) ? "▸" : "▾"}
+                  </span>
                   <span className="truncate text-sm font-medium">
                     {group.name}
                   </span>
@@ -119,17 +189,36 @@ export default function ToolPanel(props: ToolPanelProps) {
                       count: group.memberToolIds.length,
                     })}
                   </span>
-                </span>
+                </button>
+                <Switch
+                  id={`tool-group-${group.groupKey}`}
+                  aria-label={group.name}
+                  checked={group.enabled}
+                  disabled={props.toggling}
+                  onCheckedChange={(checked) =>
+                    props.onToggleGroup?.(group.groupKey, checked)
+                  }
+                />
               </div>
-              <Switch
-                id={`tool-group-${group.groupKey}`}
-                aria-label={group.name}
-                checked={group.enabled}
-                disabled={props.toggling}
-                onCheckedChange={(checked) =>
-                  props.onToggleGroup?.(group.groupKey, checked)
-                }
-              />
+              {!collapsedKeys.has(group.groupKey) &&
+                props.tools
+                  .filter((tool) => group.memberToolIds.includes(tool.id))
+                  .map((tool) => (
+                    <div key={tool.id} className="pl-6">
+                      <ToolRow
+                        tool={tool}
+                        active={tool.id === props.selectedId}
+                        categoryLabel={
+                          tool.category === TOOL_CATEGORY_INTERNAL
+                            ? t("tools.categoryInternal")
+                            : t("tools.categoryMcp")
+                        }
+                        enabledLabel={t("tools.enabled")}
+                        disabledLabel={t("tools.disabled")}
+                        onSelect={props.onSelect}
+                      />
+                    </div>
+                  ))}
             </div>
           ))}
           {props.loadError ? (
@@ -151,46 +240,28 @@ export default function ToolPanel(props: ToolPanelProps) {
               {t("tools.emptyList")}
             </p>
           ) : (
-            props.tools.map((tool) => {
-              const active = tool.id === props.selectedId;
-              return (
-                <button
+            props.tools
+              .filter(
+                (tool) =>
+                  !(props.groups ?? []).some((group) =>
+                    group.memberToolIds.includes(tool.id),
+                  ),
+              )
+              .map((tool) => (
+                <ToolRow
                   key={tool.id}
-                  type="button"
-                  onClick={() => props.onSelect(tool.id)}
-                  className={`flex w-full flex-col gap-1 border-l-2 px-4 py-2.5 text-left transition-colors ${
-                    active
-                      ? "border-primary bg-accent"
-                      : "border-transparent hover:bg-muted active:bg-accent"
-                  }`}
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium">
-                      {tool.name}
-                    </span>
-                    <CategoryBadge
-                      category={tool.category}
-                      label={
-                        tool.category === TOOL_CATEGORY_INTERNAL
-                          ? t("tools.categoryInternal")
-                          : t("tools.categoryMcp")
-                      }
-                    />
-                  </span>
-                  <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <span
-                      aria-hidden
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        tool.enabled
-                          ? "bg-emerald-500"
-                          : "bg-muted-foreground/40"
-                      }`}
-                    />
-                    {tool.enabled ? t("tools.enabled") : t("tools.disabled")}
-                  </span>
-                </button>
-              );
-            })
+                  tool={tool}
+                  active={tool.id === props.selectedId}
+                  categoryLabel={
+                    tool.category === TOOL_CATEGORY_INTERNAL
+                      ? t("tools.categoryInternal")
+                      : t("tools.categoryMcp")
+                  }
+                  enabledLabel={t("tools.enabled")}
+                  disabledLabel={t("tools.disabled")}
+                  onSelect={props.onSelect}
+                />
+              ))
           )}
         </div>
       </aside>

@@ -48,8 +48,7 @@ const failureHandlerCtl = vi.hoisted(() => ({
 const childProps = vi.hoisted(() => ({
   weekView: [] as Record<string, unknown>[],
   miniMonthCard: [] as Record<string, unknown>[],
-  todayPanel: [] as Record<string, unknown>[],
-  unscheduledPanel: [] as Record<string, unknown>[],
+  agendaSideCard: [] as Record<string, unknown>[],
   dialog: [] as Record<string, unknown>[],
 }));
 // 迷你月历桩挂载日志:useRef 判首渲染,key 变化重挂载会再次记录
@@ -93,15 +92,9 @@ vi.mock("@/feature/calendar/presentation/components/MiniMonthCard", () => ({
     return null;
   },
 }));
-vi.mock("@/feature/calendar/presentation/components/TodayPanel", () => ({
+vi.mock("@/feature/calendar/presentation/components/AgendaSideCard", () => ({
   default: (props: Record<string, unknown>) => {
-    childProps.todayPanel.push(props);
-    return null;
-  },
-}));
-vi.mock("@/feature/calendar/presentation/components/UnscheduledPanel", () => ({
-  default: (props: Record<string, unknown>) => {
-    childProps.unscheduledPanel.push(props);
+    childProps.agendaSideCard.push(props);
     return null;
   },
 }));
@@ -117,7 +110,6 @@ import {
   buildWeekDays,
   weekStartFor,
 } from "@/feature/calendar/domain/week";
-import { weekNavLinks } from "@/feature/calendar/presentation/routes";
 
 beforeEach(() => {
   storeState.entries = [];
@@ -212,8 +204,10 @@ describe("今日域装载与读域派生接线", () => {
       expect(loadTodayMock).toHaveBeenCalledWith(weekStartFor(localToday())),
     );
     await waitFor(() => {
-      expect(childProps.todayPanel.at(-1)?.["entries"]).toEqual([scheduled]);
-      expect(childProps.unscheduledPanel.at(-1)?.["entries"]).toEqual([
+      expect(childProps.agendaSideCard.at(-1)?.["todayEntries"]).toEqual([
+        scheduled,
+      ]);
+      expect(childProps.agendaSideCard.at(-1)?.["unscheduledEntries"]).toEqual([
         unscheduled,
       ]);
     });
@@ -226,11 +220,11 @@ describe("今日域装载与读域派生接线", () => {
 
     await waitFor(() => {
       expect(childProps.weekView.at(-1)?.["loadFailed"]).toBe(true);
-      expect(childProps.unscheduledPanel.at(-1)?.["loadFailed"]).toBe(true);
+      expect(childProps.agendaSideCard.at(-1)?.["loadFailed"]).toBe(true);
     });
   });
 
-  it("周锚随 params 定位:days/nav/迷你月历周锚与今日高亮按查看周派生", async () => {
+  it("周锚随 params 定位:days/迷你月历周锚与今日高亮按查看周派生", async () => {
     const week = weekStartFor(localToday());
 
     renderPage({ week });
@@ -239,15 +233,12 @@ describe("今日域装载与读域派生接线", () => {
       expect(childProps.weekView.at(-1)?.["days"]).toEqual(
         buildWeekDays(week, localToday()),
       );
-      expect(childProps.weekView.at(-1)?.["nav"]).toEqual(
-        weekNavLinks(week, localToday()),
-      );
       expect(childProps.miniMonthCard.at(-1)?.["weekStart"]).toBe(week);
       expect(childProps.miniMonthCard.at(-1)?.["weekDates"]).toEqual(
         buildWeekDays(week, localToday()).map((d) => d.date),
       );
       expect(childProps.miniMonthCard.at(-1)?.["today"]).toBe(localToday());
-      expect(childProps.todayPanel.at(-1)?.["today"]).toBe(localToday());
+      expect(childProps.agendaSideCard.at(-1)?.["today"]).toBe(localToday());
     });
   });
 
@@ -276,8 +267,10 @@ describe("今日域装载与读域派生接线", () => {
       ),
     );
 
-    expect(childProps.todayPanel.at(-1)?.["entries"]).toEqual([scheduled]);
-    expect(childProps.unscheduledPanel.at(-1)?.["entries"]).toEqual([
+    expect(childProps.agendaSideCard.at(-1)?.["todayEntries"]).toEqual([
+      scheduled,
+    ]);
+    expect(childProps.agendaSideCard.at(-1)?.["unscheduledEntries"]).toEqual([
       unscheduled,
     ]);
   });

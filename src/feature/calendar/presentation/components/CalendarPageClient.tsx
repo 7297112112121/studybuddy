@@ -19,12 +19,7 @@ import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import { PlanView } from "@/feature/plan/presentation/components/PlanView";
 import { usePlanStore } from "@/feature/plan/presentation/store";
 
-import {
-  parseWeekParam,
-  weekHref,
-  weekNavLinks,
-  type CalendarPageParams,
-} from "../routes";
+import { parseWeekParam, weekHref, type CalendarPageParams } from "../routes";
 import { buildWeekDays, weekStartFor } from "../../domain/week";
 import {
   selectTodaysSchedule,
@@ -32,9 +27,8 @@ import {
 } from "../../domain/selectors";
 import { slotPrefillEnd, slotPrefillStart } from "../../domain/grid";
 import type { WeekEntryDialogState } from "./WeekEntryDialog";
+import AgendaSideCard from "./AgendaSideCard";
 import MiniMonthCard from "./MiniMonthCard";
-import TodayPanel from "./TodayPanel";
-import UnscheduledPanel from "./UnscheduledPanel";
 import WeekEntryDialog from "./WeekEntryDialog";
 import WeekView from "./WeekView";
 
@@ -101,8 +95,6 @@ export default function CalendarPageClient({
     router.push(weekHref(date));
   };
 
-  const nav = weekNavLinks(weekStart, today);
-
   // 编辑卡开合：create 模式带日期与槽预填（双预填空串即不预填），edit 模式
   // 带原条目；周网格与标题按钮共用同一开合态。
   const [dialogState, setDialogState] = useState<WeekEntryDialogState | null>(
@@ -139,32 +131,34 @@ export default function CalendarPageClient({
   return (
     <main className="relative isolate flex w-full flex-col gap-6 p-4 text-foreground md:p-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-foreground">
-          {t("page.title")}
-        </h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold text-foreground">
+            {t("page.title")}
+          </h1>
+          <div className="flex h-9 items-center gap-1 rounded-lg bg-muted p-1 text-sm">
+            {(
+              [
+                ["calendar", t("viewToggle.calendar")],
+                ["plan", t("viewToggle.plan")],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={pageView === value}
+                onClick={() => setPageView(value)}
+                className={`rounded-md px-3 py-1 transition-colors ${
+                  pageView === value
+                    ? "bg-background font-medium shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <Button onClick={openCreateTitle}>{t("page.createEntry")}</Button>
-      </div>
-      <div className="flex h-12 items-center gap-1 rounded-lg bg-muted p-1 text-sm">
-        {(
-          [
-            ["calendar", t("viewToggle.calendar")],
-            ["plan", t("viewToggle.plan")],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={pageView === value}
-            onClick={() => setPageView(value)}
-            className={`flex-1 rounded-md px-4 py-1.5 transition-colors ${
-              pageView === value
-                ? "bg-background font-medium shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
       </div>
       {pageView === "plan" ? (
         <PlanView
@@ -177,7 +171,6 @@ export default function CalendarPageClient({
             <WeekView
               days={days}
               entries={entries}
-              nav={nav}
               loadFailed={loadError}
               onRetry={() => void retry()}
               onCreate={openCreate}
@@ -194,9 +187,10 @@ export default function CalendarPageClient({
               weekDates={days.map((day) => day.date)}
               onSelect={selectDate}
             />
-            <TodayPanel today={today} entries={todaysSchedule} />
-            <UnscheduledPanel
-              entries={weekUnscheduled}
+            <AgendaSideCard
+              today={today}
+              todayEntries={todaysSchedule}
+              unscheduledEntries={weekUnscheduled}
               loadFailed={loadError}
               onRowEdit={openEdit}
             />

@@ -1,0 +1,194 @@
+/**
+ * 业务分配面板呈现基线测试(feature/agent-publish/presentation/components/
+ * BusinessAssignPanel):双 store 以桩状态注入,intl 以 zh-CN admin 命名空间
+ * 包装;证三栏骨架、agent 清单按发布态分组(含预定义)、radio 选中态随
+ * 绑定切换、未发布禁用、确认弹窗链与失败条;装载编排归 store 轨。
+ */
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+
+import BusinessAssignPanel from "@/feature/agent-publish/presentation/components/BusinessAssignPanel";
+import adminMessages from "@/share/locales/zh-CN/admin.json";
+import type { AdminAgentView } from "@/feature/admin/validation";
+import type { GradingBindingStateView } from "@/feature/agent-publish/validation";
+
+const loadGradingBindingMock = vi.hoisted(() => vi.fn(async () => {}));
+const setGradingBindingMock = vi.hoisted(() => vi.fn(async () => {}));
+const loadAgentsMock = vi.hoisted(() => vi.fn(async () => {}));
+
+const bindingState = vi.hoisted(() => ({
+  binding: null as GradingBindingStateView | null,
+  loadError: false,
+  saving: false,
+  saveError: false,
+  loadGradingBinding: loadGradingBindingMock,
+  setGradingBinding: setGradingBindingMock,
+}));
+
+const agentsState = vi.hoisted(() => ({
+  agents: [] as AdminAgentView[],
+  loadAgents: loadAgentsMock,
+}));
+
+vi.mock("@/feature/agent-publish/presentation/store", () => ({
+  useGradingBindingStore: vi.fn((sel: (s: typeof bindingState) => unknown) =>
+    sel(bindingState),
+  ),
+}));
+
+vi.mock("@/feature/admin/presentation/store", () => ({
+  useAdminAgentsStore: vi.fn((sel: (s: typeof agentsState) => unknown) =>
+    sel(agentsState),
+  ),
+}));
+
+function agent(
+  overrides: Partial<AdminAgentView> & { id: string; name: string },
+): AdminAgentView {
+  return {
+    systemPrompt: "提示词占位",
+    createdAt: "2026-12-18T10:00:00",
+    editable: true,
+    ...overrides,
+  } as AdminAgentView;
+}
+
+const PUBLISHED_A = agent({ id: "agt-a", name: "爱学伴", published: true });
+const PUBLISHED_B = agent({
+  id: "agt-b",
+  name: "批改乙",
+  published: true,
+});
+const UNPUBLISHED_C = agent({ id: "agt-c", name: "草稿丙", published: false });
+const PRESET_D = agent({
+  id: "agt-d",
+  name: "预定义丁",
+  published: true,
+  isPreset: true,
+});
+
+beforeEach(() => {
+  bindingState.binding = null;
+  bindingState.loadError = false;
+  bindingState.saving = false;
+  bindingState.saveError = false;
+  agentsState.agents = [];
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+function renderPanel(): void {
+  render(
+    <NextIntlClientProvider locale="zh-CN" messages={{ admin: adminMessages }}>
+      <BusinessAssignPanel />
+    </NextIntlClientProvider>,
+  );
+}
+
+describe("BusinessAssignPanel 三栏骨架", () => {
+  it("呈现业务列表/业务简介/Agent 列表三栏与业务条目,中栏无绑定状态卡", () => {
+    renderPanel();
+
+    expect(screen.getByText("业务列表")).toBeTruthy();
+    expect(screen.getByText("业务简介")).toBeTruthy();
+    expect(screen.getByText("Agent 列表")).toBeTruthy();
+    expect(screen.getByTestId("business-item-grading")).toBeTruthy();
+    expect(screen.getByText(/按要点逐点评判/)).toBeTruthy();
+    expect(screen.queryByTestId("business-binding-status")).toBeNull();
+  });
+});
+
+describe("右栏 agent 清单", () => {
+  it("按已发布/未发布分组计数,预定义实例同样入组", () => {
+    agentsState.agents = [PUBLISHED_A, UNPUBLISHED_C, PRESET_D];
+    renderPanel();
+
+    expect(screen.getByText("已发布(2)")).toBeTruthy();
+    expect(screen.getByText("未发布(1)")).toBeTruthy();
+    expect(screen.getByTestId("business-agent-agt-a")).toBeTruthy();
+    expect(screen.getByTestId("business-agent-agt-d")).toBeTruthy();
+  });
+
+  it("未发布条目禁用带提示,已发布条目可点", () => {
+    agentsState.agents = [PUBLISHED_A, UNPUBLISHED_C];
+    renderPanel();
+
+    const publishedBtn = screen.getByTestId("business-agent-agt-a");
+    const unpublishedBtn = screen.getByTestId("business-agent-agt-c");
+    expect((unpublishedBtn as HTMLButtonElement).disabled).toBe(true);
+    expect(unpublishedBtn.getAttribute("title")).toBe(
+      "未发布 agent 不可绑定,请先发布",
+    );
+    expect((publishedBtn as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("radio 选中态随绑定呈现:绑定项圆点填充,其余空圈", () => {
+    bindingState.binding = {
+      state: "bound",
+      agentId: "agt-a",
+      agentName: "爱学伴",
+    };
+    agentsState.agents = [PUBLISHED_A, PUBLISHED_B];
+    renderPanel();
+
+    // 圆点为无文本 span,以子元素存在性判定填充态
+    expect(
+      screen.getByTestId("business-radio-agt-a").querySelector("span"),
+    ).not.toBeNull();
+    expect(
+      screen.getByTestId("business-radio-agt-b").querySelector("span"),
+    ).toBeNull();
+  });
+
+  it("无 agent 呈现空态", () => {
+    renderPanel();
+
+    expect(screen.getByTestId("business-agents-empty")).toBeTruthy();
+  });
+});
+
+describe("失败条", () => {
+  it("装载失败条呈现并可重试", () => {
+    bindingState.loadError = true;
+    renderPanel();
+
+    expect(screen.getByTestId("business-load-error")).toBeTruthy();
+    fireEvent.click(screen.getByText("重试"));
+    expect(loadGradingBindingMock).toHaveBeenCalledTimes(2); // 挂载 1 次 + 重试
+  });
+
+  it("保存失败条呈现于中栏", () => {
+    bindingState.saveError = true;
+    renderPanel();
+
+    expect(screen.getByTestId("business-save-error")).toBeTruthy();
+  });
+});
+
+describe("绑定确认链", () => {
+  it("点击已发布条目(含预定义)开确认弹窗,确认转 setGradingBinding", () => {
+    agentsState.agents = [PRESET_D];
+    renderPanel();
+
+    fireEvent.click(screen.getByTestId("business-agent-agt-d"));
+    expect(screen.getByText("确认绑定批改 agent")).toBeTruthy();
+    expect(screen.getByText(/按「预定义丁」执行/)).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId("business-binding-confirm"));
+    expect(setGradingBindingMock).toHaveBeenCalledWith("agt-d");
+  });
+
+  it("取消关闭弹窗不提交", () => {
+    agentsState.agents = [PUBLISHED_A];
+    renderPanel();
+
+    fireEvent.click(screen.getByTestId("business-agent-agt-a"));
+    fireEvent.click(screen.getByText("取消"));
+
+    expect(setGradingBindingMock).not.toHaveBeenCalled();
+  });
+});

@@ -77,13 +77,13 @@ test.describe("AXY-31 agent 集中管理旅程", () => {
     await page.getByLabel("绑定模型").selectOption({ index: 1 });
     await page.getByRole("button", { name: "创建", exact: true }).click();
 
-    // 清单出现新项且默认未发布(AC-1/BR-2);断言收窄到行内徽标,
+    // 清单出现新项且默认未发布(AC-1/BR-2);断言收窄到行内状态点 title(UI-1 文字徽标改状态点),
     // 防同屏其他 agent 的同文徽标干扰
     const listItem = page
       .getByTestId("agent-list")
       .getByRole("button", { name: new RegExp(agentName) });
     await expect(listItem).toBeVisible();
-    await expect(listItem.getByText("未发布")).toBeVisible();
+    await expect(listItem.getByTitle("未发布")).toBeVisible();
 
     // —— 发布(风险弹窗确认,AC-2)——
     await listItem.click();
@@ -93,7 +93,7 @@ test.describe("AXY-31 agent 集中管理旅程", () => {
       .getByRole("alertdialog")
       .getByRole("button", { name: "对外发布" })
       .click();
-    await expect(listItem.getByText("已发布")).toBeVisible();
+    await expect(listItem.getByTitle("已发布")).toBeVisible();
 
     // —— 用户侧可见并选用开聊(AC-2;切账号前清管理员会话)——
     await page.context().clearCookies();
@@ -118,7 +118,7 @@ test.describe("AXY-31 agent 集中管理旅程", () => {
       .getByRole("alertdialog")
       .getByRole("button", { name: "取消对外发布" })
       .click();
-    await expect(listItem.getByText("未发布")).toBeVisible();
+    await expect(listItem.getByTitle("未发布")).toBeVisible();
 
     // —— 管理员删除(AC-5,级联确认)——
     await page.getByRole("button", { name: "删除" }).click();

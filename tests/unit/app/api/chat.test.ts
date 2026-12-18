@@ -21,8 +21,10 @@ import {
 } from "@/share/ai/agent-client";
 import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
+import { listAgentPreviews } from "@/feature/chat/application/usecases/previews";
 import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 import { GET as getAgents } from "@/app/api/chat/agents/route";
+import { GET as getPreviews } from "@/app/api/chat/previews/route";
 import { GET as getMessages } from "@/app/api/chat/messages/route";
 import { GET as getSessions } from "@/app/api/chat/sessions/route";
 import { POST as postSessions } from "@/app/api/chat/sessions/route";
@@ -46,6 +48,9 @@ vi.mock("@/feature/model-config/application/usecases/queries", () => ({
 }));
 vi.mock("@/feature/agent-publish/application/usecases/queries", () => ({
   listAgentPublishStates: vi.fn(),
+}));
+vi.mock("@/feature/chat/application/usecases/previews", () => ({
+  listAgentPreviews: vi.fn(),
 }));
 vi.mock("@/share/ai/chat-stream", () => ({
   createChatUiMessageStream: vi.fn(),
@@ -80,6 +85,7 @@ beforeEach(() => {
   vi.mocked(listAgentPublishStates)
     .mockReset()
     .mockResolvedValue([{ agentId: "agt-1", published: true }]);
+  vi.mocked(listAgentPreviews).mockReset();
   vi.mocked(listAgents).mockReset();
   vi.mocked(listSessions).mockReset();
   vi.mocked(getSessionEventCursor).mockReset();
@@ -123,6 +129,47 @@ describe("GET /api/chat/agents", () => {
     const request = new Request("http://localhost/api/chat/agents");
 
     const response = await getAgents(request);
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: API_ERROR.UNAUTHORIZED,
+    });
+  });
+});
+
+describe("GET /api/chat/previews", () => {
+  it("会话在场 → ok 臂携带预览聚合载荷", async () => {
+    const agents = [
+      {
+        id: "agt-1",
+        name: "student-buddy",
+        createdAt: "2026-12-01T08:00:00.000000",
+      },
+    ];
+    const previews = [
+      { agentId: "agt-1", preview: "你好", updatedAt: "2026-12-19T09:00:00Z" },
+    ];
+    // 可见性走真 listVisibleAgents(依赖已桩:listAgents + 发布状态缺省仅 agt-1)
+    vi.mocked(listAgents).mockResolvedValue(agents);
+    vi.mocked(listAgentPreviews).mockResolvedValue(previews);
+    const request = new Request("http://localhost/api/chat/previews", {
+      headers: { cookie: "c=1" },
+    });
+
+    const response = await getPreviews(request);
+    const payload = await response.json();
+
+    expect(listAgents).toHaveBeenCalledWith("c=1");
+    expect(listAgentPreviews).toHaveBeenCalledWith(agents, "c=1");
+    expect(payload).toEqual({ ok: true, data: previews });
+  });
+
+  it("无会话 → 未授权(UNAUTHORIZED)", async () => {
+    vi.mocked(getCurrentSession).mockResolvedValue(null);
+    const request = new Request("http://localhost/api/chat/previews");
+
+    const response = await getPreviews(request);
 
     expect(response.status).toBe(401);
     expect(await response.json()).toEqual({

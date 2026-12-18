@@ -103,6 +103,24 @@ describe("ToolPanel 工具组行(S-12)", () => {
     expect(onToggleGroup).toHaveBeenCalledWith(TOOL_GROUP_CALENDAR_CRUD, false);
   });
 
+  it("组头点击折叠/再展开成员工具行(默认展开)", () => {
+    renderPanel(baseProps());
+    const list = within(screen.getByTestId("tool-list"));
+    const header = screen.getByRole("button", { name: /日程CRUD/ });
+
+    // 默认展开:成员行在场
+    expect(list.getByText("日历查询")).toBeDefined();
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+
+    fireEvent.click(header);
+    expect(list.queryByText("日历查询")).toBeNull();
+    expect(header.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(header);
+    expect(list.getByText("日历查询")).toBeDefined();
+    expect(header.getAttribute("aria-expanded")).toBe("true");
+  });
+
   it("组停用确认弹窗:呈现受影响 agent 名单,确认触发 onConfirmGroupKick", () => {
     const onConfirmGroupKick = vi.fn();
     renderPanel(
