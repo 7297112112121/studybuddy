@@ -7,7 +7,7 @@ description: @stryker-mutator/vitest-runner 变异测试；CI 独立 job；零�
 
 ## 状态
 
-已接受
+已接受（变异 job 位置与触发改由 ADR-0048 修订：迁至 mutation.yml）
 
 ## 日期
 

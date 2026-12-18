@@ -17,5 +17,9 @@
 | ai-state/init-orphan-branch.sh                        | CI 专属禁调禁读                                                                                                     | —                                                                  | CI                             |
 | ai-state/self-check.mjs                               | CI 专属禁调禁读                                                                                                     | —                                                                  | CI                             |
 | ai-state/core.mjs                                     | 库文件非脚本,CI/测试 import,禁读                                                                                    | —                                                                  | CI/测试                        |
+| ci/classify-changes.mjs                               | CI 内部调用(GitHub API 取 PR 变更文件,输出 tier/changed_src/changed_feature/agents_changed)                         | 变更分级与变更列表                                                 | CI                             |
+| ci/gate-verify.mjs                                    | CI 内部调用(门闸轮询本 run 阶段作业结论)                                                                            | 必需检查通过/失败                                                  | CI                             |
+| ci/wait-unit-shards.mjs                               | CI 内部调用(报告合并作业等待单测分片)                                                                               | 分片完成结论                                                       | CI                             |
+| ci/start-infra.sh                                     | CI 内部调用(docker run 懒启动 PG/Redis 并等就绪)                                                                    | 基础设施就绪                                                       | CI                             |
 
 worktree 技能脚本(new-worktree.sh / remove-worktree.sh / watch-pr.sh)契约见对应技能 references,不在本表重复。

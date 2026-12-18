@@ -1,0 +1,107 @@
+# 变异测试通道（ADR-0037 / ADR-0048）：移出 PR 默认校验轨，改为夜间增量 / 手动 / PR 标签触发。
+# 增量模式复用缓存中的 reports/stryker-incremental.json；门禁仍为 thresholds.break 70。
+name: Mutation
+
+on:
+  schedule:
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "对比基线 ref（留空则全量 src/feature/**）"
+        required: false
+        default: ""
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mutation:
+    name: Mutation tests (Stryker)
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-mutation'
+    runs-on: ubuntu-latest
+    env:
+      BETTER_AUTH_SECRET: ci-only-a3f8e21c94b7d60518e2f4a9c3b1d7e8065f2c4a9b8d3e1f7a5c0b9d8e2f4a31
+      BETTER_AUTH_URL: http://localhost:3000
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Restore node_modules
+        id: node-modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Install dependencies
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Save node_modules cache
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Restore incremental mutation cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: reports/stryker-incremental.json
+          key: stryker-incremental-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            stryker-incremental-${{ runner.os }}-
+
+      - name: Resolve mutate scope
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          INPUT_BASE: ${{ github.event.inputs.base }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            files="$(git diff --name-only --diff-filter=d "origin/${BASE_REF}...HEAD" -- src/feature/ | grep -E '\.(ts|tsx)$' || true)"
+          elif [ "$EVENT_NAME" = "schedule" ]; then
+            since="$(git rev-list -1 --before='24 hours ago' origin/master)"
+            files="$(git diff --name-only --diff-filter=d "$since" origin/master -- src/feature/ | grep -E '\.(ts|tsx)$' || true)"
+          elif [ -n "$INPUT_BASE" ]; then
+            files="$(git diff --name-only --diff-filter=d "origin/${INPUT_BASE}...HEAD" -- src/feature/ | grep -E '\.(ts|tsx)$' || true)"
+          else
+            files="$(find src/feature \( -name '*.ts' -o -name '*.tsx' \) | sort)"
+          fi
+          mutate="$(echo "$files" | grep -E '^src/feature/' | tr '\n' ',' | sed 's/,$//' || true)"
+          echo "mutate=$mutate" >> "$GITHUB_OUTPUT"
+          echo "变异范围: ${mutate:-（空）}"
+
+      - name: Mutation tests (Stryker)
+        env:
+          MUTATE: ${{ steps.scope.outputs.mutate }}
+        run: |
+          if [ -z "$MUTATE" ]; then
+            echo "无 src/feature 变更:跳过变异测试"
+            exit 0
+          fi
+          npm run test:mutation -- --mutate "$MUTATE" --incremental --incrementalFile reports/stryker-incremental.json
+
+      - name: Render mutation test summary
+        if: always()
+        continue-on-error: true
+        run: node scripts/render-mutation-summary.mjs
