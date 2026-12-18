@@ -438,6 +438,10 @@ jobs:
         if: steps.tier.outputs.tier == 'medium'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Start infra (async)
+        if: steps.tier.outputs.tier == 'medium'
+        run: nohup bash scripts/ci/start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
+
       - name: Setup pnpm
         if: steps.tier.outputs.tier == 'medium'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -479,9 +483,18 @@ jobs:
         if: steps.tier.outputs.tier == 'medium'
         run: sudo cp -n ~/apt-cache/*.deb /var/cache/apt/archives/ || true
 
-      - name: Start infra
+      - name: Wait infra
         if: steps.tier.outputs.tier == 'medium'
-        run: bash scripts/ci/start-infra.sh
+        run: |
+          for _ in $(seq 1 60); do
+            if docker exec ci-postgres pg_isready -U studybuddy -d studybuddy >/dev/null 2>&1 \
+              && docker exec ci-redis redis-cli ping >/dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/infra.log"
+          exit 1
 
       - name: Database migrate
         if: steps.tier.outputs.tier == 'medium'
