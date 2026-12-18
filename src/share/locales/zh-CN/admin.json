@@ -4,7 +4,12 @@
     "nameTooLong": "agent 名称需为 1–50 个字",
     "promptRequired": "请填写系统提示词",
     "promptTooLong": "系统提示词不能超过 8000 字",
-    "modelConfigRequired": "请选择模型配置"
+    "modelConfigRequired": "请选择模型配置",
+    "presetIdRequired": "预定义标识缺失",
+    "presetIdTooLong": "预定义标识过长",
+    "presetIdInvalid": "预定义标识仅限小写字母、数字与中划线",
+    "descriptionRequired": "请填写一句话说明",
+    "descriptionTooLong": "一句话说明不能超过 200 字"
   },
   "brand": "管理控制台",
   "nav": {
@@ -252,5 +257,18 @@
       "5": "周五",
       "6": "周六"
     }
+  },
+  "preset": {
+    "sectionTitle": "系统预定义 agent",
+    "sectionDesc": "随部署自带的常用 agent,添加后进入上方列表,发布后对学生可见。",
+    "empty": "暂无可添加的系统预定义 agent",
+    "loadFailed": "预定义清单加载失败",
+    "retry": "重试",
+    "add": "添加",
+    "added": "已添加",
+    "adding": "添加中",
+    "addFailed": "添加失败,请稍后重试",
+    "presetBadge": "预定义",
+    "presetReadonlyHint": "预定义 agent 仅可更换模型配置,其余配置不可修改。"
   }
 }

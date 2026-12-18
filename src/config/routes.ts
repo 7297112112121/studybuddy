@@ -43,6 +43,7 @@ export const API_ROUTES = {
   adminDispatchRules: "/api/admin/dispatch-rules",
   adminModelConfigs: "/api/admin/model-configs",
   adminTools: "/api/admin/tools",
+  presetAgents: "/api/admin/preset-agents",
   authRegister: "/api/auth/register",
   bankQuestions: "/api/bank/questions",
   bankTree: "/api/bank/tree",
@@ -141,6 +142,16 @@ export function apiAdminAgentTools(agentId: string): Route {
 /** admin agent 发布端点（动态段 [agentId]）:发布/取消发布唯一转换通道。 */
 export function apiAdminAgentPublish(agentId: string): Route {
   return `/api/admin/agents/${encodeURIComponent(agentId)}/publish` as Route;
+}
+
+/** 预定义实例化端点(动态段 [presetId]):添加即两步事务唯一通道(AXY-50)。 */
+export function apiPresetAgentInstance(presetId: string): Route {
+  return `/api/admin/preset-agents/${encodeURIComponent(presetId)}/instance` as Route;
+}
+
+/** admin agent 模型绑定端点(动态段 [agentId]):预定义实例白名单换绑唯一通道(AXY-50,BR-03)。 */
+export function apiAdminAgentModelBinding(agentId: string): Route {
+  return `/api/admin/agents/${encodeURIComponent(agentId)}/model-binding` as Route;
 }
 
 /** admin 投送规则端点（动态段 [id]）:更新/删除/启停单点构造。 */

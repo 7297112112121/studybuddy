@@ -37,6 +37,8 @@ type AgentConfigFormProps = {
   /** 校验失败字段键集合(保存拦截就地呈现)。 */
   fieldErrors: ReadonlySet<string>;
   disabled: boolean;
+  /** 预定义实例只读白名单:除模型绑定外全字段禁改(BR-03,AXY-50)。 */
+  isPreset?: boolean;
   onDraftChange: (draft: AdminAgentView) => void;
   /** 工具复选勾选/取消(草稿写回)。 */
   onToggleTool: (toolId: string, checked: boolean) => void;
@@ -64,6 +66,8 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
   const t = useTranslations("admin");
   const { draft } = props;
   const chat = draft.chatConfig;
+  // 预定义实例只读白名单:模型绑定下拉保持可选,其余字段一律禁改
+  const presetLock = props.isPreset === true;
   if (chat === null || chat === undefined) {
     return null;
   }
@@ -83,6 +87,11 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pr-1">
+      {presetLock && (
+        <p className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-primary">
+          {t("preset.presetBadge")} · {t("preset.presetReadonlyHint")}
+        </p>
+      )}
       <section className="flex flex-col gap-1">
         <Label className="text-xs text-muted-foreground" htmlFor="agent-name">
           {t("panel.name")}
@@ -90,7 +99,7 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
         <input
           id="agent-name"
           value={draft.name}
-          disabled={props.disabled}
+          disabled={props.disabled || presetLock}
           aria-invalid={props.fieldErrors.has("name") ? true : undefined}
           onChange={(event) =>
             props.onDraftChange({ ...draft, name: event.target.value })
@@ -141,7 +150,7 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
           id="agent-prompt"
           rows={6}
           value={draft.systemPrompt}
-          disabled={props.disabled}
+          disabled={props.disabled || presetLock}
           onChange={(event) =>
             props.onDraftChange({ ...draft, systemPrompt: event.target.value })
           }
@@ -157,7 +166,7 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
           deriveToolGroups(props.tools),
           props.agentToolIds,
         )}
-        disabled={props.disabled}
+        disabled={props.disabled || presetLock}
         onToggleTool={props.onToggleTool}
         onToggleGroup={(groupKey, checked) => {
           // 组级勾选展开为整组成员勾选(整组出现或整组缺席,随 agent 表单
@@ -193,7 +202,7 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
                     ? chat.reactConfig[field.key]
                     : chat.contextConfig[field.key]
                 }
-                disabled={props.disabled}
+                disabled={props.disabled || presetLock}
                 aria-invalid={
                   props.fieldErrors.has(field.key) ? true : undefined
                 }
@@ -240,7 +249,7 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
               <Switch
                 id={field.id}
                 checked={chat.contextConfig[field.key]}
-                disabled={props.disabled}
+                disabled={props.disabled || presetLock}
                 onCheckedChange={(checked) =>
                   patchContext({
                     [field.key]: checked,
@@ -259,7 +268,7 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
             <input
               id="interruption-message"
               value={chat.reactConfig.interruptionMessage}
-              disabled={props.disabled}
+              disabled={props.disabled || presetLock}
               onChange={(event) =>
                 props.onDraftChange({
                   ...draft,
@@ -286,7 +295,7 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
               <Switch
                 id="invitable"
                 checked={chat.inviteConfig.invitable}
-                disabled={props.disabled}
+                disabled={props.disabled || presetLock}
                 onCheckedChange={(checked) =>
                   props.onDraftChange({
                     ...draft,
@@ -305,7 +314,7 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
               id="invite-description"
               rows={3}
               value={chat.inviteConfig.inviteDescription ?? ""}
-              disabled={props.disabled}
+              disabled={props.disabled || presetLock}
               placeholder={t("config.inviteDescriptionPlaceholder")}
               aria-invalid={
                 props.fieldErrors.has("inviteDescription") ? true : undefined
@@ -342,7 +351,7 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
           }
           modifiedFields={props.modifiedFields}
           fieldErrors={props.fieldErrors}
-          disabled={props.disabled}
+          disabled={props.disabled || presetLock}
           onChangeContext={patchContext}
           onChangeReact={(patch) =>
             props.onDraftChange({
