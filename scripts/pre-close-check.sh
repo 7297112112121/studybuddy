@@ -4,6 +4,7 @@
 # 不依赖本地基础设施(不含接口/e2e 轨,该两轨维持 CI 承载)。
 # 用法:bash scripts/pre-close-check.sh [--force-mutation]   (--force-mutation 全量重建增量文件)
 # Stryker 只看 vitest 单测轨;增量口径:--incremental(默认文件 reports/stryker-incremental.json,首跑无文件即全量)。
+# FIX-3:diff 无 src/ 变更时跳过 mutation(输出 SKIP);树内无增量基线时自主树借位后跑(省新树全量)。
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
@@ -44,12 +45,38 @@ fi
 run format:check
 run lint
 run type-check
-run test:mutation "${mutation_args[@]}"
 
-emit "mutation 摘要:$(grep -iE 'mutation score|Ran [0-9.]+ tests per mutant' "$tmp/test:mutation.log" | tail -1 | cut -c1-120)"
+# FIX-3-A:无 src 变更跳过 mutation(mutate 范围 src/feature/**,docs/skill/rules 类 diff 对结果零影响);
+# --force-mutation 仍强制跑。diff 基线不可用时按有变更处理(不跳,保收口硬门语义)。
+skip_mutation=0
+if git rev-parse -q --verify origin/master >/dev/null 2>&1 \
+  && ! git diff --name-only origin/master...HEAD 2>/dev/null | grep -qE '^src/' \
+  && [[ "${1:-}" != "--force-mutation" ]]; then
+  skip_mutation=1
+fi
+
+if (( skip_mutation == 0 )); then
+  # FIX-3-B:树内无增量基线时从主树借位(本机件不入库,新树首跑无文件即全量)。
+  if [[ ! -f reports/stryker-incremental.json && "${1:-}" != "--force-mutation" ]]; then
+    main_root="$(dirname "$(git rev-parse --git-common-dir)")"
+    if [[ -f "$main_root/reports/stryker-incremental.json" ]]; then
+      mkdir -p reports
+      cp "$main_root/reports/stryker-incremental.json" reports/stryker-incremental.json
+      emit "mutation 基线自主树借位(增量复用)"
+    fi
+  fi
+  run test:mutation "${mutation_args[@]}"
+  emit "mutation 摘要:$(grep -iE 'mutation score|Ran [0-9.]+ tests per mutant' "$tmp/test:mutation.log" | tail -1 | cut -c1-120)"
+else
+  emit "SKIP test:mutation(无 src 变更)"
+fi
 
 if [[ ${#failed[@]} -eq 0 ]]; then
-  echo "收口自检:全绿(4/4)——可声明「实现收口全绿」"
+  if (( skip_mutation == 1 )); then
+    echo "收口自检:全绿(3/4,mutation 跳过:无 src 变更)——可声明「实现收口全绿」"
+  else
+    echo "收口自检:全绿(4/4)——可声明「实现收口全绿」"
+  fi
   exit 0
 else
   echo "收口自检:红 ${#failed[@]} 项(${failed[*]})——禁止声明「实现收口全绿」,先修红项"
