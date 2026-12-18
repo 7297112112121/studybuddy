@@ -139,32 +139,34 @@ export default function CalendarPageClient({
   return (
     <main className="relative isolate flex w-full flex-col gap-6 p-4 text-foreground md:p-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-foreground">
-          {t("page.title")}
-        </h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold text-foreground">
+            {t("page.title")}
+          </h1>
+          <div className="flex h-9 items-center gap-1 rounded-lg bg-muted p-1 text-sm">
+            {(
+              [
+                ["calendar", t("viewToggle.calendar")],
+                ["plan", t("viewToggle.plan")],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={pageView === value}
+                onClick={() => setPageView(value)}
+                className={`rounded-md px-3 py-1 transition-colors ${
+                  pageView === value
+                    ? "bg-background font-medium shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <Button onClick={openCreateTitle}>{t("page.createEntry")}</Button>
-      </div>
-      <div className="flex h-12 items-center gap-1 rounded-lg bg-muted p-1 text-sm">
-        {(
-          [
-            ["calendar", t("viewToggle.calendar")],
-            ["plan", t("viewToggle.plan")],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={pageView === value}
-            onClick={() => setPageView(value)}
-            className={`flex-1 rounded-md px-4 py-1.5 transition-colors ${
-              pageView === value
-                ? "bg-background font-medium shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
       </div>
       {pageView === "plan" ? (
         <PlanView
