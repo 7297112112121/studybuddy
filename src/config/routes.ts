@@ -17,6 +17,7 @@ export const ROUTES = {
   practice: "/practice",
   practiceWrongBook: "/practice/wrong-book",
   admin: "/admin",
+  adminGradingBinding: "/admin/grading-binding",
   adminBackground: "/admin/background",
   adminModelConfigs: "/admin/model-configs",
   adminTools: "/admin/tools",

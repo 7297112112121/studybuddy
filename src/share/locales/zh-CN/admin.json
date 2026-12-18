@@ -14,6 +14,7 @@
   "brand": "管理控制台",
   "nav": {
     "agents": "Agent 设置",
+    "gradingBinding": "批改业务绑定",
     "background": "页面背景管理",
     "modelConfigs": "模型配置",
     "tools": "工具管理"

@@ -12,6 +12,7 @@ import { ROUTES } from "@/config/routes";
 
 const MENU_ITEMS = [
   { href: ROUTES.admin, labelKey: "nav.agents" },
+  { href: ROUTES.adminGradingBinding, labelKey: "nav.gradingBinding" },
   { href: ROUTES.adminBackground, labelKey: "nav.background" },
   { href: ROUTES.adminModelConfigs, labelKey: "nav.modelConfigs" },
   { href: ROUTES.adminTools, labelKey: "nav.tools" },

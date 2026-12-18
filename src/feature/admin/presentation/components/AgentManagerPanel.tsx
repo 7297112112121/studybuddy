@@ -27,7 +27,6 @@ import AgentCreateDialog from "./AgentCreateDialog";
 import DispatchSection from "./DispatchSection";
 import DispatchDialog from "./DispatchDialog";
 import { PresetAgentSection } from "@/feature/preset-agent";
-import GradingBindingSection from "@/feature/agent-publish/presentation/components/GradingBindingSection";
 
 export type AdminAgentItem = AdminAgentView;
 
@@ -146,8 +145,6 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
         </div>
         {/* 系统预定义区段(AXY-50):自带 preset store 装载与事件 */}
         <PresetAgentSection />
-        {/* 批改业务绑定区段(AXY-51):自带绑定 store 装载与事件 */}
-        <GradingBindingSection />
         <div className="flex-1 overflow-y-auto pb-2" data-testid="agent-list">
           {props.loadError ? (
             <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
