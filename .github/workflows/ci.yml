@@ -120,16 +120,6 @@ jobs:
         if: steps.tier.outputs.tier != 'file-only'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup pnpm
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Setup Node
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-
       - name: Restore node_modules
         if: steps.tier.outputs.tier != 'file-only'
         id: node-modules
@@ -137,6 +127,16 @@ jobs:
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Setup Node
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+
+      - name: Setup pnpm
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install dependencies
         if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
@@ -190,16 +190,6 @@ jobs:
         if: steps.tier.outputs.tier != 'file-only'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup pnpm
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Setup Node
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-
       - name: Restore node_modules
         if: steps.tier.outputs.tier != 'file-only'
         id: node-modules
@@ -207,6 +197,16 @@ jobs:
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Setup Node
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+
+      - name: Setup pnpm
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install dependencies
         if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
@@ -272,16 +272,6 @@ jobs:
         if: steps.tier.outputs.tier != 'file-only'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup pnpm
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Setup Node
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-
       - name: Restore node_modules
         if: steps.tier.outputs.tier != 'file-only'
         id: node-modules
@@ -289,6 +279,16 @@ jobs:
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Setup Node
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+
+      - name: Setup pnpm
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install dependencies
         if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
@@ -364,16 +364,6 @@ jobs:
         if: steps.tier.outputs.tier != 'file-only'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup pnpm
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Setup Node
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-
       - name: Restore node_modules
         if: steps.tier.outputs.tier != 'file-only'
         id: node-modules
@@ -381,6 +371,16 @@ jobs:
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Setup Node
+        if: steps.tier.outputs.tier != 'file-only'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+
+      - name: Setup pnpm
+        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install dependencies
         if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
@@ -438,16 +438,6 @@ jobs:
         if: steps.tier.outputs.tier == 'medium'
         run: nohup bash scripts/ci/start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
 
-      - name: Setup pnpm
-        if: steps.tier.outputs.tier == 'medium'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Setup Node
-        if: steps.tier.outputs.tier == 'medium'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-
       - name: Restore node_modules
         if: steps.tier.outputs.tier == 'medium'
         id: node-modules
@@ -455,6 +445,16 @@ jobs:
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+
+      - name: Setup Node
+        if: steps.tier.outputs.tier == 'medium'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+
+      - name: Setup pnpm
+        if: steps.tier.outputs.tier == 'medium' && steps.node-modules.outputs.cache-hit != 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install dependencies
         if: steps.tier.outputs.tier == 'medium' && steps.node-modules.outputs.cache-hit != 'true'
@@ -473,6 +473,23 @@ jobs:
         with:
           path: ~/apt-cache
           key: playwright-apt-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Cache Playwright browsers
+        if: steps.tier.outputs.tier == 'medium'
+        id: pw-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+
+      - name: Cache agent-service venv
+        if: steps.tier.outputs.tier == 'medium'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            agent-service/.venv
+            ~/.cache/uv
+          key: uv-venv-${{ runner.os }}-${{ hashFiles('agent-service/uv.lock') }}
 
       - name: Seed apt cache into archives
         if: steps.tier.outputs.tier == 'medium'
@@ -509,8 +526,13 @@ jobs:
         run: |
           set -euo pipefail
           (
-            npx playwright install --with-deps chromium \
-              > "$RUNNER_TEMP/playwright-install.log" 2>&1
+            if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+              npx playwright install-deps chromium \
+                > "$RUNNER_TEMP/playwright-install.log" 2>&1
+            else
+              npx playwright install --with-deps chromium \
+                > "$RUNNER_TEMP/playwright-install.log" 2>&1
+            fi
           ) &
           pw_pid=$!
           (
