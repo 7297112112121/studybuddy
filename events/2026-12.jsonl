@@ -154,3 +154,4 @@
 {"seq":154,"task_id":"SKILL-17","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-18T08:44:44.778Z","actor":"7297112112121"}
 {"seq":155,"task_id":"SKILL-17","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"eb57f3de91b438b6291b0c0e896f3581d345fb01","evidence_hash":"9c076b2cf004419cafaa284080cfb87874e98855cd728102b2abd84171afbd8b","ts":"2026-12-18T08:48:10.184Z","actor":"ci"}
 {"seq":156,"task_id":"SKILL-17","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"df5563ee5988f888d786d3aed50b01af2a06319f","evidence_hash":"","ts":"2026-12-18T09:00:09.660Z","actor":"ci"}
+{"seq":157,"task_id":"SKILL-18","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-18T09:56:56.278Z","actor":"7297112112121"}
