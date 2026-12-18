@@ -24,6 +24,7 @@
     "stars": "星点",
     "aurora": "极光",
     "currentBadge": "当前背景",
+    "previewLabel": "预览",
     "animationBadgeOn": "支持动画",
     "animationBadgeOff": "无动画",
     "animationUnavailableHint": "当前背景无动画效果",

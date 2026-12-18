@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * 页面背景管理面板(客户端边界):订阅站点背景配置持有层。候选卡片内嵌
- * AppBackground 静态预览(data-animation=off,transform 包含块把 fixed
- * 背景锁进卡片,复用同一挂接不复制视觉);当前候选 ring 高亮与徽标标识;
- * 点击候选走确认弹窗——切换过程页面可能出现短暂卡顿属正常,确认后切换
- * 并整页刷新;动画开关保持即改即存。装载编排归持有层,失败提示就地呈现。
+ * 页面背景管理面板(客户端边界,列表+预览双栏):订阅站点背景配置持有
+ * 层。左栏候选卡片(内嵌 AppBackground 静态缩略,data-animation=off,
+ * transform 包含块把 fixed 背景锁进卡片)、动画有无徽标、当前候选标识
+ * 与动画开关;右栏整幅实时预览当前配置。候选/动画变更走确认弹窗(切换
+ * 过程页面可能出现短暂卡顿属正常),确认后提交并整页刷新;装载编排归
+ * 持有层,失败提示就地呈现。
  */
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -55,7 +56,6 @@ export default function BackgroundConfigPanel() {
 
   // 确认切换(候选/动画同弹窗):提交后整页刷新(根布局背景经服务端
   // 配置取值,刷新生效)
-  // 当前候选无动画效果时禁用,避免误以为开关对该背景生效
   const confirmSwitch = async () => {
     if (pendingCandidate !== null) {
       const candidate = pendingCandidate;
@@ -82,88 +82,119 @@ export default function BackgroundConfigPanel() {
   );
 
   return (
-    <section className="flex flex-col gap-6">
-      <h2 className="text-lg font-semibold">{t("title")}</h2>
-      <div role="group" aria-label={t("candidateLabel")} className="flex gap-4">
-        {BACKGROUND_CANDIDATES.map((candidate) => {
-          const current = store.config?.candidate === candidate;
-          return (
-            <button
-              key={candidate}
-              type="button"
-              data-testid={`candidate-${candidate}`}
-              aria-pressed={current}
-              onClick={() => setPendingCandidate(candidate)}
-              className={`overflow-hidden rounded-xl border text-left transition-colors ${
-                current
-                  ? "border-primary ring-2 ring-primary"
-                  : "border-border hover:border-primary/50"
-              }`}
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none relative h-28 w-44"
-                style={{ transform: "translateZ(0)" }}
-              >
-                <AppBackground candidate={candidate} animationEnabled={false} />
-              </div>
-              <div className="flex items-center justify-between gap-2 px-3 py-2">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate text-sm font-medium">
-                    {t(candidate)}
-                  </span>
-                  <span
-                    data-testid={`candidate-animation-${candidate}`}
-                    className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                      ANIMATED_BACKGROUND_CANDIDATES.some(
-                        (key) => key === candidate,
-                      )
-                        ? "bg-primary/10 text-primary"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {ANIMATED_BACKGROUND_CANDIDATES.some(
-                      (key) => key === candidate,
-                    )
-                      ? t("animationBadgeOn")
-                      : t("animationBadgeOff")}
-                  </span>
-                </span>
-                {current && (
-                  <span
-                    data-testid={`candidate-current-${candidate}`}
-                    className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
-                  >
-                    {t("currentBadge")}
-                  </span>
-                )}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-      <div className="flex flex-col gap-1">
-        <label className="flex items-center gap-3 text-sm">
-          <span>{t("animationLabel")}</span>
-          <Switch
-            data-testid="animation-switch"
-            checked={store.config.animationEnabled}
-            disabled={!currentAnimated}
-            onCheckedChange={(checked) => setPendingAnimation(checked)}
-          />
-        </label>
-        {!currentAnimated && (
-          <p
-            data-testid="animation-unavailable"
-            className="text-xs text-muted-foreground"
+    <div className="flex h-full min-h-0 w-full overflow-hidden rounded-xl border border-border bg-card">
+      <aside
+        data-testid="background-list"
+        className="flex w-[280px] shrink-0 flex-col overflow-y-auto border-r border-border"
+      >
+        <div className="flex flex-1 flex-col gap-4 p-4">
+          <h2 className="text-lg font-semibold">{t("title")}</h2>
+          <div
+            role="group"
+            aria-label={t("candidateLabel")}
+            className="flex flex-col gap-3"
           >
-            {t("animationUnavailableHint")}
-          </p>
-        )}
-      </div>
-      {store.error !== null && (
-        <p data-testid="background-save-error">{t("saveError")}</p>
-      )}
+            {BACKGROUND_CANDIDATES.map((candidate) => {
+              const current = store.config?.candidate === candidate;
+              const animated = ANIMATED_BACKGROUND_CANDIDATES.some(
+                (key) => key === candidate,
+              );
+              return (
+                <button
+                  key={candidate}
+                  type="button"
+                  data-testid={`candidate-${candidate}`}
+                  aria-pressed={current}
+                  onClick={() => setPendingCandidate(candidate)}
+                  className={`overflow-hidden rounded-xl border text-left transition-colors ${
+                    current
+                      ? "border-primary ring-2 ring-primary"
+                      : "border-border hover:border-primary/50"
+                  }`}
+                >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none relative h-28 w-full"
+                    style={{ transform: "translateZ(0)" }}
+                  >
+                    <AppBackground
+                      candidate={candidate}
+                      animationEnabled={false}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-3 py-2">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate text-sm font-medium">
+                        {t(candidate)}
+                      </span>
+                      <span
+                        data-testid={`candidate-animation-${candidate}`}
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                          animated
+                            ? "bg-primary/10 text-primary"
+                            : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {animated
+                          ? t("animationBadgeOn")
+                          : t("animationBadgeOff")}
+                      </span>
+                    </span>
+                    {current && (
+                      <span
+                        data-testid={`candidate-current-${candidate}`}
+                        className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                      >
+                        {t("currentBadge")}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-auto flex flex-col gap-1 pt-2">
+            <label className="flex items-center gap-3 text-sm">
+              <span>{t("animationLabel")}</span>
+              <Switch
+                data-testid="animation-switch"
+                checked={store.config.animationEnabled}
+                disabled={!currentAnimated}
+                onCheckedChange={(checked) => setPendingAnimation(checked)}
+              />
+            </label>
+            {!currentAnimated && (
+              <p
+                data-testid="animation-unavailable"
+                className="text-xs text-muted-foreground"
+              >
+                {t("animationUnavailableHint")}
+              </p>
+            )}
+          </div>
+          {store.error !== null && (
+            <p data-testid="background-save-error">{t("saveError")}</p>
+          )}
+        </div>
+      </aside>
+      <section className="flex min-w-0 flex-1 flex-col">
+        <p className="px-4 pt-3 text-xs text-muted-foreground">
+          {t("previewLabel")}
+        </p>
+        <div className="min-h-0 flex-1 p-4 pt-2">
+          <div
+            aria-hidden="true"
+            data-testid="background-preview"
+            className="pointer-events-none relative h-full w-full overflow-hidden rounded-xl border border-border"
+            style={{ transform: "translateZ(0)" }}
+          >
+            <AppBackground
+              candidate={store.config.candidate}
+              animationEnabled={store.config.animationEnabled}
+            />
+          </div>
+        </div>
+      </section>
       <AlertDialog
         open={pendingCandidate !== null || pendingAnimation !== null}
       >
@@ -183,6 +214,6 @@ export default function BackgroundConfigPanel() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </div>
   );
 }
