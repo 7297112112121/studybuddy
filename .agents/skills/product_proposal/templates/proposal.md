@@ -4,6 +4,7 @@ description: "<一句话描述>"
 sidebar_position: 2
 version: 0.1
 status: draft
+tier: <light / normal>
 created: <YYYY-MM-DD>
 last_updated: <YYYY-MM-DD>
 owners:
@@ -21,7 +22,7 @@ normative_language: zh-CN
 
 # Proposal: <故事需求名称>
 
-> 总则：两段式——本文件是决策表主文（目标 ≤1k token），只放决策表与记录；事实、建模与理由展开在 [proposal-appendix.md](./proposal-appendix.md)（附录），按节号 / D-xx 编号取用，不整篇通读。章节按主文 1–4 节固定，禁止删除；无内容的章节写「不适用/无」+ 理由。story.md 为唯一故事真源，故事复述与 AC 原文一律引用不复制。第 1 节只写决策（事实证据在附录第 2 节）；可行性归附录第 5–6 节；决策表理由列 ≤2 行直写，超长写指针（附录第 7 节 D-xx）。title 冒号后一个空格；version 草稿 0.x、批准 1.0；status 仅 draft/pending_review/approved/rejected/superseded；related 至少含 ./story。
+> 总则：两段式——本文件是决策表主文（目标 ≤1k token），只放决策表与记录；事实、建模与理由展开在 [proposal-appendix.md](./proposal-appendix.md)（附录），按节号 / D-xx 编号取用，不整篇通读。章节按主文 1–4 节固定，禁止删除；无内容的章节写「不适用/无」+ 理由。story.md 为唯一故事真源，故事复述与 AC 原文一律引用不复制。第 1 节只写决策（事实证据在附录第 2 节）；可行性归附录第 5–6 节；决策表理由列 ≤2 行直写，超长写指针（附录第 7 节 D-xx）。title 冒号后一个空格；version 草稿 0.x、批准 1.0；status 仅 draft/pending_review/approved/rejected/superseded；tier 仅 light/normal（轻量档/普通档）；related 至少含 ./story。
 
 ## 1. 功能范围
 

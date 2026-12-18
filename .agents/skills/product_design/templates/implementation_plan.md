@@ -6,6 +6,7 @@
 | ---- | ---- |
 | 关联 Proposal | `docs/product/AXY-<N>-<slug>/proposal.md`（version <x.y>，status approved） |
 | 关联设计文档 | `docs/dev/AXY-<N>-<slug>/implementation-design.md`（核心实现设计方案，随设计产出入库） |
+| 流程档位 | <light / normal>（与 proposal frontmatter `tier` 一致） |
 | 设计执行人 | <执行主体> |
 | 创建时间 | YYYY-MM-DD |
 | 状态 | 待开发 → 开发中 → 已完成 |

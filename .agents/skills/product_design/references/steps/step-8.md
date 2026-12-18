@@ -2,7 +2,7 @@
 
 - **输入**：第 2–7 步全部产出。
 - **动作**：
-  1. 按 [templates/implementation_plan.md](../../templates/implementation_plan.md) 汇总任务、契约、测试映射，落盘 `docs/dev/AXY-<N>-<slug>/implementation-plan.md`；《实施计划》与第 7 步【前端骨架确认】并入门四一轮呈报；确认后交接 plan_and_implement；
+  1. 按 [templates/implementation_plan.md](../../templates/implementation_plan.md) 汇总任务、契约、测试映射，落盘 `docs/dev/AXY-<N>-<slug>/implementation-plan.md`（头部「流程档位」填写 proposal `tier`；轻量档只留最小字段）；《实施计划》与第 7 步【前端骨架确认】并入门四一轮呈报；确认后交接 plan_and_implement；
   2. 将第 4–7 步落盘的设计产出代码文件与《核心实现设计方案》（`implementation-design.md`）一次性提交到当前功能分支——提交信息 Conventional Commits 中文（如 `feat(AXY-<N>): <特性名> 设计契约、全红测试与骨架`）；《实施计划》不入提交；不推送，PR 收束归 worktree-pr；
   3. 一次性产物核对（R-17）：提交仅含跨会话协作件，UI 迭代过程残留与临时文件清出，不留存工作区。
 - **输出**：《实施计划》文件 +【实施计划】（对话汇报）+ 功能分支上的设计产出提交。

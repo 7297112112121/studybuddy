@@ -23,5 +23,6 @@
 | M-17 | 空章节均写「不适用/无」并说明理由（条件节除外） | 补理由 |
 | M-18 | 无 story 中不存在的臆造需求 | 删除并记入待澄清 |
 | M-19 | 术语沿用既有词汇，无自创术语 | 按术语约束替换 |
-| M-20 | frontmatter 合规：title 单空格、version 0.x、status 枚举内、related 至少含 ./story | 修 frontmatter |
+| M-20 | frontmatter 合规：title 单空格、version 0.x、status 枚举内、tier ∈ {light, normal}、related 至少含 ./story | 修 frontmatter |
 | M-21 | 主文 ≤10KB 且叙述契约化：现状/背景以表格或引用承载，story 复述与 AC 原文不复制（真源 story.md），验收展开在附录 | 超限回第 8 步压缩 |
+| M-22 | 轻量档体量：主文 ≤5KB、附录 ≤6KB；五项最小集各留最小行 | 超限回第 8 步压缩 |

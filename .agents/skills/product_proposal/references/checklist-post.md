@@ -10,5 +10,6 @@
 | F-04 | 状态流转合规：草稿未经评审不得 approved；rejected/superseded 已注明原因/后继 | 修状态 |
 | F-05 | 版本规则合规：草稿 0.x + draft/pending_review；批准后 1.0 + approved | 修版本 |
 | F-06 | reviewers / approvers 已填实际人员 | 补填 |
-| F-07 | 批准后已触发衔接技能 product_design，交接四项（业务约束/质量目标/风险清单/未决项）完整传递 | 补交接 |
+| F-07 | 批准后已触发衔接技能 product_design，交接四项（业务约束/质量目标/风险清单/未决项）与档位完整传递 | 补交接 |
 | F-08 | proposal 两文件落盘于 docs/product/AXY-<N>-<slug>/（proposal.md + proposal-appendix.md），与 story.md 同目录 | 移正位置 |
+| F-09 | 档位与 story 判定/升档记录一致，未决项与待确认项已随交接传递 | 补登记 |
