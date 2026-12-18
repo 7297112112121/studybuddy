@@ -136,7 +136,7 @@ export default function WeekView({
           <div
             ref={scrollRef}
             data-testid="week-scroll"
-            className="max-h-[26rem] overflow-y-auto"
+            className="max-h-[26rem] overflow-y-auto lg:max-h-[calc(100vh-24.2rem)]"
           >
             <WeekTimeGrid
               days={days}

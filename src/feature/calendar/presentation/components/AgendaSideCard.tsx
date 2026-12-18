@@ -37,7 +37,7 @@ export default function AgendaSideCard({
 
   return (
     <section
-      className="flex flex-col gap-4 rounded-2xl border border-white/25 bg-aurora-ink/40 p-4"
+      className="flex flex-col gap-4 rounded-2xl border border-white/25 bg-aurora-ink/40 p-4 lg:min-h-0 lg:flex-1"
       data-testid="agenda-side-card"
     >
       <div
