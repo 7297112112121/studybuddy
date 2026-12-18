@@ -32,9 +32,8 @@ import {
 } from "../../domain/selectors";
 import { slotPrefillEnd, slotPrefillStart } from "../../domain/grid";
 import type { WeekEntryDialogState } from "./WeekEntryDialog";
+import AgendaSideCard from "./AgendaSideCard";
 import MiniMonthCard from "./MiniMonthCard";
-import TodayPanel from "./TodayPanel";
-import UnscheduledPanel from "./UnscheduledPanel";
 import WeekEntryDialog from "./WeekEntryDialog";
 import WeekView from "./WeekView";
 
@@ -196,9 +195,10 @@ export default function CalendarPageClient({
               weekDates={days.map((day) => day.date)}
               onSelect={selectDate}
             />
-            <TodayPanel today={today} entries={todaysSchedule} />
-            <UnscheduledPanel
-              entries={weekUnscheduled}
+            <AgendaSideCard
+              today={today}
+              todayEntries={todaysSchedule}
+              unscheduledEntries={weekUnscheduled}
               loadFailed={loadError}
               onRowEdit={openEdit}
             />

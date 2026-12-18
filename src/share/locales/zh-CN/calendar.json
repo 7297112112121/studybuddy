@@ -10,6 +10,10 @@
     "calendar": "日历视图",
     "plan": "计划视图"
   },
+  "agenda": {
+    "today": "今日安排",
+    "unscheduled": "本周未安排"
+  },
   "weekday": {
     "mon": "一",
     "tue": "二",

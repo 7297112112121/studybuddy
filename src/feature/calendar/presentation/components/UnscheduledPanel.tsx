@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * 右栏未安排时间卡（纯展示）：渲染当前查看周的无时间条目列表（过滤派生
+ * 未安排时间内容体（纯展示）：渲染当前查看周的无时间条目列表（过滤派生
  * 在页面组合层，selectWeekUnscheduled），行首展示周几；读域
- * 失败时呈现失败文案（重试入口收敛在周视图主区）；无时间条目点行进编辑
+ * 失败时呈现失败文案（重试入口收敛在周视图主区）；卡壳与标题由
+ * AgendaSideCard 承接；无时间条目点行进编辑
  * （页面级编辑卡回调），行内仅删除，删除确认由 EntryRow 内置状态机承接。
  */
 import { useTranslations } from "next-intl";
@@ -30,13 +31,7 @@ export default function UnscheduledPanel({
   const t = useTranslations("calendar");
 
   return (
-    <section
-      className="flex flex-col gap-4 rounded-2xl border border-white/25 bg-aurora-ink/40 p-4"
-      data-testid="unscheduled-panel"
-    >
-      <h2 className="text-base font-semibold tracking-tight">
-        {t("unscheduled.title")}
-      </h2>
+    <div className="flex flex-col gap-4" data-testid="unscheduled-panel">
       {loadFailed ? (
         <p role="alert" className="text-muted-foreground text-sm">
           {t("week.loadFailed")}
@@ -57,6 +52,6 @@ export default function UnscheduledPanel({
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }

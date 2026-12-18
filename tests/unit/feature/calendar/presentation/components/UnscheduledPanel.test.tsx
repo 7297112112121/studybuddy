@@ -65,9 +65,8 @@ function renderPanel(
 }
 
 describe("UnscheduledPanel", () => {
-  it("① 空态:标题「本周未安排时间事项」+「本周没有未安排时间的事项」", () => {
+  it("① 空态:「本周没有未安排时间的事项」(卡壳与标题由 AgendaSideCard 承接)", () => {
     renderPanel();
-    expect(screen.getByText("本周未安排时间事项")).toBeTruthy();
     expect(screen.getByText("本周没有未安排时间的事项")).toBeTruthy();
   });
 

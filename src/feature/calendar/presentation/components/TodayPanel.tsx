@@ -2,8 +2,9 @@
 
 /**
  * 今日日程（纯展示）：渲染今天当天已安排时间的条目列表（过滤派生在页面
- * 组合层，selectTodaysSchedule）；标题日期为纯函数排版派生；行内仅删除，
- * 编辑入口仅周视图色块，删除确认由 EntryRow 内置状态机承接。
+ * 组合层，selectTodaysSchedule）；标题日期为纯函数排版派生；卡壳由
+ * AgendaSideCard 承接，本件只呈现内容体；行内仅删除，编辑入口仅周视图
+ * 色块，删除确认由 EntryRow 内置状态机承接。
  */
 import { useTranslations } from "next-intl";
 
@@ -22,10 +23,7 @@ export default function TodayPanel({ today, entries }: TodayPanelProps) {
   const t = useTranslations("calendar");
 
   return (
-    <section
-      className="flex flex-col gap-4 rounded-2xl border border-white/25 bg-aurora-ink/40 p-4"
-      data-testid="today-panel"
-    >
+    <div className="flex flex-col gap-4" data-testid="today-panel">
       <h2 className="text-base font-semibold tracking-tight">
         {formatMonthDay(today)} · 今天
       </h2>
@@ -38,6 +36,6 @@ export default function TodayPanel({ today, entries }: TodayPanelProps) {
           ))}
         </ul>
       )}
-    </section>
+    </div>
   );
 }
