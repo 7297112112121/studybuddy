@@ -4,6 +4,7 @@ description: "日程条目启用时间范围支持年月日且可跨日,页面�
 sidebar_position: 55
 version: 1.0
 status: approved
+tier: normal
 created: 2026-12-19
 last_updated: 2026-12-19
 owners:
