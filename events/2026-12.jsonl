@@ -164,3 +164,4 @@
 {"seq":164,"task_id":"CHORE-6","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"7dc5314cf246ad1a01167d46107fcc2ce9b759c3","evidence_hash":"","ts":"2026-12-18T13:56:51.885Z","actor":"ci"}
 {"seq":165,"task_id":"UI-1","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-18T14:22:35.638Z","actor":"7297112112121"}
 {"seq":166,"task_id":"SKILL-19","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-18T14:42:09.454Z","actor":"7297112112121"}
+{"seq":167,"task_id":"SKILL-19","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"3e862c1c1a67e42bc8d9ca67946630b57363cc26","evidence_hash":"6187975f3dc3ff8856b5a61e9e3514fb50b7373cf6878596251a1d7963205f70","ts":"2026-12-18T14:48:05.048Z","actor":"ci"}
