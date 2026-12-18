@@ -121,6 +121,15 @@ function classify(files, config) {
 }
 
 async function main() {
+  const forcedTier = process.env.FORCE_TIER ?? "";
+  if (["file-only", "light", "medium"].includes(forcedTier)) {
+    writeOutput("tier", forcedTier);
+    writeOutput("changed_src", "");
+    writeOutput("changed_feature", "");
+    writeOutput("agents_changed", "false");
+    console.log(`调试强制档位: tier=${forcedTier}`);
+    return;
+  }
   if (EVENT_NAME !== "pull_request") {
     writeFallback();
     console.log("非 pull_request 事件:强制 medium");
