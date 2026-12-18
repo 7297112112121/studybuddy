@@ -7,6 +7,7 @@
 import { and, eq } from "drizzle-orm";
 
 import { ApiError, API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
 import type { BankQuestionView } from "@/feature/bank/validation";
 import {
   AI_GRADING_FAILED,
@@ -350,6 +351,11 @@ export async function gradeShortAnswer(
     throw new ApiError(AI_GRADING_FAILED);
   }
   const { agentId: boundAgentId, modelConfig } = target;
+  // EV-02 批改按绑定执行留痕(AXY-51):userId/questionId/agentId
+  logger.info(
+    { userId, questionId: input.questionId, agentId: boundAgentId },
+    "批改按绑定 agent 执行",
+  );
   // ④⑤ AI 批改(事务外,失败零落定)+ 三值推导(domain 纯函数);调用
   //    失败与输出不合规(含要点清空)统一归一 AI_GRADING_FAILED
   let points: GradingPoint[];

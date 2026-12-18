@@ -329,7 +329,7 @@ describe("PracticePageClient 主观题分叉(AXY-46)", () => {
     storeState.submitError = true;
     renderPractice();
     const card = screen.getByTestId("practice-judgment-feedback");
-    expect(card.textContent).toContain("批改未返回,请重试");
+    expect(card.textContent).toContain("批改暂不可用,已保留作答,可稍后重试");
     fireEvent.click(screen.getByTestId("practice-retry-button"));
     expect(retryGradingMock).toHaveBeenCalledTimes(1);
   });

@@ -6,7 +6,7 @@
  * 失败条。骨架=结构与状态接线,视觉细节与装载编排归实现首波(R-17);
  * store 为自带切片,不经 barrel 直连域内路径(server 导出隔离纪律)。
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -33,6 +33,11 @@ export default function GradingBindingSection() {
   const setGradingBinding = useGradingBindingStore((s) => s.setGradingBinding);
   // 确认弹窗承载的待绑定 agent id(null 即弹窗关,BR-06)
   const [pendingId, setPendingId] = useState<string | null>(null);
+
+  // 装载编排(同 PresetAgentSection 先例):挂载即装载,失败条承载重试
+  useEffect(() => {
+    void loadGradingBinding();
+  }, [loadGradingBinding]);
 
   return (
     <div

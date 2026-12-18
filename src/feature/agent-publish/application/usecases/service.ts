@@ -12,10 +12,15 @@ import { db } from "@/config/db";
 import { ApiError } from "@/config/error";
 import { logger } from "@/config/logger";
 import { agentPublishState } from "@/db/schema";
-import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
+import {
+  listAgentPublishStates,
+  readGradingBindingRow,
+} from "@/feature/agent-publish/application/usecases/queries";
+import { AGENT_PUBLISH_ERROR } from "@/feature/agent-publish/error";
 import type { GradingBindingView } from "@/feature/agent-publish/validation";
 import { getAgentModelConfig } from "@/feature/model-config/application/usecases/queries";
 import type { ModelConfigView } from "@/feature/model-config/validation";
+import { GRADING_BINDING_ROW_ID, gradingBinding } from "@/db/schema";
 
 /** 发布/取消发布指定 agent;agent 存在性经管理端清单校验,未命中
  *  归一缺失(AGENT_MISSING);发布前置校验模型绑定(BR-4,撤下不校验)。 */
@@ -88,8 +93,22 @@ export type GradingTargetResolution =
  *  读绑定单行 → 失效推定(发布态真源)→ 装配绑定 agent 模型配置;
  *  任一环节不满足回 unavailable(不抛错,呈现语义归调用侧)。 */
 export async function resolveGradingTarget(): Promise<GradingTargetResolution> {
-  // TODO(AXY-51): 实现归 plan_and_implement——readGradingBindingRow + 发布态推定 + getAgentModelConfig 装配
-  throw new Error("NOT_IMPLEMENTED");
+  const row = await readGradingBindingRow();
+  if (!row) {
+    return { state: "unavailable" };
+  }
+  const states = await listAgentPublishStates();
+  const published = states.some(
+    (state) => state.agentId === row.agentId && state.published,
+  );
+  if (!published) {
+    return { state: "unavailable" };
+  }
+  const modelConfig = await getAgentModelConfig(row.agentId);
+  if (modelConfig === null) {
+    return { state: "unavailable" };
+  }
+  return { state: "bound", agentId: row.agentId, modelConfig };
 }
 
 /** 作用:批改绑定视图读(AXY-51):绑定状态(失效运行时推定,不回写)
@@ -98,8 +117,39 @@ export async function resolveGradingTarget(): Promise<GradingTargetResolution> {
 export async function readGradingBindingView(
   cookie: string,
 ): Promise<GradingBindingView> {
-  // TODO(AXY-51): 实现归 plan_and_implement——adminListAgents + 发布态 + 绑定行合并投影
-  throw new Error("NOT_IMPLEMENTED");
+  const [agents, states, row] = await Promise.all([
+    adminListAgents(cookie),
+    listAgentPublishStates(),
+    readGradingBindingRow(),
+  ]);
+  const publishedIds = new Set(
+    states.filter((state) => state.published).map((state) => state.agentId),
+  );
+  const nameOf = new Map(agents.map((agent) => [agent.id, agent.name]));
+  const options = agents
+    .filter((agent) => publishedIds.has(agent.id))
+    .map((agent) => ({ agentId: agent.id, agentName: agent.name }));
+  if (!row) {
+    return { binding: { state: "unbound" }, options };
+  }
+  if (!publishedIds.has(row.agentId)) {
+    const agentName = nameOf.get(row.agentId);
+    return {
+      binding:
+        agentName !== undefined
+          ? { state: "invalid", agentId: row.agentId, agentName }
+          : { state: "invalid", agentId: row.agentId },
+      options,
+    };
+  }
+  const agentName = nameOf.get(row.agentId);
+  return {
+    binding:
+      agentName !== undefined
+        ? { state: "bound", agentId: row.agentId, agentName }
+        : { state: "bound", agentId: row.agentId },
+    options,
+  };
 }
 
 /** 作用:批改绑定写(AXY-51,BR-01/BR-02):目标须为全平台已发布 agent
@@ -110,6 +160,35 @@ export async function setGradingBinding(input: {
   operatorId: string;
   cookie: string;
 }): Promise<GradingBindingView> {
-  // TODO(AXY-51): 实现归 plan_and_implement——BR-01 校验 + 单行 upsert + EV-01 留痕
-  throw new Error("NOT_IMPLEMENTED");
+  const [agents, states] = await Promise.all([
+    adminListAgents(input.cookie),
+    listAgentPublishStates(),
+  ]);
+  const publishedIds = new Set(
+    states.filter((state) => state.published).map((state) => state.agentId),
+  );
+  const exists = agents.some((agent) => agent.id === input.agentId);
+  if (!exists || !publishedIds.has(input.agentId)) {
+    throw new ApiError(AGENT_PUBLISH_ERROR.GRADING_BINDING_TARGET_INVALID);
+  }
+  await db
+    .insert(gradingBinding)
+    .values({
+      id: GRADING_BINDING_ROW_ID,
+      agentId: input.agentId,
+      operatedBy: input.operatorId,
+    })
+    .onConflictDoUpdate({
+      target: gradingBinding.id,
+      set: {
+        agentId: input.agentId,
+        operatedBy: input.operatorId,
+        updatedAt: new Date(),
+      },
+    });
+  logger.info(
+    { operatorId: input.operatorId, agentId: input.agentId },
+    "批改业务绑定变更",
+  );
+  return readGradingBindingView(input.cookie);
 }

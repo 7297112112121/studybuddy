@@ -110,6 +110,8 @@ describe("状态呈现(呈现基线)", () => {
     storeState.loadError = true;
     renderSection();
     expect(screen.getByTestId("grading-binding-load-error")).toBeTruthy();
+    // 挂载装载与重试装载分开计数:清掉挂载效应调用后,重试恰触发一次
+    loadGradingBindingMock.mockClear();
     fireEvent.click(
       screen.getByRole("button", { name: adminMessages.gradingBinding.retry }),
     );
