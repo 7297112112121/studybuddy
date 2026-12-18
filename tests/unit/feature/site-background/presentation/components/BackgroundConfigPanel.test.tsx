@@ -121,12 +121,20 @@ describe("BackgroundConfigPanel 就绪呈现与事件直转", () => {
     });
   });
 
-  it("动画开关 checked 反映配置值,切换直转持有层更新 action", () => {
+  it("动画开关点击打开确认弹窗,确认后直转持有层更新 action", async () => {
+    backgroundStore.updateAnimationEnabled.mockResolvedValue(undefined);
     renderPanel();
     const switchEl = screen.getByTestId("animation-switch");
     expect(switchEl.getAttribute("data-state")).toBe("unchecked");
+
     fireEvent.click(switchEl);
-    expect(backgroundStore.updateAnimationEnabled).toHaveBeenCalledWith(true);
+    expect(backgroundStore.updateAnimationEnabled).not.toHaveBeenCalled();
+    expect(screen.getByTestId("background-confirm")).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("background-confirm"));
+    await vi.waitFor(() => {
+      expect(backgroundStore.updateAnimationEnabled).toHaveBeenCalledWith(true);
+    });
   });
 
   it("候选卡片标注有无动画(星点支持/极光无动画)", () => {

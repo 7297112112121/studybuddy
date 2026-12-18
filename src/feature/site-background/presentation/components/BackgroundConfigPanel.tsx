@@ -37,6 +37,10 @@ export default function BackgroundConfigPanel() {
   // 确认弹窗承载的待切换候选(null 即弹窗关)
   const [pendingCandidate, setPendingCandidate] =
     useState<BackgroundCandidate | null>(null);
+  // 确认弹窗承载的待切换动画态(null 即弹窗关;与候选切换同弹窗文案)
+  const [pendingAnimation, setPendingAnimation] = useState<boolean | null>(
+    null,
+  );
 
   useEffect(() => {
     void loadConfig();
@@ -49,22 +53,29 @@ export default function BackgroundConfigPanel() {
     return <p data-testid="background-error">{t("loadError")}</p>;
   }
 
-  // 确认切换:提交后整页刷新(根布局背景经服务端配置取值,刷新生效)
-  const confirmSwitch = async () => {
-    if (pendingCandidate === null) return;
-    const candidate = pendingCandidate;
-    setPendingCandidate(null);
-    await store.updateCandidate(candidate);
-    window.location.reload();
-  };
-
-  // 动画开关:提交成功后同样整页刷新(即改即存不改根布局运行时取值);
+  // 确认切换(候选/动画同弹窗):提交后整页刷新(根布局背景经服务端
+  // 配置取值,刷新生效)
   // 当前候选无动画效果时禁用,避免误以为开关对该背景生效
-  const switchAnimation = async (enabled: boolean) => {
-    await store.updateAnimationEnabled(enabled);
-    if (useSiteBackgroundStore.getState().error === null) {
+  const confirmSwitch = async () => {
+    if (pendingCandidate !== null) {
+      const candidate = pendingCandidate;
+      setPendingCandidate(null);
+      await store.updateCandidate(candidate);
       window.location.reload();
+      return;
     }
+    if (pendingAnimation !== null) {
+      const enabled = pendingAnimation;
+      setPendingAnimation(null);
+      await store.updateAnimationEnabled(enabled);
+      if (useSiteBackgroundStore.getState().error === null) {
+        window.location.reload();
+      }
+    }
+  };
+  const closeConfirm = () => {
+    setPendingCandidate(null);
+    setPendingAnimation(null);
   };
   const currentAnimated = ANIMATED_BACKGROUND_CANDIDATES.some(
     (key) => key === store.config?.candidate,
@@ -138,7 +149,7 @@ export default function BackgroundConfigPanel() {
             data-testid="animation-switch"
             checked={store.config.animationEnabled}
             disabled={!currentAnimated}
-            onCheckedChange={(checked) => void switchAnimation(checked)}
+            onCheckedChange={(checked) => setPendingAnimation(checked)}
           />
         </label>
         {!currentAnimated && (
@@ -153,12 +164,14 @@ export default function BackgroundConfigPanel() {
       {store.error !== null && (
         <p data-testid="background-save-error">{t("saveError")}</p>
       )}
-      <AlertDialog open={pendingCandidate !== null}>
+      <AlertDialog
+        open={pendingCandidate !== null || pendingAnimation !== null}
+      >
         <AlertDialogContent>
           <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
           <AlertDialogDescription>{t("confirmDesc")}</AlertDialogDescription>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setPendingCandidate(null)}>
+            <AlertDialogCancel onClick={closeConfirm}>
               {t("cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
