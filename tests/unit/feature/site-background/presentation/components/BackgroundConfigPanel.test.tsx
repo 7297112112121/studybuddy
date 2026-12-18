@@ -100,21 +100,38 @@ describe("BackgroundConfigPanel 就绪呈现与事件直转", () => {
     expect(screen.queryByTestId("candidate-current-aurora")).toBeNull();
   });
 
-  it("点击候选打开确认弹窗,取消不转持有层更新", () => {
+  it("点击候选仅本地选中供预览,不直接开弹窗或转持有层更新", () => {
     renderPanel();
-    fireEvent.click(screen.getByTestId("candidate-aurora"));
-    expect(screen.getByTestId("background-confirm")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    const aurora = screen.getByTestId("candidate-aurora");
+
+    // 默认选中跟随当前配置(stars),「使用本背景」禁用
+    expect(screen.getByTestId("use-background").hasAttribute("disabled")).toBe(
+      true,
+    );
+
+    fireEvent.click(aurora);
+    expect(aurora.getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByTestId("background-confirm")).toBeNull();
     expect(backgroundStore.updateCandidate).not.toHaveBeenCalled();
+    expect(screen.getByTestId("use-background").hasAttribute("disabled")).toBe(
+      false,
+    );
   });
 
-  it("确认弹窗确认 → 直转持有层更新(携带候选键)后触发刷新", async () => {
+  it("使用本背景 → 确认弹窗 → 确认后直转持有层更新(携带候选键)", async () => {
     // jsdom location 不可重定义:reload 断言不可桩化,以提交链收口呈现
     // 契约,整页刷新行为由浏览器侧验收
     backgroundStore.updateCandidate.mockResolvedValue(undefined);
     renderPanel();
     fireEvent.click(screen.getByTestId("candidate-aurora"));
+    fireEvent.click(screen.getByTestId("use-background"));
+    expect(screen.getByTestId("background-confirm")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.queryByTestId("background-confirm")).toBeNull();
+    expect(backgroundStore.updateCandidate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("use-background"));
     fireEvent.click(screen.getByTestId("background-confirm"));
     await vi.waitFor(() => {
       expect(backgroundStore.updateCandidate).toHaveBeenCalledWith("aurora");
