@@ -259,8 +259,6 @@
     }
   },
   "preset": {
-    "sectionTitle": "系统预定义 agent",
-    "sectionDesc": "随部署自带的常用 agent,添加后进入上方列表,发布后对学生可见。",
     "empty": "暂无可添加的系统预定义 agent",
     "loadFailed": "预定义清单加载失败",
     "retry": "重试",
@@ -273,9 +271,7 @@
   },
   "gradingBinding": {
     "sectionTitle": "批改业务绑定",
-    "sectionDesc": "批改一律按此处绑定的 agent 执行;切换即时生效,以学生提交时刻的绑定为准。",
     "idle": "绑定信息未装载",
-    "unbound": "尚未绑定批改 agent",
     "currentLabel": "当前绑定",
     "invalidBadge": "已失效",
     "agentMissing": "该 agent 已不存在",

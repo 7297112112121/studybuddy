@@ -60,12 +60,6 @@ describe("状态呈现(呈现基线)", () => {
     expect(screen.getByTestId("grading-binding-idle")).toBeTruthy();
   });
 
-  it("未绑定态提示呈现", () => {
-    storeState.binding = { state: "unbound" };
-    renderSection();
-    expect(screen.getByTestId("grading-binding-unbound")).toBeTruthy();
-  });
-
   it("已绑定态呈现当前绑定 agent 名称", () => {
     storeState.binding = {
       state: "bound",

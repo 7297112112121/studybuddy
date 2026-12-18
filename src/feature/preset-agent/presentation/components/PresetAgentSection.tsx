@@ -27,12 +27,6 @@ export default function PresetAgentSection() {
 
   return (
     <div className="border-t border-border px-3 py-3">
-      <h3 className="text-xs font-semibold text-foreground">
-        {t("preset.sectionTitle")}
-      </h3>
-      <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
-        {t("preset.sectionDesc")}
-      </p>
       {loadError ? (
         <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
           <span>{t("preset.loadFailed")}</span>

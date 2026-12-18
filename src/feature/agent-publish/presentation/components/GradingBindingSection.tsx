@@ -45,7 +45,6 @@ export default function GradingBindingSection() {
       data-testid="grading-binding-section"
     >
       <h3 className="text-sm font-semibold">{t("sectionTitle")}</h3>
-      <p className="mt-1 text-xs text-muted-foreground">{t("sectionDesc")}</p>
       {loadError ? (
         <div
           role="alert"
@@ -68,14 +67,6 @@ export default function GradingBindingSection() {
           data-testid="grading-binding-idle"
         >
           {t("idle")}
-        </p>
-      ) : null}
-      {binding?.state === "unbound" ? (
-        <p
-          className="mt-2 text-xs text-muted-foreground"
-          data-testid="grading-binding-unbound"
-        >
-          {t("unbound")}
         </p>
       ) : null}
       {binding?.state === "invalid" ? (
