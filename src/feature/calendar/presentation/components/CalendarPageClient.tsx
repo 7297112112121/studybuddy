@@ -19,12 +19,7 @@ import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import { PlanView } from "@/feature/plan/presentation/components/PlanView";
 import { usePlanStore } from "@/feature/plan/presentation/store";
 
-import {
-  parseWeekParam,
-  weekHref,
-  weekNavLinks,
-  type CalendarPageParams,
-} from "../routes";
+import { parseWeekParam, weekHref, type CalendarPageParams } from "../routes";
 import { buildWeekDays, weekStartFor } from "../../domain/week";
 import {
   selectTodaysSchedule,
@@ -99,8 +94,6 @@ export default function CalendarPageClient({
   const selectDate = (date: string) => {
     router.push(weekHref(date));
   };
-
-  const nav = weekNavLinks(weekStart, today);
 
   // 编辑卡开合：create 模式带日期与槽预填（双预填空串即不预填），edit 模式
   // 带原条目；周网格与标题按钮共用同一开合态。
@@ -178,7 +171,6 @@ export default function CalendarPageClient({
             <WeekView
               days={days}
               entries={entries}
-              nav={nav}
               loadFailed={loadError}
               onRetry={() => void retry()}
               onCreate={openCreate}

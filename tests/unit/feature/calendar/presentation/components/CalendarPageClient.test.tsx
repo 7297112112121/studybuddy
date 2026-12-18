@@ -110,7 +110,6 @@ import {
   buildWeekDays,
   weekStartFor,
 } from "@/feature/calendar/domain/week";
-import { weekNavLinks } from "@/feature/calendar/presentation/routes";
 
 beforeEach(() => {
   storeState.entries = [];
@@ -225,7 +224,7 @@ describe("今日域装载与读域派生接线", () => {
     });
   });
 
-  it("周锚随 params 定位:days/nav/迷你月历周锚与今日高亮按查看周派生", async () => {
+  it("周锚随 params 定位:days/迷你月历周锚与今日高亮按查看周派生", async () => {
     const week = weekStartFor(localToday());
 
     renderPage({ week });
@@ -233,9 +232,6 @@ describe("今日域装载与读域派生接线", () => {
     await waitFor(() => {
       expect(childProps.weekView.at(-1)?.["days"]).toEqual(
         buildWeekDays(week, localToday()),
-      );
-      expect(childProps.weekView.at(-1)?.["nav"]).toEqual(
-        weekNavLinks(week, localToday()),
       );
       expect(childProps.miniMonthCard.at(-1)?.["weekStart"]).toBe(week);
       expect(childProps.miniMonthCard.at(-1)?.["weekDates"]).toEqual(

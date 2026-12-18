@@ -3,7 +3,7 @@
  *
  * 覆盖:整周无条目 E-04 逐字、无时间条目不进周视图(归右栏未安排卡)、
  * 色块文字与时段可读、实时线可见性(Review Focus 5)、槽位 aria-label
- * (createAt 插值)、卡片头部翻周链接。编辑卡开合在页面级,本层 props 透传。
+ * (createAt 插值)。编辑卡开合在页面级,本层 props 透传。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -42,11 +42,6 @@ function renderView(
       <WeekView
         days={weekDays}
         entries={entries}
-        nav={{
-          prevHref: "/calendar?week=2026-11-09",
-          todayHref: "/calendar?week=2026-11-16",
-          nextHref: "/calendar?week=2026-11-23",
-        }}
         loadFailed={loadFailed}
         onRetry={onRetry}
         onCreate={vi.fn()}
@@ -57,20 +52,6 @@ function renderView(
 }
 
 describe("WeekView(AXY-23 Task 8)", () => {
-  it("卡片头部翻周链接:前/今天/后 href 逐字承接 nav prop", () => {
-    renderView([]);
-    expect(
-      screen.getByRole("link", { name: "上一周" }).getAttribute("href"),
-    ).toBe("/calendar?week=2026-11-09");
-    expect(screen.getByRole("link", { name: "今天" }).textContent).toBe("今天");
-    expect(
-      screen.getByRole("link", { name: "今天" }).getAttribute("href"),
-    ).toBe("/calendar?week=2026-11-16");
-    expect(
-      screen.getByRole("link", { name: "下一周" }).getAttribute("href"),
-    ).toBe("/calendar?week=2026-11-23");
-  });
-
   it("整周无条目 → E-04 逐字「这周还没有安排」", () => {
     renderView([]);
     expect(screen.getByText("这周还没有安排")).toBeTruthy();

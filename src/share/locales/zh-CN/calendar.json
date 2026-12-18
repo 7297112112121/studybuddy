@@ -55,13 +55,9 @@
     "cancel": "取消"
   },
   "unscheduled": {
-    "title": "本周未安排时间事项",
     "empty": "本周没有未安排时间的事项"
   },
   "week": {
-    "prevWeek": "上一周",
-    "nextWeek": "下一周",
-    "today": "今天",
     "emptyWeek": "这周还没有安排",
     "loadFailed": "加载失败,请重试",
     "retry": "重试",
