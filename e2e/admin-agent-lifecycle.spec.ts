@@ -79,7 +79,9 @@ test.describe("AXY-31 agent 集中管理旅程", () => {
 
     // 清单出现新项且默认未发布(AC-1/BR-2);断言收窄到行内徽标,
     // 防同屏其他 agent 的同文徽标干扰
-    const listItem = page.getByRole("button", { name: new RegExp(agentName) });
+    const listItem = page
+      .getByTestId("agent-list")
+      .getByRole("button", { name: new RegExp(agentName) });
     await expect(listItem).toBeVisible();
     await expect(listItem.getByText("未发布")).toBeVisible();
 
@@ -107,7 +109,10 @@ test.describe("AXY-31 agent 集中管理旅程", () => {
     await page.context().clearCookies();
     await adminLogin(page, adminUsername, adminPassword);
     await page.goto("/admin");
-    await page.getByRole("button", { name: new RegExp(agentName) }).click();
+    await page
+      .getByTestId("agent-list")
+      .getByRole("button", { name: new RegExp(agentName) })
+      .click();
     await page.getByRole("button", { name: "取消对外发布" }).click();
     await page
       .getByRole("alertdialog")
@@ -123,7 +128,9 @@ test.describe("AXY-31 agent 集中管理旅程", () => {
       .getByRole("button", { name: "删除" })
       .click();
     await expect(
-      page.getByRole("button", { name: new RegExp(agentName) }),
+      page
+        .getByTestId("agent-list")
+        .getByRole("button", { name: new RegExp(agentName) }),
     ).toHaveCount(0);
 
     // —— 新用户清单核对(AC-6:清单只剩管理员发布的 agent;本旅程的

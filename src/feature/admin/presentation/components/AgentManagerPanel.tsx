@@ -148,7 +148,7 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
         <PresetAgentSection />
         {/* 批改业务绑定区段(AXY-51):自带绑定 store 装载与事件 */}
         <GradingBindingSection />
-        <div className="flex-1 overflow-y-auto pb-2">
+        <div className="flex-1 overflow-y-auto pb-2" data-testid="agent-list">
           {props.loadError ? (
             <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
               <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
