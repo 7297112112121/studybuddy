@@ -65,6 +65,7 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
     onRetry: vi.fn(),
     publishing: false,
     publishError: false,
+    publishErrorCode: null,
     pendingPublish: null,
     onTogglePublish: vi.fn(),
     onConfirmPublish: vi.fn(),
@@ -390,6 +391,19 @@ describe("发布域(agent 发布闸门)", () => {
     renderPanel(baseProps({ pendingPublish: true, publishError: true }));
 
     expect(screen.getByText("操作没有成功,请重试")).toBeDefined();
+  });
+
+  it("MODEL_MISSING 失败条呈现先绑模型指引,不落笼统失败文案", () => {
+    renderPanel(
+      baseProps({
+        pendingPublish: true,
+        publishError: true,
+        publishErrorCode: "AI_MODEL_MISSING",
+      }),
+    );
+
+    expect(screen.getByText(/未绑定模型/)).toBeDefined();
+    expect(screen.queryByText("操作没有成功,请重试")).toBeNull();
   });
 
   it("弹窗关(pendingPublish 为 null)不呈现风险弹窗", () => {

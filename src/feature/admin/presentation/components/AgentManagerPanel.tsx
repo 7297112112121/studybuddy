@@ -12,6 +12,7 @@ import type { AdminAgentView } from "@/feature/admin/validation";
 import type { AdminToolView } from "@/feature/tool/validation";
 import type { ModelConfigView } from "@/feature/model-config/validation";
 import { diffFieldKeys } from "@/feature/admin/domain/agent-config";
+import { AI_ERROR } from "@/share/ai/error";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,6 +57,8 @@ type AgentManagerPanelProps = {
   publishing: boolean;
   /** 发布操作失败标记:风险弹窗内呈现失败条。 */
   publishError: boolean;
+  /** 发布操作失败错误码:MODEL_MISSING 呈现先绑模型指引,其余归一笼统失败。 */
+  publishErrorCode: string | null;
   /** 风险弹窗承载的待变更发布态(true=发布/false=取消;null 即弹窗关)。 */
   pendingPublish: boolean | null;
   /** 发起发布/取消发布(风险弹窗开合入口,目标态直传)。 */
@@ -342,20 +345,29 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
                     {props.publishError && (
                       <div className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                         <span aria-hidden>⚠</span>
-                        <span>{t("panel.publishFailed")}</span>
+                        <span>
+                          {props.publishErrorCode === AI_ERROR.MODEL_MISSING
+                            ? t("panel.publishModelMissing")
+                            : t("panel.publishFailed")}
+                        </span>
                       </div>
                     )}
                     <AlertDialogFooter>
                       {/* 取消经 onOpenChange(false) 单路径收口,不双发 */}
                       <AlertDialogCancel>{t("panel.cancel")}</AlertDialogCancel>
-                      <AlertDialogAction
+                      {/* 确认钮为普通 button:AlertDialogAction 点击自动关
+                          弹窗,失败条会随关弹窗丢失(与预定义添加弹窗同坑),
+                          失败后弹窗保持打开由用户显式取消 */}
+                      <button
+                        type="button"
                         disabled={props.publishing}
                         onClick={props.onConfirmPublish}
+                        className="h-9 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 active:bg-primary/95 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {props.pendingPublish
                           ? t("panel.publish")
                           : t("panel.unpublish")}
-                      </AlertDialogAction>
+                      </button>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
