@@ -12,12 +12,6 @@ vi.mock("@/feature/preset-agent", () => ({
   PresetAgentSection: () => null,
 }));
 
-// 子组件隔离:批改绑定区段自带装载(AXY-51,同预定义区段先例)
-vi.mock(
-  "@/feature/agent-publish/presentation/components/GradingBindingSection",
-  () => ({ default: () => null }),
-);
-
 import {
   cleanup,
   fireEvent,

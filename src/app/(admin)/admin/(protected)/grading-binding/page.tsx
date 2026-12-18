@@ -1,14 +1,15 @@
 /**
- * 批改业务绑定页(/admin/grading-binding):管理员单行绑定配置容器;
- * 取数与状态接线归 GradingBindingSection 客户端边界(自带 store 装载)。
+ * 业务分配页(/admin/grading-binding):业务→agent 绑定分配容器;
+ * 三栏组合(业务列表/业务简介/agent 清单)与取数接线归
+ * BusinessAssignPanel 客户端边界(自带 store 装载)。
  */
-import GradingBindingSection from "@/feature/agent-publish/presentation/components/GradingBindingSection";
+import BusinessAssignPanel from "@/feature/agent-publish/presentation/components/BusinessAssignPanel";
 
 export default function AdminGradingBindingPage() {
   return (
     <div className="h-full p-4">
-      <div className="h-full overflow-y-auto rounded-xl border border-border bg-card">
-        <GradingBindingSection />
+      <div className="h-full overflow-hidden rounded-xl border border-border bg-card">
+        <BusinessAssignPanel />
       </div>
     </div>
   );
