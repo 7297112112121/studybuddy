@@ -142,17 +142,23 @@ test.describe("AXY-22+23 日程日历周视图", () => {
   test("R4 演示态2:点槽创建 → 开始预填 14:30、终点默认 +1 小时,保存后色块出现", async ({
     page,
   }) => {
+    const today = fmt(new Date());
     await registerAndOpenWeek(page);
 
     await page
-      .getByRole("button", { name: /14:30 新建条目/ })
-      .first()
+      .getByRole("button", {
+        name: `${weekdayLabelOf(today)} 14:30 新建条目`,
+      })
       .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText("新建条目")).toBeVisible();
-    await expect(dialog.locator("#calendar-entry-start")).toHaveValue("14:30");
-    await expect(dialog.locator("#calendar-entry-end")).toHaveValue("15:30");
+    await expect(dialog.locator("#calendar-entry-start")).toHaveValue(
+      `${today}T14:30`,
+    );
+    await expect(dialog.locator("#calendar-entry-end")).toHaveValue(
+      `${today}T15:30`,
+    );
 
     await dialog.locator("#calendar-entry-title").fill("组会");
     await dialog.getByRole("button", { name: "添加" }).click();
@@ -178,10 +184,12 @@ test.describe("AXY-22+23 日程日历周视图", () => {
     await expect(dialog.locator("#calendar-entry-title")).toHaveValue(
       "高数复习",
     );
-    await expect(dialog.locator("#calendar-entry-start")).toHaveValue("14:00");
+    await expect(dialog.locator("#calendar-entry-start")).toHaveValue(
+      `${today}T14:00`,
+    );
     await dialog.locator("#calendar-entry-title").fill("高数冲刺");
-    await dialog.locator("#calendar-entry-start").fill("10:00");
-    await dialog.locator("#calendar-entry-end").fill("11:00");
+    await dialog.locator("#calendar-entry-start").fill(`${today}T10:00`);
+    await dialog.locator("#calendar-entry-end").fill(`${today}T11:00`);
     await dialog.getByRole("button", { name: "保存" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(weekBlock(page, "高数冲刺")).toBeVisible();
@@ -315,6 +323,7 @@ test.describe("AXY-22+23 日程日历周视图", () => {
   test("R8 演示态2:留空提交 E-01;开启时间范围后开始留空结束禁用;开始=结束 E-03", async ({
     page,
   }) => {
+    const today = fmt(new Date());
     await registerAndOpenWeek(page);
     // 标题按钮新建:开关默认关(AXY-34)
     await page.getByRole("button", { name: "新建日程" }).click();
@@ -329,12 +338,12 @@ test.describe("AXY-22+23 日程日历周视图", () => {
     await dialog.getByRole("switch", { name: "启用时间范围" }).click();
     const end = dialog.locator("#calendar-entry-end");
     await expect(end).toBeDisabled();
-    await dialog.locator("#calendar-entry-start").fill("14:00");
+    await dialog.locator("#calendar-entry-start").fill(`${today}T14:00`);
     await expect(end).toBeEnabled();
 
     // 14:00 + 14:00 → E-03 且不提交
     await dialog.locator("#calendar-entry-title").fill("高数复习");
-    await dialog.locator("#calendar-entry-end").fill("14:00");
+    await dialog.locator("#calendar-entry-end").fill(`${today}T14:00`);
     await dialog.getByRole("button", { name: "添加" }).click();
     await expect(dialog.getByText("结束时间需晚于开始时间")).toBeVisible();
     await expect(unscheduledPanel(page).getByText("高数复习")).toHaveCount(0);
@@ -453,6 +462,7 @@ test.describe("AXY-34 日程表单与入口调整", () => {
   test("开启时间范围缺起止提交被拦:缺双值双提示,缺结束仅结束提示,不入卡不入网格", async ({
     page,
   }) => {
+    const today = fmt(new Date());
     await registerAndOpenWeek(page);
 
     await page.getByRole("button", { name: "新建日程" }).click();
@@ -467,7 +477,7 @@ test.describe("AXY-34 日程表单与入口调整", () => {
     await expect(dialog.getByText("请填写结束时间")).toBeVisible();
 
     // 补开始仍缺结束 → 仅结束提示
-    await dialog.locator("#calendar-entry-start").fill("14:00");
+    await dialog.locator("#calendar-entry-start").fill(`${today}T14:00`);
     await dialog.getByRole("button", { name: "添加" }).click();
     await expect(dialog.getByText("请填写结束时间")).toBeVisible();
     await expect(dialog.getByText("请填写开始时间")).toHaveCount(0);
@@ -481,6 +491,7 @@ test.describe("AXY-34 日程表单与入口调整", () => {
   test("无时间条目点行编辑:预填原值、开关初始关;开启补起止保存转色块", async ({
     page,
   }) => {
+    const today = fmt(new Date());
     await registerAndOpenWeek(page);
 
     // 前置:标题按钮建无时间条目
@@ -507,8 +518,8 @@ test.describe("AXY-34 日程表单与入口调整", () => {
 
     // 开启补起止保存 → 无时间条目转完整区间:未安排卡消失,色块出现
     await dialog.getByRole("switch", { name: "启用时间范围" }).click();
-    await dialog.locator("#calendar-entry-start").fill("09:00");
-    await dialog.locator("#calendar-entry-end").fill("10:00");
+    await dialog.locator("#calendar-entry-start").fill(`${today}T09:00`);
+    await dialog.locator("#calendar-entry-end").fill(`${today}T10:00`);
     await dialog.getByRole("button", { name: "保存" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(unscheduledPanel(page).getByText("交英语作业")).toHaveCount(0);

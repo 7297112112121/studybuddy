@@ -296,7 +296,7 @@ describe("读路径:listPlans / listPlanEntries", () => {
     });
   });
 
-  it("成员条目映射:DB time 字面截为 HH:MM,派生区间跨成员日期", async () => {
+  it("成员条目映射:DB timestamp 转 wire 完整日期时间,跨日条目区间终点计至结束日期", async () => {
     selectMock.mockReturnValueOnce({
       from: () => ({
         where: () => Promise.resolve([{ id: "p1", name: "高数一轮" }]),
@@ -308,11 +308,11 @@ describe("读路径:listPlans / listPlanEntries", () => {
           Promise.resolve([
             {
               id: "e1",
-              date: "2026-12-15",
-              title: " timed 条目",
+              date: "2026-12-20",
+              title: " 跨日条目",
               content: null,
-              startTime: "09:30:00",
-              endTime: "10:45:00",
+              startTime: "2026-12-20 09:30:00",
+              endTime: "2026-12-22 18:45:00",
               orderValue: null,
             },
             {
@@ -328,11 +328,11 @@ describe("读路径:listPlans / listPlanEntries", () => {
       }),
     } as unknown as ReturnType<typeof db.select>);
     const view = await listPlanEntries(USER, "p1");
-    expect(view.plan.range).toEqual({ start: "2026-12-14", end: "2026-12-15" });
+    expect(view.plan.range).toEqual({ start: "2026-12-14", end: "2026-12-22" });
     expect(view.entries.map((e) => e.id)).toEqual(["e1", "e2"]);
     expect(view.entries[0]).toMatchObject({
-      startTime: "09:30",
-      endTime: "10:45",
+      startTime: "2026-12-20T09:30",
+      endTime: "2026-12-22T18:45",
     });
   });
 });

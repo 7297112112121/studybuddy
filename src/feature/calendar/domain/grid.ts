@@ -5,6 +5,8 @@
 import { TIME_HHMM_RE } from "@/feature/calendar/validation";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
+import type { DaySegment } from "./datetime";
+
 /** "HH:MM" 换算为当日分钟数 0–1439（非法输入抛 RangeError，仅内部可信输入）。 */
 export function timeToMinutes(time: string): number {
   if (!TIME_HHMM_RE.test(time)) {
@@ -43,50 +45,27 @@ export function slotPrefillEnd(minutes: number): string {
   return endMinutes < 24 * 60 ? minutesToHhmm(endMinutes) : "";
 }
 
-/** 条目时间前缀：双时间「HH:MM–HH:MM」、仅开始「HH:MM」、无时间 null。 */
-export function timePrefix(entry: CalendarEntryView): string | null {
-  if (entry.startTime === null) return null;
-  return entry.endTime === null
-    ? entry.startTime
-    : `${entry.startTime}–${entry.endTime}`;
-}
-
-/** 条目按日期分组（周视图时间网格与月视图网格摘要共用）。 */
-export function groupEntriesByDate(
-  entries: CalendarEntryView[],
-): Map<string, CalendarEntryView[]> {
-  const byDate = new Map<string, CalendarEntryView[]>();
-  for (const entry of entries) {
-    const list = byDate.get(entry.date);
-    if (list) {
-      list.push(entry);
-    } else {
-      byDate.set(entry.date, [entry]);
-    }
-  }
-  return byDate;
-}
-
-/** 把单日带时间条目布局成周网格块，重叠条目在列内并列均分。 */
-export function layoutDayBlocks(dayEntries: CalendarEntryView[]): WeekBlock[] {
+/** 把当天段布局成周网格块，重叠条目在列内并列均分。 */
+export function layoutDayBlocks(segments: DaySegment[]): WeekBlock[] {
   type Item = {
-    id: string;
+    entryId: string;
     start: number;
     end: number;
-    entry: CalendarEntryView;
+    segment: DaySegment;
   };
-  const items: Item[] = dayEntries
-    .filter((entry) => entry.startTime !== null)
-    .map((entry) => ({
-      id: entry.id,
-      start: timeToMinutes(entry.startTime as string),
-      end:
-        entry.endTime === null
-          ? timeToMinutes(entry.startTime as string) + SLOT_MINUTES // 无结束时间按单槽时长计
-          : timeToMinutes(entry.endTime),
-      entry,
+  const items: Item[] = segments
+    .map((segment) => ({
+      entryId: segment.entry.id,
+      start: segment.startMinutes,
+      end: segment.endMinutes,
+      segment,
     }))
-    .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id));
+    .sort(
+      (a, b) =>
+        a.start - b.start ||
+        a.entryId.localeCompare(b.entryId) ||
+        a.segment.date.localeCompare(b.segment.date),
+    );
 
   const blocks: WeekBlock[] = [];
   let cluster: Item[] = [];
@@ -102,8 +81,10 @@ export function layoutDayBlocks(dayEntries: CalendarEntryView[]): WeekBlock[] {
       if (lane === -1) lanes.push(item.end);
       else lanes[laneIndex] = item.end;
       blocks.push({
-        entryId: item.id,
-        entry: item.entry,
+        entryId: item.entryId,
+        entry: item.segment.entry,
+        date: item.segment.date,
+        label: item.segment.label,
         leftPercent: laneIndex * width,
         widthPercent: width,
         startMinutes: item.start,
@@ -130,6 +111,8 @@ export type WeekBlock = {
   entryId: string;
   /** 块对应原条目引用（与 entryId 同源产出），渲染直取，勿再按 id 回查。 */
   entry: CalendarEntryView;
+  date: string;
+  label: string;
   leftPercent: number;
   widthPercent: number;
   startMinutes: number;

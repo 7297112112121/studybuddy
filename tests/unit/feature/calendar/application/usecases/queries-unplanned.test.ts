@@ -20,14 +20,14 @@ beforeEach(() => {
 });
 
 describe("listUnplannedEntries:收纳候选读(C-9)", () => {
-  it("仅返回本人 planId 为空的条目,日期升序、同日按开始时间先后", async () => {
+  it("仅返回本人 planId 为空的条目,日期升序、同日按开始日期时间先后", async () => {
     const whereMock = vi.fn().mockResolvedValue([
       {
         id: "e1",
         date: "2026-12-14",
         title: "早",
         content: null,
-        startTime: "08:00:00",
+        startTime: "2026-12-14 08:00:00",
         endTime: null,
       },
       {
@@ -35,8 +35,8 @@ describe("listUnplannedEntries:收纳候选读(C-9)", () => {
         date: "2026-12-14",
         title: "晚",
         content: null,
-        startTime: "10:00:00",
-        endTime: "11:00:00",
+        startTime: "2026-12-14 10:00:00",
+        endTime: "2026-12-14 11:00:00",
       },
       {
         id: "e3",
@@ -57,7 +57,7 @@ describe("listUnplannedEntries:收纳候选读(C-9)", () => {
         date: "2026-12-14",
         title: "早",
         content: null,
-        startTime: "08:00",
+        startTime: "2026-12-14T08:00",
         endTime: null,
       },
       {
@@ -65,8 +65,8 @@ describe("listUnplannedEntries:收纳候选读(C-9)", () => {
         date: "2026-12-14",
         title: "晚",
         content: null,
-        startTime: "10:00",
-        endTime: "11:00",
+        startTime: "2026-12-14T10:00",
+        endTime: "2026-12-14T11:00",
       },
       {
         id: "e3",

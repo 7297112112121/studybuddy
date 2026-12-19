@@ -12,6 +12,7 @@ import { toFieldErrors } from "@/config/error";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import {
   calendarEntryInputSchema,
+  dateOfDateTime,
   type CalendarEntryInput,
   type CalendarFieldErrors,
 } from "@/feature/calendar/validation";
@@ -117,7 +118,12 @@ export function useEntryForm(props: UseEntryFormProps) {
     }
 
     const payload: CalendarEntryInput = {
-      date: editing ? entryDate : props.date,
+      date:
+        startTime !== ""
+          ? dateOfDateTime(startTime)
+          : editing
+            ? entryDate
+            : props.date,
       title,
       content: content === "" ? null : content,
       startTime: startTime === "" ? null : startTime,

@@ -79,13 +79,13 @@ def create_calendar_create_tool(credential: dict[str, str]) -> FunctionTool:
         endTime: str | None = None,
     ) -> ToolChunk:
         """为用户创建一条日历条目;字段口径与页面表单一致(标题必填、
-        时间可空)。
+        时间可空,起止为完整日期时间可跨日)。
 
         Args:
-            date: 条目所属日期,格式 "YYYY-MM-DD"。
+            date: 条目所属日期,格式 "YYYY-MM-DD";带时间条目以开始日期为准。
             title: 事项标题(必填,不超过 50 字)。
-            startTime: 开始时间 "HH:MM",可空。
-            endTime: 结束时间 "HH:MM",可空且须晚于开始。
+            startTime: 开始时间 "YYYY-MM-DDTHH:MM",可空;与 endTime 同空或同非空。
+            endTime: 结束时间 "YYYY-MM-DDTHH:MM",可空且须晚于开始时间。
         """
         try:
             entries = await create_calendar_entry(
@@ -166,14 +166,15 @@ def create_calendar_update_tool(credential: dict[str, str]) -> FunctionTool:
         startTime: str | None = None,
         endTime: str | None = None,
     ) -> ToolChunk:
-        """更新用户指定的一条日历条目;字段口径与创建一致。
+        """更新用户指定的一条日历条目;字段口径与创建一致(起止为完整
+        日期时间可跨日)。
 
         Args:
             entryId: 目标条目 id(必要时先经 calendar_query 定位)。
-            date: 条目所属日期,格式 "YYYY-MM-DD"。
+            date: 条目所属日期,格式 "YYYY-MM-DD";带时间条目以开始日期为准。
             title: 事项标题(必填,不超过 50 字)。
-            startTime: 开始时间 "HH:MM",可空。
-            endTime: 结束时间 "HH:MM",可空且须晚于开始。
+            startTime: 开始时间 "YYYY-MM-DDTHH:MM",可空;与 endTime 同空或同非空。
+            endTime: 结束时间 "YYYY-MM-DDTHH:MM",可空且须晚于开始时间。
         """
         try:
             await update_calendar_entry(

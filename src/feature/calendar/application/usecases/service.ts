@@ -9,11 +9,13 @@ import { db } from "@/config/db";
 import { calendarEntry } from "@/db/schema";
 
 import { assertDeleteConfirmed } from "@/feature/calendar/application/usecases/confirm";
-import { formatHhmm } from "@/feature/calendar/application/usecases/queries";
-import type {
-  CalendarEntryCreateInput,
-  CalendarEntryUpdateInput,
-  CalendarEntryView,
+import {
+  dateOfDateTime,
+  dateTimeToTimestamp,
+  timestampToDateTime,
+  type CalendarEntryCreateInput,
+  type CalendarEntryUpdateInput,
+  type CalendarEntryView,
 } from "@/feature/calendar/validation";
 
 /** 作用:单行 INSERT 写入一条日历条目并读回条目视图(AI 创建工具需
@@ -27,11 +29,13 @@ export async function createEntry(
     .insert(calendarEntry)
     .values({
       userId,
-      entryDate: input.date,
+      entryDate: entryDateOf(input),
       title: input.title,
       content: input.content,
-      startTime: input.startTime,
-      endTime: input.endTime,
+      startTime:
+        input.startTime === null ? null : dateTimeToTimestamp(input.startTime),
+      endTime:
+        input.endTime === null ? null : dateTimeToTimestamp(input.endTime),
       planId: input.planId,
       orderValue: input.orderValue,
     })
@@ -49,8 +53,9 @@ export async function createEntry(
     date: row.date,
     title: row.title,
     content: row.content,
-    startTime: row.startTime === null ? null : formatHhmm(row.startTime),
-    endTime: row.endTime === null ? null : formatHhmm(row.endTime),
+    startTime:
+      row.startTime === null ? null : timestampToDateTime(row.startTime),
+    endTime: row.endTime === null ? null : timestampToDateTime(row.endTime),
   };
 }
 
@@ -64,11 +69,13 @@ export async function updateEntry(
   const rows = await db
     .update(calendarEntry)
     .set({
-      entryDate: input.date,
+      entryDate: entryDateOf(input),
       title: input.title,
       content: input.content,
-      startTime: input.startTime,
-      endTime: input.endTime,
+      startTime:
+        input.startTime === null ? null : dateTimeToTimestamp(input.startTime),
+      endTime:
+        input.endTime === null ? null : dateTimeToTimestamp(input.endTime),
       orderValue: input.orderValue,
       updatedAt: new Date(),
     })
@@ -77,6 +84,16 @@ export async function updateEntry(
   if (rows.length === 0) {
     throw new ApiError(API_ERROR.NOT_FOUND);
   }
+}
+
+/** 带时间条目的所属日期归一为开始日期;无时间条目取提交 date(BR-04)。 */
+function entryDateOf(input: {
+  date: string;
+  startTime: string | null;
+}): string {
+  return input.startTime === null
+    ? input.date
+    : dateOfDateTime(input.startTime);
 }
 
 /**

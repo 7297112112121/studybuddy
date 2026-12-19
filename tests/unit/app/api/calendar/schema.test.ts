@@ -7,8 +7,8 @@ import {
   calendarEntryInputSchema,
 } from "@/feature/calendar/validation";
 import {
-  TIME_HHMM_RE,
   formatYearMonth,
+  isValidDateTimeString,
   parseYearMonth,
 } from "@/feature/calendar/validation";
 
@@ -102,18 +102,39 @@ describe("calendarEntry 表定义", () => {
     expect(byName["updated_at"]?.getSQLType()).toBe("timestamp with time zone");
   });
 
+  it("起止列升级为无时区 timestamp(0)（AXY-52 D-01）", () => {
+    const byName = Object.fromEntries(config.columns.map((c) => [c.name, c]));
+    expect(byName["start_time"]?.getSQLType()).toBe("timestamp(0)");
+    expect(byName["end_time"]?.getSQLType()).toBe("timestamp(0)");
+  });
+
   it("无 DB 级 FK（跨模块引用按 barrel 裁决不建外键）", () => {
     expect(config.foreignKeys ?? []).toHaveLength(0);
   });
 });
 
-describe("TIME_HHMM_RE：HH:MM 分钟粒度", () => {
-  it.each(["00:00", "09:05", "23:59"])("接受 %s", (t) => {
-    expect(TIME_HHMM_RE.test(t)).toBe(true);
+describe("isValidDateTimeString：YYYY-MM-DDTHH:MM 分钟粒度", () => {
+  it.each([
+    "2026-11-17T00:00",
+    "2026-11-17T09:05",
+    "2026-12-20T23:59",
+    "2028-02-29T12:30",
+  ])("接受 %s", (value) => {
+    expect(isValidDateTimeString(value)).toBe(true);
   });
 
-  it.each(["24:00", "7:00", "14:0", "14:00:00", ""])("拒收 %s", (t) => {
-    expect(TIME_HHMM_RE.test(t)).toBe(false);
+  it.each([
+    "2026-11-17",
+    "2026-11-17 09:05",
+    "2026-11-17T24:00",
+    "2026-11-17T7:00",
+    "2026-11-17T14:0",
+    "2026-11-17T14:00:00",
+    "2026-02-30T09:00",
+    "2026-13-01T09:00",
+    "",
+  ])("拒收 %s", (value) => {
+    expect(isValidDateTimeString(value)).toBe(false);
   });
 });
 
@@ -155,9 +176,9 @@ describe("calendarEntryInputSchema：content 规则", () => {
   });
 });
 
-describe("calendarEntryInputSchema：时间规则（F-02/F-03/E-03）", () => {
-  it.each(["24:00", "7:00", "14:0"])(
-    "非法时间 %s → calendar.error.invalidTime",
+describe("calendarEntryInputSchema：时间规则（AXY-52 BR-01~BR-03）", () => {
+  it.each(["24:00", "7:00", "14:0", "2026-11-17", "2026-02-30T09:00"])(
+    "非法日期时间 %s → calendar.error.invalidTime",
     (t) => {
       const issues = issuesOf({ ...validBase, startTime: t });
       expect(hasIssue(issues, "startTime", "calendar.error.invalidTime")).toBe(
@@ -167,7 +188,9 @@ describe("calendarEntryInputSchema：时间规则（F-02/F-03/E-03）", () => {
   );
 
   it.each([
-    ["14:00", "15:30"],
+    ["2026-11-17T14:00", "2026-11-17T15:30"],
+    ["2026-12-20T09:00", "2026-12-22T18:00"],
+    ["2026-12-31T22:00", "2027-01-01T02:00"],
     [null, null],
   ])("合法组合 startTime=%s, endTime=%s 通过(双 null 或双非 null)", (s, e) => {
     expect(() =>
@@ -179,10 +202,10 @@ describe("calendarEntryInputSchema：时间规则（F-02/F-03/E-03）", () => {
     ).not.toThrow();
   });
 
-  it("refine#3(AXY-34 BR-09)：仅开始(14:00, null) → endTime 报 calendar.error.endTimeRequired", () => {
+  it("refine#3(AXY-34 BR-09)：仅开始(2026-11-17T14:00, null) → endTime 报 calendar.error.endTimeRequired", () => {
     const issues = issuesOf({
       ...validBase,
-      startTime: "14:00",
+      startTime: "2026-11-17T14:00",
       endTime: null,
     });
     expect(hasIssue(issues, "endTime", "calendar.error.endTimeRequired")).toBe(
@@ -190,11 +213,11 @@ describe("calendarEntryInputSchema：时间规则（F-02/F-03/E-03）", () => {
     );
   });
 
-  it("refine#3(AXY-34 BR-09)：仅结束(null, 14:00) → endTime 报 calendar.error.endTimeRequired", () => {
+  it("refine#3(AXY-34 BR-09)：仅结束(null, 2026-11-17T14:00) → endTime 报 calendar.error.endTimeRequired", () => {
     const issues = issuesOf({
       ...validBase,
       startTime: null,
-      endTime: "14:00",
+      endTime: "2026-11-17T14:00",
     });
     expect(hasIssue(issues, "endTime", "calendar.error.endTimeRequired")).toBe(
       true,
@@ -210,7 +233,7 @@ describe("calendarEntryInputSchema：时间规则（F-02/F-03/E-03）", () => {
     const issues = issuesOf({
       ...validBase,
       startTime: null,
-      endTime: "14:00",
+      endTime: "2026-11-17T14:00",
     });
     expect(
       hasIssue(issues, "endTime", "calendar.error.endTimeAfterStart"),
@@ -218,8 +241,9 @@ describe("calendarEntryInputSchema：时间规则（F-02/F-03/E-03）", () => {
   });
 
   it.each([
-    ["14:00", "14:00"],
-    ["14:00", "13:59"],
+    ["2026-11-17T14:00", "2026-11-17T14:00"],
+    ["2026-11-17T14:00", "2026-11-17T13:59"],
+    ["2026-12-21T09:00", "2026-12-20T23:59"],
   ])(
     "refine#2：结束 %s 不晚于开始 %s → calendar.error.endTimeAfterStart",
     (s, e) => {

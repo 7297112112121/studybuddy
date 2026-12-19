@@ -99,7 +99,7 @@ export default function EntryForm({
         >
           <Input
             id="calendar-entry-start"
-            type="time"
+            type="datetime-local"
             step={60}
             value={form.startTime}
             disabled={!form.timeRangeEnabled}
@@ -113,7 +113,7 @@ export default function EntryForm({
         >
           <Input
             id="calendar-entry-end"
-            type="time"
+            type="datetime-local"
             step={60}
             value={form.endTime}
             disabled={!form.timeRangeEnabled || form.startTime === ""}

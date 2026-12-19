@@ -131,13 +131,16 @@ afterEach(cleanup);
 
 /** 今天带时间的条目 / 今天无时间的条目 / 其他日条目(今日卡过滤锚)。 */
 function entryOf(partial: Partial<CalendarEntryView>): CalendarEntryView {
+  const date = partial.date ?? localToday();
+  const withDate = (value: string | null | undefined): string | null =>
+    value == null || value.includes("T") ? (value ?? null) : `${date}T${value}`;
   return {
     id: partial.id ?? "e-1",
-    date: partial.date ?? localToday(),
+    date,
     title: partial.title ?? "条目",
     content: null,
-    startTime: partial.startTime ?? null,
-    endTime: partial.endTime ?? null,
+    startTime: withDate(partial.startTime),
+    endTime: withDate(partial.endTime),
   };
 }
 
@@ -372,8 +375,8 @@ describe("点日跳转与编辑卡开合接线", () => {
     expect(childProps.dialog.at(-1)?.["state"]).toEqual({
       mode: "create",
       date: "2026-12-09",
-      prefillStart: "01:30",
-      prefillEnd: "02:30",
+      prefillStart: "2026-12-09T01:30",
+      prefillEnd: "2026-12-09T02:30",
     });
   });
 

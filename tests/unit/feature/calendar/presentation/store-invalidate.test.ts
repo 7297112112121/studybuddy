@@ -25,7 +25,7 @@ function entry(id: string): CalendarEntryView {
     date: "2026-11-17",
     title: `事项${id}`,
     content: null,
-    startTime: "14:00",
+    startTime: "2026-11-17T14:00",
     endTime: null,
   };
 }

@@ -10,13 +10,14 @@ import { cn } from "cn";
 
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
+import type { DaySegment } from "../../domain/datetime";
 import { PX_PER_MINUTE, minutesToHhmm } from "../../domain/grid";
 import type { WeekDay } from "../../domain/week";
 import WeekDayColumn from "./WeekDayColumn";
 
 type WeekTimeGridProps = {
   days: WeekDay[];
-  byDate: Map<string, CalendarEntryView[]>;
+  segmentsByDate: Map<string, DaySegment[]>;
   nowMinutes: number;
   hasToday: boolean;
   onCreate: (date: string, slotMinutes: number) => void;
@@ -25,7 +26,7 @@ type WeekTimeGridProps = {
 
 export default function WeekTimeGrid({
   days,
-  byDate,
+  segmentsByDate,
   nowMinutes,
   hasToday,
   onCreate,
@@ -62,7 +63,7 @@ export default function WeekTimeGrid({
         <WeekDayColumn
           key={day.date}
           day={day}
-          entries={byDate.get(day.date) ?? []}
+          segments={segmentsByDate.get(day.date) ?? []}
           onCreate={onCreate}
           onEdit={onEdit}
         />

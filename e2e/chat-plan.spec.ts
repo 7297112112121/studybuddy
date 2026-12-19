@@ -100,8 +100,8 @@ test.describe("AI 计划增删改同屏旅程", () => {
             date: WEDNESDAY,
             title: ENTRY_TITLE,
             content: null,
-            startTime: "07:00",
-            endTime: "08:00",
+            startTime: `${WEDNESDAY}T07:00`,
+            endTime: `${WEDNESDAY}T08:00`,
           }),
         });
         const payload = created.body as { ok: boolean; data: { id: string } };
@@ -198,8 +198,8 @@ test.describe("AI 计划增删改同屏旅程", () => {
             date: WEDNESDAY,
             title: ENTRY_TITLE,
             content: null,
-            startTime: "07:00",
-            endTime: "08:00",
+            startTime: `${WEDNESDAY}T07:00`,
+            endTime: `${WEDNESDAY}T08:00`,
           }),
         });
         const payload = created.body as { ok: boolean; data: { id: string } };

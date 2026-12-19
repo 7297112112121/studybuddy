@@ -58,8 +58,8 @@ describe("planEntriesViewSchema:线性视图载荷形状", () => {
           date: "2026-12-14",
           title: "章节习题",
           content: null,
-          startTime: "09:30",
-          endTime: "10:30",
+          startTime: "2026-12-14T09:30",
+          endTime: "2026-12-14T10:30",
           orderValue: null,
         },
         {

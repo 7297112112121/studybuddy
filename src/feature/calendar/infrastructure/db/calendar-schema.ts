@@ -7,7 +7,6 @@ import {
   integer,
   snakeCase,
   text,
-  time,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -25,8 +24,9 @@ export const calendarEntry = pgTable(
     entryDate: date({ mode: "string" }).notNull(),
     title: text().notNull(),
     content: text(), // 具体内容,纯文本不做格式化;可空(1.0 RC:列默认可空)
-    startTime: time(), // 1.0 RC:列默认可空,无 .nullable() 链
-    endTime: time(),
+    // 完整本地日期时间(无时区墙钟、分钟粒度);1.0 RC:列默认可空
+    startTime: timestamp({ mode: "string", precision: 0 }),
+    endTime: timestamp({ mode: "string", precision: 0 }),
     // 跨聚合归属引用:只存计划 ID(无 FK,完整性由 plan 域 service 层保证),
     // 空=无计划状态;定序值仅「归属计划且无时间」时有业务含义
     planId: uuid(),

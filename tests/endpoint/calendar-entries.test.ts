@@ -4,7 +4,7 @@
  * getCurrentSession 依赖请求上下文,以 vi.mock 桩接(逐例重置)。
  * 断言以 HTTP 状态码 + body 判别;落库/读回以裸读 calendarEntry 表为
  * 期望来源(禁由被测查询层推导);wire 全形状契约经响应契约 schema
- * 复验收口(service/queries 层直调用例已并入本文件,覆盖无差)。
+ * 复验收口。
  */
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -140,11 +140,13 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
     });
   });
 
-  it("非法入参：开始=结束 14:00 → 400 + fieldErrors.endTime 为 E-03 key", async () => {
+  it("非法入参：开始=结束 2026-11-17T14:00 → 400 + fieldErrors.endTime 为 endTimeAfterStart key", async () => {
     const userId = await makeUser("invalid2");
     signIn(userId);
 
-    const response = await postJson(input("2026-11-17", "x", "14:00", "14:00"));
+    const response = await postJson(
+      input("2026-11-17", "x", "2026-11-17T14:00", "2026-11-17T14:00"),
+    );
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
       ok: false,
@@ -153,16 +155,48 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
     });
   });
 
-  it("非法入参(AXY-34 BR-09)：仅开始(14:00, null) → 400 + fieldErrors.endTime 为 endTimeRequired key", async () => {
+  it("非法入参：跨日结束早于开始（12-21 09:00 → 12-20 23:59）→ 400 endTimeAfterStart", async () => {
+    const userId = await makeUser("invalid-cross-order");
+    signIn(userId);
+
+    const response = await postJson(
+      input("2026-12-21", "x", "2026-12-21T09:00", "2026-12-20T23:59"),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: "INVALID_INPUT",
+      fieldErrors: { endTime: "calendar.error.endTimeAfterStart" },
+    });
+  });
+
+  it("非法入参(AXY-34 BR-09)：仅开始(2026-11-17T14:00, null) → 400 + fieldErrors.endTime 为 endTimeRequired key", async () => {
     const userId = await makeUser("invalid3");
     signIn(userId);
 
-    const response = await postJson(input("2026-11-17", "x", "14:00", null));
+    const response = await postJson(
+      input("2026-11-17", "x", "2026-11-17T14:00", null),
+    );
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({
       ok: false,
       error: "INVALID_INPUT",
       fieldErrors: { endTime: "calendar.error.endTimeRequired" },
+    });
+  });
+
+  it("非法入参：结束时刻非法（2026-11-17T14:60）→ 400 + fieldErrors.endTime invalidTime", async () => {
+    const userId = await makeUser("invalid-time");
+    signIn(userId);
+
+    const response = await postJson(
+      input("2026-11-17", "x", "2026-11-17T14:00", "2026-11-17T14:60"),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: "INVALID_INPUT",
+      fieldErrors: { endTime: "calendar.error.invalidTime" },
     });
   });
 
@@ -186,7 +220,9 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
       makeUser("ow-b"),
     ]);
     signIn(userA);
-    await postJson(input("2026-11-17", "甲的条目", "14:00", "15:30"));
+    await postJson(
+      input("2026-11-17", "甲的条目", "2026-11-17T14:00", "2026-11-17T15:30"),
+    );
     const ownRows = await entriesOf(userA);
     expect(ownRows).toHaveLength(1);
     const entryId = ownRows[0]!.id;
@@ -205,7 +241,7 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       title: "甲的条目",
-      startTime: "14:00:00",
+      startTime: "2026-11-17 14:00:00",
     });
   });
 
@@ -214,17 +250,24 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
     signIn(userId);
 
     const postResponse = await postJson(
-      input("2026-11-17", "高数复习", "14:00", "15:30", "重点看例题"),
+      input(
+        "2026-11-17",
+        "高数复习",
+        "2026-11-17T14:00",
+        "2026-11-17T15:30",
+        "重点看例题",
+      ),
     );
     expect(postResponse.status).toBe(200);
     const postBody = (await postResponse.json()) as {
       ok: boolean;
-      data: { id: string; date: string; title: string };
+      data: { id: string; date: string; title: string; startTime: string };
     };
     expect(postBody.ok).toBe(true);
     expect(postBody.data.id).toEqual(expect.any(String));
     expect(postBody.data.date).toBe("2026-11-17");
     expect(postBody.data.title).toBe("高数复习");
+    expect(postBody.data.startTime).toBe("2026-11-17T14:00");
 
     const rows = await entriesOf(userId);
     expect(rows).toHaveLength(1);
@@ -232,15 +275,54 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
       entryDate: "2026-11-17",
       title: "高数复习",
       content: "重点看例题",
-      startTime: "14:00:00",
-      endTime: "15:30:00",
+      startTime: "2026-11-17 14:00:00",
+      endTime: "2026-11-17 15:30:00",
+    });
+  });
+
+  it("跨日创建：date 与开始日期不一致 → 所属日期归一为开始日期（BR-04）", async () => {
+    const userId = await makeUser("cross-create");
+    signIn(userId);
+
+    const postResponse = await postJson(
+      input(
+        "2026-12-19",
+        "跨日复习",
+        "2026-12-20T09:00",
+        "2026-12-22T18:00",
+        "跨天安排",
+      ),
+    );
+    expect(postResponse.status).toBe(200);
+    const postBody = (await postResponse.json()) as {
+      ok: boolean;
+      data: {
+        date: string;
+        startTime: string;
+        endTime: string;
+      };
+    };
+    expect(postBody.data).toMatchObject({
+      date: "2026-12-20",
+      startTime: "2026-12-20T09:00",
+      endTime: "2026-12-22T18:00",
+    });
+
+    const rows = await entriesOf(userId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      entryDate: "2026-12-20",
+      startTime: "2026-12-20 09:00:00",
+      endTime: "2026-12-22 18:00:00",
     });
   });
 
   it("GET 月读/周读：读回新建条目（data 长 1 + title 字面）", async () => {
     const userId = await makeUser("readback");
     signIn(userId);
-    await postJson(input("2026-11-17", "高数复习", "14:00", "15:30"));
+    await postJson(
+      input("2026-11-17", "高数复习", "2026-11-17T14:00", "2026-11-17T15:30"),
+    );
 
     const monthResponse = await GET(
       new Request(`${BASE}?view=month&month=2026-11`),
@@ -273,7 +355,7 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
 
     const putResponse = await putJson(
       entryId,
-      input("2026-11-17", "新标题", "09:00", "10:00"),
+      input("2026-11-17", "新标题", "2026-11-17T09:00", "2026-11-17T10:00"),
     );
     expect(putResponse.status).toBe(200);
 
@@ -282,8 +364,8 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
     expect(rows[0]).toMatchObject({
       title: "新标题",
       content: null, // 更新未带 content → 归一清空
-      startTime: "09:00:00",
-      endTime: "10:00:00",
+      startTime: "2026-11-17 09:00:00",
+      endTime: "2026-11-17 10:00:00",
     });
   });
 
@@ -305,12 +387,28 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
     signIn(userId);
 
     expect(
-      (await postJson(input("2026-11-17", "高数复习", "14:00", "15:30")))
-        .status,
+      (
+        await postJson(
+          input(
+            "2026-11-17",
+            "高数复习",
+            "2026-11-17T14:00",
+            "2026-11-17T15:30",
+          ),
+        )
+      ).status,
     ).toBe(200);
     expect(
-      (await postJson(input("2026-11-17", "英语听力", "14:30", "15:00")))
-        .status,
+      (
+        await postJson(
+          input(
+            "2026-11-17",
+            "英语听力",
+            "2026-11-17T14:30",
+            "2026-11-17T15:00",
+          ),
+        )
+      ).status,
     ).toBe(200);
 
     expect(await entriesOf(userId)).toHaveLength(2);
@@ -425,7 +523,9 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
       makeUser("wk-b"),
     ]);
     signIn(userA);
-    await postJson(input("2026-11-18", "甲的条目", "09:00", "10:00"));
+    await postJson(
+      input("2026-11-18", "甲的条目", "2026-11-18T09:00", "2026-11-18T10:00"),
+    );
 
     signIn(userB);
     const bodyB = (await (
@@ -441,14 +541,26 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
     expect(bodyA.data[0]?.title).toBe("甲的条目");
   });
 
-  it("周读排序与契约形状：无时间在前、按开始时间升序；data 过响应契约 schema", async () => {
+  it("周读排序与契约形状：无时间在前、按开始日期时间升序；data 过响应契约 schema", async () => {
     const userId = await makeUser("wk-order");
     signIn(userId);
-    await postJson(input("2026-11-18", "下午条目", "14:00", "15:00"));
+    await postJson(
+      input("2026-11-18", "下午条目", "2026-11-18T14:00", "2026-11-18T15:00"),
+    );
     await postJson(input("2026-11-18", "全天条目", null, null));
-    await postJson(input("2026-11-18", "上午条目", "09:00", "10:00"));
+    await postJson(
+      input("2026-11-18", "上午条目", "2026-11-18T09:00", "2026-11-18T10:00"),
+    );
     await postJson(input("2026-11-17", "前一天条目", null, null));
-    await postJson(input("2026-11-18", "契约条目", "09:30", "10:00", "备注"));
+    await postJson(
+      input(
+        "2026-11-18",
+        "契约条目",
+        "2026-11-18T09:30",
+        "2026-11-18T10:00",
+        "备注",
+      ),
+    );
 
     const body = (await (
       await GET(new Request(`${BASE}?week=2026-11-16`))
@@ -466,8 +578,95 @@ describe("/api/calendar/entries（tests/endpoint/calendar/entries）", () => {
     expect(contract).toMatchObject({
       date: "2026-11-18",
       content: "备注",
-      startTime: "09:30",
-      endTime: "10:00",
+      startTime: "2026-11-18T09:30",
+      endTime: "2026-11-18T10:00",
     });
+  });
+
+  it("跨日周读重叠：12-20 09:00 → 12-22 18:00 在覆盖周的下一周仍可查回，非覆盖周不出现", async () => {
+    const userId = await makeUser("cross-week");
+    signIn(userId);
+    await postJson(
+      input("2026-12-20", "跨日复习", "2026-12-20T09:00", "2026-12-22T18:00"),
+    );
+
+    const coveredWeek = (await (
+      await GET(new Request(`${BASE}?week=2026-12-21`))
+    ).json()) as { ok: boolean; data: { title: string }[] };
+    expect(coveredWeek.data.map((r) => r.title)).toEqual(["跨日复习"]);
+
+    const nonCoveredWeek = (await (
+      await GET(new Request(`${BASE}?week=2026-12-07`))
+    ).json()) as { ok: boolean; data: unknown[] };
+    expect(nonCoveredWeek.data).toEqual([]);
+  });
+
+  it("跨月跨年重叠：12-31 22:00 → 01-01 02:00 在两个月的月读与跨年周均可见", async () => {
+    const userId = await makeUser("cross-month");
+    signIn(userId);
+    await postJson(
+      input("2026-12-31", "跨年安排", "2026-12-31T22:00", "2027-01-01T02:00"),
+    );
+
+    const dec = (await (
+      await GET(new Request(`${BASE}?view=month&month=2026-12`))
+    ).json()) as { data: { title: string }[] };
+    const jan = (await (
+      await GET(new Request(`${BASE}?view=month&month=2027-01`))
+    ).json()) as { data: { title: string }[] };
+    const week = (await (
+      await GET(new Request(`${BASE}?week=2026-12-28`))
+    ).json()) as { data: { title: string }[] };
+    expect(dec.data.map((r) => r.title)).toEqual(["跨年安排"]);
+    expect(jan.data.map((r) => r.title)).toEqual(["跨年安排"]);
+    expect(week.data.map((r) => r.title)).toEqual(["跨年安排"]);
+  });
+
+  it("零点边界：结束恰为次日 00:00 不计入次日周读（半开区间）", async () => {
+    const userId = await makeUser("midnight");
+    signIn(userId);
+    await postJson(
+      input("2026-12-20", "到零点", "2026-12-20T20:00", "2026-12-21T00:00"),
+    );
+
+    const startWeek = (await (
+      await GET(new Request(`${BASE}?week=2026-12-14`))
+    ).json()) as { data: { title: string }[] };
+    const nextWeek = (await (
+      await GET(new Request(`${BASE}?week=2026-12-21`))
+    ).json()) as { data: unknown[] };
+    expect(startWeek.data.map((r) => r.title)).toEqual(["到零点"]);
+    expect(nextWeek.data).toEqual([]);
+  });
+
+  it("存量仅开始条目（endTime null）读视图兼容：完整日期时间 + null 通过响应契约", async () => {
+    const userId = await makeUser("legacy-start-only");
+    await db.insert(calendarEntry).values({
+      userId,
+      entryDate: "2026-11-17",
+      title: "存量仅开始",
+      content: null,
+      startTime: "2026-11-17 09:00:00",
+      endTime: null,
+    });
+
+    signIn(userId);
+    const response = await GET(new Request(`${BASE}?week=2026-11-16`));
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      ok: boolean;
+      data: unknown[];
+    };
+    const parsed = z.array(calendarEntryViewSchema).parse(body.data);
+    expect(parsed).toEqual([
+      {
+        id: expect.any(String),
+        date: "2026-11-17",
+        title: "存量仅开始",
+        content: null,
+        startTime: "2026-11-17T09:00",
+        endTime: null,
+      },
+    ]);
   });
 });

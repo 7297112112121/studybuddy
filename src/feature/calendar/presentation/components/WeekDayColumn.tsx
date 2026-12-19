@@ -5,33 +5,31 @@ import { useTranslations } from "next-intl";
 
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
+import type { DaySegment } from "../../domain/datetime";
 import {
   PX_PER_MINUTE,
   SLOT_MINUTES,
   SLOTS_PER_DAY,
   layoutDayBlocks,
   minutesToHhmm,
-  timePrefix,
 } from "../../domain/grid";
 import type { WeekDay } from "../../domain/week";
 
 type WeekDayColumnProps = {
   day: WeekDay;
-  entries: CalendarEntryView[];
+  segments: DaySegment[];
   onCreate: (date: string, slotMinutes: number) => void;
   onEdit: (entry: CalendarEntryView) => void;
 };
 
 export default function WeekDayColumn({
   day,
-  entries,
+  segments,
   onCreate,
   onEdit,
 }: WeekDayColumnProps) {
   const t = useTranslations("calendar");
-  const blocks = layoutDayBlocks(
-    entries.filter((entry) => entry.startTime !== null),
-  );
+  const blocks = layoutDayBlocks(segments);
   return (
     <div className="relative border-l border-border/60">
       {Array.from({ length: SLOTS_PER_DAY }, (_, slot) => (
@@ -53,9 +51,9 @@ export default function WeekDayColumn({
       {/* 色块：重叠簇并列均分，点击编辑（块自带原条目引用，无需按 id 回查） */}
       {blocks.map((block) => (
         <button
-          key={block.entryId}
+          key={`${block.entryId}-${block.date}`}
           type="button"
-          data-testid={`week-block-${block.entryId}`}
+          data-testid={`week-block-${block.entryId}-${block.date}`}
           onClick={() => onEdit(block.entry)}
           className="absolute z-10 flex flex-col overflow-hidden rounded-lg border-l-2 border-primary bg-primary/15 px-1.5 text-left ring-1 ring-primary/40 hover:bg-primary/25 hover:ring-primary/60"
           style={{
@@ -66,7 +64,7 @@ export default function WeekDayColumn({
           }}
         >
           <span className="text-[11px] tabular-nums text-primary">
-            {timePrefix(block.entry)}
+            {block.label}
           </span>
           <span className="truncate text-xs font-medium">
             {block.entry.title}

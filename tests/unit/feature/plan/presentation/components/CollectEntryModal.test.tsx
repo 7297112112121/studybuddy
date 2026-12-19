@@ -17,8 +17,8 @@ const CANDIDATES = [
     date: "2026-12-14",
     title: "章节习题第一轮",
     content: null,
-    startTime: "09:30",
-    endTime: "10:30",
+    startTime: "2026-12-14T09:30",
+    endTime: "2026-12-14T10:30",
   },
   {
     id: "e2",

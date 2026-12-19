@@ -107,7 +107,7 @@ describe("GET /api/plans/{id}/entries:线性视图读(S-15)", () => {
       userId,
       "2026-12-20",
       "有时间",
-      { start: "08:00", end: "09:00" },
+      { start: "2026-12-20 08:00:00", end: "2026-12-20 09:00:00" },
       planId,
     );
     signIn(userId);
@@ -144,8 +144,8 @@ describe("POST /api/plans/{id}/entries:收纳(S-06/S-07/BR-2/D-10)", () => {
     const userId = await makeUser("collect");
     const planId = await makePlan(userId);
     const entryId = await makeEntry(userId, "2026-12-14", "待收纳", {
-      start: "09:30",
-      end: "10:30",
+      start: "2026-12-14 09:30:00",
+      end: "2026-12-14 10:30:00",
     });
     signIn(userId);
     const res = await POST(
@@ -164,8 +164,8 @@ describe("POST /api/plans/{id}/entries:收纳(S-06/S-07/BR-2/D-10)", () => {
     expect(rows[0].planId).toBe(planId);
     expect(rows[0].title).toBe("待收纳");
     expect(rows[0].entryDate).toBe("2026-12-14");
-    expect(rows[0].startTime).toBe("09:30:00");
-    expect(rows[0].endTime).toBe("10:30:00");
+    expect(rows[0].startTime).toBe("2026-12-14 09:30:00");
+    expect(rows[0].endTime).toBe("2026-12-14 10:30:00");
   });
 
   it("收纳无时间日程 → orderValue 自动分配区段最大 + 1(D-10)", async () => {
