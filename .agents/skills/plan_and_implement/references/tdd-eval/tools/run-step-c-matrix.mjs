@@ -129,6 +129,22 @@ function costOf(result) {
   );
 }
 
+function cliCost(variant, sample) {
+  const p = path.join(OUT_STEP_C, variant, sample, "cli-stdout.json");
+  if (!fs.existsSync(p)) return 0;
+  try {
+    const j = readJson(p);
+    return Number(j.total_cost_usd || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function spentFor(variant, sample) {
+  const result = readResult(variant, sample);
+  return result ? costOf(result) : cliCost(variant, sample);
+}
+
 function tokensOf(result) {
   return result && result.tokens && typeof result.tokens.total === "number"
     ? result.tokens.total
@@ -136,14 +152,19 @@ function tokensOf(result) {
 }
 
 function summarizeRun(row, result, extra = {}) {
+  const resultCost = costOf(result);
   return {
     ...row,
-    result_path: toPosix(path.relative(REPO_ROOT, resultPath(row.variant, row.sample))),
+    result_path: toPosix(
+      path.relative(REPO_ROOT, resultPath(row.variant, row.sample))
+    ),
     status: result ? result.status : null,
     gate_verdict: result ? result.gate_verdict : null,
-    oracle_passed: Boolean(result && result.oracle_check && result.oracle_check.passed),
+    oracle_passed: Boolean(
+      result && result.oracle_check && result.oracle_check.passed
+    ),
     valid: Boolean(result && result.gate_verdict === "VALID"),
-    cost_usd: costOf(result),
+    cost_usd: resultCost || cliCost(row.variant, row.sample),
     tokens_total: tokensOf(result),
     rounds: result ? result.rounds : null,
     new_tests: result ? result.new_tests : null,
@@ -170,14 +191,17 @@ function main() {
   const selected = matrix.filter(
     (r) =>
       matchesFilter(r.sample, args["only-sample"]) &&
-      !matchesFilter(r.sample, args["skip-sample"]) &&
+      (!args["skip-sample"] || !matchesFilter(r.sample, args["skip-sample"])) &&
       matchesFilter(r.variant, args.variants)
   );
 
   let spentUsd = 0;
+  if (args["plan-only"]) {
+    console.log(JSON.stringify({ selected, args }, null, 2));
+    return;
+  }
   for (const row of [...MATRIX, ...C5_MATRIX]) {
-    const existing = readResult(row.variant, row.sample);
-    if (existing) spentUsd += costOf(existing);
+    spentUsd += spentFor(row.variant, row.sample);
   }
 
   const runs = [];
@@ -190,7 +214,7 @@ function main() {
       if (isValid || !retryFailed) {
         runs.push(
           summarizeRun(row, existing, {
-            action: "skipped_existing",
+            action: "reused_existing",
             reason: isValid
               ? "already_valid_use_--force_to_rerun"
               : "existing_failed_use_--retry-failed_or_--force",
@@ -236,7 +260,7 @@ function main() {
       }
     );
     const result = readResult(row.variant, row.sample);
-    const cost = costOf(result);
+    const cost = result ? costOf(result) : cliCost(row.variant, row.sample);
     spentUsd += cost;
     runs.push(
       summarizeRun(row, result, {
@@ -265,7 +289,8 @@ function main() {
     runs,
     summary: {
       executed: runs.filter((r) => r.action === "executed").length,
-      skipped: runs.filter((r) => r.action === "skipped_existing").length,
+      reused_existing: runs.filter((r) => r.action === "reused_existing").length,
+      evaluated: runs.filter((r) => r.action === "executed" || r.action === "reused_existing").length,
       not_started: runs.filter((r) => r.action === "not_started").length,
       valid: runs.filter((r) => r.valid).length,
       oracle_passed: runs.filter((r) => r.oracle_passed).length,

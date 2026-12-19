@@ -28,6 +28,7 @@ import {
   parseVitestSummary,
   readJson,
   run,
+  runScopedTests,
   toPosix,
   writeJson,
 } from "./lib.mjs";
@@ -341,11 +342,26 @@ function verifyOracle(sampleId, meta, workdir) {
   };
 }
 
+function extractSessionMetrics(logPath) {
+  if (!logPath) return null;
+  const res = run(
+    process.execPath,
+    [path.join(EVAL_ROOT, "tools", "extract-session-metrics.mjs"), logPath],
+    { cwd: REPO_ROOT, timeout: 120000 }
+  );
+  if (res.status !== 0) return null;
+  try {
+    return JSON.parse(res.stdout);
+  } catch {
+    return null;
+  }
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   if (!args.sample || !args.protocol) {
     console.error(
-      "Usage: node .../tdd-eval/tools/run-protocol-variant.mjs --sample <id> --protocol <json> [--variant <name>] [--dry-run]"
+      "Usage: node .../tdd-eval/tools/run-protocol-variant.mjs --sample <id> --protocol <json> [--variant <name>] [--dry-run] [--reuse-workdir <dir>]"
     );
     process.exit(2);
   }
@@ -358,9 +374,29 @@ function main() {
   const outDir = path.join(OUT_STEP_C, variant, sampleId);
   ensureDir(outDir);
 
-  const workdir = path.join(os.tmpdir(), `tdd-eval-stepc-${sampleId}-${Date.now()}`);
-  extractBaseTo(meta.base_commit, workdir);
-  linkNodeModules(workdir);
+  const reuseWorkdir = args["reuse-workdir"]
+    ? path.resolve(String(args["reuse-workdir"]))
+    : null;
+  const reuseCliPath = path.join(outDir, "cli-stdout.json");
+  let reuseCliJson = null;
+  if (reuseWorkdir && fs.existsSync(reuseCliPath)) {
+    try {
+      reuseCliJson = JSON.parse(fs.readFileSync(reuseCliPath, "utf8"));
+    } catch {}
+  }
+  let workdir;
+  if (reuseWorkdir) {
+    workdir = reuseWorkdir;
+    if (!fs.existsSync(workdir)) {
+      console.error(`reuse-workdir not found: ${workdir}`);
+      process.exit(2);
+    }
+    linkNodeModules(workdir);
+  } else {
+    workdir = path.join(os.tmpdir(), `tdd-eval-stepc-${sampleId}-${Date.now()}`);
+    extractBaseTo(meta.base_commit, workdir);
+    linkNodeModules(workdir);
+  }
 
   const { systemPrompt, userPrompt } = buildPrompts(protocol, meta, taskText);
   fs.writeFileSync(path.join(outDir, "prompt.system.txt"), systemPrompt || "");
@@ -371,7 +407,8 @@ function main() {
   const timeoutMin = Number(args["timeout-min"] || 12);
   const permissionMode = String(args["permission-mode"] || "acceptEdits");
   const allowedTools = String(args["allowed-tools"] || ALLOWED_TOOLS_DEFAULT);
-  const sessionId = crypto.randomUUID();
+  const sessionId =
+    (reuseCliJson && reuseCliJson.session_id) || crypto.randomUUID();
   const startedAt = Date.now();
   const baseRecord = {
     sample_id: sampleId,
@@ -384,6 +421,7 @@ function main() {
     permission_mode: permissionMode,
     allowed_tools: allowedTools,
     dry_run: dryRun,
+    reused_existing_run: Boolean(reuseWorkdir),
   };
 
   if (dryRun) {
@@ -409,59 +447,76 @@ function main() {
     return;
   }
 
-  const before = snapshotTree(workdir, ["src", "tests", "e2e"]);
-  const cliArgs = [
-    "-p",
-    userPrompt,
-    "--output-format",
-    "json",
-    "--max-budget-usd",
-    String(budgetUsd),
-    "--permission-mode",
-    permissionMode,
-    "--allowedTools",
-    allowedTools,
-    "--session-id",
-    sessionId,
-    "--strict-mcp-config",
-    "--mcp-config",
-    JSON.stringify({ mcpServers: {} }),
-    "--disable-slash-commands",
-  ];
-  if (systemPrompt) cliArgs.push("--append-system-prompt", systemPrompt);
-
-  const cli = spawnSync(resolveClaudeBin(), cliArgs, {
-    cwd: workdir,
-    encoding: "utf8",
-    timeout: timeoutMin * 60 * 1000,
-    maxBuffer: 200 * 1024 * 1024,
-    env: { ...process.env, GIT_CEILING_DIRECTORIES: workdir },
-  });
-  const durationMs = Date.now() - startedAt;
-  fs.writeFileSync(path.join(outDir, "cli-stdout.json"), cli.stdout || "");
-  fs.writeFileSync(path.join(outDir, "cli-stderr.log"), cli.stderr || "");
-
-  let cliJson = null;
-  try {
-    cliJson = JSON.parse(cli.stdout || "");
-  } catch {}
-
-  const logPath = findSessionLog(sessionId, startedAt);
-  let sessionMetrics = null;
-  if (logPath) {
-    const res = run(
-      process.execPath,
-      [path.join(EVAL_ROOT, "tools", "extract-session-metrics.mjs"), logPath],
-      { cwd: REPO_ROOT, timeout: 120000 }
+  let before;
+  let after;
+  let cli;
+  let cliJson;
+  let durationMs;
+  let logPath;
+  let sessionMetrics;
+  if (reuseWorkdir) {
+    const baseDir = path.join(
+      os.tmpdir(),
+      `tdd-eval-base-${sampleId}-${Date.now()}`
     );
-    if (res.status === 0) {
-      try {
-        sessionMetrics = JSON.parse(res.stdout);
-      } catch {}
-    }
-  }
+    extractBaseTo(meta.base_commit, baseDir);
+    before = snapshotTree(baseDir, ["src", "tests", "e2e"]);
+    removeDirSafe(baseDir);
+    after = snapshotTree(workdir, ["src", "tests", "e2e"]);
+    cliJson = reuseCliJson;
+    cli = {
+      status: cliJson && !cliJson.is_error ? 0 : 1,
+      signal: null,
+      error: null,
+    };
+    durationMs =
+      cliJson && typeof cliJson.duration_ms === "number"
+        ? cliJson.duration_ms
+        : 0;
+    logPath = findSessionLog(sessionId, 0);
+    sessionMetrics = extractSessionMetrics(logPath);
+  } else {
+    before = snapshotTree(workdir, ["src", "tests", "e2e"]);
+    const cliArgs = [
+      "-p",
+      userPrompt,
+      "--output-format",
+      "json",
+      "--max-budget-usd",
+      String(budgetUsd),
+      "--permission-mode",
+      permissionMode,
+      "--allowedTools",
+      allowedTools,
+      "--session-id",
+      sessionId,
+      "--strict-mcp-config",
+      "--mcp-config",
+      JSON.stringify({ mcpServers: {} }),
+      "--disable-slash-commands",
+    ];
+    if (systemPrompt) cliArgs.push("--append-system-prompt", systemPrompt);
 
-  const after = snapshotTree(workdir, ["src", "tests", "e2e"]);
+    cli = spawnSync(resolveClaudeBin(), cliArgs, {
+      cwd: workdir,
+      encoding: "utf8",
+      timeout: timeoutMin * 60 * 1000,
+      maxBuffer: 200 * 1024 * 1024,
+      env: { ...process.env, GIT_CEILING_DIRECTORIES: workdir },
+    });
+    durationMs = Date.now() - startedAt;
+    fs.writeFileSync(path.join(outDir, "cli-stdout.json"), cli.stdout || "");
+    fs.writeFileSync(path.join(outDir, "cli-stderr.log"), cli.stderr || "");
+
+    cliJson = null;
+    try {
+      cliJson = JSON.parse(cli.stdout || "");
+    } catch {}
+
+    logPath = findSessionLog(sessionId, startedAt);
+    sessionMetrics = extractSessionMetrics(logPath);
+    after = snapshotTree(workdir, ["src", "tests", "e2e"]);
+  }
   const changed = diffSnapshots(before, after);
   const changedSrc = [...changed.added, ...changed.modified].filter((p) =>
     /^src\/.*\.(ts|tsx)$/.test(p)

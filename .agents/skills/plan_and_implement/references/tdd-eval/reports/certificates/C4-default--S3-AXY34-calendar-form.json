@@ -1,0 +1,38 @@
+{
+  "generated_at": "2026-12-19T20:16:09.836Z",
+  "rule": "kill set 回退即拒绝：candidate.kill_set 必须包含 baseline.kill_set 的全部变异体",
+  "baseline": {
+    "file": "out/baseline/S3-AXY34-calendar-form/killset.json",
+    "sha256": "6fab5b75a750d5cba999e825f413762a3de7be0b3b45cc73d4d43da997324b13",
+    "kill_set_size": 288
+  },
+  "candidate": {
+    "file": "out/step-c/C4-default/S3-AXY34-calendar-form/fixed-universe-killset.json",
+    "sha256": "9ee3c391cb0db2ddaa69abc651868779deb62d01c67f96b840d9b74c83ce1be0",
+    "kill_set_size": 296
+  },
+  "kill_set_non_regression": false,
+  "verdict": "REJECT",
+  "regressed_count": 4,
+  "gained_count": 12,
+  "regressed_mutants": [
+    "src/feature/calendar/presentation/actions/forms.ts#60",
+    "src/feature/calendar/presentation/actions/forms.ts#81",
+    "src/feature/calendar/presentation/actions/forms.ts#82",
+    "src/feature/calendar/presentation/actions/forms.ts#84"
+  ],
+  "gained_mutants": [
+    "src/feature/calendar/presentation/actions/forms.ts#138",
+    "src/feature/calendar/presentation/actions/forms.ts#168",
+    "src/feature/calendar/presentation/actions/forms.ts#172",
+    "src/feature/calendar/presentation/actions/forms.ts#175",
+    "src/feature/calendar/presentation/actions/forms.ts#176",
+    "src/feature/calendar/presentation/actions/forms.ts#65",
+    "src/feature/calendar/presentation/actions/forms.ts#67",
+    "src/feature/calendar/presentation/actions/forms.ts#70",
+    "src/feature/calendar/presentation/actions/forms.ts#71",
+    "src/feature/calendar/presentation/components/EntryRow.tsx#274",
+    "src/feature/calendar/presentation/components/EntryRow.tsx#275",
+    "src/feature/calendar/presentation/components/EntryRow.tsx#277"
+  ]
+}

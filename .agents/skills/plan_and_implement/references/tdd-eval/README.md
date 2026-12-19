@@ -89,6 +89,24 @@ node .agents/skills/plan_and_implement/references/tdd-eval/tools/export-step-cd-
 - C/D 固定 universe 口径：在 `base_commit + oracle/impl.patch` 的固定 oracle 实现上覆盖候选测试树，先跑候选测试兼容性（全部通过才继续），再对 `meta.mutation_scope` 运行 `mutation-audit.mjs`，以 baseline killset 比较；`variant-result.json` 记录 `gate_verdict`（`VALID` / `INVALID_ORACLE` / `INVALID_INCOMPATIBLE` / `AUDIT_ERROR` / `REJECT_KILL_REGRESSION`）与 `mutation.universe="fixed_oracle_impl"`。
 - 候选测试快照保存在 `out/step-c/<variant>/<sample>/candidate-tests/`；固定 universe killset 与 `kill-set-certificate.json` 同目录保存。
 
+## C/D 结果（2026-12-20）
+
+C-full 9 次真实模型运行累计花费 `$11.830829`（总预算 `$15`；oracle 通过 8/9，固定 universe `VALID` 3/9）：
+
+| 样本 | 变体 | oracle | 固定 universe 门禁 | kill_set / baseline | tokens.total | cost_usd | rounds | new_tests |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| S1 | C0-current | true | VALID | 10 / 9 | 643,132 | 0.809295 | 2 | 13 |
+| S1 | C4-default | true | VALID | 10 / 9 | 621,678 | 0.885423 | 4 | 10 |
+| S1 | C3-context-prefix | true | VALID | 10 / 9 | 617,045 | 0.938062 | 1 | 17 |
+| S2 | C0-current | false | INVALID_ORACLE | — | 354,408 | 0.598160 | 1 | 5 |
+| S2 | C4-default | true | INVALID_INCOMPATIBLE | — | 207,118 | 0.406408 | 1 | 5 |
+| S2 | C3-context-prefix | true | REJECT_KILL_REGRESSION | 35 / 41 | 322,414 | 0.705181 | 1 | 4 |
+| S3 | C0-current | true | INVALID_INCOMPATIBLE | — | 2,492,567 | 2.754781 | 2 | 11 |
+| S3 | C4-default | true | REJECT_KILL_REGRESSION | 296 / 288 | 1,998,880 | 2.442668 | 1 | 9 |
+| S3 | C3-context-prefix | true | INVALID_INCOMPATIBLE | — | 2,084,061 | 2.290851 | 1 | 17 |
+
+D 收敛判定：无变体达到三样本全部通过（`stop_reason=REGRESSION_AND_NO_PASSING_CONFIGURATION`）；`context.stable_prefix` 回滚为 `false`；组合默认 `NOT_PROMOTED_INCOMPLETE_GATE_COVERAGE`；C5 因剩余预算不足未运行。S1 三个有效变体 `cost_per_kill` 差异均小于 10% 阈值。完整脱敏报告与证书见 `reports/`。
+
 ## 当前基线（2026-12-20，disableBail + timeoutMS=30000 重算）
 
 | 样本 | tokens.total | rounds | new_tests | kill_set_size | unique_kill_mutants |
