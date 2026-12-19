@@ -29,6 +29,7 @@ discipline:
 4. **并行判据**:任务同时满足三条才可同波并行——无共享文件落点、无接口依赖、无同一 schema / 迁移文件变更;拿不准就串行。
 5. **提交与推送归开发者**:收口全绿后汇报,提交 / PR 由开发者决定,分支收束走 worktree-pr 技能,本技能不擅自提交推送。
 6. **运行输出收敛**:跑测试/预检命令一律经窄过滤收敛输出,禁止服务端日志(pino JSON)整段回显进上下文(细则见 [references/steps/step-3.md](references/steps/step-3.md))。
+7. **测试经济门**:同一测试连续失败 2 次即退出修复循环转入诊断/回滚;新测试须有独家 mutation kill 贡献(`unique_kills > 0`)方可入永久套件,无贡献仅作一次性探针运行后丢弃;缩减/退出须附 kill-set 非回退证书,回退即拒绝;禁止以覆盖率或测试数量作为优化目标;协议真源 `.agents/skills/plan_and_implement/references/tdd-eval/protocol/default.json` 与 `RULES.md`。
 
 ## 迭代原则
 

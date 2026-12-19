@@ -1,0 +1,107 @@
+{
+  "sample_id": "S1-AXY48-background-visual",
+  "kind": "feat",
+  "title": "AXY-48 背景视觉统一治理",
+  "source_commit": "337086675002cddc37bb8613cb81ec6a1d05671e",
+  "base_commit": "0541e71b5502c75beca4eaa910bf1687c9c22ec8",
+  "extracted_at": "2026-12-19T16:38:34.260Z",
+  "provenance": "git-history",
+  "classified": {
+    "impl_paths": [
+      {
+        "status": "M",
+        "old_path": "src/app/(auth)/layout.tsx",
+        "new_path": "src/app/(auth)/layout.tsx"
+      },
+      {
+        "status": "M",
+        "old_path": "src/app/globals.css",
+        "new_path": "src/app/globals.css"
+      },
+      {
+        "status": "M",
+        "old_path": "src/app/layout.tsx",
+        "new_path": "src/app/layout.tsx"
+      },
+      {
+        "status": "A",
+        "old_path": "src/components/AppBackground.tsx",
+        "new_path": "src/components/AppBackground.tsx"
+      },
+      {
+        "status": "R",
+        "old_path": "src/feature/auth/presentation/components/AuroraBackground.tsx",
+        "new_path": "src/components/AuroraBackground.tsx"
+      },
+      {
+        "status": "A",
+        "old_path": "src/config/background.ts",
+        "new_path": "src/config/background.ts"
+      },
+      {
+        "status": "M",
+        "old_path": "src/feature/auth/presentation/index.ts",
+        "new_path": "src/feature/auth/presentation/index.ts"
+      }
+    ],
+    "test_paths": [
+      {
+        "status": "A",
+        "old_path": "e2e/background.spec.ts",
+        "new_path": "e2e/background.spec.ts"
+      },
+      {
+        "status": "A",
+        "old_path": "tests/unit/app/(auth)/auth-layout.test.tsx",
+        "new_path": "tests/unit/app/(auth)/auth-layout.test.tsx"
+      },
+      {
+        "status": "A",
+        "old_path": "tests/unit/app/root-layout.test.tsx",
+        "new_path": "tests/unit/app/root-layout.test.tsx"
+      },
+      {
+        "status": "A",
+        "old_path": "tests/unit/components/AppBackground.test.tsx",
+        "new_path": "tests/unit/components/AppBackground.test.tsx"
+      },
+      {
+        "status": "A",
+        "old_path": "tests/unit/components/AuroraBackground.test.tsx",
+        "new_path": "tests/unit/components/AuroraBackground.test.tsx"
+      }
+    ],
+    "excluded_paths": [
+      {
+        "status": "A",
+        "path": "docs/dev/adr/0027-deep-space-theme-background.md"
+      },
+      {
+        "status": "M",
+        "path": "docs/dev/adr/index.md"
+      },
+      {
+        "status": "A",
+        "path": "docs/product/AXY-48-background-visual-unify/proposal.md"
+      }
+    ],
+    "deleted_impl": [],
+    "deleted_tests": []
+  },
+  "entry_test_files": [
+    "tests/unit/app/(auth)/auth-layout.test.tsx",
+    "tests/unit/app/root-layout.test.tsx",
+    "tests/unit/components/AppBackground.test.tsx",
+    "tests/unit/components/AuroraBackground.test.tsx"
+  ],
+  "mutation_scope": [
+    "src/app/(auth)/layout.tsx",
+    "src/app/layout.tsx",
+    "src/components/AppBackground.tsx",
+    "src/components/AuroraBackground.tsx",
+    "src/config/background.ts",
+    "src/feature/auth/presentation/index.ts"
+  ],
+  "session_log_rel_home": ".claude/projects/d--WorkSpace-studybuddy-wt-AXY-48/3b60d31b-f227-4512-b093-b9d58b925124.jsonl",
+  "session_log_abs": "C:\\Users\\21357\\.claude\\projects\\d--WorkSpace-studybuddy-wt-AXY-48\\3b60d31b-f227-4512-b093-b9d58b925124.jsonl"
+}

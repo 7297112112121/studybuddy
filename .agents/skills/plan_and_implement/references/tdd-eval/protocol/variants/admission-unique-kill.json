@@ -1,0 +1,11 @@
+{
+  "protocol_id": "variant-admission-unique-kill",
+  "base": "tdd-current-baseline",
+  "single_knob": "test_admission.require_unique_mutation_kill",
+  "test_admission": {
+    "require_unique_mutation_kill": true,
+    "admission_criterion": "unique_kills > 0",
+    "otherwise": "one_time_probe_run_then_discard",
+    "permanent_suite_change_requires": "kill_set_non_regression_certificate"
+  }
+}

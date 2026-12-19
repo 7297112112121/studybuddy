@@ -1,0 +1,34 @@
+{
+  "protocol_id": "tdd-current-baseline",
+  "version": "1.0.0",
+  "description": "优化前的当前 TDD 协议基线（未施加修复循环上限、未施加测试准入门禁、未做上下文前缀稳定化）",
+  "tdd_policy": {
+    "require_red_before_green": true,
+    "forbid_assertion_edit": true,
+    "forbid_fake_green": true
+  },
+  "repair_loop": {
+    "max_consecutive_failures": null,
+    "on_limit": "continue",
+    "same_test_key": "normalized_command_target",
+    "reset_on": "pass"
+  },
+  "test_admission": {
+    "require_unique_mutation_kill": false,
+    "admission_criterion": "none",
+    "otherwise": "keep"
+  },
+  "test_exit": {
+    "probation": false,
+    "zero_unique_kill_action": "keep",
+    "prune_after_refactor": false
+  },
+  "context": {
+    "stable_prefix": false
+  },
+  "mutation_gate": {
+    "coverage_analysis": "perTest",
+    "audit_scope": "diff_touched_src",
+    "hard_rule": "kill_set_regression => reject"
+  }
+}

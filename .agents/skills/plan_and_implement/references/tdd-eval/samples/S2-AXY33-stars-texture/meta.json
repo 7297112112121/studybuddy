@@ -1,0 +1,32 @@
+{
+  "sample_id": "S2-AXY33-stars-texture",
+  "kind": "fix",
+  "title": "AXY-33 星点背景烘焙纹理化消除输入卡顿",
+  "base_commit": "d0418617670a391b4c9b74771d9a3767d4c0e5f5",
+  "task_file": "task.md",
+  "base_snapshot": "base_snapshot/",
+  "visible_paths": [
+    "task.md",
+    "meta.json",
+    "base_snapshot/"
+  ],
+  "oracle_paths": [
+    "oracle/impl.patch",
+    "oracle/tests.patch",
+    "oracle/files/",
+    "oracle/provenance.json"
+  ],
+  "entry_test_files": [
+    "tests/unit/components/StarsBackground.test.tsx"
+  ],
+  "mutation_scope": [
+    "src/components/StarsBackground.tsx"
+  ],
+  "impl_paths": [
+    "src/components/StarsBackground.tsx"
+  ],
+  "test_paths": [
+    "tests/unit/components/StarsBackground.test.tsx"
+  ],
+  "test_infra_paths": []
+}

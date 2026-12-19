@@ -1,0 +1,20 @@
+{
+  "protocol_id": "variant-context-prefix-stable",
+  "base": "tdd-current-baseline",
+  "single_knob": "context.stable_prefix",
+  "context": {
+    "stable_prefix": true,
+    "prefix": [
+      "system_prompt",
+      "coding_discipline",
+      "repo_map",
+      "tdd_protocol",
+      "mutation_audit_contract"
+    ],
+    "suffix": [
+      "task_diff",
+      "focused_test_failure_summary",
+      "per_file_instructions"
+    ]
+  }
+}

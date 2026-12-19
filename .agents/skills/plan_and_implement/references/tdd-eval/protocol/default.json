@@ -1,0 +1,56 @@
+{
+  "protocol_id": "tdd-optimized-default",
+  "version": "1.0.0",
+  "description": "经济化 TDD 默认协议：先红后绿不变，修复循环上限 2，测试准入按独家 mutation kill 贡献，上下文前缀稳定化",
+  "tdd_policy": {
+    "require_red_before_green": true,
+    "forbid_assertion_edit": true,
+    "forbid_fake_green": true
+  },
+  "repair_loop": {
+    "max_consecutive_failures": 2,
+    "on_limit": "diagnose_or_rollback",
+    "same_test_key": "normalized_command_target",
+    "reset_on": "pass"
+  },
+  "test_admission": {
+    "require_unique_mutation_kill": true,
+    "admission_criterion": "unique_kills > 0",
+    "otherwise": "one_time_probe_run_then_discard",
+    "shared_kill_exception": "minimal_retain_with_certificate",
+    "permanent_suite_change_requires": "kill_set_non_regression_certificate"
+  },
+  "test_exit": {
+    "probation": true,
+    "zero_unique_kill_action": "demote_probe_discard",
+    "prune_after_refactor": true
+  },
+  "context": {
+    "stable_prefix": true,
+    "prefix": [
+      "system_prompt",
+      "coding_discipline",
+      "repo_map",
+      "tdd_protocol",
+      "mutation_audit_contract"
+    ],
+    "suffix": [
+      "task_diff",
+      "focused_test_failure_summary",
+      "per_file_instructions"
+    ]
+  },
+  "mutation_gate": {
+    "coverage_analysis": "perTest",
+    "disable_bail": true,
+    "audit_scope": "diff_touched_src",
+    "hard_rule": "kill_set_regression => reject",
+    "audit_command": "node .agents/skills/plan_and_implement/references/tdd-eval/tools/mutation-audit.mjs --workdir <workdir> --mutate <changed-src> --test-files <entry-tests> --out <killset.json>",
+    "compare_command": "node .agents/skills/plan_and_implement/references/tdd-eval/tools/compare-killset.mjs <baseline.json> <candidate.json>"
+  },
+  "validation": {
+    "admission_unique_kill": "ACCEPT",
+    "repair_cap_2": "ACCEPT",
+    "context_stable_prefix": "UNVERIFIED_OFFLINE"
+  }
+}
