@@ -20,6 +20,7 @@ from adapters.next_client import (
     InternalApiError,
     _ok_data,
     delete_json,
+    ensure_ok,
     fetch_ok_data,
     post_json,
     put_json,
@@ -58,10 +59,12 @@ async def create_classroom_code(payload: dict, cookie: str):
     )
 
 
-async def save_classroom_code(code_id: str, payload: dict, cookie: str):
+async def save_classroom_code(
+    code_id: str, payload: dict, cookie: str
+) -> None:
     """覆盖保存指定份（PUT /api/classroom/codes/{codeId}，内容+语言原子
-    覆盖，与页面保存同一校验真源）。"""
-    return _ok_data(
+    覆盖，与页面保存同一校验真源）；成功无载荷。"""
+    ensure_ok(
         await put_json(f"/api/classroom/codes/{code_id}", cookie, {}, payload)
     )
 

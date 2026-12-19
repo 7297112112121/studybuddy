@@ -15,6 +15,7 @@ from adapters.next_client import (
     InternalApiError,
     _ok_data,
     delete_json,
+    ensure_ok,
     fetch_ok_data,
     post_json,
     put_json,
@@ -68,23 +69,22 @@ async def create_calendar_entry(
 
 async def update_calendar_entry(
     entry_id: str, payload: dict[str, Any], cookie: str
-) -> list[dict[str, Any]]:
-    """PUT /api/calendar/entries/{id}：更新条目，成功响应 data 归一为
-    条目视图列表。"""
-    data = _ok_data(
+) -> None:
+    """PUT /api/calendar/entries/{id}：更新条目；成功无载荷。"""
+    ensure_ok(
         await put_json(f"/api/calendar/entries/{entry_id}", cookie, {}, payload)
     )
-    return _entry_view_list(data)
 
 
 async def delete_calendar_entry(
     entry_id: str, confirm_request_id: str | None, cookie: str
-) -> Any:
+) -> None:
     """DELETE /api/calendar/entries/{id}?confirmRequestId=：删除条目;AI
-    通道携确认请求 id（未经确认不删除），确认 id 缺失抛 ValueError。"""
+    通道携确认请求 id（未经确认不删除），确认 id 缺失抛 ValueError；成功
+    无载荷。"""
     if not confirm_request_id:
         raise ValueError("删除须携确认请求 id（BR-3 未经确认不删除）")
-    return _ok_data(
+    ensure_ok(
         await delete_json(
             f"/api/calendar/entries/{entry_id}",
             cookie,

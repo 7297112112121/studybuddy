@@ -23,6 +23,7 @@ from adapters.next_client import (
     InternalApiError,
     _ok_data,
     delete_json,
+    ensure_ok,
     fetch_ok_data,
     post_json,
     put_json,
@@ -92,9 +93,9 @@ async def create_plan_entry(plan_id: str, payload: dict, cookie: str):
     return _view_list(data)
 
 
-async def collect_plan_entry(plan_id: str, entry_id: str, cookie: str):
-    """收纳无计划日程入计划（POST /api/plans/{planId}/entries）。"""
-    data = _ok_data(
+async def collect_plan_entry(plan_id: str, entry_id: str, cookie: str) -> None:
+    """收纳无计划日程入计划（POST /api/plans/{planId}/entries）；成功无载荷。"""
+    ensure_ok(
         await post_json(
             f"/api/plans/{plan_id}/entries",
             cookie,
@@ -102,33 +103,30 @@ async def collect_plan_entry(plan_id: str, entry_id: str, cookie: str):
             {"entryId": entry_id},
         )
     )
-    return _view_list(data)
 
 
-async def rename_plan(plan_id: str, payload: dict, cookie: str):
-    """重命名计划（PUT /api/plans/{planId}）。"""
-    data = _ok_data(
-        await put_json(f"/api/plans/{plan_id}", cookie, {}, payload)
-    )
-    return _view_list(data)
+async def rename_plan(plan_id: str, payload: dict, cookie: str) -> None:
+    """重命名计划（PUT /api/plans/{planId}）；成功无载荷。"""
+    ensure_ok(await put_json(f"/api/plans/{plan_id}", cookie, {}, payload))
 
 
-async def remove_plan_entry(plan_id: str, entry_id: str, cookie: str):
-    """移出日程出计划（DELETE /api/plans/{planId}/entries/{entryId}）。"""
-    data = _ok_data(
+async def remove_plan_entry(plan_id: str, entry_id: str, cookie: str) -> None:
+    """移出日程出计划（DELETE /api/plans/{planId}/entries/{entryId}）；成功
+    无载荷。"""
+    ensure_ok(
         await delete_json(f"/api/plans/{plan_id}/entries/{entry_id}", cookie, {})
     )
-    return _view_list(data)
 
 
 async def delete_plan(
     plan_id: str, confirm_request_id: str | None, cookie: str
-):
+) -> None:
     """删除计划（DELETE /api/plans/{planId}?confirmRequestId=…）；AI 通道
-    携确认请求 id（未经确认不删除，BR-5），确认 id 缺失抛 ValueError。"""
+    携确认请求 id（未经确认不删除，BR-5），确认 id 缺失抛 ValueError；成功
+    无载荷。"""
     if not confirm_request_id:
         raise ValueError("删除须携确认请求 id（BR-5 未经确认不删除）")
-    return _ok_data(
+    ensure_ok(
         await delete_json(
             f"/api/plans/{plan_id}",
             cookie,
