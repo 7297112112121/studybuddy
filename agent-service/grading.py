@@ -134,6 +134,7 @@ async def grade_short_answer(
             credential=credential,
             model=config.model,
             parameters=parameters,
+            stream=False,
         )
         response = await model([UserMsg(name="student", content=await _build_grading_message(
             request.agent_id, request.stem, request.key_points,
