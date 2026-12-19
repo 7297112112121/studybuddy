@@ -142,7 +142,7 @@ function analyzeJsonl(file) {
   let failedTestRuns = 0;
   const testCommands = [];
   for (const use of toolUses.values()) {
-    if (!/^bash$/i.test(String(use.name || ""))) continue;
+    if (!/^(?:bash|powershell)$/i.test(String(use.name || ""))) continue;
     const cmd = String(
       (use.input && (use.input.command ?? use.input.cmd)) || "",
     );
