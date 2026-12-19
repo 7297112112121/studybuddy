@@ -46,8 +46,8 @@ test.describe("AI 日程增删改同屏三旅程", () => {
           date: WEDNESDAY,
           title: ENTRY_TITLE,
           content: null,
-          startTime: "14:00",
-          endTime: "15:00",
+          startTime: `${WEDNESDAY}T14:00`,
+          endTime: `${WEDNESDAY}T15:00`,
         }),
       });
       const payload = created.body as { ok: boolean; data: { id: string } };
@@ -80,8 +80,8 @@ test.describe("AI 日程增删改同屏三旅程", () => {
             date: WEDNESDAY,
             title: "复习冲刺",
             content: null,
-            startTime: "10:00",
-            endTime: "11:00",
+            startTime: `${WEDNESDAY}T10:00`,
+            endTime: `${WEDNESDAY}T11:00`,
           }),
         });
         expect(updated.status, `修改回执 ${JSON.stringify(updated.body)}`).toBe(
@@ -98,8 +98,8 @@ test.describe("AI 日程增删改同屏三旅程", () => {
           date: WEDNESDAY,
           title: ENTRY_TITLE,
           content: null,
-          startTime: "14:00",
-          endTime: "15:00",
+          startTime: `${WEDNESDAY}T14:00`,
+          endTime: `${WEDNESDAY}T15:00`,
         }),
       });
       const payload = created.body as { ok: boolean; data: { id: string } };

@@ -3,15 +3,18 @@
  */
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
-/** 今日日程读域派生：今天当天已安排时间的条目（无时间条目归未安排卡，
-    两卡按有无开始时间互斥，交集恒空）。 */
+import { daySegments } from "./datetime";
+
+/** 今日日程读域派生：当天被覆盖（半开区间）且带时间的条目（无时间条目
+    归未安排卡，两卡按有无开始时间互斥，交集恒空）。 */
 export function selectTodaysSchedule(
   entries: CalendarEntryView[],
   today: string,
 ): CalendarEntryView[] {
-  // TODO(AXY-52): 改为当天被覆盖判定(半开区间)待实现
   return entries.filter(
-    (entry) => entry.date === today && entry.startTime !== null,
+    (entry) =>
+      entry.startTime !== null &&
+      daySegments(entry).some((segment) => segment.date === today),
   );
 }
 

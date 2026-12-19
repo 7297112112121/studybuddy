@@ -1,0 +1,65 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "9a6e0ce0-29a5-40a5-931a-24aa3424469c",
+  "prevIds": [
+    "18056764-0e00-490b-bf02-02cf65e77336"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "calendar_entry",
+        "start_time"
+      ],
+      "writes": [
+        "s|colprop|public.calendar_entry.start_time.type",
+        "s|colprop|public.calendar_entry.start_time.default"
+      ],
+      "reads": [
+        "n|tbl|public.calendar_entry",
+        "n|sch|public",
+        "n|col|public.calendar_entry.start_time"
+      ],
+      "sqlHash": "4167b301c5bc43e7"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "calendar_entry",
+        "end_time"
+      ],
+      "writes": [
+        "s|colprop|public.calendar_entry.end_time.type",
+        "s|colprop|public.calendar_entry.end_time.default"
+      ],
+      "reads": [
+        "n|tbl|public.calendar_entry",
+        "n|sch|public",
+        "n|col|public.calendar_entry.end_time"
+      ],
+      "sqlHash": "baf4f6b1f738bd29"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"calendar_entry\",\"start_time\"]",
+      "set": {
+        "type": "timestamp(0)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"calendar_entry\",\"end_time\"]",
+      "set": {
+        "type": "timestamp(0)"
+      }
+    }
+  ]
+}

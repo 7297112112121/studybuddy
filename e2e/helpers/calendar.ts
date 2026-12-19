@@ -35,11 +35,22 @@ export async function createEntry(
   entry: { title: string; start?: string; end?: string },
 ): Promise<void> {
   await page.locator("#calendar-entry-title").fill(entry.title);
+  let startDate = fmt(new Date());
   if (entry.start) {
-    await page.locator("#calendar-entry-start").fill(entry.start);
+    const startInput = page.locator("#calendar-entry-start");
+    const current = await startInput.inputValue();
+    if (current.includes("T")) startDate = current.slice(0, 10);
+    const startValue = entry.start.includes("T")
+      ? entry.start
+      : `${startDate}T${entry.start}`;
+    startDate = startValue.slice(0, 10);
+    await startInput.fill(startValue);
   }
   if (entry.end) {
-    await page.locator("#calendar-entry-end").fill(entry.end);
+    const endValue = entry.end.includes("T")
+      ? entry.end
+      : `${startDate}T${entry.end}`;
+    await page.locator("#calendar-entry-end").fill(endValue);
   }
   await page.getByRole("button", { name: "添加" }).click();
 }

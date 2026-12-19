@@ -4,6 +4,7 @@
  * 统一排在全部有时间日程之后,同日期按定序值升序,缺序值排在有值之后。
  * 派生规则:起止取成员日程最早与最晚日期字面值,空集合无区间。
  */
+import { dateOfDateTime, timeOfDateTime } from "@/feature/calendar/validation";
 import type { PlanEntryView, PlanRange } from "@/feature/plan/validation";
 
 /** 作用:按上述排序规则定型计划成员集合,原集合不变。 */
@@ -28,20 +29,43 @@ export function sortPlanEntries(entries: PlanEntryView[]): PlanEntryView[] {
   });
 }
 
-/** 作用:由成员集合派生计划起止区间,空集合返回 null。 */
+/** 作用:由成员集合派生计划起止区间,空集合返回 null;跨日条目计至结束日期。 */
 export function derivePlanRange(entries: PlanEntryView[]): PlanRange {
   if (entries.length === 0) return null;
-  let start = entries[0].date;
-  let end = entries[0].date;
+  let start = startDateOf(entries[0]);
+  let end = endDateOf(entries[0]);
   for (const entry of entries) {
-    if (entry.date < start) start = entry.date;
-    if (entry.date > end) end = entry.date;
+    const entryStart = startDateOf(entry);
+    const entryEnd = endDateOf(entry);
+    if (entryStart < start) start = entryStart;
+    if (entryEnd > end) end = entryEnd;
   }
   return { start, end };
 }
 
+/** 成员条目起始日期:带时间取开始日期,无时间取所属日期。 */
+function startDateOf(entry: PlanEntryView): string {
+  return entry.startTime === null
+    ? entry.date
+    : dateOfDateTime(entry.startTime);
+}
+
+/** 成员条目结束日期:带结束时间取结束日期,仅开始/无时间取所属日期。 */
+function endDateOf(entry: PlanEntryView): string {
+  if (entry.startTime !== null && entry.endTime !== null) {
+    return dateOfDateTime(entry.endTime);
+  }
+  return startDateOf(entry);
+}
+
 /** 作用:计划卡片时间徽标文案;无时间条目返回 null,跨日条目含首尾日期。 */
 export function formatPlanEntryTime(entry: PlanEntryView): string | null {
-  // TODO(AXY-52): 跨日条目时间徽标文案实现待补
-  throw new Error("Not implemented");
+  if (entry.startTime === null) return null;
+  const startDate = dateOfDateTime(entry.startTime);
+  const startClock = timeOfDateTime(entry.startTime);
+  if (entry.endTime === null) return startClock;
+  const endDate = dateOfDateTime(entry.endTime);
+  const endClock = timeOfDateTime(entry.endTime);
+  if (startDate === endDate) return `${startClock}–${endClock}`;
+  return `${startDate.slice(5)} ${startClock}–${endDate.slice(5)} ${endClock}`;
 }

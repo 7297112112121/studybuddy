@@ -1,0 +1,2 @@
+ALTER TABLE "calendar_entry" ALTER COLUMN "start_time" SET DATA TYPE timestamp(0) USING ("entry_date" + "start_time")::timestamp(0);--> statement-breakpoint
+ALTER TABLE "calendar_entry" ALTER COLUMN "end_time" SET DATA TYPE timestamp(0) USING ("entry_date" + "end_time")::timestamp(0);

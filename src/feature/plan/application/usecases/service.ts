@@ -17,7 +17,7 @@ import type {
   PlanRenameInput,
   PlanView,
 } from "@/feature/plan/validation";
-import { formatHhmm } from "@/feature/calendar/application/usecases/queries";
+import { timestampToDateTime } from "@/feature/calendar/validation";
 
 /** 作用:新建计划并读回计划视图。 */
 export async function createPlan(
@@ -201,8 +201,9 @@ export async function listPlanEntries(
   const entries = sortPlanEntries(
     rows.map((row) => ({
       ...row,
-      startTime: row.startTime === null ? null : formatHhmm(row.startTime),
-      endTime: row.endTime === null ? null : formatHhmm(row.endTime),
+      startTime:
+        row.startTime === null ? null : timestampToDateTime(row.startTime),
+      endTime: row.endTime === null ? null : timestampToDateTime(row.endTime),
     })),
   );
   return {

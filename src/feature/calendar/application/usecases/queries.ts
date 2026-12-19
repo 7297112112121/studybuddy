@@ -4,11 +4,26 @@
  * 产出形状对齐响应契约(calendarEntryViewSchema);
  * 周/月查询区间换算是纯日期数学,单一来源在域内(domain/week.ts、domain/month.ts)。
  */
-import { and, eq, gte, isNull, lte, type SQL } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gt,
+  gte,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  or,
+  type SQL,
+} from "drizzle-orm";
 
 import { db } from "@/config/db";
 import { calendarEntry } from "@/db/schema";
-import type { CalendarEntryView } from "@/feature/calendar/validation";
+import { formatUtcDate, MS_PER_DAY } from "@/util/date";
+import {
+  timestampToDateTime,
+  type CalendarEntryView,
+} from "@/feature/calendar/validation";
 import { monthRange } from "@/feature/calendar/domain/month";
 import { weekRange } from "@/feature/calendar/domain/week";
 
@@ -18,8 +33,8 @@ export async function listMonthEntries(
   year: number,
   month: number,
 ): Promise<CalendarEntryView[]> {
-  // TODO(AXY-52): 月读区间按覆盖日期重叠查询与完整日期时间映射待实现
-  throw new Error("Not implemented");
+  const { start, end } = monthRange(year, month);
+  return listEntriesInRange(userId, start, end);
 }
 
 /** 作用:按账号与周区间读条目,排序与月度条目查询一致。 */
@@ -27,8 +42,8 @@ export async function listWeekEntries(
   userId: string,
   weekStart: string,
 ): Promise<CalendarEntryView[]> {
-  // TODO(AXY-52): 周读区间按覆盖日期重叠查询与完整日期时间映射待实现
-  throw new Error("Not implemented");
+  const { start, end } = weekRange(weekStart);
+  return listEntriesInRange(userId, start, end);
 }
 
 /** 作用:"HH:MM:SS" 截短为 "HH:MM"(time 列查询结果归一,秒位不泄漏到 UI)。 */
@@ -41,27 +56,60 @@ export function formatHhmm(time: string): string {
 export async function listUnplannedEntries(
   userId: string,
 ): Promise<CalendarEntryView[]> {
-  // TODO(AXY-52): 无计划条目读路径完整日期时间映射待实现
-  throw new Error("Not implemented");
+  return listEntryViews(
+    and(eq(calendarEntry.userId, userId), isNull(calendarEntry.planId)),
+  );
 }
 
-/** 作用:按账号读闭区间内的条目主体,供月度与周度查询共用,查询恒带 userId 条件。 */
+/** 作用:按账号读与日期闭区间有交集的条目(覆盖日期重叠查询);
+ *  无时间条目按 entry_date 落入区间,带时间条目按 [开始, 结束) 与区间相交。 */
 async function listEntriesInRange(
   userId: string,
   start: string,
   end: string,
 ): Promise<CalendarEntryView[]> {
+  const rangeStart = `${start} 00:00:00`;
+  const rangeEndExclusive = `${nextDate(end)} 00:00:00`;
   return listEntryViews(
     and(
       eq(calendarEntry.userId, userId),
-      gte(calendarEntry.entryDate, start),
-      lte(calendarEntry.entryDate, end),
+      or(
+        // 带时间条目:与查询日期区间重叠(半开区间)
+        and(
+          isNotNull(calendarEntry.startTime),
+          or(
+            and(
+              isNotNull(calendarEntry.endTime),
+              lt(calendarEntry.startTime, rangeEndExclusive),
+              gt(calendarEntry.endTime, rangeStart),
+            ),
+            // 存量仅开始条目(endTime null):按开始时间落入区间
+            and(
+              isNull(calendarEntry.endTime),
+              gte(calendarEntry.startTime, rangeStart),
+              lt(calendarEntry.startTime, rangeEndExclusive),
+            ),
+          ),
+        ),
+        // 无时间条目:按所属日期落入闭区间
+        and(
+          isNull(calendarEntry.startTime),
+          gte(calendarEntry.entryDate, start),
+          lte(calendarEntry.entryDate, end),
+        ),
+      ),
     ),
   );
 }
 
+/** 闭区间末日 + 1 天("YYYY-MM-DD",UTC 字面日期运算)。 */
+function nextDate(date: string): string {
+  const startMs = Date.parse(`${date}T00:00:00Z`);
+  return formatUtcDate(startMs + MS_PER_DAY);
+}
+
 /** 作用:按给定条件读条目视图主体,月度/周度区间查询与收纳候选读共用;
- *  时间列归一为 "HH:MM"(秒位不泄漏到 UI),排序为日期升序、同日按开始时间先后。 */
+ *  时间列归一为 wire 完整日期时间,排序为日期升序、同日按开始时间先后。 */
 async function listEntryViews(
   where: SQL | undefined,
 ): Promise<CalendarEntryView[]> {
@@ -80,8 +128,9 @@ async function listEntryViews(
   return rows
     .map((row) => ({
       ...row,
-      startTime: row.startTime === null ? null : formatHhmm(row.startTime),
-      endTime: row.endTime === null ? null : formatHhmm(row.endTime),
+      startTime:
+        row.startTime === null ? null : timestampToDateTime(row.startTime),
+      endTime: row.endTime === null ? null : timestampToDateTime(row.endTime),
     }))
     .sort(compareEntries);
 }

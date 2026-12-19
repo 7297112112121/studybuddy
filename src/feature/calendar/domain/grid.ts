@@ -47,9 +47,64 @@ export function slotPrefillEnd(minutes: number): string {
 
 /** 把当天段布局成周网格块，重叠条目在列内并列均分。 */
 export function layoutDayBlocks(segments: DaySegment[]): WeekBlock[] {
-  // TODO(AXY-52): 按 DaySegment 起止分钟布局与重叠簇并列均分待实现
-  if (segments.length === 0) return [];
-  throw new Error("Not implemented");
+  type Item = {
+    entryId: string;
+    start: number;
+    end: number;
+    segment: DaySegment;
+  };
+  const items: Item[] = segments
+    .map((segment) => ({
+      entryId: segment.entry.id,
+      start: segment.startMinutes,
+      end: segment.endMinutes,
+      segment,
+    }))
+    .sort(
+      (a, b) =>
+        a.start - b.start ||
+        a.entryId.localeCompare(b.entryId) ||
+        a.segment.date.localeCompare(b.segment.date),
+    );
+
+  const blocks: WeekBlock[] = [];
+  let cluster: Item[] = [];
+  let clusterEnd = -1;
+  let lanes: number[] = [];
+
+  const flush = (): void => {
+    if (cluster.length === 0) return;
+    const width = 100 / cluster.length;
+    for (const item of cluster) {
+      const lane = lanes.findIndex((laneEnd) => laneEnd <= item.start);
+      const laneIndex = lane === -1 ? lanes.length : lane;
+      if (lane === -1) lanes.push(item.end);
+      else lanes[laneIndex] = item.end;
+      blocks.push({
+        entryId: item.entryId,
+        entry: item.segment.entry,
+        date: item.segment.date,
+        label: item.segment.label,
+        leftPercent: laneIndex * width,
+        widthPercent: width,
+        startMinutes: item.start,
+        durationMinutes: item.end - item.start,
+      });
+    }
+    cluster = [];
+    lanes = [];
+  };
+
+  for (const item of items) {
+    if (cluster.length > 0 && item.start >= clusterEnd) {
+      flush();
+    }
+    cluster.push(item);
+    clusterEnd = Math.max(clusterEnd, item.end);
+  }
+  flush();
+
+  return blocks;
 }
 
 export type WeekBlock = {
