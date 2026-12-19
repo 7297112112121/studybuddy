@@ -4,7 +4,7 @@
   "title": "AXY-48 背景视觉统一治理",
   "source_commit": "337086675002cddc37bb8613cb81ec6a1d05671e",
   "base_commit": "0541e71b5502c75beca4eaa910bf1687c9c22ec8",
-  "extracted_at": "2026-12-19T16:38:34.260Z",
+  "extracted_at": "2026-12-19T18:00:27.787Z",
   "provenance": "git-history",
   "classified": {
     "impl_paths": [

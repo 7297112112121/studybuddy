@@ -4,7 +4,7 @@
   "title": "AXY-34 日程表单与入口调整",
   "source_commit": "4d21dceb1c559f208927907e073b66992f965ac4",
   "base_commit": "570344599e040f2514c5baedc555f40ec3e894cb",
-  "extracted_at": "2026-12-19T16:38:36.574Z",
+  "extracted_at": "2026-12-19T18:00:29.779Z",
   "provenance": "git-history",
   "classified": {
     "impl_paths": [
