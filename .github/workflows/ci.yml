@@ -315,7 +315,9 @@ jobs:
             while IFS= read -r f; do
               [ -n "$f" ] && args="$args --coverage.include $f"
             done <<< "$CHANGED_SRC"
-            npm run test:report -- --shard=${{ matrix.shard }}/5 --reporter=blob $args
+            # 分片只采集覆盖率进 blob，覆盖率阈值统一在 gate 的 merge-reports 阶段判定
+            npm run test:report -- --shard=${{ matrix.shard }}/5 --reporter=blob \
+              --coverage.thresholds.branches=0 $args
           fi
 
       - name: Upload blob report
