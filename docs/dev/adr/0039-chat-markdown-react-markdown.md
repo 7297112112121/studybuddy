@@ -7,7 +7,7 @@ description: assistant 气泡渲染唯一经 react-markdown，裸 HTML 转义
 
 ## 状态
 
-已接受
+已接受（第 5 条由 ADR-0049 修订）
 
 ## 日期
 
@@ -24,7 +24,7 @@ description: assistant 气泡渲染唯一经 react-markdown，裸 HTML 转义
 2. 不启用 `rehype-raw`，裸 HTML 默认转义，AI 输出 HTML 不进 DOM；
 3. 样式经 `components` 映射手写 Tailwind 类，不引入 @tailwindcss/typography；
 4. 仅 assistant 气泡渲染，user 气泡保持纯文本；
-5. GFM 不随本决策引入，需要时评审 `remark-gfm`。
+5. GFM 不随本决策引入，需要时评审 `remark-gfm`（2026-12-20 经 ADR-0049 修订为启用 `remark-gfm`）。
 
 ## 备选方案
 
