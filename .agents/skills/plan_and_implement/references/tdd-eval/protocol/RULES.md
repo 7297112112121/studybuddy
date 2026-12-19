@@ -6,6 +6,14 @@
 - 有效性口径只用 mutation kill set，不用覆盖率与测试数量代替。
 - 硬规则：`kill set 回退即拒绝`（`compare-killset.mjs` 退出码 1 即 REJECT）。
 
+## 固定 mutant universe（C/D 评估口径）
+
+- 固定 universe = 样本 oracle 实现快照（`base_commit + oracle/impl.patch`）上的 `meta.mutation_scope`，与 baseline killset 使用同一变异体集合。
+- 候选实现正确性仍由隐藏 oracle 测试验证；候选测试套件覆盖到固定 oracle 实现上，先通过兼容性运行（候选测试全部通过）才进入 mutation 审计。
+- 候选测试在固定 universe 上计算 per-test kill set；`compare-killset.mjs` 以 baseline killset 为基准，回退即 REJECT；兼容性失败标记 `incompatible_with_fixed_universe`，不参与选型。
+- 评估审计将 Stryker `timeoutMS` 固定为 30000ms（`mutation-audit.mjs --timeout-ms` 可覆盖），避免大测试套件在超时边界出现 `Killed`/`Timeout` 分类抖动；`coverageAnalysis=perTest` 与 `disableBail=true` 口径不变。
+- 候选测试快照保存于 `out/step-c/<variant>/<sample>/candidate-tests/`，审计证书保存同目录。
+
 ## 测试准入
 
 - 新测试只有具备 **独家 mutation kill 贡献**（`unique_kills > 0`）才进入永久套件。
@@ -40,6 +48,15 @@ node .agents/skills/plan_and_implement/references/tdd-eval/tools/compare-killset
 
 # 步骤 B 三旋钮证书与成本表
 node .agents/skills/plan_and_implement/references/tdd-eval/tools/evaluate-knobs.mjs
+
+# 固定 universe 离线自检（oracle 测试作为候选测试，应与 baseline killset 一致）
+node .agents/skills/plan_and_implement/references/tdd-eval/tools/verify-fixed-universe.mjs --sample S3-AXY34-calendar-form
+
+# 步骤 C-full 矩阵（单次 $3.5，总预算 $15；C5 回滚确认需显式 --include-c5）
+node .agents/skills/plan_and_implement/references/tdd-eval/tools/run-step-c-matrix.mjs
+
+# 步骤 D 收敛判定与成本对照
+node .agents/skills/plan_and_implement/references/tdd-eval/tools/evaluate-step-d.mjs
 ```
 
 ## 步骤 B 产物

@@ -12,7 +12,7 @@
  *     --sample S2-AXY33-stars-texture \
  *     --protocol .../tdd-eval/protocol/default.json \
  *     --variant C4-default \
- *     [--max-budget-usd 1.5] [--timeout-min 15] [--dry-run] [--keep-work]
+ *     [--max-budget-usd 3.5] [--timeout-min 12] [--dry-run] [--keep-work]
  */
 import crypto from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -205,6 +205,105 @@ function findSessionLog(sessionId, startMs) {
   return null;
 }
 
+function saveCandidateTestsSnapshot(workdir, outDir, changed) {
+  const dest = path.join(outDir, "candidate-tests");
+  removeDirSafe(dest);
+  ensureDir(dest);
+  const testsSrc = path.join(workdir, "tests");
+  if (fs.existsSync(testsSrc)) {
+    fs.cpSync(testsSrc, path.join(dest, "tests"), { recursive: true });
+  }
+  const vitestConfigSrc = path.join(workdir, "vitest.config.ts");
+  if (fs.existsSync(vitestConfigSrc)) {
+    fs.copyFileSync(vitestConfigSrc, path.join(dest, "vitest.config.ts"));
+  }
+  const changedTests = [
+    ...changed.added,
+    ...changed.modified,
+    ...changed.deleted,
+  ]
+    .filter((p) => /^tests\/|^e2e\/|^vitest\.config\.ts$/.test(p))
+    .sort();
+  const manifest = {
+    sample_dir: toPosix(path.relative(REPO_ROOT, dest)),
+    copied_at: new Date().toISOString(),
+    changed_tests: changedTests,
+  };
+  writeJson(path.join(dest, "manifest.json"), manifest);
+  return { dir: dest, manifest };
+}
+
+function fixedUniverseAudit(sampleId, meta, outDir, candidateTestsDir) {
+  const baselinePath = path.join(
+    EVAL_ROOT,
+    "out",
+    "baseline",
+    sampleId,
+    "killset.json",
+  );
+  const fixedDir = path.join(
+    os.tmpdir(),
+    `tdd-eval-fixed-${sampleId}-${Date.now()}`
+  );
+  const fixedKillsetPath = path.join(outDir, "fixed-universe-killset.json");
+  const certificatePath = path.join(outDir, "kill-set-certificate.json");
+  fs.rmSync(fixedKillsetPath, { force: true });
+  fs.rmSync(certificatePath, { force: true });
+
+  const cleanup = () => removeDirSafe(fixedDir);
+  try {
+    extractBaseTo(meta.base_commit, fixedDir);
+    const implPatch = path.join(SAMPLES_DIR, sampleId, "oracle", "impl.patch");
+    const apply = run("git", ["apply", "--whitespace=nowarn", implPatch], {
+      cwd: fixedDir,
+      env: { GIT_CEILING_DIRECTORIES: fixedDir },
+      timeout: 60000,
+    });
+    if (apply.status !== 0) {
+      cleanup();
+      return {
+        universe: "fixed_oracle_impl",
+        status: "SETUP_ERROR",
+        valid: false,
+        error: `oracle impl.patch apply failed: ${apply.output.slice(-1500)}`,
+      };
+    }
+
+    const fixedTests = path.join(fixedDir, "tests");
+    removeDirSafe(fixedTests);
+    const snapTests = path.join(candidateTestsDir, "tests");
+    if (!fs.existsSync(snapTests)) {
+      cleanup();
+      return {
+        universe: "fixed_oracle_impl",
+        status: "SETUP_ERROR",
+        valid: false,
+        error: "candidate tests snapshot missing tests/",
+      };
+    }
+    fs.cpSync(snapTests, fixedTests, { recursive: true });
+    const snapConfig = path.join(candidateTestsDir, "vitest.config.ts");
+    if (fs.existsSync(snapConfig)) {
+      fs.copyFileSync(snapConfig, path.join(fixedDir, "vitest.config.ts"));
+    }
+    linkNodeModules(fixedDir);
+
+    if (!fs.existsSync(baselinePath)) {
+      cleanup();
+      return {
+        universe: "fixed_oracle_impl",
+        status: "BASELINE_MISSING",
+        valid: false,
+        error: `baseline killset missing: ${toPosix(path.relative(REPO_ROOT, baselinePath))}`,
+      };
+    }
+    return { fixedDir, fixedKillsetPath, certificatePath, baselinePath, cleanup };
+  } catch (err) {
+    cleanup();
+    throw err;
+  }
+}
+
 function verifyOracle(sampleId, meta, workdir) {
   const sampleDir = path.join(SAMPLES_DIR, sampleId);
   const evalDir = path.join(os.tmpdir(), `tdd-eval-oracle-${sampleId}-${Date.now()}`);
@@ -268,8 +367,8 @@ function main() {
   fs.writeFileSync(path.join(outDir, "prompt.user.txt"), userPrompt);
 
   const dryRun = Boolean(args["dry-run"]);
-  const budgetUsd = Number(args["max-budget-usd"] || 2.5);
-  const timeoutMin = Number(args["timeout-min"] || 15);
+  const budgetUsd = Number(args["max-budget-usd"] || 3.5);
+  const timeoutMin = Number(args["timeout-min"] || 12);
   const permissionMode = String(args["permission-mode"] || "acceptEdits");
   const allowedTools = String(args["allowed-tools"] || ALLOWED_TOOLS_DEFAULT);
   const sessionId = crypto.randomUUID();
@@ -368,7 +467,7 @@ function main() {
     /^src\/.*\.(ts|tsx)$/.test(p)
   );
   const changedUnitTests = [...changed.added, ...changed.modified].filter((p) =>
-    /^tests\/unit\/.*\.test\.(ts|tsx)$/.test(p)
+    /^tests\/unit\/.*\.(test|spec)\.(ts|tsx)$/.test(p)
   );
 
   let newTests = 0;
@@ -388,38 +487,172 @@ function main() {
 
   const oracleCheck = verifyOracle(sampleId, meta, workdir);
 
-  let mutation = { ok: false, skipped: true };
-  if (changedSrc.length > 0 && changedUnitTests.length > 0) {
-    const killsetPath = path.join(outDir, "killset-candidate.json");
-    const auditScript = path.join(EVAL_ROOT, "tools", "mutation-audit.mjs");
-    const res = run(
-      process.execPath,
-      [
-        auditScript,
-        "--workdir",
-        workdir,
-        "--mutate",
-        changedSrc.join(","),
-        "--test-files",
-        changedUnitTests.join(","),
-        "--out",
-        killsetPath,
-      ],
-      { cwd: REPO_ROOT, timeout: 25 * 60 * 1000, maxBuffer: 120 * 1024 * 1024 }
-    );
-    if (res.status === 0) {
-      try {
-        const ks = readJson(killsetPath);
-        mutation = {
-          ok: true,
-          killset_path: toPosix(path.relative(REPO_ROOT, killsetPath)),
-          summary: ks.summary,
-        };
-      } catch {
-        mutation = { ok: false, error: "killset parse failed" };
-      }
+  const keepWork = Boolean(args["keep-work"]);
+  const candidateTestsSnapshot = saveCandidateTestsSnapshot(workdir, outDir, changed);
+  const candidateTestFiles = [
+    ...new Set([
+      ...meta.entry_test_files.filter((p) => fs.existsSync(path.join(workdir, p))),
+      ...changedUnitTests,
+    ]),
+  ].sort();
+
+  let gateVerdict = "INVALID_ORACLE";
+  let mutation = {
+    universe: "fixed_oracle_impl",
+    status: "INVALID_ORACLE",
+    valid: false,
+  };
+  if (oracleCheck.passed) {
+    if (candidateTestFiles.length === 0) {
+      gateVerdict = "NO_CANDIDATE_TESTS";
+      mutation = {
+        universe: "fixed_oracle_impl",
+        status: "NO_CANDIDATE_TESTS",
+        valid: false,
+        candidate_test_files: [],
+      };
     } else {
-      mutation = { ok: false, exit_code: res.status, output_tail: res.output.slice(-1500) };
+      const fixed = fixedUniverseAudit(sampleId, meta, outDir, candidateTestsSnapshot.dir);
+      if (!fixed.fixedDir) {
+        gateVerdict = fixed.status;
+        mutation = fixed;
+      } else {
+        const cleanupFixed = () => {
+          if (!keepWork) fixed.cleanup();
+        };
+        try {
+          const compatRun = runScopedTests(fixed.fixedDir, candidateTestFiles);
+          const compatSummary = parseVitestSummary(compatRun.output);
+          const compatibility = {
+            passed: compatRun.status === 0,
+            exit_code: compatRun.status,
+            summary: compatSummary,
+          };
+          if (!compatibility.passed) {
+            gateVerdict = "INVALID_INCOMPATIBLE";
+            mutation = {
+              universe: "fixed_oracle_impl",
+              status: "INVALID_INCOMPATIBLE",
+              valid: false,
+              fixed_workdir: fixed.fixedDir,
+              candidate_test_files: candidateTestFiles,
+              compatibility,
+            };
+          } else {
+            const auditScript = path.join(EVAL_ROOT, "tools", "mutation-audit.mjs");
+            const auditRes = run(
+              process.execPath,
+              [
+                auditScript,
+                "--workdir",
+                fixed.fixedDir,
+                "--mutate",
+                meta.mutation_scope.join(","),
+                "--test-files",
+                candidateTestFiles.join(","),
+                "--out",
+                fixed.fixedKillsetPath,
+              ],
+              { cwd: REPO_ROOT, timeout: 25 * 60 * 1000, maxBuffer: 120 * 1024 * 1024 }
+            );
+            if (auditRes.status !== 0) {
+              gateVerdict = "AUDIT_ERROR";
+              mutation = {
+                universe: "fixed_oracle_impl",
+                status: "AUDIT_ERROR",
+                valid: false,
+                fixed_workdir: fixed.fixedDir,
+                candidate_test_files: candidateTestFiles,
+                compatibility,
+                exit_code: auditRes.status,
+                output_tail: auditRes.output.slice(-1500),
+              };
+            } else {
+              let ks = null;
+              try {
+                ks = readJson(fixed.fixedKillsetPath);
+              } catch {}
+              if (!ks) {
+                gateVerdict = "AUDIT_ERROR";
+                mutation = {
+                  universe: "fixed_oracle_impl",
+                  status: "AUDIT_ERROR",
+                  valid: false,
+                  fixed_workdir: fixed.fixedDir,
+                  candidate_test_files: candidateTestFiles,
+                  compatibility,
+                  error: "fixed universe killset parse failed",
+                };
+              } else {
+                const compareScript = path.join(EVAL_ROOT, "tools", "compare-killset.mjs");
+                const cmpRes = run(
+                  process.execPath,
+                  [
+                    compareScript,
+                    fixed.baselinePath,
+                    fixed.fixedKillsetPath,
+                    "--out",
+                    fixed.certificatePath,
+                  ],
+                  { cwd: REPO_ROOT, timeout: 120000 }
+                );
+                let cert = null;
+                try {
+                  cert = readJson(fixed.certificatePath);
+                } catch {}
+                const nonregression = Boolean(cert && cert.kill_set_non_regression);
+                const status =
+                  cmpRes.status === 0 && nonregression
+                    ? "VALID"
+                    : "REJECT_KILL_REGRESSION";
+                gateVerdict = status;
+                mutation = {
+                  universe: "fixed_oracle_impl",
+                  status,
+                  valid: status === "VALID",
+                  fixed_workdir: fixed.fixedDir,
+                  fixed_universe: {
+                    mutate_scope: meta.mutation_scope,
+                    candidate_test_files: candidateTestFiles,
+                    compatibility,
+                    killset_path: toPosix(
+                      path.relative(REPO_ROOT, fixed.fixedKillsetPath)
+                    ),
+                    kill_set_size: Array.isArray(ks.kill_set)
+                      ? ks.kill_set.length
+                      : null,
+                    killset_summary: ks.summary || null,
+                  },
+                  compare: cert
+                    ? {
+                        certificate_path: toPosix(
+                          path.relative(REPO_ROOT, fixed.certificatePath)
+                        ),
+                        baseline_killset: toPosix(
+                          path.relative(REPO_ROOT, fixed.baselinePath)
+                        ),
+                        baseline_sha256: hashFile(fixed.baselinePath),
+                        baseline_kill_set_size:
+                          cert.baseline && cert.baseline.kill_set_size,
+                        candidate_kill_set_size:
+                          cert.candidate && cert.candidate.kill_set_size,
+                        verdict: cert.verdict,
+                        kill_set_non_regression: cert.kill_set_non_regression,
+                        regressed_count: cert.regressed_count,
+                        gained_count: cert.gained_count,
+                      }
+                    : {
+                        compare_error: cmpRes.output.slice(-1500),
+                        exit_code: cmpRes.status,
+                      },
+                };
+              }
+            }
+          }
+        } finally {
+          cleanupFixed();
+        }
+      }
     }
   }
 
@@ -452,9 +685,17 @@ function main() {
     changed_files: changed,
     changed_src: changedSrc,
     changed_unit_tests: changedUnitTests,
+    candidate_tests: {
+      snapshot_dir: toPosix(
+        path.relative(REPO_ROOT, candidateTestsSnapshot.dir)
+      ),
+      changed_tests: candidateTestsSnapshot.manifest.changed_tests,
+    },
+    candidate_test_files: candidateTestFiles,
     new_tests: newTests,
     test_file_delta: testFileDelta,
     oracle_check: oracleCheck,
+    gate_verdict: gateVerdict,
     mutation,
   };
   writeJson(path.join(outDir, "variant-result.json"), result);
@@ -472,13 +713,18 @@ function main() {
         red_evidence: result.red_evidence,
         oracle_check: result.oracle_check.passed,
         new_tests: result.new_tests,
-        mutation_summary: mutation.summary || null,
+        gate_verdict: result.gate_verdict,
+        mutation_status: mutation.status || null,
+        mutation_summary:
+          (mutation.fixed_universe && mutation.fixed_universe.killset_summary) ||
+          mutation.summary ||
+          null,
       },
       null,
       2
     )
   );
-  if (!args["keep-work"]) removeDirSafe(workdir);
+  if (!keepWork) removeDirSafe(workdir);
 }
 
 main();

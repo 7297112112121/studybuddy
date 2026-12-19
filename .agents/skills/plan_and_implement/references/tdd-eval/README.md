@@ -11,6 +11,7 @@
 | 输出目录（本地） | `.agents/skills/plan_and_implement/references/tdd-eval/out/` | 基线 JSON、临时 workdir；已加入 `.gitignore` 与 AI 只读清单 |
 | 基线结果 | `.agents/skills/plan_and_implement/references/tdd-eval/out/baseline/baseline.json` | 3 样本汇总对照 JSON |
 | 样本级结果 | `.agents/skills/plan_and_implement/references/tdd-eval/out/baseline/<sample-id>/` | `metrics.json`、`killset.json`、`self-compare.json` |
+| C/D 可入库报告 | `.agents/skills/plan_and_implement/references/tdd-eval/reports/` | 脱敏汇总、成本对照、`certificates/` kill-set 证书 |
 
 ## 工具选型
 
@@ -62,6 +63,18 @@ node .agents/skills/plan_and_implement/references/tdd-eval/tools/compare-killset
 
 # 步骤 B 单点优化评估（三旋钮证书 + 成本对照）
 node .agents/skills/plan_and_implement/references/tdd-eval/tools/evaluate-knobs.mjs
+
+# 固定 mutant universe 离线自检（oracle 测试作为候选测试）
+node .agents/skills/plan_and_implement/references/tdd-eval/tools/verify-fixed-universe.mjs --sample S3-AXY34-calendar-form
+
+# 步骤 C-full 矩阵（默认 9 组，单次 $3.5 / 总预算 $15；--include-c5 追加回滚确认矩阵）
+node .agents/skills/plan_and_implement/references/tdd-eval/tools/run-step-c-matrix.mjs
+
+# 步骤 D 收敛判定与成本对照
+node .agents/skills/plan_and_implement/references/tdd-eval/tools/evaluate-step-d.mjs
+
+# 导出脱敏报告与证书到 reports/
+node .agents/skills/plan_and_implement/references/tdd-eval/tools/export-step-cd-reports.mjs
 ```
 
 协议配置与规则：`.agents/skills/plan_and_implement/references/tdd-eval/protocol/default.json`、`.agents/skills/plan_and_implement/references/tdd-eval/protocol/RULES.md`、`.agents/skills/plan_and_implement/references/tdd-eval/protocol/variants/`；步骤 B 产物位于 `.agents/skills/plan_and_implement/references/tdd-eval/out/optimization/`。
@@ -70,18 +83,20 @@ node .agents/skills/plan_and_implement/references/tdd-eval/tools/evaluate-knobs.
 
 - `metrics.json`：`tokens`、`rounds`/`repair_rounds`、`new_tests`、`test_file_delta`、`verification.red/green`、`mutation.summary`、`kill_set`（可直接作为 `compare-killset.mjs` 输入，同时比较成本）。
 - `killset.json`：`kill_set`（全局）、`per_test[]`（每项含 `kills` 与 `unique_kills`）、`summary`（含 `unique_kill_mutants`）。
-- mutation 审计启用 `disableBail: true`，`killedBy` 记录全部能杀死变异体的测试，`unique_kills` 为真独家贡献。
+- mutation 审计启用 `disableBail: true`，`killedBy` 记录全部能杀死变异体的测试，`unique_kills` 为真独家贡献；评估配置固定 Stryker `timeoutMS=30000`（可用 `--timeout-ms` 覆盖），避免大测试套件 `Killed`/`Timeout` 分类抖动。
 - `compare-killset.mjs`：硬规则 `candidate.kill_set ⊇ baseline.kill_set`；否则 `verdict: REJECT` 且退出码 1。
 - 不使用覆盖率或测试数量作为优化目标；mutation kill set 是有效性口径。
+- C/D 固定 universe 口径：在 `base_commit + oracle/impl.patch` 的固定 oracle 实现上覆盖候选测试树，先跑候选测试兼容性（全部通过才继续），再对 `meta.mutation_scope` 运行 `mutation-audit.mjs`，以 baseline killset 比较；`variant-result.json` 记录 `gate_verdict`（`VALID` / `INVALID_ORACLE` / `INVALID_INCOMPATIBLE` / `AUDIT_ERROR` / `REJECT_KILL_REGRESSION`）与 `mutation.universe="fixed_oracle_impl"`。
+- 候选测试快照保存在 `out/step-c/<variant>/<sample>/candidate-tests/`；固定 universe killset 与 `kill-set-certificate.json` 同目录保存。
 
-## 当前基线（2026-12-20，disableBail 重算）
+## 当前基线（2026-12-20，disableBail + timeoutMS=30000 重算）
 
 | 样本 | tokens.total | rounds | new_tests | kill_set_size | unique_kill_mutants |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | S1 | 15,175,847 | 1 | 14 | 9 | 2 |
 | S2 | 12,497,739 | 5 | 12 | 41 | 10 |
-| S3 | 16,466,333 | 9 | 26 | 264 | 91 |
-| 合计 | 44,139,919 | 15 | 52 | 314 | 103 |
+| S3 | 16,466,333 | 9 | 26 | 288 | 91 |
+| 合计 | 44,139,919 | 15 | 52 | 338 | 103 |
 
 ## AI 不可读/只读路径
 

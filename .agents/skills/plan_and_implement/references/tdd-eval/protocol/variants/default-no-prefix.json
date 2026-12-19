@@ -1,0 +1,37 @@
+{
+  "protocol_id": "variant-default-no-prefix",
+  "base": "tdd-optimized-default",
+  "description": "组合默认协议回滚 stable_prefix=false 后的确认变体：保留修复循环上限 2 与独家 kill 准入门禁",
+  "tdd_policy": {
+    "require_red_before_green": true,
+    "forbid_assertion_edit": true,
+    "forbid_fake_green": true
+  },
+  "repair_loop": {
+    "max_consecutive_failures": 2,
+    "on_limit": "diagnose_or_rollback",
+    "same_test_key": "normalized_command_target",
+    "reset_on": "pass"
+  },
+  "test_admission": {
+    "require_unique_mutation_kill": true,
+    "admission_criterion": "unique_kills > 0",
+    "otherwise": "one_time_probe_run_then_discard",
+    "shared_kill_exception": "minimal_retain_with_certificate",
+    "permanent_suite_change_requires": "kill_set_non_regression_certificate"
+  },
+  "test_exit": {
+    "probation": true,
+    "zero_unique_kill_action": "demote_probe_discard",
+    "prune_after_refactor": true
+  },
+  "context": {
+    "stable_prefix": false
+  },
+  "mutation_gate": {
+    "coverage_analysis": "perTest",
+    "disable_bail": true,
+    "audit_scope": "diff_touched_src",
+    "hard_rule": "kill_set_regression => reject"
+  }
+}

@@ -213,6 +213,9 @@ function main() {
     coverageAnalysis: "perTest",
     // 关闭首杀即停：killedBy 记录全部能杀死该变异体的测试，unique_kills 才是真独家贡献
     disableBail: true,
+    // S3 等大测试套件单次运行接近 Stryker 默认超时边界，固定 30s 余量避免
+    // Killed/Timeout 分类随机器负载抖动（不改变 kill-set 定义）。
+    timeoutMS: Number(args["timeout-ms"] || 30000),
     plugins: ["@stryker-mutator/vitest-runner"],
     // Windows 下 workdir 的 node_modules 是 junction，Stryker 的 findNodeModulesList
     // 只识别真实目录；在临时快照 workdir 上启用 inPlace 绕过 sandbox 复制问题。
