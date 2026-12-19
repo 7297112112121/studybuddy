@@ -100,6 +100,10 @@ jobs:
           fi
           npm run test:mutation -- --mutate "$MUTATE" --incremental --incrementalFile reports/stryker-incremental.json
 
+      - name: Generate per-test kill set (unique_kills)
+        if: hashFiles('reports/mutation/mutation.json') != ''
+        run: node scripts/tdd-econ-killset.mjs --report reports/mutation/mutation.json --out reports/mutation/killset.json
+
       - name: Render mutation test summary
         if: always()
         continue-on-error: true

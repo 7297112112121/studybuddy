@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# 收口自检包(SKILL-8 波 1 产出):一键跑 format:check → lint → type-check → test:mutation(增量)。
+# 收口自检包(SKILL-8 波 1 产出):一键跑 format:check → lint → type-check → test:mutation(增量) → kill-set 证书。
 # 一行结论 + 红项定位,关键汇报 ≤10 行;全绿才可声明「实现收口全绿」(硬门,见 plan_and_implement step-3)。
 # 不依赖本地基础设施(不含接口/e2e 轨,该两轨维持 CI 承载)。
 # 用法:bash scripts/pre-close-check.sh [--force-mutation]   (--force-mutation 全量重建增量文件)
+# 可选环境变量 TDD_ECON_BASELINE=<baseline killset.json>：kill set 回退即拒绝(退出码 1)。
 # Stryker 只看 vitest 单测轨;增量口径:--incremental(默认文件 reports/stryker-incremental.json,首跑无文件即全量)。
 # FIX-3:diff 无 src/ 变更时跳过 mutation(输出 SKIP);树内无增量基线时自主树借位后跑(省新树全量)。
 set -u
@@ -67,6 +68,22 @@ if (( skip_mutation == 0 )); then
   fi
   run test:mutation "${mutation_args[@]}"
   emit "mutation 摘要:$(grep -iE 'mutation score|Ran [0-9.]+ tests per mutant' "$tmp/test:mutation.log" | tail -1 | cut -c1-120)"
+  if [[ " ${failed[*]} " != *" test:mutation "* && -f reports/mutation/mutation.json ]]; then
+    baseline_args=()
+    if [[ -n "${TDD_ECON_BASELINE:-}" && -f "${TDD_ECON_BASELINE}" ]]; then
+      baseline_args=(--baseline "${TDD_ECON_BASELINE}")
+    fi
+    econ_log="$tmp/tdd-econ-killset.log"
+    node scripts/tdd-econ-killset.mjs --report reports/mutation/mutation.json --out reports/mutation/killset.json "${baseline_args[@]}" >"$econ_log" 2>&1
+    rc=$?
+    if (( rc == 0 )); then
+      emit "PASS tdd-econ-killset($(tail -1 "$econ_log" | cut -c1-120))"
+    else
+      failed+=("tdd-econ-killset")
+      emit "FAIL tdd-econ-killset(日志:$econ_log)"
+      grep -nE "REJECT|regress|error|Error" "$econ_log" | head -2 | cut -c1-160 | while IFS= read -r l; do emit "  $l"; done
+    fi
+  fi
 else
   emit "SKIP test:mutation(无 src 变更)"
 fi
@@ -75,7 +92,7 @@ if [[ ${#failed[@]} -eq 0 ]]; then
   if (( skip_mutation == 1 )); then
     echo "收口自检:全绿(3/4,mutation 跳过:无 src 变更)——可声明「实现收口全绿」"
   else
-    echo "收口自检:全绿(4/4)——可声明「实现收口全绿」"
+    echo "收口自检:全绿(5/5)——可声明「实现收口全绿」"
   fi
   exit 0
 else
