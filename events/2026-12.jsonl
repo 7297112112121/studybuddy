@@ -182,3 +182,4 @@
 {"seq":182,"task_id":"AXY-52","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"02640ccf8dd8ed86fe1510764dd7f7dcf948e86e","evidence_hash":"","ts":"2026-12-19T15:20:49.632Z","actor":"ci"}
 {"seq":183,"task_id":"DOC-15","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-19T16:15:59.178Z","actor":"7297112112121"}
 {"seq":184,"task_id":"SKILL-21","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-19T16:16:40.173Z","actor":"7297112112121"}
+{"seq":185,"task_id":"CI-6","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-19T16:17:15.352Z","actor":"7297112112121"}
