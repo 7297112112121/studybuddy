@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from types import SimpleNamespace
 
 from agentscope.app.access import ResourceKind
+from agentscope.message import TextBlock
 
 import grading
 from grading import ChatModelConfigIn, GradingPointOut, GradingRequest, grade_short_answer
@@ -44,6 +45,7 @@ class FakeModel:
 
     calls: list = []
     output_text = ""
+    content_blocks: list | None = None
     raised: Exception | None = None
 
     class Parameters:
@@ -64,7 +66,10 @@ class FakeModel:
         self.state["messages"] = messages
         if FakeModel.raised is not None:
             raise FakeModel.raised
-        return FakeChatResponse(FakeModel.output_text)
+        response = FakeChatResponse(FakeModel.output_text)
+        if FakeModel.content_blocks is not None:
+            response.content = FakeModel.content_blocks
+        return response
 
 
 class FakeCredential:
@@ -130,6 +135,7 @@ def grading_env(monkeypatch):
     FakeCredentialFactory.last_data = None
     FakeModel.calls = []
     FakeModel.output_text = VALID_OUTPUT
+    FakeModel.content_blocks = None
     FakeModel.raised = None
     return FakeCredentialFactory
 
@@ -236,4 +242,11 @@ async def test_g10_single_grading_call_disables_stream(grading_env):
     """G-10 单次批改通道关闭流式:模型构造 stream=False，回执为完整响应对象。"""
     await grade_short_answer(request=REQUEST, user_id="u-1", access=_access())
     assert FakeModel.calls[0]["stream"] is False
+
+
+async def test_g11_text_blocks_from_agentscope_are_extracted(grading_env):
+    """G-11 真实回执块形态:AgentScope TextBlock 对象(非 dict)也能提取文本。"""
+    FakeModel.content_blocks = [TextBlock(text=VALID_OUTPUT)]
+    result = await grade_short_answer(request=REQUEST, user_id="u-1", access=_access())
+    assert len(result["points"]) == 3
 
