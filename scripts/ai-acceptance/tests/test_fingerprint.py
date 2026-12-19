@@ -47,6 +47,16 @@ def test_fingerprint_stable_across_volatile_fields_and_key_order() -> None:
     )
 
 
+def test_sanitize_replaces_32_hex_session_identifier() -> None:
+    session_id = "c2ea57729a89492ba5b3312cd0279d4f"
+    text = f"You're within a session (id={session_id})."
+
+    sanitized = fingerprint.sanitize_text(text)
+
+    assert session_id not in sanitized
+    assert fingerprint.ID32_PLACEHOLDER in sanitized
+
+
 def test_fingerprint_changes_when_prompt_changes() -> None:
     assert fingerprint.request_fingerprint(
         "POST", "/v1/chat/completions", _body("旧提示词")
