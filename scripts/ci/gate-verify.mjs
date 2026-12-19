@@ -8,12 +8,7 @@ const POLL_INTERVAL_MS = 2000;
 const TIMEOUT_MS = 20 * 60 * 1000;
 
 function expectedJobs(tier) {
-  const names = [
-    "Classify changes",
-    "Static checks",
-    "Endpoint tests",
-    "Unit coverage merge",
-  ];
+  const names = ["Static checks", "Endpoint tests", "Unit coverage merge"];
   for (let shard = 1; shard <= UNIT_SHARDS; shard += 1) {
     names.push(`Unit tests (${shard}/${UNIT_SHARDS})`);
   }
