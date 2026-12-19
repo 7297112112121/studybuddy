@@ -35,3 +35,4 @@ sidebar_position: 10
 | AXY-51 | 已批准 | P1 | 2026-12-18 | [story](./AXY-51-grading-agent-binding/story) | — | — |
 | AXY-52 | 已批准 | P1 | 2026-12-19 | [story](./AXY-52-calendar-datetime/story) | — | — |
 | AXY-53 | 已批准 | P1 | 2026-12-20 | [story](./AXY-53-ai-acceptance-replay/story) | — | — |
+| AXY-54 | 已批准 | P1 | 2026-12-20 | [story](./AXY-54-chat-markdown-render/story) | — | — |
