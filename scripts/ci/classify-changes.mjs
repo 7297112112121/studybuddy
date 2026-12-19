@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync } from "node:fs";
 
 const REPO = process.env.GITHUB_REPOSITORY ?? "";
@@ -6,6 +7,7 @@ const EVENT_NAME = process.env.GITHUB_EVENT_NAME ?? "";
 const EVENT_PATH = process.env.GITHUB_EVENT_PATH ?? "";
 const OUTPUT_FILE = process.env.GITHUB_OUTPUT;
 const REF = process.env.GITHUB_SHA ?? "";
+const USE_GIT_DIFF = process.env.USE_GIT_DIFF === "true";
 
 const API_HEADERS = {
   Authorization: `Bearer ${TOKEN}`,
@@ -68,6 +70,9 @@ function matchesAny(filePath, patterns) {
 }
 
 async function loadTierConfig() {
+  if (USE_GIT_DIFF) {
+    return JSON.parse(readFileSync(".github/ci-tiers.json", "utf8"));
+  }
   const response = await fetch(
     `https://api.github.com/repos/${REPO}/contents/.github/ci-tiers.json?ref=${REF}`,
     { headers: { ...API_HEADERS, Accept: "application/vnd.github.raw" } },
@@ -79,6 +84,18 @@ async function loadTierConfig() {
 }
 
 async function listPullRequestFiles() {
+  if (USE_GIT_DIFF) {
+    const base = process.env.GITHUB_BASE_REF ?? "master";
+    const output = execFileSync(
+      "git",
+      ["diff", "--name-only", "--diff-filter=d", `origin/${base}...HEAD`],
+      { encoding: "utf8" },
+    );
+    return output
+      .split("\n")
+      .filter(Boolean)
+      .map((path) => ({ path, removed: false }));
+  }
   const event = JSON.parse(readFileSync(EVENT_PATH, "utf8"));
   const number = event.pull_request?.number;
   if (!number) {
