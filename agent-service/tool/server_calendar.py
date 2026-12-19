@@ -152,7 +152,13 @@ def create_calendar_create_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(create_calendar_entry_tool)
+    return FunctionTool(
+        create_calendar_entry_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部日程创建工具，无需确认。",
+        ),
+    )
 
 
 def create_calendar_update_tool(credential: dict[str, str]) -> FunctionTool:
@@ -232,7 +238,13 @@ def create_calendar_update_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(update_calendar_entry_tool)
+    return FunctionTool(
+        update_calendar_entry_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部日程修改工具，无需确认。",
+        ),
+    )
 
 
 def create_calendar_delete_tool(credential: dict[str, str]) -> FunctionTool:
@@ -354,4 +366,10 @@ def create_calendar_delete_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(delete_calendar_entry_tool)
+    return FunctionTool(
+        delete_calendar_entry_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部日程删除工具：删除确认由工具两段式流程守护，无需额外确认。",
+        ),
+    )
