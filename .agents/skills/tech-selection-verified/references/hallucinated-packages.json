@@ -1,0 +1,28 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-20",
+  "maintenance_note": "占位示例，不是真实包名；需团队持续维护并定期同步已知 AI 幻觉包样本。",
+  "entries": [
+    {
+      "name": "example-nonexistent-package-alpha",
+      "ecosystem": "npm",
+      "first_seen": "2026-12-20",
+      "context": "placeholder: model invented package name in a framework comparison",
+      "source": "team-placeholder"
+    },
+    {
+      "name": "example-nonexistent-package-beta",
+      "ecosystem": "pypi",
+      "first_seen": "2026-12-20",
+      "context": "placeholder: model suggested an API client that does not exist",
+      "source": "team-placeholder"
+    },
+    {
+      "name": "example-nonexistent-package-gamma",
+      "ecosystem": "crates",
+      "first_seen": "2026-12-20",
+      "context": "placeholder: model misremembered crate name",
+      "source": "team-placeholder"
+    }
+  ]
+}

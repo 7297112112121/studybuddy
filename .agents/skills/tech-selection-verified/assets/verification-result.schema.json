@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "tech-selection-verified verification result",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "generated_at",
+    "overall_verdict",
+    "exit_code",
+    "verification_complete",
+    "results"
+  ],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "generated_at": {"type": "string"},
+    "overall_verdict": {
+      "enum": [
+        "COMPLETE",
+        "NO_VERIFIED_CANDIDATE",
+        "NO_CANDIDATE_MEETS_NON_NEGOTIABLES",
+        "VERIFICATION_INCOMPLETE"
+      ]
+    },
+    "exit_code": {"enum": [0, 2, 3]},
+    "verification_complete": {"type": "boolean"},
+    "eligible_candidates": {"type": "array", "items": {"type": "string"}},
+    "eliminated_candidates": {"type": "array", "items": {"type": "object"}},
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "candidate",
+          "ecosystem",
+          "checks",
+          "verdict",
+          "disqualifying_facts",
+          "warnings",
+          "verification_complete",
+          "queried_at"
+        ],
+        "properties": {
+          "candidate": {"type": "string"},
+          "ecosystem": {"enum": ["npm", "pypi", "crates", "go", "nuget"]},
+          "checks": {
+            "type": "object",
+            "required": [
+              "existence",
+              "version_claim",
+              "typosquat",
+              "vulnerabilities",
+              "license",
+              "repo_activity",
+              "release_freshness"
+            ],
+            "properties": {
+              "existence": {"$ref": "#/$defs/existence"},
+              "version_claim": {"$ref": "#/$defs/version_claim"},
+              "typosquat": {"$ref": "#/$defs/typosquat"},
+              "vulnerabilities": {"$ref": "#/$defs/vulnerabilities"},
+              "license": {"$ref": "#/$defs/license"},
+              "repo_activity": {"$ref": "#/$defs/repo_activity"},
+              "release_freshness": {"$ref": "#/$defs/release_freshness"}
+            },
+            "additionalProperties": true
+          },
+          "verdict": {
+            "enum": [
+              "PASS",
+              "PASS_WITH_WARNINGS",
+              "DISQUALIFIED_BY_FACT",
+              "VERIFICATION_INCOMPLETE"
+            ]
+          },
+          "disqualifying_facts": {"type": "array", "items": {"type": "string"}},
+          "warnings": {"type": "array", "items": {"type": "string"}},
+          "verification_complete": {"type": "boolean"},
+          "queried_at": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "$defs": {
+    "status": {"enum": ["PASS", "WARN", "FAIL", "UNKNOWN"]},
+    "existence": {
+      "type": "object",
+      "required": ["status", "source", "evidence", "queried_at"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "source": {"type": "string"},
+        "evidence": {"type": "string"},
+        "queried_at": {"type": "string"}
+      }
+    },
+    "version_claim": {
+      "type": "object",
+      "required": ["status", "claimed", "resolved", "evidence", "queried_at"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "claimed": {"type": "string"},
+        "resolved": {"type": "string"},
+        "evidence": {"type": "string"},
+        "queried_at": {"type": "string"}
+      }
+    },
+    "typosquat": {
+      "type": "object",
+      "required": ["status", "nearest", "distance", "evidence"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "nearest": {"type": "string"},
+        "distance": {"type": "integer"},
+        "evidence": {"type": "string"}
+      }
+    },
+    "vulnerabilities": {
+      "type": "object",
+      "required": ["status", "critical", "high", "source", "queried_at", "evidence"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "critical": {"type": "integer"},
+        "high": {"type": "integer"},
+        "source": {"type": "string"},
+        "queried_at": {"type": "string"},
+        "evidence": {"type": "string"}
+      }
+    },
+    "license": {
+      "type": "object",
+      "required": ["status", "spdx", "compatible_with_org_policy", "evidence"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "spdx": {"type": "string"},
+        "compatible_with_org_policy": {"type": "boolean"},
+        "evidence": {"type": "string"}
+      }
+    },
+    "repo_activity": {
+      "type": "object",
+      "required": ["status", "last_commit_days_ago", "archived", "evidence"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "last_commit_days_ago": {"type": ["integer", "null"]},
+        "archived": {"type": ["boolean", "null"]},
+        "evidence": {"type": "string"}
+      }
+    },
+    "release_freshness": {
+      "type": "object",
+      "required": ["status", "latest_release_days_ago", "evidence"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "latest_release_days_ago": {"type": ["integer", "null"]},
+        "evidence": {"type": "string"}
+      }
+    }
+  },
+  "additionalProperties": true
+}

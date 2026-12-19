@@ -1,0 +1,39 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-20",
+  "maintenance_note": "有限示例基线，不声称完整；团队应按自身技术栈维护。",
+  "ecosystems": {
+    "npm": {
+      "packages": [
+        "lodash", "react", "react-dom", "express", "axios", "chalk",
+        "commander", "typescript", "vue", "next", "zod", "eslint",
+        "prettier", "vite", "webpack"
+      ],
+      "aliases": {}
+    },
+    "pypi": {
+      "packages": [
+        "requests", "numpy", "pandas", "flask", "django", "pytest",
+        "urllib3", "fastapi", "pydantic", "sqlalchemy", "setuptools"
+      ],
+      "aliases": {}
+    },
+    "crates": {
+      "packages": ["serde", "tokio", "reqwest", "clap", "anyhow", "thiserror"],
+      "aliases": {}
+    },
+    "go": {
+      "packages": [
+        "github.com/gin-gonic/gin",
+        "github.com/stretchr/testify",
+        "golang.org/x/net",
+        "github.com/labstack/echo"
+      ],
+      "aliases": {}
+    },
+    "nuget": {
+      "packages": ["Newtonsoft.Json", "Serilog", "Dapper", "xunit", "AutoMapper"],
+      "aliases": {}
+    }
+  }
+}
