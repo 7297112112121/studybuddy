@@ -129,21 +129,30 @@ import {
   timeToMinutes,
   type WeekBlock,
 } from "@/feature/calendar/domain/grid";
+import type { DaySegment } from "@/feature/calendar/domain/datetime";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
-/** 构造带时间条目视图(startTime 恒非 null,全天条目不进 layoutDayBlocks)。 */
-function entry(
+/** 构造当天段(AXY-52:按覆盖日切分后的单日段,起止以当天分钟表示)。 */
+function segment(
   id: string,
-  start: string,
-  end: string | null,
-): CalendarEntryView {
-  return {
+  startMinutes: number,
+  endMinutes: number,
+  label = `段${id}`,
+): DaySegment {
+  const entry: CalendarEntryView = {
     id,
     date: "2026-11-18",
     title: `条目${id}`,
     content: null,
-    startTime: start,
-    endTime: end,
+    startTime: "2026-11-18T09:00",
+    endTime: "2026-11-18T10:00",
+  };
+  return {
+    entry,
+    date: "2026-11-18",
+    startMinutes,
+    endMinutes,
+    label,
   };
 }
 
@@ -185,25 +194,27 @@ describe("slotPrefillEnd:槽起点 + 默认 1 小时的预填终点", () => {
   });
 });
 
-describe("layoutDayBlocks:重叠簇并列均分(proposal 边界 #2 / D-12)", () => {
-  it("时间点条目(仅开始时间)durationMinutes=30,块携带原条目引用", () => {
-    const source = entry("a", "10:00", null);
+describe("layoutDayBlocks:按当天段布局与重叠簇并列均分(AXY-52 BR-07)", () => {
+  it("时间点存量段(duration=30)块携带原条目引用与 date/label", () => {
+    const source = segment("a", 600, 630, "10:00");
     const blocks = layoutDayBlocks([source]);
     expect(blocks).toHaveLength(1);
     expect(blocks[0]).toMatchObject({
       entryId: "a",
+      date: "2026-11-18",
+      label: "10:00",
       startMinutes: 600,
       durationMinutes: 30,
       leftPercent: 0,
       widthPercent: 100,
     });
-    expect(blocks[0]?.entry).toBe(source);
+    expect(blocks[0]?.entry).toBe(source.entry);
   });
 
-  it("无重叠两块各满列宽", () => {
+  it("无重叠两段各满列宽", () => {
     const blocks = layoutDayBlocks([
-      entry("a", "09:00", "10:00"),
-      entry("b", "14:00", "15:00"),
+      segment("a", 540, 600),
+      segment("b", 840, 900),
     ]);
     for (const b of blocks) {
       expect(b.leftPercent).toBe(0);
@@ -212,10 +223,10 @@ describe("layoutDayBlocks:重叠簇并列均分(proposal 边界 #2 / D-12)", () 
     expect(blocks[0]?.durationMinutes).toBe(60);
   });
 
-  it("两块重叠 → 簇内均分:leftPercent 0/50,widthPercent 各 50", () => {
+  it("两段重叠 → 簇内均分:leftPercent 0/50,widthPercent 各 50", () => {
     const blocks = layoutDayBlocks([
-      entry("a", "14:00", "15:30"),
-      entry("b", "14:30", "15:00"),
+      segment("a", 840, 930),
+      segment("b", 870, 900),
     ]);
     const sorted = [...blocks].sort((x, y) => x.leftPercent - y.leftPercent);
     expect(sorted[0]).toMatchObject({
@@ -230,12 +241,12 @@ describe("layoutDayBlocks:重叠簇并列均分(proposal 边界 #2 / D-12)", () 
     });
   });
 
-  it("三块互叠 → 各 1/3;与不重叠块互不影响", () => {
+  it("三段互叠 → 各 1/3;与不重叠段互不影响", () => {
     const blocks = layoutDayBlocks([
-      entry("a", "09:00", "10:00"),
-      entry("x", "14:00", "16:00"),
-      entry("y", "14:30", "15:30"),
-      entry("z", "15:00", "17:00"),
+      segment("a", 540, 600),
+      segment("x", 840, 960),
+      segment("y", 870, 930),
+      segment("z", 900, 1020),
     ]);
     const full = blocks.find((b) => b.entryId === "a");
     expect(full?.widthPercent).toBe(100);
@@ -249,14 +260,8 @@ describe("layoutDayBlocks:重叠簇并列均分(proposal 边界 #2 / D-12)", () 
   });
 
   it("入参顺序无关:同一集合不同顺序产出相同布局", () => {
-    const a = layoutDayBlocks([
-      entry("a", "14:00", "15:30"),
-      entry("b", "14:30", "15:00"),
-    ]);
-    const b = layoutDayBlocks([
-      entry("b", "14:30", "15:00"),
-      entry("a", "14:00", "15:30"),
-    ]);
+    const a = layoutDayBlocks([segment("a", 840, 930), segment("b", 870, 900)]);
+    const b = layoutDayBlocks([segment("b", 870, 900), segment("a", 840, 930)]);
     const byId = (list: WeekBlock[]) =>
       Object.fromEntries(
         list.map((x) => [x.entryId, [x.leftPercent, x.widthPercent]]),

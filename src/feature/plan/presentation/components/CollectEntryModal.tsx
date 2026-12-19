@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
+import { formatPlanEntryTime } from "../../domain/linear";
 
 type CollectEntryModalProps = {
   open: boolean;
@@ -65,6 +66,10 @@ export function CollectEntryModal({
           >
             {candidates.map((candidate) => {
               const selected = candidate.id === selectedId;
+              const timeText = formatPlanEntryTime({
+                ...candidate,
+                orderValue: null,
+              });
               return (
                 <button
                   type="button"
@@ -84,13 +89,13 @@ export function CollectEntryModal({
                   <span className="flex-1 truncate text-sm font-medium">
                     {candidate.title}
                   </span>
-                  {candidate.startTime === null ? (
+                  {timeText === null ? (
                     <span className="rounded-full bg-[#5B5BD6]/10 px-2 py-0.5 text-xs text-[#5B5BD6]">
                       {t("entryCard.unsetTime")}
                     </span>
                   ) : (
                     <span className="rounded-full bg-[#5B5BD6]/10 px-2 py-0.5 text-xs text-[#5B5BD6]">
-                      {candidate.startTime}–{candidate.endTime ?? ""}
+                      {timeText}
                     </span>
                   )}
                 </button>

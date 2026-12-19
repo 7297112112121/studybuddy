@@ -9,7 +9,6 @@ import { db } from "@/config/db";
 import { calendarEntry } from "@/db/schema";
 
 import { assertDeleteConfirmed } from "@/feature/calendar/application/usecases/confirm";
-import { formatHhmm } from "@/feature/calendar/application/usecases/queries";
 import type {
   CalendarEntryCreateInput,
   CalendarEntryUpdateInput,
@@ -23,35 +22,8 @@ export async function createEntry(
   userId: string,
   input: CalendarEntryCreateInput,
 ): Promise<CalendarEntryView> {
-  const rows = await db
-    .insert(calendarEntry)
-    .values({
-      userId,
-      entryDate: input.date,
-      title: input.title,
-      content: input.content,
-      startTime: input.startTime,
-      endTime: input.endTime,
-      planId: input.planId,
-      orderValue: input.orderValue,
-    })
-    .returning({
-      id: calendarEntry.id,
-      date: calendarEntry.entryDate,
-      title: calendarEntry.title,
-      content: calendarEntry.content,
-      startTime: calendarEntry.startTime,
-      endTime: calendarEntry.endTime,
-    });
-  const row = rows[0];
-  return {
-    id: row.id,
-    date: row.date,
-    title: row.title,
-    content: row.content,
-    startTime: row.startTime === null ? null : formatHhmm(row.startTime),
-    endTime: row.endTime === null ? null : formatHhmm(row.endTime),
-  };
+  // TODO(AXY-52): 写路径完整日期时间映射、所属日期归一与读回视图格式化待实现
+  throw new Error("Not implemented");
 }
 
 /** 单行 UPDATE,条件为 id 与 user_id 同时匹配;条目不存在或不属于该用户时抛未找到(NOT_FOUND)。
@@ -61,22 +33,8 @@ export async function updateEntry(
   entryId: string,
   input: CalendarEntryUpdateInput,
 ): Promise<void> {
-  const rows = await db
-    .update(calendarEntry)
-    .set({
-      entryDate: input.date,
-      title: input.title,
-      content: input.content,
-      startTime: input.startTime,
-      endTime: input.endTime,
-      orderValue: input.orderValue,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(calendarEntry.id, entryId), eq(calendarEntry.userId, userId)))
-    .returning({ id: calendarEntry.id });
-  if (rows.length === 0) {
-    throw new ApiError(API_ERROR.NOT_FOUND);
-  }
+  // TODO(AXY-52): 更新路径完整日期时间映射与所属日期归一待实现
+  throw new Error("Not implemented");
 }
 
 /**

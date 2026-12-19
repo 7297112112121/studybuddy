@@ -12,12 +12,46 @@ import { daysInMonth } from "@/util/date";
 /** "HH:MM" 分钟粒度格式(时刻契约单一来源:schema 校验与 timeToMinutes 共用)。 */
 export const TIME_HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** 本地完整日期时间 "YYYY-MM-DDTHH:MM"(分钟粒度,与 datetime-local 同形)。 */
+export const DATETIME_LOCAL_RE = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
+
 /** 严格校验 "YYYY-MM-DD":格式合法且为真实存在的日历日(拒收 2026-02-30)。 */
 export function isValidDateString(value: string): value is string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
   if (month < 1 || month > 12 || day < 1) return false;
   return day <= daysInMonth(year, month);
+}
+
+/** 严格校验完整本地日期时间 "YYYY-MM-DDTHH:MM":格式合法且日期真实存在。 */
+export function isValidDateTimeString(value: string): value is string {
+  if (!DATETIME_LOCAL_RE.test(value)) return false;
+  return isValidDateString(value.slice(0, 10));
+}
+
+/** 完整日期时间 → 日期部分 "YYYY-MM-DD"(wire 收口)。 */
+export function dateOfDateTime(value: string): string {
+  return value.slice(0, 10);
+}
+
+/** 完整日期时间 → 时刻部分 "HH:MM"(wire 收口)。 */
+export function timeOfDateTime(value: string): string {
+  return value.slice(11, 16);
+}
+
+/** 日期 "YYYY-MM-DD" + 时刻 "HH:MM" → 完整日期时间(槽位预填等 wire 拼接收口)。 */
+export function combineDateAndTime(date: string, time: string): string {
+  return `${date}T${time}`;
+}
+
+/** wire 完整日期时间 → DB timestamp 列写入值(无时区墙钟 "YYYY-MM-DD HH:MM:00")。 */
+export function dateTimeToTimestamp(value: string): string {
+  return `${value.replace("T", " ")}:00`;
+}
+
+/** DB timestamp 列读出值 → wire 完整日期时间(截到分钟 "YYYY-MM-DDTHH:MM")。 */
+export function timestampToDateTime(value: string): string {
+  return `${value.slice(0, 10)}T${value.slice(11, 16)}`;
 }
 
 /** 严格校验入参为合法 "YYYY-MM-DD" 且确为周一(地址栏 week 参数的格式约束)。 */
@@ -71,19 +105,19 @@ export const calendarEntryInputSchema = z
       .nullable(), // 具体内容,纯文本不做格式化;上限 2000 字(UI 已被 maxLength=2000 挡住,此处后端兜底)
     startTime: z
       .string()
-      .regex(TIME_HHMM_RE, { message: "calendar.error.invalidTime" })
-      .nullable(), // 时间为 "HH:MM" 或 null
+      .refine(isValidDateTimeString, { message: "calendar.error.invalidTime" })
+      .nullable(), // 完整本地日期时间 "YYYY-MM-DDTHH:MM" 或 null
     endTime: z
       .string()
-      .regex(TIME_HHMM_RE, { message: "calendar.error.invalidTime" })
-      .nullable(), // 时间为 "HH:MM" 或 null
+      .refine(isValidDateTimeString, { message: "calendar.error.invalidTime" })
+      .nullable(), // 完整本地日期时间 "YYYY-MM-DDTHH:MM" 或 null
   })
   // 开始留空时结束不得有值(服务端半边;UI 半边是控件禁用)
   .refine((value) => value.endTime === null || value.startTime !== null, {
     path: ["endTime"],
     message: "calendar.error.endTimeAfterStart",
   })
-  // 结束须晚于开始;零填充 "HH:MM" 字符串比较即时间比较
+  // 结束须晚于开始;固定宽度零填充 "YYYY-MM-DDTHH:MM" 字符串比较即日期时间比较
   .refine(
     (value) =>
       value.startTime === null ||
@@ -146,8 +180,8 @@ export const calendarEntryViewSchema = z.object({
   date: z.string().refine(isValidDateString),
   title: z.string(),
   content: z.string().nullable(),
-  startTime: z.string().regex(TIME_HHMM_RE).nullable(),
-  endTime: z.string().regex(TIME_HHMM_RE).nullable(),
+  startTime: z.string().refine(isValidDateTimeString).nullable(),
+  endTime: z.string().refine(isValidDateTimeString).nullable(),
 });
 
 export type CalendarEntryView = z.infer<typeof calendarEntryViewSchema>;

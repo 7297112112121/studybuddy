@@ -9,6 +9,7 @@ export function selectTodaysSchedule(
   entries: CalendarEntryView[],
   today: string,
 ): CalendarEntryView[] {
+  // TODO(AXY-52): 改为当天被覆盖判定(半开区间)待实现
   return entries.filter(
     (entry) => entry.date === today && entry.startTime !== null,
   );

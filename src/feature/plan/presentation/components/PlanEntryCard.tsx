@@ -8,6 +8,7 @@ import { ListMinus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PlanEntryView } from "@/feature/plan/validation";
+import { formatPlanEntryTime } from "../../domain/linear";
 
 type PlanEntryCardProps = {
   entry: PlanEntryView;
@@ -22,18 +23,19 @@ export function PlanEntryCard({
   onRemove,
 }: PlanEntryCardProps) {
   const t = useTranslations("plan");
+  const timeText = formatPlanEntryTime(entry);
 
   return (
     <div className="flex w-80 shrink-0 flex-col gap-2 rounded-xl border bg-card p-4 shadow-sm">
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted-foreground">{entry.date}</span>
-        {entry.startTime === null ? (
+        {timeText === null ? (
           <span className="rounded-full bg-[#5B5BD6]/10 px-2 py-0.5 text-xs text-[#5B5BD6]">
             {t("entryCard.unsetTime")}
           </span>
         ) : (
           <span className="rounded-full bg-[#5B5BD6]/10 px-2 py-0.5 text-xs text-[#5B5BD6]">
-            {entry.startTime}–{entry.endTime ?? ""}
+            {timeText}
           </span>
         )}
       </div>

@@ -62,11 +62,11 @@ describe("calendar_entry 迁移落库（tests/migrations/calendar）", () => {
       is_nullable: "YES",
     });
     expect(byName["start_time"]).toMatchObject({
-      data_type: "time without time zone",
+      data_type: "timestamp without time zone",
       is_nullable: "YES",
     });
     expect(byName["end_time"]).toMatchObject({
-      data_type: "time without time zone",
+      data_type: "timestamp without time zone",
       is_nullable: "YES",
     });
     expect(byName["created_at"]?.data_type).toBe("timestamp with time zone");

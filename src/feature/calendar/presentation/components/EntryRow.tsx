@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
-import { timePrefix } from "../../domain/grid";
+import { daySegments } from "../../domain/datetime";
 import { useEntryDeleteConfirm } from "../actions/forms";
 import EntryDeleteConfirm from "./EntryDeleteConfirm";
 
@@ -19,6 +19,8 @@ type EntryRowProps = {
   entry: CalendarEntryView;
   /** 传入时替代时间前缀展示于行首（右栏未安排卡显示周几）。 */
   leadingText?: string;
+  /** 今日安排卡当天日期：传入时展示该条目在当天的覆盖段文案。 */
+  referenceDate?: string;
   /** 传入时无时间条目行主体可点进编辑（右栏未安排卡点行）。 */
   onRowEdit?: () => void;
 };
@@ -26,6 +28,7 @@ type EntryRowProps = {
 export default function EntryRow({
   entry,
   leadingText,
+  referenceDate,
   onRowEdit,
 }: EntryRowProps) {
   const t = useTranslations("calendar");
@@ -38,7 +41,11 @@ export default function EntryRow({
     confirmDelete,
   } = useEntryDeleteConfirm();
 
-  const time = leadingText ?? timePrefix(entry);
+  const segment =
+    referenceDate === undefined
+      ? undefined
+      : daySegments(entry).find((item) => item.date === referenceDate);
+  const time = leadingText ?? segment?.label ?? null;
   const rowEditable = entry.startTime === null && onRowEdit !== undefined;
 
   return (

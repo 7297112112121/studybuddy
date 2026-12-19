@@ -49,7 +49,16 @@ function entry(
   startTime: string | null,
   endTime: string | null,
 ): CalendarEntryView {
-  return { id, date, title, content: null, startTime, endTime };
+  const withDate = (value: string | null): string | null =>
+    value === null || value.includes("T") ? value : `${date}T${value}`;
+  return {
+    id,
+    date,
+    title,
+    content: null,
+    startTime: withDate(startTime),
+    endTime: withDate(endTime),
+  };
 }
 
 const today = "2026-11-17";

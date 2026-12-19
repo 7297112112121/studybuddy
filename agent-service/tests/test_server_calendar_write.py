@@ -55,19 +55,29 @@ def _last_block(chunk) -> str:
 
 
 async def test_c02_create_tool_writes_via_unified_api(calendar_adapter):
-    """C-02 创建工具:合法载荷经统一接口写,回执变更摘要 JSON(S-01)。"""
+    """C-02 创建工具:完整日期时间载荷经统一接口写,回执变更摘要 JSON(S-01)。"""
     calendar_adapter["result"] = [{"id": "entry-1", "title": "复习"}]
     tool = server_calendar.create_calendar_create_tool({"cookie": "c-1"})
     invoke = tool._func if hasattr(tool, "_func") else tool
 
     chunk = await invoke(
-        date="2026-12-16", title="复习", startTime="15:00", endTime="17:00"
+        date="2026-12-20",
+        title="复习",
+        startTime="2026-12-20T15:00",
+        endTime="2026-12-22T17:00",
     )
 
     payload = json.loads(_last_block(chunk))
     assert payload["action"] == "created"
     assert payload["entryId"] == "entry-1"
     assert chunk.state.value == "running"
+    assert calendar_adapter["calls"][0][1] == {
+        "date": "2026-12-20",
+        "title": "复习",
+        "content": None,
+        "startTime": "2026-12-20T15:00",
+        "endTime": "2026-12-22T17:00",
+    }
 
 
 async def test_c03_update_tool_reports_updated_action(calendar_adapter):

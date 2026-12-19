@@ -25,7 +25,16 @@ function entry(
   startTime: string | null,
   endTime: string | null,
 ): CalendarEntryView {
-  return { id, date, title, content: null, startTime, endTime };
+  const withDate = (value: string | null): string | null =>
+    value === null || value.includes("T") ? value : `${date}T${value}`;
+  return {
+    id,
+    date,
+    title,
+    content: null,
+    startTime: withDate(startTime),
+    endTime: withDate(endTime),
+  };
 }
 
 function renderView(
@@ -71,14 +80,14 @@ describe("WeekView(AXY-23 Task 8)", () => {
     renderView([entry("e1", "2026-11-18", "交英语作业", null, null)]);
 
     expect(screen.queryByText("交英语作业")).toBeNull();
-    expect(screen.queryByTestId("week-block-e1")).toBeNull();
+    expect(screen.queryByTestId("week-block-e1-2026-11-18")).toBeNull();
     expect(screen.queryByText("这周还没有安排")).toBeNull();
   });
 
   it("带时间条目渲染为色块,文字与时段可读(14:00–15:30)", () => {
     renderView([entry("e2", "2026-11-18", "高数复习", "14:00", "15:30")]);
 
-    const block = screen.getByTestId("week-block-e2");
+    const block = screen.getByTestId("week-block-e2-2026-11-18");
     expect(block.textContent).toContain("高数复习");
     expect(block.textContent).toContain("14:00");
     expect(screen.queryByText("这周还没有安排")).toBeNull();
@@ -87,9 +96,28 @@ describe("WeekView(AXY-23 Task 8)", () => {
   it("时间点条目渲染为 30 分钟高短色块(D-12)", () => {
     renderView([entry("e3", "2026-11-17", "晨读", "07:00", null)]);
 
-    const block = screen.getByTestId("week-block-e3");
+    const block = screen.getByTestId("week-block-e3-2026-11-17");
     expect(block.style.height).toBe("60px"); // 30 分钟 × 2px/分
     expect(block.textContent).toContain("07:00");
+  });
+
+  it("跨日条目按覆盖日期逐列切分:开始日/中间日/结束日各有色块(AXY-52 BR-07)", () => {
+    renderView([
+      entry(
+        "cross",
+        "2026-11-17",
+        "跨日复习",
+        "2026-11-17T09:00",
+        "2026-11-19T18:00",
+      ),
+    ]);
+
+    const first = screen.getByTestId("week-block-cross-2026-11-17");
+    const middle = screen.getByTestId("week-block-cross-2026-11-18");
+    const last = screen.getByTestId("week-block-cross-2026-11-19");
+    expect(first.textContent).toContain("09:00–24:00");
+    expect(middle.textContent).toContain("全天");
+    expect(last.textContent).toContain("00:00–18:00");
   });
 
   it("实时线可见性:days 含 today → 渲染;不含 → 不渲染(Review Focus 5)", () => {

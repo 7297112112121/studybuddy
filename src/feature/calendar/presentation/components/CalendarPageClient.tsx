@@ -15,6 +15,7 @@ import { localToday } from "@/util/date";
 import { Button } from "@/components/ui/button";
 import type { ApiFailure } from "@/config/error";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
+import { combineDateAndTime } from "@/feature/calendar/validation";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import { PlanView } from "@/feature/plan/presentation/components/PlanView";
 import { usePlanStore } from "@/feature/plan/presentation/store";
@@ -101,11 +102,17 @@ export default function CalendarPageClient({
     null,
   );
   const openCreate = (date: string, slotMinutes: number) => {
+    const prefillStart = combineDateAndTime(
+      date,
+      slotPrefillStart(slotMinutes),
+    );
+    const prefillEndTime = slotPrefillEnd(slotMinutes);
     setDialogState({
       mode: "create",
       date,
-      prefillStart: slotPrefillStart(slotMinutes),
-      prefillEnd: slotPrefillEnd(slotMinutes),
+      prefillStart,
+      prefillEnd:
+        prefillEndTime === "" ? "" : combineDateAndTime(date, prefillEndTime),
     });
   };
   // 新建落点：今天在查看周落今天，否则落周一——新条目必落当前周，卡片立即可见

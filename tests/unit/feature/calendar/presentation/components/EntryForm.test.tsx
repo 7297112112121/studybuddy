@@ -103,8 +103,8 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
     renderForm();
     toggleTimeRange(true);
     fillTitle("高数复习");
-    fillStart("14:00");
-    fillEnd("14:00");
+    fillStart("2026-11-17T14:00");
+    fillEnd("2026-11-17T14:00");
     submit();
 
     expect(await screen.findByText("结束时间需晚于开始时间")).toBeTruthy();
@@ -112,7 +112,10 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
   });
 
   it("③' 槽位预填:initialStartTime/initialEndTime 双初值(起点+默认 1 小时),开关初始开、时间控件可输", () => {
-    renderForm({ initialStartTime: "15:00", initialEndTime: "16:00" });
+    renderForm({
+      initialStartTime: "2026-11-17T15:00",
+      initialEndTime: "2026-11-17T16:00",
+    });
     expect(
       (
         screen.getByRole("switch", {
@@ -121,10 +124,10 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
       ).dataset.state,
     ).toBe("checked");
     expect((screen.getByLabelText("开始时间") as HTMLInputElement).value).toBe(
-      "15:00",
+      "2026-11-17T15:00",
     );
     const end = screen.getByLabelText("结束时间") as HTMLInputElement;
-    expect(end.value).toBe("16:00");
+    expect(end.value).toBe("2026-11-17T16:00");
     expect(end.disabled).toBe(false);
   });
 
@@ -133,7 +136,7 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
     renderForm();
     toggleTimeRange(true);
     fillTitle("晨读");
-    fillStart("14:00");
+    fillStart("2026-11-17T14:00");
     submit();
 
     expect(await screen.findByText("请填写结束时间")).toBeTruthy();
@@ -181,8 +184,8 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
         date: "2026-11-16",
         title: "旧标题",
         content: "旧内容",
-        startTime: "10:00",
-        endTime: "11:00",
+        startTime: "2026-11-16T10:00",
+        endTime: "2026-11-16T11:00",
       },
     });
 
@@ -194,7 +197,7 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
       (screen.getByLabelText("具体内容") as HTMLTextAreaElement).value,
     ).toBe("旧内容");
     expect((screen.getByLabelText("开始时间") as HTMLInputElement).value).toBe(
-      "10:00",
+      "2026-11-16T10:00",
     );
 
     fireEvent.click(screen.getByRole("button", { name: "保存" }));
@@ -203,8 +206,8 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
       date: "2026-11-16",
       title: "旧标题",
       content: "旧内容",
-      startTime: "10:00",
-      endTime: "11:00",
+      startTime: "2026-11-16T10:00",
+      endTime: "2026-11-16T11:00",
     });
   });
 
@@ -263,8 +266,8 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
     renderForm({ onSaved });
     toggleTimeRange(true);
     fillTitle("高数复习");
-    fillStart("14:00");
-    fillEnd("15:30");
+    fillStart("2026-11-17T14:00");
+    fillEnd("2026-11-17T15:30");
     submit();
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
@@ -275,13 +278,13 @@ describe("EntryForm（tests/calendar/components/EntryForm）", () => {
   it("⑪ 校验失败修正后错误即时消除（重跑 safeParse）", async () => {
     renderForm();
     toggleTimeRange(true);
-    fillStart("14:00");
-    fillEnd("14:00");
+    fillStart("2026-11-17T14:00");
+    fillEnd("2026-11-17T14:00");
     fillTitle("高数复习");
     submit();
     expect(await screen.findByText("结束时间需晚于开始时间")).toBeTruthy();
 
-    fillEnd("15:30");
+    fillEnd("2026-11-17T15:30");
     expect(screen.queryByText("结束时间需晚于开始时间")).toBeNull();
   });
 });
@@ -294,8 +297,8 @@ describe("EntryForm showDateField(AXY-23)", () => {
     date: "2026-11-16",
     title: "旧标题",
     content: null,
-    startTime: "10:00",
-    endTime: "11:00",
+    startTime: "2026-11-16T10:00",
+    endTime: "2026-11-16T11:00",
   };
 
   it("showDateField=false 编辑模式:不渲染所属日期控件,提交日期锁定 entry.date", async () => {
@@ -310,8 +313,8 @@ describe("EntryForm showDateField(AXY-23)", () => {
       date: "2026-11-16",
       title: "旧标题",
       content: null,
-      startTime: "10:00",
-      endTime: "11:00",
+      startTime: "2026-11-16T10:00",
+      endTime: "2026-11-16T11:00",
     });
   });
 
@@ -352,10 +355,13 @@ describe("EntryForm 启用时间范围(AXY-34)", () => {
   });
 
   it("② 关→开:开始控件启用为空、结束随既有规则保持禁用;开→关:时间控件禁用且清空(S10/BR-01)", () => {
-    renderForm({ initialStartTime: "15:00", initialEndTime: "16:00" });
+    renderForm({
+      initialStartTime: "2026-11-17T15:00",
+      initialEndTime: "2026-11-17T16:00",
+    });
     const start = screen.getByLabelText("开始时间") as HTMLInputElement;
     const end = screen.getByLabelText("结束时间") as HTMLInputElement;
-    expect(start.value).toBe("15:00");
+    expect(start.value).toBe("2026-11-17T15:00");
 
     toggleTimeRange(false);
     expect(start.disabled).toBe(true);
@@ -377,8 +383,8 @@ describe("EntryForm 启用时间范围(AXY-34)", () => {
       date: "2026-11-16",
       title: "旧标题",
       content: null,
-      startTime: "10:00",
-      endTime: "11:00",
+      startTime: "2026-11-16T10:00",
+      endTime: "2026-11-16T11:00",
     };
     const { unmount } = renderForm({ entry: timed, showDateField: false });
     expect(
@@ -408,7 +414,7 @@ describe("EntryForm 启用时间范围(AXY-34)", () => {
     renderForm();
     toggleTimeRange(true);
     fillTitle("晨读");
-    fillEnd("15:00");
+    fillEnd("2026-11-17T15:00");
     submit();
 
     expect(await screen.findByText("请填写开始时间")).toBeTruthy();
@@ -420,8 +426,8 @@ describe("EntryForm 启用时间范围(AXY-34)", () => {
     renderForm();
     toggleTimeRange(true);
     fillTitle("组会");
-    fillStart("14:00");
-    fillEnd("15:30");
+    fillStart("2026-11-17T14:00");
+    fillEnd("2026-11-17T15:30");
     submit();
 
     await waitFor(() => expect(createEntryActionMock).toHaveBeenCalledOnce());
@@ -429,8 +435,26 @@ describe("EntryForm 启用时间范围(AXY-34)", () => {
       date: "2026-11-17",
       title: "组会",
       content: null,
-      startTime: "14:00",
-      endTime: "15:30",
+      startTime: "2026-11-17T14:00",
+      endTime: "2026-11-17T15:30",
+    });
+  });
+  it("⑥ AXY-52:跨日条目提交 → action date 归一为开始日期(2026-12-20)", async () => {
+    createEntryActionMock.mockResolvedValue({ ok: true });
+    renderForm({ date: "2026-11-17" });
+    toggleTimeRange(true);
+    fillTitle("跨日复习");
+    fillStart("2026-12-20T09:00");
+    fillEnd("2026-12-22T18:00");
+    submit();
+
+    await waitFor(() => expect(createEntryActionMock).toHaveBeenCalledOnce());
+    expect(createEntryActionMock).toHaveBeenCalledWith({
+      date: "2026-12-20",
+      title: "跨日复习",
+      content: null,
+      startTime: "2026-12-20T09:00",
+      endTime: "2026-12-22T18:00",
     });
   });
 });

@@ -32,7 +32,7 @@ export default function TodayPanel({ today, entries }: TodayPanelProps) {
       ) : (
         <ul className="flex flex-col">
           {entries.map((entry) => (
-            <EntryRow key={entry.id} entry={entry} />
+            <EntryRow key={entry.id} entry={entry} referenceDate={today} />
           ))}
         </ul>
       )}

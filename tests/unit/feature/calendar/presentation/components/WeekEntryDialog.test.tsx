@@ -50,7 +50,7 @@ const entry = {
   date: "2026-11-18",
   title: "组会",
   content: null,
-  startTime: "14:30",
+  startTime: "2026-11-18T14:30",
   endTime: null,
 };
 
@@ -65,8 +65,8 @@ function renderDialog(props: Partial<WeekEntryDialogProps>) {
           props.state ?? {
             mode: "create",
             date: "2026-11-18",
-            prefillStart: "14:30",
-            prefillEnd: "15:30",
+            prefillStart: "2026-11-18T14:30",
+            prefillEnd: "2026-11-18T15:30",
           }
         }
         onClose={props.onClose ?? vi.fn()}
@@ -81,10 +81,10 @@ describe("WeekEntryDialog(AXY-23 Task 7)", () => {
 
     expect((screen.getByLabelText("事项") as HTMLInputElement).value).toBe("");
     expect((screen.getByLabelText("开始时间") as HTMLInputElement).value).toBe(
-      "14:30",
+      "2026-11-18T14:30",
     );
     expect((screen.getByLabelText("结束时间") as HTMLInputElement).value).toBe(
-      "15:30",
+      "2026-11-18T15:30",
     );
     expect(screen.queryByLabelText("所属日期")).toBeNull();
   });
@@ -96,7 +96,7 @@ describe("WeekEntryDialog(AXY-23 Task 7)", () => {
       "组会",
     );
     expect((screen.getByLabelText("开始时间") as HTMLInputElement).value).toBe(
-      "14:30",
+      "2026-11-18T14:30",
     );
     expect((screen.getByLabelText("结束时间") as HTMLInputElement).value).toBe(
       "",
@@ -118,8 +118,8 @@ describe("WeekEntryDialog(AXY-23 Task 7)", () => {
       date: "2026-11-18",
       title: "组会",
       content: null,
-      startTime: "14:30",
-      endTime: "15:30",
+      startTime: "2026-11-18T14:30",
+      endTime: "2026-11-18T15:30",
     });
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });

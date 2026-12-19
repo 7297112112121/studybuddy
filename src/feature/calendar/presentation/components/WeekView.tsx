@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
-import { groupEntriesByDate, PX_PER_MINUTE } from "../../domain/grid";
+import { daySegments, type DaySegment } from "../../domain/datetime";
+import { PX_PER_MINUTE } from "../../domain/grid";
 import type { WeekDay } from "../../domain/week";
 import WeekHeader from "./WeekHeader";
 import WeekTimeGrid from "./WeekTimeGrid";
@@ -67,7 +68,20 @@ export default function WeekView({
   const nowMinutes = useNowMinutes();
   const scrollRef = useRef<HTMLDivElement>(null);
   const hasToday = days.some((day) => day.isToday);
-  const byDate = useMemo(() => groupEntriesByDate(entries), [entries]);
+  const segmentsByDate = useMemo(() => {
+    const byDate = new Map<string, DaySegment[]>();
+    for (const entry of entries) {
+      for (const segment of daySegments(entry)) {
+        const list = byDate.get(segment.date);
+        if (list) {
+          list.push(segment);
+        } else {
+          byDate.set(segment.date, [segment]);
+        }
+      }
+    }
+    return byDate;
+  }, [entries]);
 
   // 打开即锚定当前时段；非今天所在周锚 08:00
   const anchorRef = useRef<number | null>(null);
@@ -118,7 +132,7 @@ export default function WeekView({
           >
             <WeekTimeGrid
               days={days}
-              byDate={byDate}
+              segmentsByDate={segmentsByDate}
               nowMinutes={nowMinutes}
               hasToday={hasToday}
               onCreate={onCreate}

@@ -126,16 +126,16 @@ async def test_p03_create_tool_writes_via_unified_api(plan_adapter):
 
 
 async def test_p04_create_entry_tool_attaches_full_fields(plan_adapter):
-    """P-04 计划内新建日程工具:完整日程字段 + 归属计划,回执 collected(S-02)。"""
+    """P-04 计划内新建日程工具:完整日期时间字段 + 归属计划,回执 collected(S-02)。"""
     plan_adapter["result"] = [{"id": "entry-1", "planId": "plan-1"}]
     tool = server_plan.create_plan_create_entry_tool({"cookie": "c-1"})
 
     chunk = await _invoke(tool)(
         planId="plan-1",
-        date="2026-12-16",
+        date="2026-12-20",
         title="复习",
-        startTime="15:00",
-        endTime="17:00",
+        startTime="2026-12-20T15:00",
+        endTime="2026-12-22T17:00",
     )
 
     payload = json.loads(_last_block(chunk))

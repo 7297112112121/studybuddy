@@ -18,8 +18,8 @@ export async function listMonthEntries(
   year: number,
   month: number,
 ): Promise<CalendarEntryView[]> {
-  const { start, end } = monthRange(year, month);
-  return listEntriesInRange(userId, start, end);
+  // TODO(AXY-52): 月读区间按覆盖日期重叠查询与完整日期时间映射待实现
+  throw new Error("Not implemented");
 }
 
 /** 作用:按账号与周区间读条目,排序与月度条目查询一致。 */
@@ -27,8 +27,8 @@ export async function listWeekEntries(
   userId: string,
   weekStart: string,
 ): Promise<CalendarEntryView[]> {
-  const { start, end } = weekRange(weekStart);
-  return listEntriesInRange(userId, start, end);
+  // TODO(AXY-52): 周读区间按覆盖日期重叠查询与完整日期时间映射待实现
+  throw new Error("Not implemented");
 }
 
 /** 作用:"HH:MM:SS" 截短为 "HH:MM"(time 列查询结果归一,秒位不泄漏到 UI)。 */
@@ -41,9 +41,8 @@ export function formatHhmm(time: string): string {
 export async function listUnplannedEntries(
   userId: string,
 ): Promise<CalendarEntryView[]> {
-  return listEntryViews(
-    and(eq(calendarEntry.userId, userId), isNull(calendarEntry.planId)),
-  );
+  // TODO(AXY-52): 无计划条目读路径完整日期时间映射待实现
+  throw new Error("Not implemented");
 }
 
 /** 作用:按账号读闭区间内的条目主体,供月度与周度查询共用,查询恒带 userId 条件。 */

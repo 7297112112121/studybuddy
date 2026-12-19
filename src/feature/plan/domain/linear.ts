@@ -39,3 +39,9 @@ export function derivePlanRange(entries: PlanEntryView[]): PlanRange {
   }
   return { start, end };
 }
+
+/** 作用:计划卡片时间徽标文案;无时间条目返回 null,跨日条目含首尾日期。 */
+export function formatPlanEntryTime(entry: PlanEntryView): string | null {
+  // TODO(AXY-52): 跨日条目时间徽标文案实现待补
+  throw new Error("Not implemented");
+}
