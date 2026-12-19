@@ -50,11 +50,12 @@ class FakeModel:
         def __init__(self, **kwargs) -> None:
             self.kwargs = kwargs
 
-    def __init__(self, *, credential, model, parameters) -> None:
+    def __init__(self, *, credential, model, parameters, stream=True) -> None:
         self.state = {
             "credential": credential,
             "model": model,
             "parameters": parameters,
+            "stream": stream,
             "messages": None,
         }
         FakeModel.calls.append(self.state)
@@ -229,4 +230,10 @@ async def test_g09_message_carries_agent_persona_and_contract(grading_env):
     assert "JSON" in prompt_text
     assert REQUEST.stem in prompt_text
     assert result["points"][0]["pointText"] == "客户端先发 SYN"
+
+
+async def test_g10_single_grading_call_disables_stream(grading_env):
+    """G-10 单次批改通道关闭流式:模型构造 stream=False，回执为完整响应对象。"""
+    await grade_short_answer(request=REQUEST, user_id="u-1", access=_access())
+    assert FakeModel.calls[0]["stream"] is False
 
