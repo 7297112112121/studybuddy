@@ -7,7 +7,7 @@
   - **并行子 Agent 派发(Delegate)**:同时满足——具备独立测试靶、修改文件数 ≥ 2、无共享落点文件的独立任务;任务书自包含(目标、落点文件、契约签名、测试靶、纪律要求);
   - **冲突熔断**:波次内,主会话与子 Agent 绝不可同时触碰同一目录或同一文件。
 - **每任务 TDD**:跑测试靶确认红(设计期已确认全红,此处复核红靶)→ 最小实现 → 绿;红靶复核与收波测试的输出按步骤 3「输出收敛」条处理;
-- **测试经济**:同一测试连续失败 2 次即退出修复循环转入诊断/回滚;新测试须有独家 mutation kill 贡献(`unique_kills > 0`)方可入永久套件,无贡献仅作一次性探针运行后丢弃;Refactor 后执行 Prune(零独家 kill 用例降级 probation→证书→删除);禁止以覆盖率或测试数量作为优化目标;协议见 `tdd-eval/protocol/RULES.md`;
+- **测试经济**:同一测试连续失败 2 次即退出修复循环转入诊断/回滚;新测试须有独家 mutation kill 贡献(`unique_kills > 0`)方可入永久套件,无贡献仅作一次性探针运行后丢弃;Refactor 后执行 Prune(零独家 kill 用例降级 probation→证书→删除);禁止以覆盖率或测试数量作为优化目标;协议见 `.agents/skills/plan_and_implement/references/tdd-eval/protocol/RULES.md`;
 - **纪律加载**(按 AGENTS.md):涉及 Drizzle 先加载 drizzle 技能(1.0 RC 勿凭记忆写);涉及 AI SDK 先加载 ai-sdk 技能;涉及 agent-service 先加载 agentscope-skill 技能(AgentScope 2.x 勿凭记忆写);写 Next.js 代码前读 `node_modules/next/dist/docs/` 对应指南;**纪律依赖**：编码排版纪律、校验纪律、异常处理纪律、代码目录、接口测试纪律、e2e测试纪律（各文件位于 `.agents/rules/`,缺失即停询问开发者,不臆测路径）;
 - **收波**:整波完成后跑该波全部测试靶 + 相关单测,全绿才开下一波;红了定位到任务回炉,不带红前进;
 - **设计缺陷出口**:停手按 SKILL.md 硬门禁 2 与迭代原则裁定,不在实现里静默改设计。

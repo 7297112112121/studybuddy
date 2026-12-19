@@ -1,0 +1,45 @@
+{
+  "sample_id": "S2-AXY33-stars-texture",
+  "kind": "fix",
+  "title": "AXY-33 星点背景烘焙纹理化消除输入卡顿",
+  "source_commit": "9395e244ca0fa9840aa6e23148954ab176301710",
+  "base_commit": "d0418617670a391b4c9b74771d9a3767d4c0e5f5",
+  "extracted_at": "2026-12-19T16:38:34.684Z",
+  "provenance": "git-history",
+  "classified": {
+    "impl_paths": [
+      {
+        "status": "M",
+        "old_path": "src/components/StarsBackground.tsx",
+        "new_path": "src/components/StarsBackground.tsx"
+      }
+    ],
+    "test_paths": [
+      {
+        "status": "M",
+        "old_path": "tests/unit/components/StarsBackground.test.tsx",
+        "new_path": "tests/unit/components/StarsBackground.test.tsx"
+      }
+    ],
+    "excluded_paths": [
+      {
+        "status": "A",
+        "path": "docs/product/AXY-33-background-perf/proposal.md"
+      },
+      {
+        "status": "M",
+        "path": "docs/product/AXY-33-background-perf/story.md"
+      }
+    ],
+    "deleted_impl": [],
+    "deleted_tests": []
+  },
+  "entry_test_files": [
+    "tests/unit/components/StarsBackground.test.tsx"
+  ],
+  "mutation_scope": [
+    "src/components/StarsBackground.tsx"
+  ],
+  "session_log_rel_home": ".claude/projects/d--WorkSpace-studybuddy-wt-AXY-33/eb99bdbc-c904-4c76-9f60-4c2706606d06.jsonl",
+  "session_log_abs": "C:\\Users\\21357\\.claude\\projects\\d--WorkSpace-studybuddy-wt-AXY-33\\eb99bdbc-c904-4c76-9f60-4c2706606d06.jsonl"
+}
