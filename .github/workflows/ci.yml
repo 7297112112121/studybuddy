@@ -4,11 +4,6 @@ on:
   pull_request:
     branches: [master]
   workflow_dispatch:
-    inputs:
-      force_tier:
-        description: "调试档位覆盖"
-        required: false
-        default: ""
 
 permissions:
   contents: read
@@ -25,7 +20,6 @@ env:
   ROOT_ADMIN_USERNAME: rootadmin
   ROOT_ADMIN_PASSWORD: RootAdmin123
   AGENT_SERVICE_TOKEN: ci-only-agent-service-token-4f8a2c6e9d1b3a5c7e9f0a2b4d6c8e0f
-  FORCE_TIER: ${{ github.event.inputs.force_tier }}
   UNIT_SHARD_TOTAL: "5"
   E2E_SHARD_TOTAL: "6"
 
@@ -56,8 +50,12 @@ jobs:
         run: echo "file-only 变更：内部短路，跳过全量校验"
 
       - name: Checkout
-        if: steps.tier.outputs.tier != 'file-only'
+        if: steps.tier.outputs.tier != 'file-only' || steps.tier.outputs.agents_changed == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check discipline bindings
+        if: steps.tier.outputs.agents_changed == 'true'
+        run: node scripts/check-discipline-bindings.mjs
 
       - name: Restore node_modules
         if: steps.tier.outputs.tier != 'file-only'
@@ -508,24 +506,3 @@ jobs:
       - name: Stop infra
         if: always() && steps.tier.outputs.tier == 'medium'
         run: docker rm -f ci-postgres ci-redis || true
-
-  # 纪律绑定校验：仅 .agents/** 或校验脚本变更时执行
-  discipline-check:
-    name: Discipline bindings
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Classify changes
-        id: tier
-        env:
-          USE_GIT_DIFF: "true"
-          GITHUB_BASE_REF: ${{ github.base_ref }}
-        run: node scripts/ci/classify-changes.mjs
-
-      - name: Check discipline bindings
-        if: steps.tier.outputs.agents_changed == 'true'
-        run: node scripts/check-discipline-bindings.mjs

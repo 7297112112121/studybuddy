@@ -19,11 +19,10 @@ description: 按变更规模分档裁剪测试层，阶段作业并行，变异�
 
 ## 决策
 
-- 三档门控：file-only（无影响清单）、light（提示词、文案、样式、脚本、agent-service）、medium（业务代码，兜底）；清单真源 `.github/ci-tiers.json`，判定脚本 `scripts/ci/classify-changes.mjs` 经 GitHub API 取 PR 变更文件，无需 checkout。
-- 必需检查名保持不变：`Lint & Type-check & Test & Build` 改为门闸作业，轮询本 run 阶段作业结论；`Docker build` 仅 medium 实际构建。
-- 阶段作业并行：Static checks、Unit tests 6 分片 + Unit coverage merge（Vitest blob 报告合并与增量覆盖率阈值）、Endpoint tests（docker run 懒启动 PG/Redis，仅 light/medium）、E2E 8 分片（仅 medium）、Discipline bindings（仅 `.agents/**` 相关变更）。
+- 三档门控：file-only（无影响清单）、light（提示词、文案、样式、脚本、agent-service）、medium（业务代码，兜底）；清单真源 `.github/ci-tiers.json`，判定脚本 `scripts/ci/classify-changes.mjs` 在门闸与 Docker 作业经 GitHub API 判定（不 checkout），阶段作业 checkout 后经本地 git diff 判定。
+- 必需检查名保持不变：`Lint & Type-check & Test & Build` 为门闸作业，轮询阶段作业结论并在门闸内完成单测 blob 合并、增量覆盖率阈值与摘要；`Docker build` 仅 medium 实际构建。
+- 阶段作业并行：Static checks（格式/lint/type-check 与接口测试并行，docker run 懒启动 PG/Redis，仅 light/medium）、Unit tests 5 分片、E2E 6 分片（仅 medium，`E2E_SKIP_BUILD=1` 复用预构建产物、workers 4）；Discipline bindings 并入门闸。
 - 变异测试迁出 PR 默认轨至 `mutation.yml`（夜间、手动、PR `run-mutation` 标签触发）；Stryker 增加 `concurrency: 4` 与 `--incremental` 缓存复用，阈值不变。
-- E2E：CI workers 4，`E2E_SKIP_BUILD=1` 复用预构建产物。
 - 修订 ADR-0026（PR 侧裁剪改由 ci-tiers 判定，deploy 侧保留 paths-filter）与 ADR-0037（变异 job 位置与触发）。
 
 ## 备选方案
@@ -34,13 +33,13 @@ description: 按变更规模分档裁剪测试层，阶段作业并行，变异�
 
 ### 补充缓存（.next / Playwright 浏览器 / uv）
 
-- 暂缓：首选组合未达目标时启用。
+- 已评估 Playwright 浏览器与 uv venv 缓存：恢复耗时高于收益，回退不启用；`.next` 缓存暂缓。
 
 ## 后果
 
 ### 正面
 
-- 目标时长：file-only 约 10s、light <1min、medium <2min。
+- 实测时长：light 约 56s、medium 约 115s；file-only 必需检查作业 3–4s（整体运行时长受 GitHub Actions 调度固定延迟影响）。
 
 ### 负面
 
