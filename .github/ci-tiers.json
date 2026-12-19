@@ -1,0 +1,27 @@
+{
+  "fileOnly": [
+    "docs/**",
+    "website/**",
+    "studybuddyui/**",
+    "*.md",
+    ".agents/**",
+    ".claude/**",
+    ".codex/**",
+    ".codegraph/**",
+    ".githooks/**",
+    ".mcp.json",
+    ".gitignore",
+    ".gitattributes",
+    ".github/**",
+    "scripts/ai-state/**",
+    "scripts/pre-close-check.sh",
+    "scripts/ci/**"
+  ],
+  "light": [
+    "src/config/preset-agents/**",
+    "src/share/locales/**",
+    "**/*.css",
+    "scripts/**",
+    "agent-service/**"
+  ]
+}
