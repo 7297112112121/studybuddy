@@ -88,11 +88,14 @@ async def _build_grading_message(
 
 def _response_text(response) -> str:
     """取模型回执全文：ChatResponse.content 的 TextBlock 消费面拼合。"""
-    return "\n".join(
-        block.get("text", "")
-        for block in response.content
-        if isinstance(block, dict) and block.get("type") == "text"
-    )
+    parts = []
+    for block in response.content:
+        if isinstance(block, dict):
+            if block.get("type") == "text":
+                parts.append(block.get("text", ""))
+        elif getattr(block, "type", None) == "text":
+            parts.append(getattr(block, "text", ""))
+    return "\n".join(parts)
 
 
 def _extract_json_array(text: str) -> list:
