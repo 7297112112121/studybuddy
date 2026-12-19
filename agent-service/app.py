@@ -23,7 +23,10 @@ from adapters.auth import fetch_session_user_id
 from adapters.credential_holder import holder_for
 from adapters.next_client import InternalApiError
 from adapters.platform_credentials import fetch_platform_credential_refs
+from agent_runtime import StudyBuddyAgent
 from calendar_events import CalendarEventBridgeMiddleware
+from classroom_events import ClassroomEventBridgeMiddleware
+from plan_events import PlanEventBridgeMiddleware
 from quiz_events import QuizEventBridgeMiddleware
 from framework_storage import framework_storage
 from grading import grading_router
@@ -55,13 +58,15 @@ async def _domain_event_middlewares(
     agent_id: str,
     session_id: str,
 ) -> list:
-    """域事件桥装配（日历桥 + 题库桥）：工厂实参形与框架对齐（(user_id,
-    agent_id, session_id)，工厂作用域不含 bus——闭包取本文件模块级
-    REDIS_BUS, 与传入 create_app 的为同一实例）；会话标识随工厂写入
-    凭据 holder, 供写工具审计留痕。"""
+    """域事件桥装配（日历桥 + 计划桥 + 课堂代码桥 + 题库桥）：工厂实参形
+    与框架对齐（(user_id, agent_id, session_id)，工厂作用域不含 bus——闭包
+    取本文件模块级 REDIS_BUS, 与传入 create_app 的为同一实例）；会话标识
+    随工厂写入凭据 holder, 供写工具审计留痕。"""
     holder_for(user_id)["session_id"] = session_id
     return [
         CalendarEventBridgeMiddleware(REDIS_BUS, session_id),
+        PlanEventBridgeMiddleware(REDIS_BUS, session_id),
+        ClassroomEventBridgeMiddleware(REDIS_BUS, session_id),
         QuizEventBridgeMiddleware(REDIS_BUS, session_id),
     ]
 
@@ -72,6 +77,7 @@ app = create_app(
     workspace_manager=LocalWorkspaceManager(basedir=WORKSPACE_DIR),
     extra_agent_tools=assemble_tools,
     extra_agent_middlewares=_domain_event_middlewares,
+    custom_agent_cls=StudyBuddyAgent,
     resource_access_policy=PlatformAgentAccessPolicy(
         fetch_agent_owner_ids,
         fetch_platform_credential_refs,
