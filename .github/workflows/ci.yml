@@ -26,8 +26,8 @@ env:
   ROOT_ADMIN_PASSWORD: RootAdmin123
   AGENT_SERVICE_TOKEN: ci-only-agent-service-token-4f8a2c6e9d1b3a5c7e9f0a2b4d6c8e0f
   FORCE_TIER: ${{ github.event.inputs.force_tier }}
-  UNIT_SHARD_TOTAL: "6"
-  E2E_SHARD_TOTAL: "8"
+  UNIT_SHARD_TOTAL: "4"
+  E2E_SHARD_TOTAL: "6"
 
 jobs:
   # 必需检查门闸：不 checkout、不起服务，file-only 秒级通过；
@@ -217,26 +217,27 @@ jobs:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
 
-      - name: Format check
+      - name: Format, lint and type-check
         if: steps.tier.outputs.tier != 'file-only'
-        run: npm run format:check
-
-      - name: Lint
-        if: steps.tier.outputs.tier != 'file-only'
-        run: npm run lint
-
-      - name: Type-check
-        if: steps.tier.outputs.tier != 'file-only'
-        run: npm run type-check
+        run: |
+          set -euo pipefail
+          (npm run format:check && npm run lint) &
+          lint_pid=$!
+          npm run type-check &
+          type_pid=$!
+          status=0
+          wait "$lint_pid" || status=1
+          wait "$type_pid" || status=1
+          exit "$status"
 
   # 单测分片：Vitest --shard 并行 + blob 报告供合并（ADR-0048）
   unit-tests:
-    name: Unit tests (${{ matrix.shard }}/6)
+    name: Unit tests (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -283,20 +284,20 @@ jobs:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
 
-      - name: Unit tests shard ${{ matrix.shard }}/6
+      - name: Unit tests shard ${{ matrix.shard }}/4
         if: steps.tier.outputs.tier != 'file-only'
         env:
           CHANGED_SRC: ${{ steps.tier.outputs.changed_src }}
         run: |
           if [ -z "$CHANGED_SRC" ]; then
             echo "无 src 变更:退化纯单测,不跑覆盖率门禁"
-            npm run test -- --shard=${{ matrix.shard }}/6 --reporter=blob
+            npm run test -- --shard=${{ matrix.shard }}/4 --reporter=blob
           else
             args=""
             while IFS= read -r f; do
               [ -n "$f" ] && args="$args --coverage.include $f"
             done <<< "$CHANGED_SRC"
-            npm run test:report -- --shard=${{ matrix.shard }}/6 --reporter=blob $args
+            npm run test:report -- --shard=${{ matrix.shard }}/4 --reporter=blob $args
           fi
 
       - name: Upload blob report
@@ -372,12 +373,12 @@ jobs:
 
   # E2E 分片：medium 档，8 分片各自构建并起服务并行跑
   e2e:
-    name: E2E (${{ matrix.shard }}/8)
+    name: E2E (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -544,7 +545,7 @@ jobs:
         env:
           E2E_SKIP_BUILD: "1"
           E2E_WORKERS: "4"
-        run: npx playwright test --shard=${{ matrix.shard }}/8
+        run: npx playwright test --shard=${{ matrix.shard }}/6
 
       - name: Stop infra
         if: always() && steps.tier.outputs.tier == 'medium'
