@@ -159,6 +159,7 @@ function buildPrompts(protocol, meta, taskText) {
   const stablePrefix = [
     "系统协议常量（所有样本/轮次保持一致）：",
     "- 语言：TypeScript；测试框架：Vitest；运行测试：node scripts/run-vitest.mjs run <test-file>。",
+    "- 仅允许运行上述测试命令；不要运行 lint、prettier、npm、npx 或其他 shell 命令。",
     "- 工作目录是隔离快照，无 .git；只修改当前目录；不得访问父目录或 git 历史。",
     rules.length ? `测试经济协议规则：\n${rules.join("\n")}` : "测试经济协议：当前基线（无额外限制）。",
   ].join("\n");
@@ -267,7 +268,7 @@ function main() {
   fs.writeFileSync(path.join(outDir, "prompt.user.txt"), userPrompt);
 
   const dryRun = Boolean(args["dry-run"]);
-  const budgetUsd = Number(args["max-budget-usd"] || 1.5);
+  const budgetUsd = Number(args["max-budget-usd"] || 2.5);
   const timeoutMin = Number(args["timeout-min"] || 15);
   const permissionMode = String(args["permission-mode"] || "acceptEdits");
   const allowedTools = String(args["allowed-tools"] || ALLOWED_TOOLS_DEFAULT);
