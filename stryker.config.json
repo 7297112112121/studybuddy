@@ -3,6 +3,7 @@
   "testRunner": "vitest",
   "coverageAnalysis": "perTest",
   "concurrency": 4,
+  "disableBail": true,
   "ignorePatterns": [
     ".agents",
     ".claude",
