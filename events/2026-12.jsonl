@@ -218,3 +218,4 @@
 {"seq":218,"task_id":"AXY-54","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-19T19:47:12.954Z","actor":"7297112112121"}
 {"seq":219,"task_id":"REF-1","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-19T20:04:41.070Z","actor":"7297112112121"}
 {"seq":220,"task_id":"SKILL-24","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"cabb8d3db87f3a329ffe8b47991a4c4141f80455","evidence_hash":"feefff8c701a8eeb159dc41c0ed5b70682e76d767bc88b42726d8b70c68dad6d","ts":"2026-12-19T20:21:22.382Z","actor":"ci"}
+{"seq":221,"task_id":"AXY-54","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"b046a8001300d8f77998dbde5dca5f2e067d7bed","evidence_hash":"b15f047de5be6ad81edabb68ad5e3bcbf524bb83272b9345c883b5ed6b2d3652","ts":"2026-12-19T20:37:58.608Z","actor":"ci"}
