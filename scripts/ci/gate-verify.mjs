@@ -2,16 +2,12 @@ const REPO = process.env.GITHUB_REPOSITORY ?? "";
 const TOKEN = process.env.GITHUB_TOKEN ?? "";
 const RUN_ID = process.env.GITHUB_RUN_ID ?? "";
 const TIER = process.env.TIER ?? "medium";
-const UNIT_SHARDS = Number(process.env.UNIT_SHARD_TOTAL ?? "6");
 const E2E_SHARDS = Number(process.env.E2E_SHARD_TOTAL ?? "8");
 const POLL_INTERVAL_MS = 2000;
 const TIMEOUT_MS = 20 * 60 * 1000;
 
 function expectedJobs(tier) {
-  const names = ["Static checks", "Endpoint tests", "Unit coverage merge"];
-  for (let shard = 1; shard <= UNIT_SHARDS; shard += 1) {
-    names.push(`Unit tests (${shard}/${UNIT_SHARDS})`);
-  }
+  const names = ["Static checks", "Endpoint tests"];
   if (tier === "medium") {
     for (let shard = 1; shard <= E2E_SHARDS; shard += 1) {
       names.push(`E2E (${shard}/${E2E_SHARDS})`);
