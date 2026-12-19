@@ -26,7 +26,7 @@ env:
   ROOT_ADMIN_PASSWORD: RootAdmin123
   AGENT_SERVICE_TOKEN: ci-only-agent-service-token-4f8a2c6e9d1b3a5c7e9f0a2b4d6c8e0f
   FORCE_TIER: ${{ github.event.inputs.force_tier }}
-  UNIT_SHARD_TOTAL: "4"
+  UNIT_SHARD_TOTAL: "5"
   E2E_SHARD_TOTAL: "6"
 
 jobs:
@@ -186,7 +186,11 @@ jobs:
 
       - name: file-only shortcut
         if: steps.tier.outputs.tier == 'file-only'
-        run: echo "file-only 变更：跳过静态检查"
+        run: echo "file-only 变更：跳过静态检查与接口测试"
+
+      - name: Start infra (async)
+        if: steps.tier.outputs.tier != 'file-only'
+        run: nohup bash scripts/ci/start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
 
       - name: Restore node_modules
         if: steps.tier.outputs.tier != 'file-only'
@@ -217,27 +221,43 @@ jobs:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
 
-      - name: Format, lint and type-check
+      - name: Static and endpoint checks
         if: steps.tier.outputs.tier != 'file-only'
         run: |
           set -euo pipefail
-          (npm run format:check && npm run lint) &
-          lint_pid=$!
-          npm run type-check &
-          type_pid=$!
-          status=0
-          wait "$lint_pid" || status=1
-          wait "$type_pid" || status=1
-          exit "$status"
+          (
+            npm run format:check
+            npm run lint
+            npm run type-check
+          ) &
+          static_pid=$!
+          infra_ready=0
+          for _ in $(seq 1 90); do
+            if docker exec ci-postgres pg_isready -U studybuddy -d studybuddy >/dev/null 2>&1 \
+              && docker exec ci-redis redis-cli ping >/dev/null 2>&1; then
+              infra_ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$infra_ready" != "1" ]; then
+            cat "$RUNNER_TEMP/infra.log"
+            exit 1
+          fi
+          npm run test:endpoint
+          wait "$static_pid"
 
-  # 单测分片：Vitest --shard 并行 + blob 报告供合并（ADR-0048）
+      - name: Stop infra
+        if: always() && steps.tier.outputs.tier != 'file-only'
+        run: docker rm -f ci-postgres ci-redis || true
+
   unit-tests:
-    name: Unit tests (${{ matrix.shard }}/4)
+    name: Unit tests (${{ matrix.shard }}/5)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -284,20 +304,20 @@ jobs:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
 
-      - name: Unit tests shard ${{ matrix.shard }}/4
+      - name: Unit tests shard ${{ matrix.shard }}/5
         if: steps.tier.outputs.tier != 'file-only'
         env:
           CHANGED_SRC: ${{ steps.tier.outputs.changed_src }}
         run: |
           if [ -z "$CHANGED_SRC" ]; then
             echo "无 src 变更:退化纯单测,不跑覆盖率门禁"
-            npm run test -- --shard=${{ matrix.shard }}/4 --reporter=blob
+            npm run test -- --shard=${{ matrix.shard }}/5 --reporter=blob
           else
             args=""
             while IFS= read -r f; do
               [ -n "$f" ] && args="$args --coverage.include $f"
             done <<< "$CHANGED_SRC"
-            npm run test:report -- --shard=${{ matrix.shard }}/4 --reporter=blob $args
+            npm run test:report -- --shard=${{ matrix.shard }}/5 --reporter=blob $args
           fi
 
       - name: Upload blob report
@@ -310,68 +330,6 @@ jobs:
           retention-days: 1
 
   # 合并分片 blob 报告、执行增量覆盖率阈值并渲染摘要（无 needs，轮询分片完成）
-  endpoint:
-    name: Endpoint tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Classify changes
-        id: tier
-        env:
-          USE_GIT_DIFF: "true"
-          GITHUB_BASE_REF: ${{ github.base_ref }}
-        run: node scripts/ci/classify-changes.mjs
-
-      - name: file-only shortcut
-        if: steps.tier.outputs.tier == 'file-only'
-        run: echo "file-only 变更：跳过接口测试"
-
-      - name: Restore node_modules
-        if: steps.tier.outputs.tier != 'file-only'
-        id: node-modules
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
-
-      - name: Setup Node
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-
-      - name: Setup pnpm
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Install dependencies
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Save node_modules cache
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
-
-      - name: Start infra
-        if: steps.tier.outputs.tier != 'file-only'
-        run: bash scripts/ci/start-infra.sh
-
-      - name: Endpoint tests (Vitest)
-        if: steps.tier.outputs.tier != 'file-only'
-        run: npm run test:endpoint
-
-      - name: Stop infra
-        if: always() && steps.tier.outputs.tier != 'file-only'
-        run: docker rm -f ci-postgres ci-redis || true
-
-  # E2E 分片：medium 档，8 分片各自构建并起服务并行跑
   e2e:
     name: E2E (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest

@@ -3,11 +3,11 @@ const TOKEN = process.env.GITHUB_TOKEN ?? "";
 const RUN_ID = process.env.GITHUB_RUN_ID ?? "";
 const TIER = process.env.TIER ?? "medium";
 const E2E_SHARDS = Number(process.env.E2E_SHARD_TOTAL ?? "6");
-const POLL_INTERVAL_MS = 2000;
+const POLL_INTERVAL_MS = 1000;
 const TIMEOUT_MS = 20 * 60 * 1000;
 
 function expectedJobs(tier) {
-  const names = ["Static checks", "Endpoint tests"];
+  const names = ["Static checks"];
   if (tier === "medium") {
     for (let shard = 1; shard <= E2E_SHARDS; shard += 1) {
       names.push(`E2E (${shard}/${E2E_SHARDS})`);
