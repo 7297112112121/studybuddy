@@ -11,6 +11,7 @@ import json
 import logging
 
 from agentscope.message import TextBlock, ToolResultState
+from agentscope.permission import PermissionBehavior, PermissionDecision
 from agentscope.tool import FunctionTool, ToolChunk
 
 from adapters.bank import create_questions
@@ -94,4 +95,10 @@ def create_quiz_generate_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(quiz_generate_tool)
+    return FunctionTool(
+        quiz_generate_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部出题入库工具，无需确认。",
+        ),
+    )

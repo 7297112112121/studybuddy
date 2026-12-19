@@ -125,6 +125,13 @@ def _ok_data(payload: Any) -> Any:
     raise InternalApiError(str(payload.get("error", "LOAD_FAILED")))
 
 
+def ensure_ok(payload: Any) -> None:
+    """`{ok}` 判别联合成功臂校验（无载荷写端点用）：ok 臂放行，失败臂
+    原样带码。"""
+    if payload.get("ok") is not True:
+        raise InternalApiError(str(payload.get("error", "LOAD_FAILED")))
+
+
 async def fetch_ok_data(path: str, cookie: str, params: dict[str, str]) -> Any:
     """统一接口读端点通用形（用户 cookie 透传）：`{ok:true}` 返回 data
     载荷，失败臂原样带码。"""

@@ -156,7 +156,13 @@ def create_classroom_create_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(classroom_create_tool)
+    return FunctionTool(
+        classroom_create_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部课堂代码创建工具，无需确认。",
+        ),
+    )
 
 
 def create_classroom_update_tool(credential: dict[str, str]) -> FunctionTool:
@@ -242,7 +248,13 @@ def create_classroom_update_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(classroom_update_tool)
+    return FunctionTool(
+        classroom_update_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部课堂代码改写工具，无需确认。",
+        ),
+    )
 
 
 def create_classroom_set_language_tool(
@@ -331,7 +343,13 @@ def create_classroom_set_language_tool(
             is_last=True,
         )
 
-    return FunctionTool(classroom_set_language_tool)
+    return FunctionTool(
+        classroom_set_language_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部课堂代码语言切换工具，无需确认。",
+        ),
+    )
 
 
 def create_classroom_rename_tool(credential: dict[str, str]) -> FunctionTool:
@@ -396,7 +414,13 @@ def create_classroom_rename_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(classroom_rename_tool)
+    return FunctionTool(
+        classroom_rename_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部课堂代码重命名工具，无需确认。",
+        ),
+    )
 
 
 def create_classroom_delete_tool(credential: dict[str, str]) -> FunctionTool:
@@ -518,4 +542,10 @@ def create_classroom_delete_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(classroom_delete_tool)
+    return FunctionTool(
+        classroom_delete_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部课堂代码删除工具：删除确认由工具两段式流程守护，无需额外确认。",
+        ),
+    )

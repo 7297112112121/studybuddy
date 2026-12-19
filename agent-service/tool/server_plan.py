@@ -162,7 +162,13 @@ def create_plan_create_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(plan_create_tool)
+    return FunctionTool(
+        plan_create_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部计划创建工具，无需确认。",
+        ),
+    )
 
 
 def create_plan_create_entry_tool(credential: dict[str, str]) -> FunctionTool:
@@ -258,7 +264,13 @@ def create_plan_create_entry_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(plan_create_entry_tool)
+    return FunctionTool(
+        plan_create_entry_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部计划日程新增工具，无需确认。",
+        ),
+    )
 
 
 def create_plan_collect_tool(credential: dict[str, str]) -> FunctionTool:
@@ -326,7 +338,13 @@ def create_plan_collect_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(plan_collect_tool)
+    return FunctionTool(
+        plan_collect_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部计划日程收纳工具，无需确认。",
+        ),
+    )
 
 
 def create_plan_rename_tool(credential: dict[str, str]) -> FunctionTool:
@@ -392,7 +410,13 @@ def create_plan_rename_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(plan_rename_tool)
+    return FunctionTool(
+        plan_rename_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部计划重命名工具，无需确认。",
+        ),
+    )
 
 
 def create_plan_remove_tool(credential: dict[str, str]) -> FunctionTool:
@@ -460,7 +484,13 @@ def create_plan_remove_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(plan_remove_tool)
+    return FunctionTool(
+        plan_remove_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部计划日程移出工具，无需确认。",
+        ),
+    )
 
 
 def create_plan_delete_tool(credential: dict[str, str]) -> FunctionTool:
@@ -583,4 +613,10 @@ def create_plan_delete_tool(credential: dict[str, str]) -> FunctionTool:
             is_last=True,
         )
 
-    return FunctionTool(plan_delete_tool)
+    return FunctionTool(
+        plan_delete_tool,
+        permission=PermissionDecision(
+            behavior=PermissionBehavior.ALLOW,
+            message="内部计划删除工具：删除确认由工具两段式流程守护，无需额外确认。",
+        ),
+    )
