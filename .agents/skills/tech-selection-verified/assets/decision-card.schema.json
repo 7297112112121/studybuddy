@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "tech-selection-verified decision card",
+  "type": "object",
+  "required": [
+    "conclusion",
+    "verification_summary",
+    "why_not_others",
+    "eliminated_candidates",
+    "manual_review",
+    "evidence"
+  ],
+  "properties": {
+    "conclusion": {
+      "type": "object",
+      "required": ["verdict", "recommended"],
+      "properties": {
+        "verdict": {"type": "string"},
+        "recommended": {"type": "array", "items": {"type": "string"}}
+      },
+      "additionalProperties": true
+    },
+    "verification_summary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["candidate", "ecosystem", "verdict", "checks"],
+        "properties": {
+          "candidate": {"type": "string"},
+          "ecosystem": {"type": "string"},
+          "verdict": {"type": "string"},
+          "checks": {"type": "object"}
+        },
+        "additionalProperties": true
+      }
+    },
+    "why_not_others": {"type": "array", "items": {"type": "string"}},
+    "eliminated_candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["candidate", "ecosystem", "verdict", "disqualifying_facts"],
+        "properties": {
+          "candidate": {"type": "string"},
+          "ecosystem": {"type": "string"},
+          "verdict": {"type": "string"},
+          "disqualifying_facts": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": true
+      }
+    },
+    "manual_review": {"type": "array", "items": {"type": "string"}},
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["candidate", "check", "source", "queried_at", "evidence"],
+        "properties": {
+          "candidate": {"type": "string"},
+          "check": {"type": "string"},
+          "source": {"type": "string"},
+          "queried_at": {"type": "string"},
+          "evidence": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}
