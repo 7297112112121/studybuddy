@@ -108,6 +108,7 @@ def _extract_json_array(text: str) -> list:
     return json.loads(cleaned[start : end + 1])
 
 
+@grading_router.post("/grading")
 async def grade_short_answer(
     request: GradingRequest,
     user_id: str = Depends(get_current_user_id),
