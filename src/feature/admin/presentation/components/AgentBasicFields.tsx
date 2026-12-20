@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { AdminAgentView } from "@/feature/admin/validation";
 import type { ModelConfigView } from "@/feature/model-config/validation";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 
 type AgentBasicFieldsProps = {
   draft: AdminAgentView;
@@ -83,6 +84,24 @@ export default function AgentBasicFields({
             {t("config.error.modelConfig")}
           </p>
         )}
+      </section>
+      <section className="flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <Label
+            className="text-xs text-muted-foreground"
+            htmlFor="agent-memory"
+          >
+            {t("config.field.memoryEnabled")}
+          </Label>
+          <Switch
+            id="agent-memory"
+            checked={draft.memoryEnabled ?? false}
+            disabled={disabled || presetLock}
+            onCheckedChange={(checked) =>
+              onDraftChange({ ...draft, memoryEnabled: checked })
+            }
+          />
+        </div>
       </section>
       <section className="flex flex-col gap-1">
         <Label className="text-xs text-muted-foreground" htmlFor="agent-prompt">

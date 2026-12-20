@@ -49,6 +49,7 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       chatPreviews: "/api/chat/previews",
       chatSessions: "/api/chat/sessions",
       internalAgentOwners: "/api/internal/agent-owners",
+      internalAgentMemory: "/api/internal/agent-memory",
       internalCalendarConfirmRequests:
         "/api/internal/calendar/confirm-requests",
       internalClassroomConfirmRequests:

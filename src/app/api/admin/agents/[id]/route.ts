@@ -7,6 +7,7 @@ import {
   NO_INPUT_SCHEMA,
 } from "@/app/api/contract";
 import { adminUpdateAgent } from "@/share/ai/agent-client";
+import { setAgentMemoryEnabled } from "@/feature/agent-publish/application/usecases/service";
 import { upsertAgentModelBinding } from "@/feature/model-config/application/usecases/service";
 import { deleteAdminAgent } from "@/feature/admin/application/usecases/service";
 import { isPresetInstance } from "@/feature/preset-agent/application/usecases/queries";
@@ -33,7 +34,7 @@ export async function PATCH(
     request,
     body,
     adminAgentUpdateSchema,
-    async (_userId, input) => {
+    async (userId, input) => {
       // AXY-50 防御臂(BR-03 双保险前半):预定义实例不可整表单修改,
       // 白名单唯一变更通道是 model-binding 端点;拦截先行框架未动
       if (await isPresetInstance(id)) {
@@ -41,7 +42,12 @@ export async function PATCH(
       }
       const view = await adminUpdateAgent(id, input, cookie);
       await upsertAgentModelBinding(id, input.modelConfigId);
-      return view;
+      if (input.memoryEnabled !== undefined) {
+        await setAgentMemoryEnabled(id, input.memoryEnabled, userId);
+      }
+      return input.memoryEnabled === undefined
+        ? view
+        : { ...view, memoryEnabled: input.memoryEnabled };
     },
   );
   return respondWith(result);

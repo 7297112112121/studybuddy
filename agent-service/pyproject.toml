@@ -7,6 +7,8 @@ dependencies = [
     "asyncpg>=0.32.0",
     "fastapi",
     "httpx",
+    "mem0ai>=2.2.1,<2.3",
+    "psycopg[binary,pool]>=3.3.10,<3.4",
     "pydantic",
     "redis>=5",
     "uvicorn",

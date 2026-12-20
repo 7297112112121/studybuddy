@@ -21,6 +21,7 @@ import {
   deleteAgentPublishState,
   initAgentPublishState,
   listVisibleAgents,
+  setAgentMemoryEnabled,
   setAgentPublishState,
 } from "@/feature/agent-publish/application/usecases/service";
 
@@ -259,6 +260,31 @@ describe("listVisibleAgents 用户侧过滤", () => {
     const visible = await listVisibleAgents("cookie");
 
     expect(visible.map((agent) => agent.id)).toEqual(["agt-1"]);
+  });
+});
+
+describe("setAgentMemoryEnabled 记忆开关落库（AXY-57）", () => {
+  it("按 agentId upsert memoryEnabled 且不触碰 published，并留痕", async () => {
+    const { valuesMock, conflictMock } = stubInsert();
+
+    await setAgentMemoryEnabled("agt-1", true, "admin-1");
+
+    expect(insertMock).toHaveBeenCalledWith(agentPublishState);
+    expect(valuesMock.mock.calls[0]?.[0]).toMatchObject({
+      agentId: "agt-1",
+      memoryEnabled: true,
+    });
+    expect(conflictMock.mock.calls[0]?.[0]).toMatchObject({
+      target: agentPublishState.agentId,
+    });
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        operatorId: "admin-1",
+        agentId: "agt-1",
+        memoryEnabled: true,
+      }),
+      expect.any(String),
+    );
   });
 });
 

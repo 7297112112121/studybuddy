@@ -59,6 +59,26 @@ export async function initAgentPublishState(agentId: string): Promise<void> {
   await db.insert(agentPublishState).values({ agentId, published: false });
 }
 
+/** 作用:设置 agent 长期记忆开关(AXY-57,BR-01):幂等 upsert
+ *  memory_enabled(不动 published)并 pino 留痕(EV-01)。 */
+export async function setAgentMemoryEnabled(
+  agentId: string,
+  enabled: boolean,
+  operatorId: string,
+): Promise<void> {
+  await db
+    .insert(agentPublishState)
+    .values({ agentId, memoryEnabled: enabled })
+    .onConflictDoUpdate({
+      target: agentPublishState.agentId,
+      set: { memoryEnabled: enabled, updatedAt: new Date() },
+    });
+  logger.info(
+    { operatorId, agentId, memoryEnabled: enabled },
+    "agent 记忆开关变更",
+  );
+}
+
 /** 清理指定 agent 的发布状态行(agent 删除链挂接,防残留)。 */
 export async function deleteAgentPublishState(agentId: string): Promise<void> {
   await db

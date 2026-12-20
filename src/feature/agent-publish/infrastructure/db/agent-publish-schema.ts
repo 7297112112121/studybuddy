@@ -14,6 +14,7 @@ const pgTable = snakeCase.table;
 export const agentPublishState = pgTable("agent_publish_state", {
   agentId: text().primaryKey(),
   published: boolean().notNull().default(false),
+  memoryEnabled: boolean("memory_enabled").notNull().default(false),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

@@ -169,6 +169,15 @@ describe("diffFieldKeys 草稿逐字段对比", () => {
     expect(diffFieldKeys(AGENT, { ...AGENT, name: "乙" })).toEqual(["name"]);
   });
 
+  it("长期记忆开关偏离:返回 memoryEnabled（AXY-57）", () => {
+    expect(
+      diffFieldKeys(
+        { ...AGENT, memoryEnabled: false },
+        { ...AGENT, memoryEnabled: true },
+      ),
+    ).toEqual(["memoryEnabled"]);
+  });
+
   it("summarySchema 内容一致(对象引用不同):视为未改动", () => {
     const draft: AdminAgentView = {
       ...AGENT,

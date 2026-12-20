@@ -277,6 +277,7 @@ export const useAdminAgentsStore = create<AdminAgentsState>()((set, get) => ({
       systemPrompt: draft.systemPrompt,
       chatConfig: draft.chatConfig,
       modelConfigId: draft.modelConfigId ?? "",
+      memoryEnabled: draft.memoryEnabled ?? false,
     });
     if (!result.ok) {
       set({ saveError: true });

@@ -661,3 +661,37 @@ describe("AXY-29 引导配置退役", () => {
     expect(screen.queryByLabelText("开头提示词")).toBeNull();
   });
 });
+
+describe("AXY-57 长期记忆开关（前端骨架红靶）", () => {
+  it("基础区呈现长期记忆开关且默认关闭", () => {
+    renderForm();
+
+    const toggle = screen.getByRole("switch", { name: "长期记忆" });
+    expect(toggle.getAttribute("data-state")).toBe("unchecked");
+  });
+
+  it("切换开关经 onDraftChange 上抛带 memoryEnabled 的整对象", () => {
+    const onDraftChange = renderForm({
+      draft: { ...DRAFT, memoryEnabled: false },
+    });
+
+    fireEvent.click(screen.getByRole("switch", { name: "长期记忆" }));
+
+    expect(onDraftChange).toHaveBeenCalledWith({
+      ...DRAFT,
+      memoryEnabled: true,
+    });
+  });
+
+  it("预定义实例锁定关闭：开关禁用且切换不触发上抛", () => {
+    const onDraftChange = renderForm({
+      draft: { ...DRAFT, memoryEnabled: false },
+      isPreset: true,
+    });
+
+    const toggle = screen.getByRole("switch", { name: "长期记忆" });
+    expect((toggle as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(toggle);
+    expect(onDraftChange).not.toHaveBeenCalled();
+  });
+});

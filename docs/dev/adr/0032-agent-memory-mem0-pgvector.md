@@ -7,7 +7,7 @@ description: mem0 落自有 PostgreSQL
 
 ## 状态
 
-已接受
+已接受（2026-12-20 条款修订：AXY-57）
 
 ## 日期
 
@@ -26,7 +26,12 @@ description: mem0 落自有 PostgreSQL
 4. 凭据经环境变量注入；
 5. 表结构归属由特性裁定；
 6. 钉 mem0 minor，不足另立 ADR。
-## 备选方案
+
+## 修订（2026-12-20，AXY-57）
+
+- 第 2 条修订：取消经 Next 内网 API 存取；记忆由 agent-service 直连同实例新建独立库 `studybuddy_memory`（启用 pgvector，共用 `studybuddy` 账号），独立于 Next 业务库与 AgentScope 框架库；history 用 agent-service 本地 SQLite，接受单副本约束（多副本前另议）。
+- 依赖钉版：`mem0ai>=2.2.1,<2.3`、`psycopg[binary,pool]>=3.3.10,<3.4`；强制关闭 mem0 遥测（`MEM0_TELEMETRY=false`，禁止未经开发者同意对外上报）。
+- 记忆表结构归属记忆域（agent-service）：mem0 自建集合表与 `agent_memory_last_seen`。
 ### ReMe + pgvector 透传
 - 优点：同样落库。
 - 缺点：第三方透传，有 open 缺陷。

@@ -6,6 +6,7 @@ Alembic）；总线=RedisMessageBus（ADR-0041,连接统一 REDIS_URL,与 Next
 Cookie 整条透传进凭据 holder（会话令牌透传裁决）。启动：uvicorn app:app。
 """
 
+import logging
 import os
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -21,8 +22,10 @@ from access_policy import PlatformAgentAccessPolicy
 from adapters.agent_owners import fetch_agent_owner_ids
 from adapters.auth import fetch_session_user_id
 from adapters.credential_holder import holder_for
+from adapters.memory import fetch_agent_memory_enabled
 from adapters.next_client import InternalApiError
 from adapters.platform_credentials import fetch_platform_credential_refs
+from agent_memory import build_memory_middlewares, memory_router
 from agent_runtime import StudyBuddyAgent
 from calendar_events import CalendarEventBridgeMiddleware
 from classroom_events import ClassroomEventBridgeMiddleware
@@ -53,22 +56,54 @@ REDIS_BUS = RedisMessageBus(
     password=unquote(_redis_parts.password) if _redis_parts.password else None,
 )
 
+logger = logging.getLogger(__name__)
+
+
 async def _domain_event_middlewares(
     user_id: str,
     agent_id: str,
     session_id: str,
 ) -> list:
-    """域事件桥装配（日历桥 + 计划桥 + 课堂代码桥 + 题库桥）：工厂实参形
-    与框架对齐（(user_id, agent_id, session_id)，工厂作用域不含 bus——闭包
-    取本文件模块级 REDIS_BUS, 与传入 create_app 的为同一实例）；会话标识
-    随工厂写入凭据 holder, 供写工具审计留痕。"""
+    """域事件桥与长期记忆装配（AXY-57）：工厂实参形与框架对齐
+    （(user_id, agent_id, session_id)，工厂作用域不含 bus——闭包取本文件
+    模块级 REDIS_BUS, 与传入 create_app 的为同一实例）；会话标识随工厂写入
+    凭据 holder, 供写工具审计留痕。记忆开关读取/中间件构造失败一律留痕
+    降级（BR-08），不阻断对话。"""
     holder_for(user_id)["session_id"] = session_id
-    return [
+    middlewares = [
         CalendarEventBridgeMiddleware(REDIS_BUS, session_id),
         PlanEventBridgeMiddleware(REDIS_BUS, session_id),
         ClassroomEventBridgeMiddleware(REDIS_BUS, session_id),
         QuizEventBridgeMiddleware(REDIS_BUS, session_id),
     ]
+    try:
+        memory_enabled = await fetch_agent_memory_enabled(agent_id)
+    except InternalApiError:
+        logger.warning(
+            "agent 记忆开关取数失败，按关闭处理 agent=%s", agent_id
+        )
+        memory_enabled = False
+    except Exception:  # noqa: BLE001
+        logger.warning(
+            "agent 记忆开关处理异常，按关闭处理 agent=%s",
+            agent_id,
+            exc_info=True,
+        )
+        memory_enabled = False
+    if memory_enabled:
+        try:
+            middlewares.extend(
+                build_memory_middlewares(
+                    user_id=user_id, agent_id=agent_id
+                )
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning(
+                "记忆中间件构造失败，跳过记忆能力 agent=%s",
+                agent_id,
+                exc_info=True,
+            )
+    return middlewares
 
 
 app = create_app(
@@ -113,3 +148,6 @@ app.dependency_overrides[_framework_user_id] = _authenticated_user_id
 # 简答批改端点(AXY-46):轻量批改通道(create_app 返回 FastAPI 实例,
 # 自定义路由挂载;鉴权经同一 dependency_overrides 会话校验)
 app.include_router(grading_router)
+
+# 账号记忆清除入口（AXY-57 预留，注销流程接入）
+app.include_router(memory_router)
