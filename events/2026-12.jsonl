@@ -246,3 +246,4 @@
 {"seq":246,"task_id":"DOC-17","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"3efaa569c8f2373a87269e92b0f6daef7c4cc25f","evidence_hash":"c7e0e42292c23e5762963a2eeec969512a2b59963aa11c9f0a4494674f273e8e","ts":"2026-12-20T14:07:28.529Z","actor":"ci"}
 {"seq":247,"task_id":"DOC-17","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"40ecb13756768565ce4fc9cbfed327a5330540d4","evidence_hash":"","ts":"2026-12-20T14:09:20.984Z","actor":"ci"}
 {"seq":248,"task_id":"AXY-58","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-20T14:12:03.602Z","actor":"7297112112121"}
+{"seq":249,"task_id":"AXY-58","type":"deps_declared","from_state":null,"to_state":null,"stage":"AXY-31","commit_sha":"","evidence_hash":"","ts":"2026-12-20T14:12:55.579Z","actor":"7297112112121"}
