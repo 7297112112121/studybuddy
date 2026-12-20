@@ -37,3 +37,4 @@ sidebar_position: 10
 | AXY-53 | 已批准 | P1 | 2026-12-20 | [story](./AXY-53-ai-acceptance-replay/story) | — | — |
 | AXY-54 | 已批准 | P1 | 2026-12-20 | [story](./AXY-54-chat-markdown-render/story) | — | — |
 | AXY-55 | 已批准 | P1 | 2026-12-20 | [story](./AXY-55-workbench-cards/story) | — | — |
+| AXY-56 | 已批准 | P2 | 2026-12-20 | [story](./AXY-56-workbench-code-reader/story) | — | — |
