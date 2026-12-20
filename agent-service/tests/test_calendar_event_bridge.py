@@ -14,7 +14,7 @@ from agentscope.app.message_bus import MessageBusKeys
 from agentscope.message import TextBlock
 from agentscope.tool import ToolChunk
 
-from calendar_events import (
+from events.calendar import (
     CALENDAR_CHANGED_EVENT,
     CALENDAR_DELETE_CONFIRM_EVENT,
     CalendarEventBridgeMiddleware,

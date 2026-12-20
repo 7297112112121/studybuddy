@@ -2,10 +2,10 @@
 agent 中间件,否则变更事件与删除确认卡片无法经会话流送达 Next 侧。"""
 
 from app import _domain_event_middlewares
-from calendar_events import CalendarEventBridgeMiddleware
-from classroom_events import ClassroomEventBridgeMiddleware
-from plan_events import PlanEventBridgeMiddleware
-from quiz_events import QuizEventBridgeMiddleware
+from events.calendar import CalendarEventBridgeMiddleware
+from events.classroom import ClassroomEventBridgeMiddleware
+from events.plan import PlanEventBridgeMiddleware
+from events.quiz import QuizEventBridgeMiddleware
 
 
 async def test_domain_event_middlewares_include_all_four_bridges():

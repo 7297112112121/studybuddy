@@ -6,7 +6,7 @@ fail-closed 门;真库运行归运维执行(dry-run 先行)。
 import pytest
 
 from adapters.next_client import InternalApiError
-from cleanup_legacy_agents import (
+from scripts.cleanup_legacy_agents import (
     BUTLER_NAME,
     plan_cleanup,
     run_cleanup,
@@ -47,7 +47,7 @@ def stub_owners(monkeypatch):
             raise state["raised"]
         return state["owner_ids"]
 
-    import cleanup_legacy_agents
+    import scripts.cleanup_legacy_agents as cleanup_legacy_agents
 
     monkeypatch.setattr(
         cleanup_legacy_agents, "fetch_agent_owner_ids", fake_fetch
@@ -84,7 +84,7 @@ async def test_run_dry_run_lists_without_deleting(stub_owners):
     """dry-run:产出清单但零删除调用(执行前快照纪律)。"""
     storage = FakeStorage()
 
-    import cleanup_legacy_agents
+    import scripts.cleanup_legacy_agents as cleanup_legacy_agents
 
     async def fake_collect(storage_, owner_ids):
         return {
@@ -107,7 +107,7 @@ async def test_run_execute_deletes_each_target(stub_owners):
     """执行臂:逐条经框架存储删除(级联语义归框架,TR-01)。"""
     storage = FakeStorage()
 
-    import cleanup_legacy_agents
+    import scripts.cleanup_legacy_agents as cleanup_legacy_agents
 
     async def fake_collect(storage_, owner_ids):
         return {

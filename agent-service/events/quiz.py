@@ -1,4 +1,4 @@
-"""题库事件桥：AI 出题工具经会话事件流通知前端（形同构 calendar_events.py）。
+"""题库事件桥：AI 出题工具经会话事件流通知前端（形同构 events/calendar.py）。
 
 桥接契约：quiz_generate 工具开始执行时发布 quiz_started（载荷取工具
 入参的科目/章节）；工具回执 ToolChunk.metadata 携 quiz_changed/
@@ -6,9 +6,9 @@ quiz_failed 载荷时逐个发布。事件名与值形与 Next 侧
 src/share/ai/bank-events.ts 契约逐字对齐（硬约束，改动须两侧同步）。
 bus 由应用装配文件（app.py）以模块级 REDIS_BUS 闭包注入工厂——与
 传入 create_app 的为同一实例（工厂实参仅 (user_id, agent_id,
-session_id)，见 calendar_events.py 桥接契约说明）。
+session_id)，见 events/calendar.py 桥接契约说明）。
 
-发布组合复用 calendar_events._publish_session_event（replay 日志追加
+发布组合复用 events.publish.publish_session_event（replay 日志追加
 限长 + 带 _entry_id 实时扇出）。
 """
 
@@ -20,7 +20,7 @@ from agentscope.event import CustomEvent
 from agentscope.middleware import MiddlewareBase
 from agentscope.tool import ToolChunk
 
-from calendar_events import _publish_session_event
+from events.publish import publish_session_event
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +136,7 @@ class QuizEventBridgeMiddleware(MiddlewareBase):
     async def _publish(self, name: str, value: dict) -> None:
         """发布单个会话事件：发布失败仅留痕不阻断（对话可用性优先）。"""
         try:
-            await _publish_session_event(
+            await publish_session_event(
                 self._bus,
                 self._session_id,
                 CustomEvent(name=name, value=value).model_dump(mode="json"),

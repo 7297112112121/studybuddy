@@ -1,7 +1,7 @@
 """服务端课堂代码工具：查询与写（创建/改写/语言切换/重命名/删除两段式，
 AXY-39）。形态逐字对齐 tool/server_plan.py（计划CRUD 同构）：凭据经会话
 闭包注入；写成功回执变更摘要 JSON 入 ToolChunk.content（文本）+ 事件载荷
-入 ToolChunk.metadata（classroom_events.CLASSROOM_CHANGED_EVENT 键）交
+入 ToolChunk.metadata（events.classroom.CLASSROOM_CHANGED_EVENT 键）交
 事件桥中间件发布；删除两段式永不裸删（BR-5）。
 
 删除确认卡片载荷经 metadata（CLASSROOM_DELETE_CONFIRM_EVENT 键）发布，
@@ -17,7 +17,7 @@ from agentscope.message import TextBlock, ToolResultState
 from agentscope.permission import PermissionBehavior, PermissionDecision
 from agentscope.tool import FunctionTool, ToolChunk
 
-from classroom_events import (
+from events.classroom import (
     CLASSROOM_CHANGED_EVENT,
     CLASSROOM_DELETE_CONFIRM_EVENT,
 )

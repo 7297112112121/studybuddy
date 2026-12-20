@@ -69,7 +69,7 @@ def _history_db_path() -> str:
     path = (
         Path(configured)
         if configured
-        else Path(__file__).resolve().parent / ".memory" / "history.db"
+        else Path(__file__).resolve().parent.parent / ".memory" / "history.db"
     )
     path.parent.mkdir(parents=True, exist_ok=True)
     return str(path)

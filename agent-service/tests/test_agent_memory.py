@@ -8,8 +8,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
-import agent_memory
-from agent_memory import (
+import memory.agent_memory as agent_memory
+from memory.agent_memory import (
     FirstTurnMemoryMiddleware,
     PurgeMemoryRequest,
     build_memory_middlewares,

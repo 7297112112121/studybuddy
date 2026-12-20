@@ -18,7 +18,7 @@ from agentscope.tool import ToolBase
 from adapters.credential_holder import holder_for
 from adapters.next_client import InternalApiError
 from adapters.tools import fetch_tool_assembly
-from framework_storage import framework_storage
+from runtime.storage import framework_storage
 from tool.registry import INTERNAL_TOOL_REGISTRY
 
 logger = logging.getLogger(__name__)

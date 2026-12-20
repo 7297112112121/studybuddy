@@ -11,8 +11,8 @@ from types import SimpleNamespace
 from agentscope.app.access import ResourceKind
 from agentscope.message import TextBlock
 
-import grading
-from grading import ChatModelConfigIn, GradingPointOut, GradingRequest, grade_short_answer
+import endpoints.grading as grading
+from endpoints.grading import ChatModelConfigIn, GradingPointOut, GradingRequest, grade_short_answer
 
 CONFIG = ChatModelConfigIn(
     type="dashscope", credential_id="cred-1", model="qwen-x"

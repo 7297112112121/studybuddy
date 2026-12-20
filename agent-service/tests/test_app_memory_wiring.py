@@ -8,10 +8,10 @@ import pytest
 import app as app_module
 from adapters.next_client import InternalApiError
 
-from calendar_events import CalendarEventBridgeMiddleware
-from classroom_events import ClassroomEventBridgeMiddleware
-from plan_events import PlanEventBridgeMiddleware
-from quiz_events import QuizEventBridgeMiddleware
+from events.calendar import CalendarEventBridgeMiddleware
+from events.classroom import ClassroomEventBridgeMiddleware
+from events.plan import PlanEventBridgeMiddleware
+from events.quiz import QuizEventBridgeMiddleware
 
 BRIDGE_TYPES = {
     CalendarEventBridgeMiddleware,
