@@ -33,7 +33,7 @@ export default function PracticeSidePanel({
   const t = useTranslations("practice");
 
   return (
-    <aside className="flex min-h-0 flex-1 flex-col gap-6">
+    <aside className="flex min-h-0 min-w-0 flex-1 flex-col gap-6">
       <ProgressPanel
         answeredCount={progress.answered.length}
         skippedCount={progress.skipped.length}
