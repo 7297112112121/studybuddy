@@ -8,13 +8,13 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 
 import { useEntryForm } from "../actions/forms";
 import EntryFieldRow from "./EntryFieldRow";
+import EntryTimeRangeFields from "./EntryTimeRangeFields";
 
 type EntryFormProps = {
   /** 所选日期（新建模式提交日期；编辑模式被日期控件初值覆盖）。 */
@@ -81,46 +81,16 @@ export default function EntryForm({
         />
       </EntryFieldRow>
 
-      {/* 启用时间范围:关闭=无时间条目,起止输入禁用 */}
-      <div className="flex items-center justify-between">
-        <span className="text-sm">{t("form.timeRangeToggle")}</span>
-        <Switch
-          aria-label={t("form.timeRangeToggle")}
-          checked={form.timeRangeEnabled}
-          onCheckedChange={form.onTimeRangeChange}
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <EntryFieldRow
-          id="calendar-entry-start"
-          label={t("form.startTimeLabel")}
-          error={form.fieldErrors.startTime}
-        >
-          <Input
-            id="calendar-entry-start"
-            type="datetime-local"
-            step={60}
-            value={form.startTime}
-            disabled={!form.timeRangeEnabled}
-            onChange={form.onStartTimeChange}
-          />
-        </EntryFieldRow>
-        <EntryFieldRow
-          id="calendar-entry-end"
-          label={t("form.endTimeLabel")}
-          error={form.fieldErrors.endTime}
-        >
-          <Input
-            id="calendar-entry-end"
-            type="datetime-local"
-            step={60}
-            value={form.endTime}
-            disabled={!form.timeRangeEnabled || form.startTime === ""}
-            onChange={form.onEndTimeChange}
-          />
-        </EntryFieldRow>
-      </div>
+      <EntryTimeRangeFields
+        timeRangeEnabled={form.timeRangeEnabled}
+        startTime={form.startTime}
+        endTime={form.endTime}
+        startTimeError={form.fieldErrors.startTime}
+        endTimeError={form.fieldErrors.endTime}
+        onTimeRangeChange={form.onTimeRangeChange}
+        onStartTimeChange={form.onStartTimeChange}
+        onEndTimeChange={form.onEndTimeChange}
+      />
 
       {form.editing && showDateField && (
         <EntryFieldRow
