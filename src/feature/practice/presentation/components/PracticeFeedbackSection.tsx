@@ -48,6 +48,17 @@ export default function PracticeFeedbackSection({
   onRetrySubmit,
 }: PracticeFeedbackSectionProps) {
   const t = useTranslations("practice");
+  // 历史已答客观题回显(AC-3):无本轮回执/本地判定/失败态时按进度条目
+  // 呈现判定结果;客观题判定值域为 correct/wrong
+  const objectiveEchoResult =
+    !isSubjective &&
+    answeredItem !== undefined &&
+    answeredItem.result !== "partial" &&
+    settled === null &&
+    localJudge === null &&
+    !submitError
+      ? answeredItem.result
+      : null;
 
   return (
     <>
@@ -106,6 +117,12 @@ export default function PracticeFeedbackSection({
             onRetry={onRetrySubmit}
           />
         )}
+      {objectiveEchoResult !== null && current && (
+        <JudgmentFeedback
+          kind={objectiveEchoResult}
+          correctAnswer={current.answer}
+        />
+      )}
     </>
   );
 }
