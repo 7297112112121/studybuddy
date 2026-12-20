@@ -74,7 +74,13 @@ export async function listToolAssembly(agentId: string): Promise<ToolAssembly> {
 
   const tools = rows.map((row) =>
     row.category === "internal"
-      ? { kind: "internal" as const, key: row.key ?? "" }
+      ? {
+          kind: "internal" as const,
+          key: row.key ?? "",
+          ...(row.credentialId !== null
+            ? { credentialId: row.credentialId }
+            : {}),
+        }
       : {
           kind: "mcp" as const,
           name: row.name,

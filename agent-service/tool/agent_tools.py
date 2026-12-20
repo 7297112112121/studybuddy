@@ -40,6 +40,8 @@ async def assemble_tools(
 
     tools: list[ToolBase] = []
     credential = holder_for(user_id)
+    refs: dict[str, str] = {}
+    refs_loaded = False
     for entry in entries:
         try:
             if entry["kind"] == "internal":
@@ -49,7 +51,31 @@ async def assemble_tools(
                         "内部工具 key 未注册，跳过 key=%s", entry["key"]
                     )
                     continue
-                tools.append(spec.factory(credential))
+                if not spec.requires_credential:
+                    tools.append(spec.factory(credential))
+                    continue
+                if not refs_loaded:
+                    loaded = await _load_platform_refs()
+                    refs_loaded = True
+                    if loaded is not None:
+                        refs = loaded
+                credential_id = entry.get("credentialId")
+                api_key = ""
+                if isinstance(credential_id, str) and credential_id != "":
+                    owner = refs.get(credential_id)
+                    if owner is not None:
+                        api_key = await _read_tool_api_key(
+                            owner, credential_id
+                        )
+                tools.append(
+                    spec.factory(
+                        {
+                            **credential,
+                            "agent_id": agent_id,
+                            "tool_api_key": api_key,
+                        }
+                    )
+                )
                 continue
             tools.extend(await _assemble_mcp(entry))
         except Exception:
@@ -60,6 +86,42 @@ async def assemble_tools(
                 exc_info=True,
             )
     return tools
+
+
+async def _load_platform_refs() -> dict[str, str] | None:
+    """平台凭据引用清单反查(credentialId → ownerId);失败按未配置降级。"""
+    from adapters.platform_credentials import fetch_platform_credential_refs
+
+    try:
+        pairs = await fetch_platform_credential_refs()
+    except InternalApiError:
+        logger.warning(
+            "平台凭据引用清单取数失败，联网搜索密钥按未配置降级"
+        )
+        return None
+    return {credential_id: owner_id for owner_id, credential_id in pairs}
+
+
+async def _read_tool_api_key(owner: str, credential_id: str) -> str:
+    """框架凭据存储读取工具密钥(api_key);缺失/异常降级为空串。"""
+    try:
+        record = await framework_storage().get_credential(
+            owner, credential_id
+        )
+    except Exception:
+        logger.warning(
+            "工具凭据解析失败 credential_id=%s",
+            credential_id,
+            exc_info=True,
+        )
+        return ""
+    if record is None:
+        return ""
+    data = getattr(record, "data", None)
+    if not isinstance(data, dict):
+        return ""
+    api_key = data.get("api_key")
+    return api_key if isinstance(api_key, str) else ""
 
 
 async def _assemble_mcp(entry: dict) -> list[ToolBase]:

@@ -8,6 +8,15 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import AdminToolsClient from "@/feature/admin/presentation/components/AdminToolsClient";
+
+const router = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => router,
+}));
 import {
   TOOL_GROUP_WEB_SEARCH,
   type AdminToolView,

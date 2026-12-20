@@ -7,7 +7,7 @@ import { desc, eq } from "drizzle-orm";
 import type { InferSelectModel } from "drizzle-orm";
 
 import { db } from "@/config/db";
-import { agentModelBinding, modelConfig } from "@/db/schema";
+import { agentModelBinding, modelConfig, tool } from "@/db/schema";
 import type { ModelConfigView } from "@/feature/model-config/validation";
 
 type ModelConfigRow = InferSelectModel<typeof modelConfig>;
@@ -59,16 +59,37 @@ export async function getChatSessionModelConfig(
 }
 
 /** 作用:读平台凭据引用清单(ownerId+credentialId,跨属主策略反查用),
- *  供 python 内部端点 /api/internal/platform-credentials 消费。 */
+ *  供 python 内部端点 /api/internal/platform-credentials 消费;并集
+ *  模型配置与工具域已配置凭据引用并按 (ownerId, credentialId) 去重。 */
 export async function listPlatformCredentialRefs(): Promise<
   { ownerId: string; credentialId: string }[]
 > {
-  return db
+  const modelRows = await db
     .select({
       ownerId: modelConfig.ownerId,
       credentialId: modelConfig.credentialId,
     })
     .from(modelConfig);
+  const toolRows = await db
+    .select({
+      ownerId: tool.ownerId,
+      credentialId: tool.credentialId,
+    })
+    .from(tool);
+  const seen = new Set<string>();
+  const refs: { ownerId: string; credentialId: string }[] = [];
+  for (const row of [...modelRows, ...toolRows]) {
+    if (row.credentialId === null || row.credentialId === "") {
+      continue;
+    }
+    const key = `${row.ownerId}\u0000${row.credentialId}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    refs.push({ ownerId: row.ownerId, credentialId: row.credentialId });
+  }
+  return refs;
 }
 
 /** 作用:读全部 agent→模型绑定行(admin agent 清单合并视图用)。 */
