@@ -1,6 +1,6 @@
 /**
  * 投送域的 drizzle 表定义;wire 契约在 src/feature/dispatch/validation.ts(校验
- * 单一真源)。定时投送规则是 Next 侧业务数据(ADR-0034),agent 本体与
+ * 单一真源)。定时投送规则是 Next 侧业务数据(ADR-0029),agent 本体与
  * 框架 schedule 记录在框架存储(python 侧),本表以框架 agent id 为键、
  * 不设外键;调度注册真值在框架 schedule 记录,簿记表只持映射。
  */

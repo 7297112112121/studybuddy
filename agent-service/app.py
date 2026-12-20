@@ -1,7 +1,7 @@
 """服务装配一等文件：agentscope.app 服务运行时组装。
 
 存储=AsyncSQLAlchemyStorage 独立库 studybuddy_agent（平台表归框架
-Alembic）；总线=RedisMessageBus（ADR-0041,连接统一 REDIS_URL,与 Next
+Alembic）；总线=RedisMessageBus（ADR-0029,连接统一 REDIS_URL,与 Next
 侧同源变量）；鉴权经 dependency_overrides 接 better-auth 会话校验，
 Cookie 整条透传进凭据 holder（会话令牌透传裁决）。启动：uvicorn app:app。
 """
@@ -45,7 +45,7 @@ WORKSPACE_DIR = os.environ.get(
     str(Path(__file__).resolve().parent / ".workspaces"),
 )
 
-# 事件总线连接(ADR-0041):统一 REDIS_URL,与 Next 侧同源变量;
+# 事件总线连接(ADR-0029):统一 REDIS_URL,与 Next 侧同源变量;
 # URL 形拆解为总线构造参数(缺省 localhost:6379)。
 _REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379")
 _redis_parts = urlsplit(_REDIS_URL)

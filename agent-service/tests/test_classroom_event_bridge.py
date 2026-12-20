@@ -1,7 +1,7 @@
 """课堂代码事件桥中间件场景单测(AXY-39,形态对齐 test_plan_event_bridge):
 工具写事件载荷入 ToolChunk.metadata,中间件 on_acting 读并发。
 
-桩接边界(ADR-0040):发布组合的桩面为桩 bus 的 log_append/publish 两
+桩接边界(ADR-0029):发布组合的桩面为桩 bus 的 log_append/publish 两
 公共方法;next_handler 产出为真值;逐例隔离自动还原。事件名与值形以
 Next 侧 src/share/ai/classroom-events.ts 契约为真值表,逐字对齐断言先行。
 """

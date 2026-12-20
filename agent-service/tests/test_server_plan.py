@@ -2,7 +2,7 @@
 删除,P-01~P-08,场景编号对照 product_design 场景建模与测试先行步骤
 《场景测试用例表》)。
 
-桩接边界(ADR-0040):adapters 取数为桩面,registry 为真值表;
+桩接边界(ADR-0029):adapters 取数为桩面,registry 为真值表;
 monkeypatch 逐例隔离自动还原。断言预留,预期红,等待工厂实现。
 """
 

@@ -1,4 +1,4 @@
-"""简答批改端点单测(AXY-46/AXY-51;桩面=框架构件 ADR-0040:CredentialFactory
+"""简答批改端点单测(AXY-46/AXY-51;桩面=框架构件 ADR-0029:CredentialFactory
 与模型调用以桩替换,access 为直注桩对象,经端点函数直调)。回执 wire 形
 真值表=Next 侧 agentGradingResultSchema(src/share/ai/agent-client.ts,
 pointText camelCase 逐字对齐,改动须两侧同步)。AXY-51:载荷增 agent_id,

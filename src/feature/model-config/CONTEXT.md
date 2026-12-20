@@ -14,6 +14,6 @@ AI 会话进入本域开发前必读;全局纪律见根 AGENTS.md。
 - 错误码:无独立错误码文件;AI_MODEL_CONFIG_IN_USE(删除被绑定配置,HTTP 409)登记于 `src/share/ai/error.ts`
 - 本域特有纪律与技术债:
   - ADR-0029 硬约束「模型接入一律经 Credential 配置切换,禁止代码硬编码提供方」
-  - ADR-0034 AI 服务持久化边界(python 无持久层,持久化归 Next)
+  - ADR-0029 AI 服务持久化边界(python 无持久层,持久化归 Next)
   - ADR-0033 读写经统一 HTTP 接口
 - 未决项:schema 文件头注与 validation.ts 职责表述不一致(头注写「入参契约在 admin 域 request.ts」,validation.ts 自称单一真源),待核对是否待更新;providerType 注册表数量「11 种」仅见于 schema 注释,与 GET credential-types 动态返回的一致性待核对

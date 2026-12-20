@@ -15,7 +15,7 @@ AI 会话进入本域开发前必读;全局纪律见根 AGENTS.md。
 - 错误码:无独立错误码文件;工具相关域码登记于 `src/share/ai/error.ts`:`AI_TOOL_MISSING`(404)、`AI_TOOL_DISABLED`(409)、`AI_TOOL_KICK_REQUIRED`(409);公共码同 admin
 - 本域特有纪律与技术债:
   - ADR-0029 AgentScope:Toolkit 注册工具(含 MCP);工具装配清单是 python 反查内部读端点
-  - ADR-0034:python 无持久层,工具元数据真源在 Next 库
+  - ADR-0029:python 无持久层,工具元数据真源在 Next 库
   - 禁用即物理踢出(同事务删 agent_tool_binding);确认弹窗 `confirmKick` 是服务端防线非仅前端
   - 敏感 header/env 值应入凭据 payload,契约只约束形状不做密钥识别
 - 未决项:未发现
