@@ -9,7 +9,7 @@ from agentscope.message import TextBlock, ToolResultState
 from agentscope.permission import PermissionBehavior, PermissionDecision
 from agentscope.tool import FunctionTool, ToolChunk
 
-from calendar_events import (
+from events.calendar import (
     CALENDAR_CHANGED_EVENT,
     CALENDAR_DELETE_CONFIRM_EVENT,
 )

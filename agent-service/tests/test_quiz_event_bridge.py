@@ -10,7 +10,7 @@ import pytest
 from agentscope.message import TextBlock
 from agentscope.tool import ToolChunk
 
-from quiz_events import (
+from events.quiz import (
     QUIZ_CHANGED_EVENT,
     QUIZ_FAILED_EVENT,
     QUIZ_GENERATE_TOOL_NAME,
@@ -40,7 +40,7 @@ class _RecordingBus:
 
 def test_b01_event_names_match_next_contract():
     """B-01 契约对齐:python 侧事件名常量与 Next 侧逐字一致。"""
-    from quiz_events import QUIZ_STARTED_EVENT
+    from events.quiz import QUIZ_STARTED_EVENT
 
     assert QUIZ_STARTED_EVENT == NEXT_CONTRACT_EVENT_NAMES[0]
     assert QUIZ_CHANGED_EVENT == NEXT_CONTRACT_EVENT_NAMES[1]

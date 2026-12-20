@@ -11,7 +11,7 @@ from agentscope.app.message_bus import MessageBusKeys
 from agentscope.message import TextBlock
 from agentscope.tool import ToolChunk
 
-from classroom_events import (
+from events.classroom import (
     CLASSROOM_CHANGED_EVENT,
     CLASSROOM_DELETE_CONFIRM_EVENT,
     ClassroomEventBridgeMiddleware,

@@ -4,7 +4,7 @@ AGENT_TIMEZONE(缺省 Asia/Shanghai),经 StudyBuddyAgent 传入构造。"""
 import pytest
 from agentscope.agent import InjectionConfig
 
-from agent_runtime import DEFAULT_AGENT_TIMEZONE, StudyBuddyAgent
+from runtime.agent import DEFAULT_AGENT_TIMEZONE, StudyBuddyAgent
 
 
 @pytest.fixture

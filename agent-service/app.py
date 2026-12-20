@@ -18,21 +18,21 @@ from agentscope.app.deps import get_current_user_id as _framework_user_id
 from agentscope.app.message_bus import RedisMessageBus
 from agentscope.app.workspace_manager import LocalWorkspaceManager
 
-from access_policy import PlatformAgentAccessPolicy
 from adapters.agent_owners import fetch_agent_owner_ids
 from adapters.auth import fetch_session_user_id
 from adapters.credential_holder import holder_for
 from adapters.memory import fetch_agent_memory_enabled
 from adapters.next_client import InternalApiError
 from adapters.platform_credentials import fetch_platform_credential_refs
-from agent_memory import build_memory_middlewares, memory_router
-from agent_runtime import StudyBuddyAgent
-from calendar_events import CalendarEventBridgeMiddleware
-from classroom_events import ClassroomEventBridgeMiddleware
-from plan_events import PlanEventBridgeMiddleware
-from quiz_events import QuizEventBridgeMiddleware
-from framework_storage import framework_storage
-from grading import grading_router
+from endpoints.grading import grading_router
+from events.calendar import CalendarEventBridgeMiddleware
+from events.classroom import ClassroomEventBridgeMiddleware
+from events.plan import PlanEventBridgeMiddleware
+from events.quiz import QuizEventBridgeMiddleware
+from memory.agent_memory import build_memory_middlewares, memory_router
+from runtime.access_policy import PlatformAgentAccessPolicy
+from runtime.agent import StudyBuddyAgent
+from runtime.storage import framework_storage
 from tool.agent_tools import assemble_tools
 
 STORAGE_URL = os.environ.get(

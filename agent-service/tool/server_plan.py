@@ -1,7 +1,7 @@
 """服务端计划工具：查询与写（创建/计划内新建/收纳/重命名/移出/删除
 两段式，AXY-41）。形态逐字对齐 tool/server_calendar.py（日程CRUD 同构）：
 凭据经会话闭包注入；写成功回执变更摘要 JSON 入 ToolChunk.content（文本）
-+ 事件载荷入 ToolChunk.metadata（plan_events.PLAN_CHANGED_EVENT 键）交
++ 事件载荷入 ToolChunk.metadata（events.plan.PLAN_CHANGED_EVENT 键）交
 事件桥中间件发布；删除两段式永不裸删（BR-5）。
 
 删除确认卡片载荷经 metadata（PLAN_DELETE_CONFIRM_EVENT 键）发布，值形
@@ -16,7 +16,7 @@ from agentscope.message import TextBlock, ToolResultState
 from agentscope.permission import PermissionBehavior, PermissionDecision
 from agentscope.tool import FunctionTool, ToolChunk
 
-from plan_events import (
+from events.plan import (
     PLAN_CHANGED_EVENT,
     PLAN_DELETE_CONFIRM_EVENT,
 )

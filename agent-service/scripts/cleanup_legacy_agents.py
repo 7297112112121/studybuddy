@@ -12,8 +12,8 @@ agent 即管家本体(随清理删除),补行无对象;上线核对项改为「�
 已发布清单为空,管理员经面板新建」。
 
 用法(dry-run 先行,执行前快照,proposal 10.2):
-    uv run python cleanup_legacy_agents.py            # dry-run,只出清单
-    uv run python cleanup_legacy_agents.py --execute  # 实际删除
+    uv run python -m scripts.cleanup_legacy_agents            # dry-run,只出清单
+    uv run python -m scripts.cleanup_legacy_agents --execute  # 实际删除
 
 fail-closed:管理员清单为空或取数失败即拒绝执行,防止误删全部。
 """
@@ -25,7 +25,7 @@ import asyncio
 import logging
 
 from adapters.agent_owners import fetch_agent_owner_ids, InternalApiError
-from framework_storage import framework_storage
+from runtime.storage import framework_storage
 
 logger = logging.getLogger(__name__)
 

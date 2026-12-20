@@ -6,7 +6,7 @@
 agentscope.app.middleware.StateChangeMiddleware 的 team-tool 臂）。桥接
 契约：工具把事件载荷写入 ToolChunk.metadata（键为下方事件名常量），本
 中间件 on_acting 透传产出，对 metadata 中的日历事件键逐个经
-_publish_session_event 发出；无日历事件键的产出零发布。事件名与值形与
+publish_session_event 发出；无日历事件键的产出零发布。事件名与值形与
 Next 侧 src/share/ai/calendar-events.ts 契约逐字对齐（硬约束，改动须
 两侧同步）。bus 由应用装配文件（app.py）以模块级 REDIS_BUS 闭包注入
 工厂——与传入 create_app 的为同一实例（工厂实参仅 (user_id, agent_id,
@@ -21,10 +21,11 @@ agentscope.app._bus_ops.publish_session_event（该私有函数仅是公共 API
 import logging
 from typing import Any, AsyncGenerator, Callable
 
-from agentscope.app.message_bus import MessageBusKeys
 from agentscope.event import CustomEvent
 from agentscope.middleware import MiddlewareBase
 from agentscope.tool import ToolChunk
+
+from events.publish import publish_session_event
 
 logger = logging.getLogger(__name__)
 
@@ -34,37 +35,6 @@ CALENDAR_DELETE_CONFIRM_EVENT = "calendar_delete_confirm_requested"
 
 # 中间件消费的日历事件键全集
 _CALENDAR_EVENT_KEYS = (CALENDAR_CHANGED_EVENT, CALENDAR_DELETE_CONFIRM_EVENT)
-
-
-async def _publish_session_event(
-    bus: Any,
-    session_id: str,
-    event: dict,
-) -> str:
-    """会话事件发布组合（全公共面等价实现，语义=replay 追加+实时扇出）：
-    开发者裁定弃用私有 agentscope.app._bus_ops.publish_session_event，
-    以公共 MessageBusKeys + 总线 log_append/publish 复刻其薄组合——
-    事件追加会话 replay 日志（限长）后带 _entry_id 实时扇出。
-
-    Args:
-        bus (`MessageBus`):
-            应用消息总线（公共 log_append/publish 面）。
-        session_id (`str`):
-            事件流所属会话 id。
-        event (`dict`):
-            JSON-serializable 事件载荷。
-
-    Returns:
-        `str`: replay 日志分配的条目 id。
-    """
-    key = MessageBusKeys.session_events(session_id)
-    entry_id = await bus.log_append(
-        key,
-        event,
-        max_len=MessageBusKeys.SESSION_REPLAY_MAX_LEN,
-    )
-    await bus.publish(key, {**event, "_entry_id": entry_id})
-    return entry_id
 
 
 def _calendar_events_of(metadata: dict[str, Any]) -> list[tuple[str, dict]]:
@@ -106,7 +76,7 @@ class CalendarEventBridgeMiddleware(MiddlewareBase):
         next_handler: Callable[..., AsyncGenerator],
     ) -> AsyncGenerator:
         """包裹工具执行：透传内层产出，对 ToolChunk.metadata 中的日历
-        事件键逐个构造 CustomEvent 经 _publish_session_event 发出；发布
+        事件键逐个构造 CustomEvent 经 publish_session_event 发出；发布
         失败仅留痕不阻断工具回执（对话可用性优先）。
 
         Args:
@@ -124,7 +94,7 @@ class CalendarEventBridgeMiddleware(MiddlewareBase):
             if isinstance(item, ToolChunk):
                 for name, value in _calendar_events_of(item.metadata):
                     try:
-                        await _publish_session_event(
+                        await publish_session_event(
                             self._bus,
                             self._session_id,
                             CustomEvent(name=name, value=value).model_dump(
