@@ -1,4 +1,4 @@
-# 依赖监听：Dependabot 版本更新 + 安全告警（ADR-0021 依赖层）。
+# 依赖监听：Dependabot 版本更新 + 安全告警（ADR-0018 依赖层）。
 # 现已配置：npm（根 + website workspace）与 github-actions 生态。
 # P3 预留：docker 生态（监听 compose.yaml 中钉版本的基础设施镜像，seaweedfs 为重点监听对象），
 # 待 ADR-0016 的 compose.yaml 落地后追加：

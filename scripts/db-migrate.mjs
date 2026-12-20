@@ -14,7 +14,7 @@ import postgres from "postgres";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
-  console.error("DATABASE_URL 未设置——应经服务器本地 .env 注入(ADR-0022)");
+  console.error("DATABASE_URL 未设置——应经服务器本地 .env 注入(ADR-0018)");
   process.exit(1);
 }
 

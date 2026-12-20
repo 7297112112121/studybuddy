@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 构建 Piston 语言包内置镜像(ADR-0044 部署面)
+# 构建 Piston 语言包内置镜像(ADR-0043 部署面)
 # 用法:bash scripts/build-piston-image.sh [离线包输出路径.tar]
 # 前提:本地已有外挂包卷 studybuddy-piston-packages(ppman 安装态语言包)与
 #        Dockerfile.piston 钉版的基础镜像。

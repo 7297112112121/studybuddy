@@ -1,7 +1,7 @@
 /**
  * 日程 AI 删除确认 usecase(AC-3):创建段(条目校验 + requestId 落
  * Redis TTL)、标记段(本人 + 状态校验)、状态读取与删除执行段的确认
- * 断言。确认标记落 Redis(ADR-0007 可过期数据;TTL 当轮有效,BR-4),
+ * 断言。确认标记落 Redis(ADR-0016 可过期数据;TTL 当轮有效,BR-4),
  * 键按用户隔离(越权防线)。
  */
 import { randomUUID } from "node:crypto";

@@ -1,7 +1,7 @@
 """日历事件桥中间件场景单测(AXY-35 实现期小修正,开发者裁定中间件桥接
 形:工具写事件载荷入 ToolChunk.metadata,中间件 on_acting 读并发)。
 
-桩接边界(ADR-0040):发布组合的桩面为桩 bus 的 log_append/publish 两
+桩接边界(ADR-0029):发布组合的桩面为桩 bus 的 log_append/publish 两
 公共方法(而非框架私有 publish_session_event——开发者裁定弃用私有路径,
 本组合为全公共面等价实现),既钉住 metadata→事件映射,也钉住组合语义
 (会话事件流键/replay 限长/_entry_id 扇出);next_handler 产出为真值;

@@ -1,6 +1,6 @@
 """题库事件桥中间件场景单测(形同构 test_calendar_event_bridge.py)。
 
-桩接边界(ADR-0040):发布组合的桩面为桩 bus 的 log_append/publish 两
+桩接边界(ADR-0029):发布组合的桩面为桩 bus 的 log_append/publish 两
 公共方法,既钉住「开始事件取工具入参、回执事件取 metadata」的映射,
 也钉住组合语义;next_handler 产出为真值;逐例隔离自动还原。事件名与
 值形以 Next 侧 src/share/ai/bank-events.ts 契约为真值表,逐字对齐。

@@ -2,7 +2,7 @@
  * 文件作用:课堂代码 AI 删除两段式确认用例(AXY-39,机制对齐计划域
  * confirm.ts):创建段生成 requestId 落 Redis TTL 当轮有效(BR-6);执行段
  * 确认标记校验归 service.deleteClassroomCode(BR-5)。确认标记落 Redis
- * (ADR-0007 可过期数据;TTL 当轮有效,BR-6),键按用户隔离(越权防线)。
+ * (ADR-0016 可过期数据;TTL 当轮有效,BR-6),键按用户隔离(越权防线)。
  * 标记段复用既有 confirm-delete 链路(D-10 裁决:requestId 域无关,键
  * 词汇与 TTL 常量同款,由日历域 confirm usecase 单一承载;跨域 import
  * 对齐 plan 既有先例)。

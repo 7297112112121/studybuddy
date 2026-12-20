@@ -1,7 +1,7 @@
 /**
  * 计划 AI 删除确认 usecase(AC-4,S-06①/S-14):创建段(计划校验 +
  * requestId 落 Redis TTL)、删除执行段断言(未经确认不删除,BR-5;标记
- * 缺失即失效,BR-6)。确认标记落 Redis(ADR-0007 可过期数据;TTL 当轮
+ * 缺失即失效,BR-6)。确认标记落 Redis(ADR-0016 可过期数据;TTL 当轮
  * 有效,BR-6),键按用户隔离(越权防线)。
  *
  * 标记段复用既有 confirm-delete 链路(D-10 裁决:requestId 域无关,键

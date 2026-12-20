@@ -12,7 +12,7 @@ AI 会话进入本域开发前必读;全局纪律见根 AGENTS.md。
 - 数据表:`dispatch_rule`、`user_schedule_sync`;表结构属主 `src/feature/dispatch/infrastructure/db/dispatch-rule-schema.ts`(本表以框架 agent id 为键、不设外键;schedule 真值在框架存储,簿记表持 ruleId+userId→scheduleId 映射供对账收敛 TR-02)
 - 错误码(`src/feature/dispatch/error.ts`):`DISPATCH_RULE_MISSING`(规则不存在,404)、`DISPATCH_AGENT_UNAVAILABLE`(目标 agent 缺失或未发布,BR-2,404)、`DISPATCH_SCHEDULE_UNAVAILABLE`(框架调度通道不可达,E-1,503)
 - 本域特有纪律与技术债:
-  - ADR-0034:定时投送规则是 Next 侧业务数据,python 服务无持久层
+  - ADR-0029:定时投送规则是 Next 侧业务数据,python 服务无持久层
   - 会话建立即打标开通(S-4);启停均为经确认的动作(BR-3);定时形态字段互斥完整(BR-4/BR-8)
   - cron 折算归域内纯函数,按 Asia/Shanghai 墙上时刻折算(见 schema 注释)
 - 未决项:未发现

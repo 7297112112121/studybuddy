@@ -115,7 +115,7 @@ test.describe("AXY-42 课堂交互运行", () => {
 
     await page.getByTestId("draft-run-button").click();
 
-    // run_cpu_time=10000 承载 10 秒累计执行上限(ADR-0044),引擎 SIGKILL 后
+    // run_cpu_time=10000 承载 10 秒累计执行上限(ADR-0043),引擎 SIGKILL 后
     // exit 事件归超时;断言等待窗须大于运行时长
     await expect(page.getByTestId("run-status-message")).toContainText(
       "运行超时",

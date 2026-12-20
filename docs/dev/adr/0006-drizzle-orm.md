@@ -16,12 +16,12 @@ description: drizzle-orm + drizzle-kit，SQL 直译心智、轻量运行时、pg
 ## 背景
 
 - TypeScript strict 全栈，需要「表结构 → 查询 → API → UI」全程类型贯通。
-- pgvector 列（`vector` 类型）、JSONB、数组等 PostgreSQL 特有能力需要在 ORM 层可用（ADR-0005）。
+- pgvector 列（`vector` 类型）、JSONB、数组等 PostgreSQL 特有能力需要在 ORM 层可用（ADR-0016）。
 - 服务端组件直连数据库（ADR-0001），ORM 的运行时体积与冷启动成本影响每次渲染。
 
 ## 决策
 
-采用 drizzle-orm + drizzle-kit：schema 用 TS 定义，迁移由 drizzle-kit 生成 SQL 文件并纳入版本库评审；pgvector 使用其官方 `vector` 列类型。查询保持 SQL 直译心智；混合检索排序等复杂查询允许直接使用 drizzle 的 `sql` 模板或原生 SQL。schema 作为类型源，向 zod 推导供 Server Function 入参校验复用（消费方约定见 ADR-0025）。
+采用 drizzle-orm + drizzle-kit：schema 用 TS 定义，迁移由 drizzle-kit 生成 SQL 文件并纳入版本库评审；pgvector 使用其官方 `vector` 列类型。查询保持 SQL 直译心智；混合检索排序等复杂查询允许直接使用 drizzle 的 `sql` 模板或原生 SQL。schema 作为类型源，向 zod 推导供 Server Function 入参校验复用（消费方约定见 ADR-0033）。
 
 ## 备选方案
 

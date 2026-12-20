@@ -1,6 +1,6 @@
 /**
  * 预定义域的 drizzle 表定义;wire 契约在 src/feature/preset-agent/validation.ts
- * (校验单一真源)。来源登记是 Next 侧业务数据(ADR-0034),承载防重
+ * (校验单一真源)。来源登记是 Next 侧业务数据(ADR-0029),承载防重
  * (BR-02,唯一约束原子判定)、已添加态判定与删除释放(BR-05);
  * agent 本体在框架存储,本表以框架 agent id 为键、不设外键。
  */
