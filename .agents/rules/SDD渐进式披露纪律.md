@@ -6,7 +6,7 @@ SDD 四技能(product_story / product_proposal / product_design / plan_and_imple
 
 - **轻量档**:故事点 ≤2 且单模块、不触碰接口契约、schema/迁移、权限模型;其余为**普通档**。
 - product_story 步骤 6 判定档位并写入故事头部「档位」行;product_proposal 步骤 1 复核改动半径,命中任一触碰项即升普通档并在主文 4.1 记 D-x。
-- 档位只升不降;proposal frontmatter `tier` 取 `light`(轻量档) / `normal`(普通档),《实施计划》头部「流程档位」同步登记,下游以工件登记为准。
+- 档位只升不降;proposal frontmatter `tier` 取 `light`(轻量档) / `normal`(普通档),下游以 proposal frontmatter 为准。
 
 ## 澄清预算
 
@@ -25,14 +25,14 @@ SDD 四技能(product_story / product_proposal / product_design / plan_and_imple
 
 - 技能启动只读 SKILL.md;执行第 N 步才读 `references/steps/step-N.md` 及其中直链必读项;禁止预读后续步骤文件。
 - 模板只在落盘步骤读;checklist 只在核对点读;反模式表按需读(出现对应借口或偏离风险时)。
-- 工件按节摘读:proposal 附录按节号 / D-xx 取用,禁止整篇通读;design / plan 不整段回读历史对话,以磁盘工件为准。
+- 工件按节摘读:proposal 附录按节号 / D-xx 取用,禁止整篇通读;design / plan 以对话交接产出与磁盘代码工件为准,不整段回读历史对话。
 - 命令输出沿用「上下文经济纪律」窄过滤。
 
 ## 压缩控制
 
 - 目标:轻量档全链 token 消耗 < 200k;普通档全链上下文压缩(/compact)≤1 次。
-- 门 / 技能收口将档位、未决项、下一步写入既有工件头部(故事头部「档位」行 / proposal frontmatter 与主文 / 《实施计划》头部);压缩后从磁盘工件重建上下文。
-- 轻量档工件体量:proposal 主文 ≤5KB、附录 ≤6KB;《核心实现设计方案》≤3KB;《实施计划》只留最小字段。
+- 门 / 技能收口将档位、未决项、下一步写入既有工件头部(故事头部「档位」行 / proposal frontmatter 与主文);压缩后从磁盘工件重建上下文。
+- 轻量档工件体量:proposal 主文 ≤5KB、附录 ≤6KB;product_design 不落设计文档,设计产出为代码工件。
 
 ## 度量口径
 
