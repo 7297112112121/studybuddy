@@ -3,7 +3,7 @@ title: "Proposal: 工作台课堂代码阅读"
 description: "工作台新增「课堂代码」只读卡片：展示上次打开的课堂代码，着色与行号阅读，一键回课堂定位运行"
 sidebar_position: 2
 version: 0.1
-status: draft
+status: pending_review
 tier: normal
 created: 2026-12-20
 last_updated: 2026-12-20

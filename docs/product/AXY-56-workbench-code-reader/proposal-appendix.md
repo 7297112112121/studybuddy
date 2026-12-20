@@ -2,7 +2,7 @@
 title: "Proposal 附录: 工作台课堂代码阅读"
 description: "工作台课堂代码只读卡片的现状、建模、可行性与质量指标"
 version: 0.1
-status: draft
+status: pending_review
 related:
   - ./proposal
 normative_language: zh-CN
