@@ -267,3 +267,4 @@
 {"seq":267,"task_id":"FIX-12","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-20T16:23:12.999Z","actor":"7297112112121"}
 {"seq":268,"task_id":"FIX-13","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-20T16:28:09.713Z","actor":"7297112112121"}
 {"seq":269,"task_id":"FIX-11","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"198e569a86e1402bb284a4356b45fc7c93cd0fca","evidence_hash":"edd4b428088dc4a3f777c421add833230af6965fd8de7a24f703fc8c02e06a86","ts":"2026-12-20T16:30:41.011Z","actor":"ci"}
+{"seq":270,"task_id":"FIX-12","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"000ba048637610d989a5c4265016383b9bfb0ecb","evidence_hash":"18c576367465475fa33c4fee05e6123dffdc7d9c7cd5d57e296f225503756f37","ts":"2026-12-20T16:37:16.179Z","actor":"ci"}
