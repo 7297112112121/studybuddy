@@ -52,6 +52,7 @@ sidebar_position: 1
 | [0046](0046-word-text-extraction) | 2026-12-16 | 聊天附件 word 文本提取：mammoth(.docx) + word-extractor(.doc OLE) 双库组合（进程内纯 JS 零新增服务；解析抛错归失败态） | 已接受 |
 | [0047](0047-pnpm-package-manager) | 2026-12-17 | 包管理器：pnpm 12（packageManager 钉 12.29.0；pnpm-workspace.yaml 为设置真源；pnpm-lock.yaml 接替 package-lock.json 进依赖文件纪律） | 已接受 |
 | [0048](0048-ci-tiered-pipeline) | 2026-12-19 | CI 三档变更门控与并行阶段流水线（ci-tiers.json + classify-changes.mjs；门闸轮询阶段作业；变异测试迁至 mutation.yml；修订 0026/0037） | 已接受 |
+| [0049](0049-chat-markdown-gfm) | 2026-12-20 | 聊天消息 markdown 渲染启用 GFM：remark-gfm（修订 ADR-0039 第 5 条；表格/删除线/待办清单/自动链接） | 已接受 |
 
 ## 现行技术栈速查
 
@@ -86,7 +87,7 @@ sidebar_position: 1
 | [0036](unit-test-coverage) | Vitest coverage-v8 | provider 与 vitest 钉同版本；指标零外发；升级 vitest 必须同步升级 provider | 改覆盖率配置或升级 vitest 时 |
 | [0037](mutation-testing) | StrykerJS | core 与 vitest-runner 版本互钉；只跑单测轨；报告零外发；升级 vitest 须核对兼容矩阵 | 落地/调整变异 job 或升级 Stryker/vitest 时 |
 | [0038](agent-service-httpx) | agent-service HTTP 库 | 发起唯一经 httpx.AsyncClient，版本随 uv.lock；统一接口消费零镜像不建 pydantic 业务模型；会话凭据调用方注入不自持 | 改 HTTP 库、加第二发起通道或接统一接口新端点族时 |
-| [0039](chat-markdown-react-markdown) | react-markdown | markdown 渲染唯一经 react-markdown；不启用 rehype-raw（裸 HTML 转义）；样式经 components 映射不引 typography 插件；仅 assistant 气泡渲染 | 扩 GFM、换渲染库或调安全边界时 |
+| [0039](chat-markdown-react-markdown) | react-markdown | markdown 渲染唯一经 react-markdown；不启用 rehype-raw（裸 HTML 转义）；样式经 components 映射不引 typography 插件；仅 assistant 气泡渲染；GFM 经 ADR-0049 启用 remark-gfm | 换渲染库、改 GFM 插件或调安全边界时 |
 | [0040](agent-service-pytest) | pytest + pytest-asyncio | python 侧单测唯一经 pytest，async 用例 auto 模式；dev 组依赖不入运行镜像；桩面=adapters 取数与框架构件，registry 为真值表；不引第二框架与覆盖率集成 | 改测试框架、加覆盖率工具或新增 python 测试目录时 |
 | [0042](0042-codemirror-6-editor) | CodeMirror 6 | minimalSetup + 显式扩展限定功能面（自动缩进/高亮/软换行），不启用 autocomplete/closeBrackets/折叠；不引 React 包装器，自写容器持有 EditorView 生命周期；版本钉 minor，跨 minor 升级先核对 breaking change | 写编辑器扩展、调装配面或升级 CodeMirror 时 |
 | [0043](0043-piston-code-execution) | 自托管 Piston | 执行唯一经 Piston HTTP API（run_timeout=10s、run_memory_limit 显式设定）；四档全支持；compose 独立服务 privileged 仅内网；镜像钉 tag；禁公共执行 API；WebSocket 交互端点归 AXY-42 另立 ADR | 写执行链路、调超时/限额、部署 Piston 或升级其镜像时 |
@@ -94,3 +95,4 @@ sidebar_position: 1
 | [0046](0046-word-text-extraction) | word 文本提取 | .docx 唯一经 mammoth（extractRawText），.doc 唯一经 word-extractor（getBody），版本钉 minor；解析包 try/catch，抛错归 failed 失败态不阻断消息；接入面唯一 extractAttachmentText | 回填 word 解析、调失败兜底或升级解析库时 |
 | [0047](0047-pnpm-package-manager) | pnpm 12 | packageManager 钉 12.29.0，跨 major 升级先核对迁移指南；工作区与设置真源 pnpm-workspace.yaml（不读 package.json#pnpm 与非 auth .npmrc）；装依赖一律 --frozen-lockfile；lockfile 进依赖文件独立分支纪律；CI 引入唯一经 pnpm/action-setup 钉 SHA | 迁移 lockfile、调 workspace 设置或升级 pnpm 时 |
 | [0048](0048-ci-tiered-pipeline) | CI 三档门控 + 并行阶段 | 清单真源 .github/ci-tiers.json，判定 scripts/ci/classify-changes.mjs；必需检查名不变（门闸轮询 + Docker build）；变异测试在 mutation.yml 增量跑；调整分片数须同步门闸预期作业名 | 改 CI 分档清单、阶段分片、变异触发或门闸轮询时 |
+| [0049](0049-chat-markdown-gfm) | remark-gfm | 官方 GFM 插件，4.x minor 随 lockfile；修订 ADR-0039 第 5 条；仍禁 rehype-raw、仍手写 Tailwind 映射、仅 assistant 气泡 | 升 react-markdown 主版本或换 GFM 插件时 |
