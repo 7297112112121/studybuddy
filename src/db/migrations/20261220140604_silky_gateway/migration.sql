@@ -1,0 +1,1 @@
+ALTER TABLE "agent_publish_state" ADD COLUMN "memory_enabled" boolean DEFAULT false NOT NULL;

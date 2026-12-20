@@ -219,6 +219,33 @@ describe("saveDraft 更新分支", () => {
     expect(useAdminAgentsStore.getState().saveError).toBe(true);
   });
 
+  it("更新载荷携带 memoryEnabled（AXY-57）", async () => {
+    const bodies: unknown[] = [];
+    stubContractFetch({}, (_url, init) => {
+      if ((init?.method ?? "GET") === "PATCH") {
+        bodies.push(JSON.parse(String(init?.body)));
+        return {
+          ok: true,
+          data: { ...AGENT_VIEW, memoryEnabled: true },
+        };
+      }
+      return { ok: true };
+    });
+    useAdminAgentsStore.setState({
+      agents: [AGENT_VIEW],
+      selectedId: "agt-1",
+      draft: {
+        ...AGENT_VIEW,
+        chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+        memoryEnabled: true,
+      },
+    });
+
+    await useAdminAgentsStore.getState().saveDraft();
+
+    expect(bodies[0]).toMatchObject({ memoryEnabled: true });
+  });
+
   it("无选中项或无草稿保存为空操作(返回 null)", async () => {
     const fetchMock = stubContractFetch({});
 

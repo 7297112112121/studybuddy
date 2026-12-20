@@ -13,6 +13,15 @@ export type AgentPublishStateRow = {
   published: boolean;
 };
 
+/** 读指定 agent 的记忆开关（AXY-57）：缺行按关闭；预定义实例由调用侧兜底。
+ *  TODO(AXY-57):查询实现（plan_and_implement）。 */
+export async function readAgentMemoryEnabled(
+  agentId: string,
+): Promise<boolean> {
+  void agentId;
+  return false;
+}
+
 /** 读全部发布状态行;缺行一律按未发布处理(AXY-31 语义反转,默认不可见),
  *  判定在消费侧补齐。 */
 export async function listAgentPublishStates(): Promise<

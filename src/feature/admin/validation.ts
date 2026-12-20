@@ -121,6 +121,8 @@ export const adminAgentUpdateSchema = z.object({
   chatConfig: adminAgentChatConfigSchema.optional(),
   // 业务裁决:保存即整表单全量提交,模型绑定同样必填
   modelConfigId: z.string().min(1, "admin.error.modelConfigRequired"),
+  // AXY-57:长期记忆开关(Next 侧业务数据,不随框架载荷下发)
+  memoryEnabled: z.boolean().optional(),
 });
 
 export type AdminAgentUpdateInput = z.infer<typeof adminAgentUpdateSchema>;
@@ -207,6 +209,8 @@ export const adminAgentViewSchema = z.object({
   // 预定义实例标记在 Next 侧(AXY-50),经来源登记表合并;python 直出
   // 的记录无该字段,合并后下发
   isPreset: z.boolean().optional(),
+  // 长期记忆开关在 Next 侧(AXY-57),经发布状态表合并;缺行/预定义实例按 false
+  memoryEnabled: z.boolean().optional(),
 });
 
 export type AdminAgentView = z.infer<typeof adminAgentViewSchema>;

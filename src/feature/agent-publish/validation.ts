@@ -52,3 +52,9 @@ export const gradingBindingViewSchema = z.object({
   options: z.array(gradingBindingOptionViewSchema),
 });
 export type GradingBindingView = z.infer<typeof gradingBindingViewSchema>;
+
+/** agent 记忆开关状态视图（AXY-57）：内部读端点载荷，缺行/预定义实例按 false。 */
+export const agentMemoryStateSchema = z.object({
+  memoryEnabled: z.boolean(),
+});
+export type AgentMemoryState = z.infer<typeof agentMemoryStateSchema>;

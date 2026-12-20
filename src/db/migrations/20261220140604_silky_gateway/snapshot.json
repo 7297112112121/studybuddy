@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "9a7800e1-3a0c-4f14-953d-90db1cbbbfa7",
+  "prevIds": [
+    "1b9ddf07-44b5-4955-bc2c-e353167237b1"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "agent_publish_state",
+        "memory_enabled"
+      ],
+      "writes": [
+        "s|col|public.agent_publish_state.memory_enabled",
+        "n|col|public.agent_publish_state.memory_enabled",
+        "e|col|public.agent_publish_state.memory_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.agent_publish_state",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "agent_publish_state",
+        "name": "memory_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

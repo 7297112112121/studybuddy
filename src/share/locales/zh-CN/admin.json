@@ -103,7 +103,8 @@
       "summaryTemplate": "摘要模板",
       "summarySchema": "摘要结构(JSON)",
       "stopOnReject": "工具被拒即停",
-      "interruptionRaiseCancelledError": "中断后上抛取消"
+      "interruptionRaiseCancelledError": "中断后上抛取消",
+      "memoryEnabled": "长期记忆"
     },
     "dangerous": {
       "title": "高级配置(高危)",

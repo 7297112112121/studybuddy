@@ -63,6 +63,7 @@ export const API_ROUTES = {
   chatPreviews: "/api/chat/previews",
   chatSessions: "/api/chat/sessions",
   internalAgentOwners: "/api/internal/agent-owners",
+  internalAgentMemory: "/api/internal/agent-memory",
   internalCalendarConfirmRequests: "/api/internal/calendar/confirm-requests",
   internalClassroomConfirmRequests: "/api/internal/classroom/confirm-requests",
   internalPlanConfirmRequests: "/api/internal/plan/confirm-requests",

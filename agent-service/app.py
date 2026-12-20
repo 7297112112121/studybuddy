@@ -21,8 +21,10 @@ from access_policy import PlatformAgentAccessPolicy
 from adapters.agent_owners import fetch_agent_owner_ids
 from adapters.auth import fetch_session_user_id
 from adapters.credential_holder import holder_for
+from adapters.memory import fetch_agent_memory_enabled
 from adapters.next_client import InternalApiError
 from adapters.platform_credentials import fetch_platform_credential_refs
+from agent_memory import build_memory_middlewares, memory_router
 from agent_runtime import StudyBuddyAgent
 from calendar_events import CalendarEventBridgeMiddleware
 from classroom_events import ClassroomEventBridgeMiddleware

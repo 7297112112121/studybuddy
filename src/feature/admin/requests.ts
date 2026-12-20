@@ -61,6 +61,7 @@ export function fetchAdminUpdateAgent(
     systemPrompt?: string;
     chatConfig?: AgentChatConfigView;
     modelConfigId: string;
+    memoryEnabled?: boolean;
   },
 ): Promise<ApiResult<AdminAgentView, ApiErrorCode>> {
   return requestContractResult<AdminAgentView>(
