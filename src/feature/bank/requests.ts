@@ -8,8 +8,10 @@ import type { ApiErrorCode, ApiResult } from "@/config/error";
 import {
   bankQuestionViewsSchema,
   bankTreeViewSchema,
+  recommendedPracticeOrNullViewSchema,
   type BankQuestionView,
   type BankSubjectView,
+  type RecommendedPracticeView,
 } from "@/feature/bank/validation";
 
 /** 读端点:题库分组索引(科目→章节两级,含各章题目数)。 */
@@ -40,4 +42,15 @@ export function deleteBankQuestion(questionId: string): Promise<ApiResult> {
   return requestContractResult(apiBankQuestion(questionId), {
     method: "DELETE",
   });
+}
+
+/** 读端点:最近新增题目所在科目/章节(推荐练习卡片数据源;题库为空返回 null)。 */
+export function fetchRecommendedPractice(): Promise<
+  ApiResult<RecommendedPracticeView | null, ApiErrorCode>
+> {
+  return requestContractResult<RecommendedPracticeView | null>(
+    API_ROUTES.bankRecommended,
+    undefined,
+    recommendedPracticeOrNullViewSchema,
+  );
 }

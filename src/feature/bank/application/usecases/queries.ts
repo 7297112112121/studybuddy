@@ -9,6 +9,7 @@ import { bankQuestion } from "@/db/schema";
 import type {
   BankQuestionView,
   BankSubjectView,
+  RecommendedPracticeView,
 } from "@/feature/bank/validation";
 
 /** 作用:按账号读题库分组索引(科目→章节两级,含各章题目数,科目与
@@ -71,4 +72,14 @@ export async function listChapterQuestions(
     ...row,
     questionType: row.questionType as BankQuestionView["questionType"],
   }));
+}
+
+/** 作用:按账号取最近新增题目所在科目/章节(BR-07);时间并列按科目、
+ *  章节名升序取首个,题库为空返回 null。
+ *  TODO(AXY-55):实现查询主体(plan_and_implement)。 */
+export async function loadRecommendedPractice(
+  userId: string,
+): Promise<RecommendedPracticeView | null> {
+  void userId;
+  throw new Error("TODO(AXY-55): loadRecommendedPractice 未实现");
 }

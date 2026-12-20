@@ -48,6 +48,7 @@ export const API_ROUTES = {
   presetAgents: "/api/admin/preset-agents",
   authRegister: "/api/auth/register",
   bankQuestions: "/api/bank/questions",
+  bankRecommended: "/api/bank/recommended",
   bankTree: "/api/bank/tree",
   calendarConfirmDelete: "/api/calendar/confirm-delete",
   calendarEntries: "/api/calendar/entries",
@@ -75,6 +76,7 @@ export const API_ROUTES = {
   practiceStart: "/api/practice/start",
   practiceWrongRecords: "/api/practice/wrong-records",
   practiceWrongStats: "/api/practice/wrong-stats",
+  workbenchLayout: "/api/workbench/layout",
 } satisfies Record<string, Route>;
 
 /** 日历条目端点（动态段 [id]）:路径形状与条目 id 编码单点构造。 */

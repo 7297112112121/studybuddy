@@ -165,3 +165,17 @@ export type BankSubjectView = z.infer<typeof bankSubjectViewSchema>;
 
 /** 题库分组索引响应复验组合。 */
 export const bankTreeViewSchema = z.array(bankSubjectViewSchema);
+
+/** 推荐练习视图:最近新增题目所在科目与章节;题库为空时为 null。 */
+export const recommendedPracticeViewSchema = z.object({
+  subject: z.string(),
+  chapter: z.string(),
+});
+
+export type RecommendedPracticeView = z.infer<
+  typeof recommendedPracticeViewSchema
+>;
+
+/** 推荐练习读响应复验组合(题库为空返回 null)。 */
+export const recommendedPracticeOrNullViewSchema =
+  recommendedPracticeViewSchema.nullable();

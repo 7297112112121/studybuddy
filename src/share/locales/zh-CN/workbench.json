@@ -1,6 +1,55 @@
 {
+  "page": {
+    "title": "工作台",
+    "addCard": "添加卡片",
+    "empty": "工作台还没有卡片,点「添加卡片」挑一张开始吧",
+    "saveFailed": "保存失败,请重试"
+  },
+  "card": {
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "remove": "移除",
+    "loading": "加载中...",
+    "today_schedule": {
+      "title": "今日安排",
+      "empty": "今天还没有安排",
+      "go": "前往日程安排"
+    },
+    "recent_classroom": {
+      "title": "最近课堂",
+      "empty": "还没有课堂代码",
+      "go": "前往我的课堂"
+    },
+    "recommended_practice": {
+      "title": "推荐练习",
+      "empty": "题库还没有题目",
+      "go": "前往题库生成题目",
+      "start": "开始练习"
+    }
+  },
+  "addDialog": {
+    "title": "添加卡片",
+    "description": "选择要添加到工作台的卡片",
+    "add": "添加",
+    "allAdded": "所有卡片都已添加",
+    "close": "关闭",
+    "descriptions": {
+      "today_schedule": "查看今天带时间的日程安排",
+      "recent_classroom": "查看上次打开的课堂代码名称与语言",
+      "recommended_practice": "按最近新增题目的章节推荐练习"
+    }
+  },
+  "language": {
+    "python": "Python",
+    "javascript": "JavaScript",
+    "java": "Java",
+    "cpp": "C++"
+  },
   "error": {
     "loadFailed": "加载失败,请重试",
-    "retry": "重试"
+    "retry": "重试",
+    "cardLoadFailed": "读取失败,请重试",
+    "invalidCard": "无效的卡片类型",
+    "duplicateCard": "卡片不能重复"
   }
 }

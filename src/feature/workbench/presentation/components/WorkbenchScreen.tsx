@@ -1,31 +1,37 @@
 "use client";
 
 /**
- * /workbench 承接客户端屏（工作台正式设计未做，整屏为占位承接，正式设计
- * 落地时整块替换）——会话经 authClient 会话 store 订阅取展示数据；未登录
- * 时 (app) 布局守卫先行承接，本屏不重复判会话。
- *
- * 退出登录与日历入口已由全局应用壳承接（导航栏右端退出 + 「日程安排」段位），
- * 本屏只剩承接内容；页面供高改由壳的内容区承接，不再自起满屏。
+ * 工作台屏组合层骨架:标题行(标题 + 添加卡片入口)与卡片区占位;
+ * 三卡装配、空态/失败态与弹窗接线实现归 plan_and_implement。
  */
-import { useStore } from "better-auth/react";
+import { useTranslations } from "next-intl";
 
-import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
+import { Button } from "@/components/ui/button";
+
+import { useWorkbenchScreen } from "./useWorkbenchScreen";
 
 export default function WorkbenchScreen() {
-  const { data: session } = useStore(authClient.useSession);
-
-  if (!session) {
-    return null;
-  }
+  const t = useTranslations("workbench");
+  useWorkbenchScreen();
 
   return (
-    <main className="flex min-h-full flex-1 flex-col items-center justify-center gap-6 bg-muted p-4">
-      <h1 className="text-2xl font-bold text-foreground">工作台</h1>
-      <p className="text-sm text-muted-foreground">
-        当前登录：
-        <span data-testid="session-account">{session.user.username}</span>
-      </p>
+    <main
+      data-testid="workbench-screen"
+      className="flex min-h-full flex-1 flex-col gap-6 p-4 text-foreground md:p-6"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-foreground">
+          {t("page.title")}
+        </h1>
+        <Button type="button" data-testid="add-card-open">
+          {t("page.addCard")}
+        </Button>
+      </div>
+      <div
+        data-testid="workbench-cards"
+        className="flex flex-col gap-6"
+        aria-label={t("page.title")}
+      />
     </main>
   );
 }

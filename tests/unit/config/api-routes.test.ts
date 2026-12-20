@@ -34,6 +34,7 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       adminTools: "/api/admin/tools",
       authRegister: "/api/auth/register",
       bankQuestions: "/api/bank/questions",
+      bankRecommended: "/api/bank/recommended",
       bankTree: "/api/bank/tree",
       calendarConfirmDelete: "/api/calendar/confirm-delete",
       calendarEntries: "/api/calendar/entries",
@@ -63,6 +64,7 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       practiceStart: "/api/practice/start",
       practiceWrongRecords: "/api/practice/wrong-records",
       practiceWrongStats: "/api/practice/wrong-stats",
+      workbenchLayout: "/api/workbench/layout",
       presetAgents: "/api/admin/preset-agents",
     });
   });
