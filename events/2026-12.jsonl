@@ -247,3 +247,4 @@
 {"seq":247,"task_id":"DOC-17","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"40ecb13756768565ce4fc9cbfed327a5330540d4","evidence_hash":"","ts":"2026-12-20T14:09:20.984Z","actor":"ci"}
 {"seq":248,"task_id":"AXY-58","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-20T14:12:03.602Z","actor":"7297112112121"}
 {"seq":249,"task_id":"AXY-58","type":"deps_declared","from_state":null,"to_state":null,"stage":"AXY-31","commit_sha":"","evidence_hash":"","ts":"2026-12-20T14:12:55.579Z","actor":"7297112112121"}
+{"seq":250,"task_id":"UI-3","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"5cc2f398d20bc65bad31b328eb9aef6613d083e0","evidence_hash":"6ed1df937da1a2d59572eb2967a010e9f4a3072efec0e6a5afda3e799cf3d516","ts":"2026-12-20T14:14:54.235Z","actor":"ci"}
