@@ -48,6 +48,9 @@ const IDLE_HINT_DELAY_MS = 300;
 /** 运行内存限额(单次执行,字节):256MB,编译与运行两阶段同额(ADR-0043 限额沿袭)。 */
 const PISTON_RUN_MEMORY_LIMIT = 256 * 1024 * 1024;
 
+/** 已完成会话保留窗:极短程序可能在 SSE 订阅建立前结束,队列事件留待迟到订阅回收。 */
+const SETTLED_SESSION_RETENTION_MS = 30_000;
+
 type InteractiveSession = {
   sessionId: string;
   socket: WebSocket;
@@ -57,6 +60,7 @@ type InteractiveSession = {
   queue: ClassroomRunStreamEvent[];
   pending: ((result: IteratorResult<ClassroomRunStreamEvent>) => void)[];
   userTerminated: boolean;
+  engineExitReceived: boolean;
   exited: boolean;
   runStartedAt: number | null;
   scheduleIdleHint?: InteractiveIdleScheduler;
@@ -191,6 +195,7 @@ function handlePistonMessage(session: InteractiveSession, raw: string): void {
     }
     case "exit": {
       clearIdleHint(session);
+      session.engineExitReceived = true;
       pushEvent(session, {
         type: "exit",
         status: mapExitStatus(session, message.signal ?? null),
@@ -209,7 +214,7 @@ function handlePistonMessage(session: InteractiveSession, raw: string): void {
   }
 }
 
-/** 套接字收束:未收到 exit 即断开折算终态事件(失败或用户终止),随后清理注册表。 */
+/** 套接字收束:未收到 exit 即断开折算终态事件(失败或用户终止);已完成会话保留短窗供迟到订阅。 */
 function handleSocketClose(session: InteractiveSession): void {
   clearIdleHint(session);
   if (!session.exited) {
@@ -221,7 +226,14 @@ function handleSocketClose(session: InteractiveSession): void {
     });
   }
   closeEventStream(session);
-  sessions.delete(session.sessionId);
+  if (!session.engineExitReceived || session.userTerminated) {
+    sessions.delete(session.sessionId);
+    return;
+  }
+  const retentionTimer = setTimeout(() => {
+    sessions.delete(session.sessionId);
+  }, SETTLED_SESSION_RETENTION_MS);
+  retentionTimer.unref?.();
 }
 
 /** 会话发起:承载语言与内容快照建立持续进程,会话标识发起即返回。 */
@@ -248,6 +260,7 @@ export async function startInteractiveRun(
       queue: [],
       pending: [],
       userTerminated: false,
+      engineExitReceived: false,
       exited: false,
       runStartedAt: null,
       scheduleIdleHint: options?.scheduleIdleHint,
