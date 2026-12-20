@@ -27,7 +27,7 @@ export default function QuestionNav({
   const t = useTranslations("practice");
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col gap-2 rounded-xl border border-border bg-card p-4"
+      className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-xl border border-border bg-card p-4"
       data-testid="practice-question-nav"
     >
       {questions.map((question, index) => {
@@ -44,18 +44,18 @@ export default function QuestionNav({
             key={question.id}
             type="button"
             onClick={() => onJump(index)}
-            className={`flex h-9 items-center justify-between rounded-lg border px-3 text-sm transition-colors ${
+            className={`flex h-9 shrink-0 items-center justify-between gap-2 rounded-lg border px-3 text-sm transition-colors ${
               current
                 ? "border-primary bg-accent text-foreground"
                 : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground"
             }`}
           >
-            <span>
+            <span className="min-w-0 flex-1 truncate">
               {index + 1}. {question.stem}
             </span>
             <span
               key={`${question.id}-${status}`}
-              className="text-xs animate-in fade-in zoom-in-[1.06] duration-200 ease-out motion-reduce:animate-none"
+              className="shrink-0 text-xs animate-in fade-in zoom-in-[1.06] duration-200 ease-out motion-reduce:animate-none"
             >
               {status}
             </span>

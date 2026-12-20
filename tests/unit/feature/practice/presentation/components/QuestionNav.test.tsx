@@ -92,4 +92,29 @@ describe("QuestionNav 三态导航", () => {
     );
     expect(onJump).toHaveBeenCalledWith(2);
   });
+
+  it("长题干单行省略且状态标签不被挤压，列表容器可纵向滚动", () => {
+    render(
+      <NextIntlClientProvider
+        locale="zh-CN"
+        messages={{ practice: practiceMessages }}
+      >
+        <QuestionNav
+          questions={[{ ...question("q1"), stem: "很长的题干内容".repeat(20) }]}
+          answered={new Map()}
+          skipped={new Set()}
+          currentIndex={0}
+          onJump={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    const nav = screen.getByTestId("practice-question-nav");
+    expect(nav.className).toContain("overflow-y-auto");
+    const item = screen.getByRole("button");
+    expect(item.className).toContain("h-9");
+    const spans = item.querySelectorAll("span");
+    expect(spans[0]!.className).toContain("min-w-0");
+    expect(spans[0]!.className).toContain("truncate");
+    expect(spans[1]!.className).toContain("shrink-0");
+  });
 });

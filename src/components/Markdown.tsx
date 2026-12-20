@@ -1,16 +1,15 @@
 "use client";
 
 /**
- * assistant 气泡 markdown 渲染（纯展示）：启用 GFM 后元素映射收敛气泡内
- * 小字号文本的排版（表格、代码块、扩展语法）；用户气泡为纯文本，不经本件。
+ * markdown 渲染（纯展示）：启用 GFM 后元素映射收敛正文内小字号文本的排版
+ * （表格、代码块、扩展语法）；对话气泡与题目题干共用。
  */
 import { Children, isValidElement, type ReactNode } from "react";
 
-import Markdown, { type Components } from "react-markdown";
-
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-type ChatMarkdownProps = {
+type MarkdownProps = {
   text: string;
 };
 
@@ -36,7 +35,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   );
 }
 
-/** assistant 气泡 markdown 元素映射：气泡内小字号文本的轻量排版。 */
+/** markdown 元素映射：正文内小字号文本的轻量排版。 */
 const markdownComponents: Components = {
   p: ({ children }) => <p className="my-2 first:mt-0 last:mb-0">{children}</p>,
   ul: ({ children }) => (
@@ -110,10 +109,10 @@ const markdownComponents: Components = {
   ),
 };
 
-export default function ChatMarkdown({ text }: ChatMarkdownProps) {
+export default function Markdown({ text }: MarkdownProps) {
   return (
-    <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+    <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
       {text}
-    </Markdown>
+    </ReactMarkdown>
   );
 }
