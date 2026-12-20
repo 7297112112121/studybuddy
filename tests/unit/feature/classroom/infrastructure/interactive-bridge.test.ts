@@ -341,6 +341,56 @@ describe("交互运行桥接:终态推导与收束", () => {
     expect(events[0]).toMatchObject({ type: "exit", status: "terminated" });
   });
 
+  it("正常退出后套接字关闭:会话保留短窗,迟到订阅仍回收完整事件", async () => {
+    const outcome = await startInteractiveRun(
+      { language: "python", content: "print(1)" },
+      {
+        scheduleIdleHint: (fire) => injectedIdleFire.push(fire),
+        meta: { ownerId: "u-1", codeId: "c-1" },
+      },
+    );
+    const socket = FakePistonSocket.instances.at(-1)!;
+    socket.open();
+    const sessionId = outcome.ok ? outcome.sessionId : "";
+    socket.message({ type: "stage", stage: "run" });
+    await Promise.resolve();
+    socket.message({ type: "data", stream: "stdout", data: "1\n" });
+    socket.message({ type: "exit", signal: null });
+    socket.close();
+
+    expect(getStreamSessionOwner(sessionId)).toBe("u-1");
+    const events = await takeEvents(sessionId, 3);
+    expect(events).toMatchObject([
+      { type: "stage", stage: "run" },
+      { type: "output", stream: "stdout", chunk: "1\n" },
+      { type: "exit", status: "completed" },
+    ]);
+  });
+
+  it("已完成会话保留窗到期后自动清理注册表", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      const outcome = await startInteractiveRun(
+        { language: "python", content: "print(1)" },
+        {
+          scheduleIdleHint: (fire) => injectedIdleFire.push(fire),
+          meta: { ownerId: "u-1", codeId: "c-1" },
+        },
+      );
+      const socket = FakePistonSocket.instances.at(-1)!;
+      socket.open();
+      const sessionId = outcome.ok ? outcome.sessionId : "";
+      socket.message({ type: "exit", signal: null });
+      socket.close();
+
+      expect(getStreamSessionOwner(sessionId)).toBe("u-1");
+      vi.advanceTimersByTime(30_000);
+      expect(getStreamSessionOwner(sessionId)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("会话收束后再收元数据事件不产出(stage 让位于已退出的会话)", async () => {
     const { sessionId, socket } = await startOpenedSession("print(1)");
     socket.message({ type: "exit", signal: null });
