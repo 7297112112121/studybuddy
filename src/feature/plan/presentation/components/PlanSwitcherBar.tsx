@@ -6,21 +6,14 @@
  */
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { PlanView } from "@/feature/plan/validation";
+
+import PlanDeleteDialog from "./PlanDeleteDialog";
+import { usePlanSwitcherBar } from "./usePlanSwitcherBar";
 
 type PlanSwitcherBarProps = {
   plans: PlanView[];
@@ -40,9 +33,17 @@ export function PlanSwitcherBar({
   onDelete,
 }: PlanSwitcherBarProps) {
   const t = useTranslations("plan");
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameDraft, setRenameDraft] = useState("");
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const {
+    renamingId,
+    renameDraft,
+    setRenameDraft,
+    startRename,
+    confirmRename,
+    deletingId,
+    setDeletingId,
+    closeDelete,
+    confirmDelete,
+  } = usePlanSwitcherBar({ onRename, onDelete });
 
   if (plans.length === 0) {
     return (
@@ -81,10 +82,7 @@ export function PlanSwitcherBar({
                 <button
                   type="button"
                   aria-label={t("switcher.rename", { name: plan.name })}
-                  onClick={() => {
-                    setRenamingId(plan.id);
-                    setRenameDraft(plan.name);
-                  }}
+                  onClick={() => startRename(plan.id, plan.name)}
                   className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <Pencil className="size-3.5" strokeWidth={1.5} aria-hidden />
@@ -121,44 +119,16 @@ export function PlanSwitcherBar({
             onChange={(event) => setRenameDraft(event.target.value)}
             className="h-8 w-40"
           />
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              onRename(renamingId, renameDraft);
-              setRenamingId(null);
-            }}
-          >
+          <Button type="button" size="sm" onClick={confirmRename}>
             {t("switcher.renameConfirm")}
           </Button>
         </div>
       ) : null}
-      <AlertDialog
+      <PlanDeleteDialog
         open={deletingId !== null}
-        onOpenChange={(nextOpen) => {
-          if (!nextOpen) setDeletingId(null);
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogTitle>{t("switcher.deleteTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {t("switcher.deleteBody")}
-          </AlertDialogDescription>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDeletingId(null)}>
-              {t("switcher.renameCancel")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (deletingId !== null) onDelete(deletingId);
-                setDeletingId(null);
-              }}
-            >
-              {t("switcher.deleteConfirm")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onClose={closeDelete}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
