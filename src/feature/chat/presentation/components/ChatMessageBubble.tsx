@@ -2,10 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
+import Markdown from "@/components/Markdown";
 import type { ChatAttachmentPart } from "@/feature/chat/domain/chat-messages";
 
 import ChatAttachmentFailed from "./ChatAttachmentFailed";
-import ChatMarkdown from "./ChatMarkdown";
 
 type ChatMessageBubbleProps = {
   isUser: boolean;
@@ -62,7 +62,7 @@ export default function ChatMessageBubble({
                 <span>{attachment.filename}</span>
               </span>
             ))}
-          {isUser ? text : <ChatMarkdown text={text} />}
+          {isUser ? text : <Markdown text={text} />}
           {isStreamingLast && (
             <span
               aria-hidden

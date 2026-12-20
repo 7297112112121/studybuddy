@@ -10,6 +10,7 @@
 import type { BankQuestionView } from "@/feature/bank/validation";
 import { useTranslations } from "next-intl";
 
+import Markdown from "@/components/Markdown";
 import { Textarea } from "@/components/ui/textarea";
 import { PRACTICE_SUBJECTIVE_ANSWER_MAX } from "@/feature/practice/validation";
 
@@ -49,7 +50,9 @@ export default function QuestionCard({
         {" · "}
         {t(`page.questionType.${question.questionType}`)}
       </p>
-      <p className="text-base font-semibold text-foreground">{question.stem}</p>
+      <div className="text-base font-semibold text-foreground [&_code]:font-normal [&_pre]:font-normal">
+        <Markdown text={question.stem} />
+      </div>
       {question.questionType === "choice" ? (
         <div
           className="flex flex-col gap-2"

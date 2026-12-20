@@ -72,6 +72,33 @@ describe("QuestionCard 选择题变体", () => {
     ).toBe("选项");
   });
 
+  it("题干含围栏代码块时渲染为 pre 代码块且不露围栏标记", () => {
+    renderCard({
+      question: {
+        id: "q1",
+        questionType: "choice",
+        stem: [
+          "阅读以下 Java 代码，写出输出结果。",
+          "",
+          "```java",
+          'System.out.println("n = " + n);',
+          "```",
+        ].join("\n"),
+        options: ["甲", "乙"],
+        answer: "甲",
+        keyPoints: null,
+        subject: "Java",
+        chapter: "第一章",
+      },
+    });
+    const card = screen.getByTestId("practice-question-card");
+    const pre = card.querySelector("pre");
+    expect(pre?.textContent).toContain("java");
+    expect(pre?.textContent).toContain('System.out.println("n = " + n);');
+    expect(pre?.className).toContain("overflow-x-auto");
+    expect(card.textContent).not.toContain("```");
+  });
+
   it("点选选项 → onSelect 收到选项文本", () => {
     const { onSelect } = renderCard();
     fireEvent.click(screen.getByRole("radio", { name: "七层" }));

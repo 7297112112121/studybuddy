@@ -1,20 +1,20 @@
 /**
- * ChatMarkdown 组件测试(零桩直测):助手气泡 GFM 表格、横向滚动容器、代码块
+ * Markdown 组件测试(零桩直测):GFM 表格、横向滚动容器、代码块
  * 语言标签、删除线/待办清单/自动链接渲染与裸 HTML 转义。
  */
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import ChatMarkdown from "@/feature/chat/presentation/components/ChatMarkdown";
+import Markdown from "@/components/Markdown";
 
 afterEach(() => {
   cleanup();
 });
 
-describe("ChatMarkdown", () => {
-  it("助手消息含 GFM 表格时渲染表头与单元格且不露原始分隔行", () => {
+describe("Markdown", () => {
+  it("GFM 表格渲染表头与单元格且不露原始分隔行", () => {
     const { container } = render(
-      <ChatMarkdown
+      <Markdown
         text={[
           "| 日期 | 内容 |",
           "| --- | --- |",
@@ -31,7 +31,7 @@ describe("ChatMarkdown", () => {
 
   it("超宽 GFM 表格由横向滚动容器包裹", () => {
     const { container } = render(
-      <ChatMarkdown text={"| 列一 | 列二 |\n| --- | --- |\n| 甲 | 乙 |"} />,
+      <Markdown text={"| 列一 | 列二 |\n| --- | --- |\n| 甲 | 乙 |"} />,
     );
 
     const table = container.querySelector("table");
@@ -40,7 +40,7 @@ describe("ChatMarkdown", () => {
 
   it("围栏代码块带语言名时显示语言标签，无语言名时不显示", () => {
     const { container } = render(
-      <ChatMarkdown
+      <Markdown
         text={[
           "```java",
           "int a = 1;",
@@ -62,14 +62,14 @@ describe("ChatMarkdown", () => {
   });
 
   it("删除线语法渲染为带删除线的文字", () => {
-    const { container } = render(<ChatMarkdown text="旧计划~~已取消~~" />);
+    const { container } = render(<Markdown text="旧计划~~已取消~~" />);
 
     expect(container.querySelector("del")?.textContent).toBe("已取消");
   });
 
   it("待办清单渲染为只读勾选框并保留勾选状态", () => {
     const { container } = render(
-      <ChatMarkdown text={"- [x] 已完成\n- [ ] 待完成"} />,
+      <Markdown text={"- [x] 已完成\n- [ ] 待完成"} />,
     );
 
     const boxes = container.querySelectorAll<HTMLInputElement>(
@@ -83,7 +83,7 @@ describe("ChatMarkdown", () => {
 
   it("裸网址文本渲染为可点击的外链", () => {
     const { container } = render(
-      <ChatMarkdown text="访问 https://example.com 查看" />,
+      <Markdown text="访问 https://example.com 查看" />,
     );
 
     const link = container.querySelector("a");
@@ -95,7 +95,7 @@ describe("ChatMarkdown", () => {
 
   it("GFM 表格单元格中的裸 HTML 转义为文本不进入 DOM", () => {
     const { container } = render(
-      <ChatMarkdown
+      <Markdown
         text={[
           "| 列 |",
           "| --- |",
