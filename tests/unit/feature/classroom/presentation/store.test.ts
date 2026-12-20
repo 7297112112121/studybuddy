@@ -194,6 +194,26 @@ describe("课堂代码 store 恢复编排", () => {
     expect(useClassroomStore.getState().selectedId).toBe("c1");
   });
 
+  it("hydrate 带定位参数且命中名下份:优先打开参数份并写上次打开指针(AC-4)", async () => {
+    fetchRoutes = {
+      list: {
+        items: [listItem("c1", "排序练习"), listItem("c2", "链表反转")],
+        lastOpenedCodeId: "c1",
+      },
+      codeViews: {
+        c1: { ...codeView("c1", "排序练习"), content: "x=1" },
+        c2: { ...codeView("c2", "链表反转"), content: "x=2" },
+      },
+    };
+
+    await useClassroomStore.getState().hydrate("c2");
+    const state = useClassroomStore.getState();
+
+    expect(state.selectedId).toBe("c2");
+    expect(state.content).toBe("x=2");
+    expect(pointerBodies()).toEqual([{ codeId: "c2" }]);
+  });
+
   it("hydrate 名下无任何代码:空态锚置位,选中为 null,内容为空,语言默认 python(SC-07)", async () => {
     await useClassroomStore.getState().hydrate();
     const state = useClassroomStore.getState();

@@ -9,8 +9,14 @@ import { fetchRecommendedPractice } from "@/feature/bank/requests";
 import type { RecommendedPracticeView } from "@/feature/bank/validation";
 import { fetchCalendarEntries } from "@/feature/calendar/requests";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
-import { fetchClassroomCodes } from "@/feature/classroom/requests";
-import type { ClassroomLanguage } from "@/feature/classroom/validation";
+import {
+  fetchClassroomCode,
+  fetchClassroomCodes,
+} from "@/feature/classroom/requests";
+import type {
+  ClassroomCodeView,
+  ClassroomLanguage,
+} from "@/feature/classroom/validation";
 import {
   fetchWorkbenchLayout,
   saveWorkbenchLayout,
@@ -29,6 +35,12 @@ export type RecentClassroomCardSlice = {
   status: WorkbenchCardStatus;
   codeName: string | null;
   language: ClassroomLanguage | null;
+};
+
+/** 课堂代码卡片切片:上次打开课堂代码的只读视图(null 即空态)。 */
+export type ClassroomCodeCardSlice = {
+  status: WorkbenchCardStatus;
+  code: ClassroomCodeView | null;
 };
 
 /** 推荐练习卡片切片:推荐的科目与章节。 */
@@ -50,6 +62,7 @@ type WorkbenchState = {
   saveError: boolean;
   today: TodayCardSlice;
   recentClassroom: RecentClassroomCardSlice;
+  classroomCode: ClassroomCodeCardSlice;
   recommendedPractice: RecommendedPracticeCardSlice;
   /** 装载布局;失败落 layoutError。 */
   hydrateLayout: () => Promise<void>;
@@ -57,6 +70,8 @@ type WorkbenchState = {
   loadTodayCard: (weekStart: string) => Promise<void>;
   /** 读取最近课堂(列表 + 上次打开指针);失败落 recentClassroom.error。 */
   loadRecentClassroom: () => Promise<void>;
+  /** 读取课堂代码卡片(列表 + 上次打开指针 + 按份内容);失败落 classroomCode.error。 */
+  loadClassroomCodeCard: () => Promise<void>;
   /** 读取推荐练习(最近新增题目所在章节);失败落 recommendedPractice.error。 */
   loadRecommendedPractice: () => Promise<void>;
   /** 添加卡片:未在列表则追加末尾并保存;已在列表忽略。 */
@@ -75,6 +90,7 @@ type WorkbenchState = {
 let layoutLoadSeq = 0;
 let todayLoadSeq = 0;
 let recentClassroomLoadSeq = 0;
+let classroomCodeLoadSeq = 0;
 let recommendedPracticeLoadSeq = 0;
 let savingPromise: Promise<void> | null = null;
 let pendingCards: WorkbenchCardType[] | null = null;
@@ -87,6 +103,7 @@ export const useWorkbenchStore = create<WorkbenchState>()((set, get) => ({
   saveError: false,
   today: { status: "loading", entries: [] },
   recentClassroom: { status: "loading", codeName: null, language: null },
+  classroomCode: { status: "loading", code: null },
   recommendedPractice: { status: "loading", recommendation: null },
   hydrateLayout: async () => {
     const seq = ++layoutLoadSeq;
@@ -135,6 +152,31 @@ export const useWorkbenchStore = create<WorkbenchState>()((set, get) => ({
         language: target?.language ?? null,
       },
     });
+  },
+  loadClassroomCodeCard: async () => {
+    const seq = ++classroomCodeLoadSeq;
+    set({ classroomCode: { ...get().classroomCode, status: "loading" } });
+    const listResult = await fetchClassroomCodes();
+    if (!listResult.ok) {
+      if (seq !== classroomCodeLoadSeq) return;
+      set({ classroomCode: { status: "error", code: null } });
+      return;
+    }
+    const { items, lastOpenedCodeId } = listResult.data;
+    const target =
+      items.find((item) => item.id === lastOpenedCodeId) ?? items[0];
+    if (!target) {
+      if (seq !== classroomCodeLoadSeq) return;
+      set({ classroomCode: { status: "ready", code: null } });
+      return;
+    }
+    const codeResult = await fetchClassroomCode(target.id);
+    if (seq !== classroomCodeLoadSeq) return;
+    if (!codeResult.ok) {
+      set({ classroomCode: { status: "error", code: null } });
+      return;
+    }
+    set({ classroomCode: { status: "ready", code: codeResult.data } });
   },
   loadRecommendedPractice: async () => {
     const seq = ++recommendedPracticeLoadSeq;

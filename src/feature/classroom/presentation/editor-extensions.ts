@@ -9,8 +9,8 @@ import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
 import { minimalSetup } from "codemirror";
 import { indentOnInput } from "@codemirror/language";
-import { EditorView } from "@codemirror/view";
-import type { Extension } from "@codemirror/state";
+import { EditorState, type Extension } from "@codemirror/state";
+import { EditorView, lineNumbers } from "@codemirror/view";
 
 import type { ClassroomLanguage } from "@/feature/classroom/validation";
 
@@ -39,6 +39,20 @@ export function buildEditorExtensions(
     minimalSetup,
     indentOnInput(),
     EditorView.lineWrapping,
+    languageExtension(language),
+  ];
+}
+
+/** 只读代码展示扩展装配:显式行号+只读不可编辑+软换行+所选语言扩展。 */
+export function buildReadonlyExtensions(
+  language: ClassroomLanguage,
+): Extension[] {
+  return [
+    minimalSetup,
+    lineNumbers(),
+    EditorView.lineWrapping,
+    EditorView.editable.of(false),
+    EditorState.readOnly.of(true),
     languageExtension(language),
   ];
 }

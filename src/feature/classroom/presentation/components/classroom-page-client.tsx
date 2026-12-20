@@ -15,11 +15,16 @@ import { DraftEmptyHint } from "@/feature/classroom/presentation/components/draf
 import { DraftToolbar } from "@/feature/classroom/presentation/components/draft-toolbar";
 import { RunOutputPanel } from "@/feature/classroom/presentation/components/run-output-panel";
 import { TerminateConfirmDialog } from "@/feature/classroom/presentation/components/terminate-confirm-dialog";
+import type { ClassroomPageParams } from "@/feature/classroom/presentation/routes";
 
 import ClassroomLoadingView from "./ClassroomLoadingView";
 import { useClassroomPageClient } from "./useClassroomPageClient";
 
-export default function ClassroomPageClient() {
+export default function ClassroomPageClient({
+  params,
+}: {
+  params?: ClassroomPageParams;
+}) {
   const t = useTranslations("classroom");
   const {
     content,
@@ -49,7 +54,7 @@ export default function ClassroomPageClient() {
     createCode,
     confirmTerminate,
     cancelTerminate,
-  } = useClassroomPageClient();
+  } = useClassroomPageClient(params ?? {});
 
   if (!loaded) {
     return (

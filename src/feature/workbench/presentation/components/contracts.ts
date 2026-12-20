@@ -6,7 +6,10 @@ import type { ReactNode } from "react";
 
 import type { RecommendedPracticeView } from "@/feature/bank/validation";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
-import type { ClassroomLanguage } from "@/feature/classroom/validation";
+import type {
+  ClassroomCodeView,
+  ClassroomLanguage,
+} from "@/feature/classroom/validation";
 import type { WorkbenchCardType } from "@/feature/workbench/validation";
 
 /** 单卡数据读取状态(每卡独立,互不阻断)。 */
@@ -37,6 +40,13 @@ export type RecentClassroomCardProps = {
   status: WorkbenchCardStatus;
   codeName: string | null;
   language: ClassroomLanguage | null;
+  onRetry: () => void;
+};
+
+/** 课堂代码卡片内容:上次打开课堂代码的只读视图与去课堂运行入口。 */
+export type ClassroomCodeCardProps = {
+  status: WorkbenchCardStatus;
+  code: ClassroomCodeView | null;
   onRetry: () => void;
 };
 

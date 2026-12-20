@@ -1,11 +1,19 @@
 /**
  * 工作台可定制卡片 e2e(AXY-55):新账户默认三卡与空态入口、卡片移除/
- * 添加/上移与刷新持久化。每例独立账户造号,并行安全;进入路径经 UI
- * 注册落工作台(helpers/auth);收尾负断言三来源(helpers/console)。
+ * 添加/上移与刷新持久化;课堂代码卡片 e2e(AXY-56):添加/上移/移除、
+ * 只读代码展示、去课堂运行定位与课堂切换后回工作台更新、失败重试。
+ * 每例独立账户造号,并行安全;进入路径经 UI 注册落工作台(helpers/auth)
+ * 或直达我的课堂(helpers/classroom);收尾负断言三来源(helpers/console)。
  */
 import { expect, test, type Page } from "@playwright/test";
 
 import { registerViaUI, uniqueUsername } from "./helpers/auth";
+import {
+  createCode,
+  editorContent,
+  isCodePut,
+  registerAndOpenClassroom,
+} from "./helpers/classroom";
 import { attachIssueCollector } from "./helpers/console";
 
 const CARD_TESTID_PREFIX = "workbench-card-";
@@ -141,5 +149,167 @@ test.describe("AXY-55 工作台可定制卡片", () => {
       "workbench-card-recommended_practice",
     );
     guard.expectClean();
+  });
+});
+
+/** 经添加卡片弹窗添加指定卡片并等待布局保存成功。 */
+async function addCard(page: Page, cardType: string): Promise<void> {
+  await page.getByTestId("add-card-open").click();
+  await expect(page.getByText("选择要添加到工作台的卡片")).toBeVisible();
+  await clickAndAwaitLayoutSave(page, async () => {
+    await page.getByTestId(`add-card-${cardType}`).click();
+  });
+}
+
+test.describe("AXY-56 工作台课堂代码卡片", () => {
+  test("添加课堂代码卡片:空态入口在场,可上移持久化并可移除", async ({
+    page,
+  }) => {
+    const guard = attachIssueCollector(page);
+    await registerViaUI(page, uniqueUsername());
+
+    await addCard(page, "classroom_code");
+    const card = page.getByTestId("workbench-card-classroom_code");
+    await expect(card).toBeVisible();
+    await expect(card.getByText("还没有课堂代码")).toBeVisible();
+    await expect(
+      card.getByRole("link", { name: "前往我的课堂" }),
+    ).toHaveAttribute("href", "/classroom");
+
+    await clickAndAwaitLayoutSave(page, async () => {
+      await cardAction(page, "classroom_code", "上移").click();
+    });
+    const cards = page.getByTestId(/^workbench-card-/);
+    await expect(cards).toHaveCount(4);
+    await expect(cards.nth(2)).toHaveAttribute(
+      "data-testid",
+      "workbench-card-classroom_code",
+    );
+
+    await page.reload();
+    await expect(page.getByTestId(/^workbench-card-/).nth(2)).toHaveAttribute(
+      "data-testid",
+      "workbench-card-classroom_code",
+    );
+
+    await clickAndAwaitLayoutSave(page, async () => {
+      await cardAction(page, "classroom_code", "移除").click();
+    });
+    await expect(page.getByTestId("workbench-card-classroom_code")).toHaveCount(
+      0,
+    );
+    guard.expectClean();
+  });
+
+  test("课堂代码卡片显示上次打开代码只读视图,去课堂运行定位同一份,课堂切换后回工作台更新", async ({
+    page,
+  }) => {
+    const guard = attachIssueCollector(page);
+    await registerAndOpenClassroom(page);
+
+    await createCode(page, "链表反转");
+    await editorContent(page).fill("console.log(1)\nconsole.log(2)");
+    const languageSaved = page.waitForResponse(
+      (res) =>
+        isCodePut(res.url()) && res.request().method() === "PUT" && res.ok(),
+    );
+    await page.getByTestId("language-option-javascript").click();
+    await languageSaved;
+    await expect(page.getByTestId("draft-save-button")).toBeEnabled();
+
+    await createCode(page, "排序练习");
+    await editorContent(page).fill("print(1)");
+    const secondSaved = page.waitForResponse(
+      (res) =>
+        isCodePut(res.url()) && res.request().method() === "PUT" && res.ok(),
+    );
+    await page.getByTestId("draft-save-button").click();
+    await secondSaved;
+    await expect(page.getByTestId("draft-save-button")).toBeEnabled();
+
+    await page.getByRole("option", { name: "链表反转" }).click();
+    await expect(editorContent(page)).toContainText("console.log(1)");
+
+    await page.goto("/workbench");
+    await expect(page).toHaveURL(/\/workbench$/);
+    await addCard(page, "classroom_code");
+
+    const card = page.getByTestId("workbench-card-classroom_code");
+    await expect(card.getByText("链表反转")).toBeVisible();
+    await expect(card.getByText("JavaScript")).toBeVisible();
+    const viewerContent = card
+      .getByTestId("code-viewer")
+      .locator(".cm-content");
+    await expect(viewerContent).toContainText("console.log(1)");
+    await expect(viewerContent).not.toHaveAttribute("contenteditable", "true");
+    await expect(card.locator(".cm-lineNumbers")).toBeVisible();
+    await expect(card.getByRole("button", { name: "保存" })).toHaveCount(0);
+
+    const runLink = card.getByRole("link", { name: "去课堂运行" });
+    await expect(runLink).toHaveAttribute("href", /^\/classroom\?codeId=/);
+    await runLink.click();
+    await expect(page).toHaveURL(/\/classroom\?codeId=/);
+    await expect(
+      page.getByRole("option", { name: "链表反转" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(editorContent(page)).toContainText("console.log(1)");
+
+    await page.getByRole("option", { name: "排序练习" }).click();
+    await expect(editorContent(page)).toContainText("print(1)");
+
+    await page.goto("/workbench");
+    await expect(card.getByText("排序练习")).toBeVisible();
+    await expect(card.getByText("Python")).toBeVisible();
+    await expect(
+      card.getByTestId("code-viewer").locator(".cm-content"),
+    ).toContainText("print(1)");
+    guard.expectClean();
+  });
+
+  test("课堂代码卡片读取失败:卡片内失败提示与重试,重试成功后呈现代码", async ({
+    page,
+  }) => {
+    const guard = attachIssueCollector(page);
+    await registerAndOpenClassroom(page);
+    await createCode(page, "失败重试份");
+    await editorContent(page).fill("print('retry')");
+    const savePut = page.waitForResponse(
+      (res) =>
+        isCodePut(res.url()) && res.request().method() === "PUT" && res.ok(),
+    );
+    await page.getByTestId("draft-save-button").click();
+    await savePut;
+    await expect(page.getByTestId("draft-save-button")).toBeEnabled();
+
+    await page.goto("/workbench");
+    let failOnce = true;
+    await page.route("**/api/classroom/codes/*", async (route) => {
+      if (failOnce) {
+        failOnce = false;
+        await route.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: false, error: "LOAD_FAILED" }),
+        });
+        return;
+      }
+      await route.continue();
+    });
+
+    await addCard(page, "classroom_code");
+    const card = page.getByTestId("workbench-card-classroom_code");
+    await expect(card.getByText("读取失败,请重试")).toBeVisible();
+    await card.getByRole("button", { name: "重试" }).click();
+    await expect(card.getByText("失败重试份")).toBeVisible();
+    await expect(
+      card.getByTestId("code-viewer").locator(".cm-content"),
+    ).toContainText("print('retry')");
+    guard.expectClean([
+      {
+        source: /\/api\/classroom\/codes\//,
+        status: 500,
+        reason: "用例层路由拦截有意注入按份读取 500,由卡片失败态与重试承接",
+      },
+    ]);
   });
 });

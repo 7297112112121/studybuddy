@@ -79,8 +79,8 @@ type ClassroomState = {
   interactiveStatus: "idle" | "running" | "awaiting" | "exited";
   /** 交错呈现条目:输入回显与程序输出按序累积。 */
   transcript: ClassroomTranscriptItem[];
-  /** 恢复编排:读列表+指针,选定打开份(指针回落第一份)并载入其内容与语言。 */
-  hydrate: () => Promise<void>;
+  /** 恢复编排:读列表+指针,选定打开份并载入其内容与语言;传入定位参数时优先匹配该份。 */
+  hydrate: (preferredCodeId?: string | null) => Promise<void>;
   /** 新建编排:请求新建,成功追加列表并自动打开(空内容、默认语言)且写指针;失败按 outcome 分流。 */
   createCode: (name: string) => Promise<CreateCodeOutcome>;
   /** 切换编排:切换前 flush 当前份(失败停留原份),成功载入目标份并写指针(指针写失败静默降级)。 */
@@ -191,16 +191,22 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => {
     interactiveStatus: "idle",
     transcript: [],
 
-    async hydrate() {
+    async hydrate(preferredCodeId) {
       const list = await fetchClassroomCodes();
       if (!list.ok) {
         set({ loaded: false, loadError: true });
         return;
       }
       const { items, lastOpenedCodeId } = list.data;
-      const targetId = items.some((item) => item.id === lastOpenedCodeId)
-        ? lastOpenedCodeId
-        : (items[0]?.id ?? null);
+      const preferredId =
+        preferredCodeId && items.some((item) => item.id === preferredCodeId)
+          ? preferredCodeId
+          : null;
+      const targetId =
+        preferredId ??
+        (items.some((item) => item.id === lastOpenedCodeId)
+          ? lastOpenedCodeId
+          : (items[0]?.id ?? null));
       if (!targetId) {
         set({
           loaded: true,
@@ -227,6 +233,9 @@ export const useClassroomStore = create<ClassroomState>()((set, get) => {
         language: view.data.language,
         dirty: false,
       });
+      if (preferredId) {
+        void putLastOpenedCode({ codeId: preferredId });
+      }
     },
 
     async createCode(name) {

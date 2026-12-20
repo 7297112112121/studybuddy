@@ -23,6 +23,7 @@ export function useWorkbenchScreen() {
   const saveError = useWorkbenchStore((state) => state.saveError);
   const todaySlice = useWorkbenchStore((state) => state.today);
   const recentClassroom = useWorkbenchStore((state) => state.recentClassroom);
+  const classroomCode = useWorkbenchStore((state) => state.classroomCode);
   const recommendedPractice = useWorkbenchStore(
     (state) => state.recommendedPractice,
   );
@@ -41,6 +42,9 @@ export function useWorkbenchScreen() {
     }
     if (cards.includes("recent_classroom")) {
       void store.loadRecentClassroom();
+    }
+    if (cards.includes("classroom_code")) {
+      void store.loadClassroomCodeCard();
     }
     if (cards.includes("recommended_practice")) {
       void store.loadRecommendedPractice();
@@ -81,6 +85,8 @@ export function useWorkbenchScreen() {
     void useWorkbenchStore.getState().loadTodayCard(weekStartFor(today));
   const retryRecentClassroom = () =>
     void useWorkbenchStore.getState().loadRecentClassroom();
+  const retryClassroomCode = () =>
+    void useWorkbenchStore.getState().loadClassroomCodeCard();
   const retryRecommendedPractice = () =>
     void useWorkbenchStore.getState().loadRecommendedPractice();
 
@@ -92,6 +98,7 @@ export function useWorkbenchScreen() {
     todaySlice,
     todayEntries,
     recentClassroom,
+    classroomCode,
     recommendedPractice,
     addOpen,
     setAddOpen,
@@ -105,6 +112,7 @@ export function useWorkbenchScreen() {
     retrySave,
     retryToday,
     retryRecentClassroom,
+    retryClassroomCode,
     retryRecommendedPractice,
   };
 }
