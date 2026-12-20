@@ -2,8 +2,8 @@
 title: "Proposal: AXY-58 产品 agent 联网搜索"
 description: "管理员按 agent 开关联网搜索，开启的 agent 自主搜索技术教程并读取文章正文，回复附来源链接，失败降级不中断对话"
 sidebar_position: 2
-version: 0.1
-status: pending_review
+version: 1.0
+status: approved
 tier: normal
 created: 2026-12-20
 last_updated: 2026-12-20
@@ -121,10 +121,10 @@ normative_language: zh-CN
 
 | 评审轮 | 评审类型 | 评审人 | 意见 | 处理结果 |
 | ------ | -------- | ------ | ---- | -------- |
-| — | — | — | 待评审 | — |
+| 1 | 用户评审 | 海渝 | 通过；D-01~D-10 无异议，A-1~A-5 无异议，无开放未决项 | 已采纳 |
 
 ### 4.3 审批记录
 
 | 版本 | 审批人 | 日期 | 结论 | 备注 |
 | ---- | ------ | ---- | ---- | ---- |
-| 0.1 | — | — | 待审批 | — |
+| 1.0 | 海渝 | 2026-12-20 | 批准 | 无开放未决项 |
