@@ -33,31 +33,31 @@ export default function WrongBookClient() {
 
   return (
     <div
-      className="mx-auto flex min-h-0 w-full max-w-[1392px] flex-col gap-8 p-6"
+      className="mx-auto flex min-h-0 w-full max-w-[1392px] flex-1 flex-col gap-8 p-6"
       data-testid="wrong-book-page"
     >
       {/* 1、页头 */}
-      <header className="flex h-16 flex-none items-center justify-between rounded-xl border border-[#EEF0F5] bg-white px-6">
-        <h1 className="text-lg font-semibold text-[#1A1A2E]">{t("title")}</h1>
-        <span className="text-sm text-[#9A9AB0]">
+      <header className="flex h-16 flex-none items-center justify-between rounded-xl border border-border bg-card px-6">
+        <h1 className="text-lg font-semibold text-foreground">{t("title")}</h1>
+        <span className="text-sm text-muted-foreground">
           {t("totalCount", { total })}
         </span>
       </header>
 
-      <div className="flex flex-1 gap-6">
+      <div className="flex min-h-0 flex-1 gap-6">
         {/* 2、薄弱点分布区(侧栏 4 列≈33%) */}
         <aside
-          className="flex w-1/3 flex-col rounded-xl border border-[#EEF0F5] bg-white p-6"
+          className="flex min-h-0 min-w-0 w-1/3 flex-col rounded-xl border border-border bg-card p-6"
           data-testid="wrong-stats"
         >
-          <h2 className="text-sm font-semibold text-[#1A1A2E]">
+          <h2 className="text-sm font-semibold text-foreground">
             {t("statsTitle")}
           </h2>
-          <div className="mt-4">
+          <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
             {statsStatus === "error" ? (
-              <p className="text-sm text-[#9A9AB0]">{t("loadFailed")}</p>
+              <p className="text-sm text-muted-foreground">{t("loadFailed")}</p>
             ) : statsStatus === "loading" ? (
-              <p className="text-sm text-[#9A9AB0]">…</p>
+              <p className="text-sm text-muted-foreground">…</p>
             ) : (
               <WrongStatsPanel items={stats} />
             )}
@@ -66,20 +66,22 @@ export default function WrongBookClient() {
 
         {/* 3、错题清单区(主区 8 列≈67%,含分页) */}
         <section
-          className="flex flex-1 flex-col rounded-xl border border-[#EEF0F5] bg-white p-6"
+          className="flex min-h-0 min-w-0 flex-1 flex-col rounded-xl border border-border bg-card p-6"
           data-testid="wrong-list"
         >
-          <h2 className="text-sm font-semibold text-[#1A1A2E]">
+          <h2 className="text-sm font-semibold text-foreground">
             {t("listTitle")}
           </h2>
-          <div className="mt-4 flex flex-1 flex-col gap-4">
+          <div className="mt-4 flex min-h-0 flex-1 flex-col gap-4">
             {status === "empty" ? (
-              <p className="py-16 text-center text-sm text-[#9A9AB0]">
+              <p className="flex flex-1 items-center justify-center py-16 text-center text-sm text-muted-foreground">
                 {t("empty")}
               </p>
             ) : status === "error" ? (
-              <div className="flex flex-col items-center gap-4 py-16">
-                <p className="text-sm text-[#9A9AB0]">{t("loadFailed")}</p>
+              <div className="flex flex-1 flex-col items-center justify-center gap-4 py-16">
+                <p className="text-sm text-muted-foreground">
+                  {t("loadFailed")}
+                </p>
                 <Button
                   variant="outline"
                   data-testid="wrong-book-retry"
@@ -94,15 +96,17 @@ export default function WrongBookClient() {
                 </Button>
               </div>
             ) : status === "loading" ? (
-              <p className="py-16 text-center text-sm text-[#9A9AB0]">…</p>
+              <p className="flex flex-1 items-center justify-center py-16 text-center text-sm text-muted-foreground">
+                …
+              </p>
             ) : (
               <>
-                <div className="flex flex-col gap-4">
+                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
                   {records.map((record) => (
                     <WrongReviewCard key={record.id} record={record} />
                   ))}
                 </div>
-                <div className="mt-auto flex items-center justify-between pt-4">
+                <div className="flex items-center justify-between border-t border-border pt-4">
                   <Button
                     variant="outline"
                     disabled={page <= 1}
@@ -116,7 +120,7 @@ export default function WrongBookClient() {
                   >
                     {t("prevPage")}
                   </Button>
-                  <span className="text-xs text-[#9A9AB0]">
+                  <span className="text-xs text-muted-foreground">
                     {t("pageInfo", { page })}
                   </span>
                   <Button

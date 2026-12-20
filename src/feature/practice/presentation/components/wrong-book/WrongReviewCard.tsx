@@ -25,7 +25,7 @@ export default function WrongReviewCard({ record }: Props) {
       role="button"
       tabIndex={0}
       aria-expanded={open}
-      className="cursor-pointer rounded-xl border border-[#EEF0F5] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-[box-shadow,transform] duration-150 ease-out hover:-translate-y-0.5 hover:shadow-[0_2px_8px_rgba(0,0,0,0.08)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#5B5BD6]"
+      className="cursor-pointer rounded-xl border border-border bg-card transition-[background-color,border-color,transform] duration-150 ease-out hover:border-foreground/20 hover:bg-muted/40 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ring"
       data-testid="wrong-review-card"
       onClick={() => setOpen((v) => !v)}
       onKeyDown={(e) => {
@@ -36,10 +36,10 @@ export default function WrongReviewCard({ record }: Props) {
       }}
     >
       <div className="flex items-center gap-2 p-6 pb-2">
-        <span className="rounded bg-[#5B5BD6]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#5B5BD6]">
+        <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
           {subjective ? t("subjectiveLabel") : t("objectiveLabel")}
         </span>
-        <span className="text-xs text-[#9A9AB0]">{record.chapter}</span>
+        <span className="text-xs text-muted-foreground">{record.chapter}</span>
         <span
           className={`ml-auto rounded px-1.5 py-0.5 text-[10px] font-medium ${
             record.aiResult === "partial"
@@ -51,7 +51,7 @@ export default function WrongReviewCard({ record }: Props) {
         </span>
         <span
           aria-hidden
-          className={`text-[#9A9AB0] transition-transform duration-[250ms] ease-out motion-reduce:transition-none ${
+          className={`text-muted-foreground transition-transform duration-[250ms] ease-out motion-reduce:transition-none ${
             open ? "rotate-180" : ""
           }`}
         >
@@ -59,7 +59,7 @@ export default function WrongReviewCard({ record }: Props) {
         </span>
       </div>
       <div className="p-6 pt-0">
-        <p className={`font-medium text-[#1A1A2E] ${open ? "" : "truncate"}`}>
+        <p className={`font-medium text-foreground ${open ? "" : "truncate"}`}>
           {record.stem}
         </p>
         {open && <Detail record={record} />}
@@ -75,7 +75,7 @@ function Detail({ record }: { record: PracticeWrongRecordView }) {
     const userIndex = record.options.indexOf(record.userAnswer);
     const correctIndex = record.options.indexOf(record.answer);
     return (
-      <ul className="mt-4 flex flex-col gap-2 border-t border-[#EEF0F5] pt-4">
+      <ul className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
         {record.options.map((opt, i) => {
           const isUser = i === userIndex;
           const isCorrect = i === correctIndex;
@@ -87,7 +87,7 @@ function Detail({ record }: { record: PracticeWrongRecordView }) {
                   ? "border-[#F53F3F]/60 bg-[#F53F3F]/10 text-[#F53F3F]"
                   : isCorrect
                     ? "border-[#00B42A]/60 bg-[#00B42A]/10 text-[#00B42A]"
-                    : "border-[#EEF0F5] text-[#5B5B6B]"
+                    : "border-border text-muted-foreground"
               }`}
             >
               <span className="font-medium">{String.fromCharCode(65 + i)}</span>
@@ -109,7 +109,7 @@ function Detail({ record }: { record: PracticeWrongRecordView }) {
     );
   }
   return (
-    <div className="mt-4 flex flex-col gap-4 border-t border-[#EEF0F5] pt-4">
+    <div className="mt-4 flex flex-col gap-4 border-t border-border pt-4">
       <div className="rounded-lg border border-[#F53F3F]/60 bg-[#F53F3F]/10 px-3 py-2 text-sm text-[#F53F3F]">
         <p className="text-[10px] opacity-80">{t("myAnswerLabel")}</p>
         <p>{record.userAnswer}</p>

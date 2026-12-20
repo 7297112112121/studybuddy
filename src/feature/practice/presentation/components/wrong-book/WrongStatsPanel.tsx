@@ -16,11 +16,11 @@ export default function WrongStatsPanel({ items }: Props) {
       {items.map((item) => (
         <li
           key={item.chapter}
-          className="flex items-center justify-between rounded-lg border border-[#EEF0F5] px-3 py-2 text-sm text-[#1A1A2E]"
+          className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-sm text-foreground"
           data-testid="wrong-stats-item"
         >
           <span className="truncate">{item.chapter}</span>
-          <span className="ml-2 flex-none text-xs text-[#9A9AB0]">
+          <span className="ml-2 flex-none text-xs text-muted-foreground">
             {t("statsCount", { count: item.count })}
           </span>
         </li>
