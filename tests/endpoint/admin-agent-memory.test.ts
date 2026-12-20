@@ -201,7 +201,7 @@ describe("PATCH /api/admin/agents/[id] 记忆开关落库", () => {
     await seedPublishState(agentId, false);
     await db.insert(presetAgentRegistry).values({
       id: `${PRESET_PREFIX}${crypto.randomUUID().slice(0, 8)}`,
-      presetId: "preset-partner",
+      presetId: `${PRESET_PREFIX}${crypto.randomUUID().slice(0, 8)}`,
       userId: "admin-1",
       agentId,
     });
@@ -233,7 +233,7 @@ describe("GET /api/admin/agents 记忆开关合并回显", () => {
     await seedPublishState(presetId, true);
     await db.insert(presetAgentRegistry).values({
       id: `${PRESET_PREFIX}${crypto.randomUUID().slice(0, 8)}`,
-      presetId: "preset-partner",
+      presetId: `${PRESET_PREFIX}${crypto.randomUUID().slice(0, 8)}`,
       userId: "admin-1",
       agentId: presetId,
     });

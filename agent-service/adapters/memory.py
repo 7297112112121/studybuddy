@@ -14,5 +14,10 @@ _MEMORY_STATE_PATH = "/api/internal/agent-memory"
 async def fetch_agent_memory_enabled(agent_id: str) -> bool:
     """GET /api/internal/agent-memory?agentId=：返回该 agent 是否开启长期
     记忆（缺行/预定义实例为 false）；载荷形断言不过按 LOAD_FAILED 归一。"""
-    # TODO(AXY-57):实现取数与载荷断言（plan_and_implement）
-    raise NotImplementedError("TODO(AXY-57): fetch_agent_memory_enabled")
+    data = await fetch_ok_data_service(
+        _MEMORY_STATE_PATH, params={"agentId": agent_id}
+    )
+    enabled = data.get("memoryEnabled") if isinstance(data, dict) else None
+    if not isinstance(enabled, bool):
+        raise InternalApiError("LOAD_FAILED") from None
+    return enabled

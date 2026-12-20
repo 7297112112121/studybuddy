@@ -6,9 +6,33 @@
  */
 import { respondWith } from "@/app/api/contract";
 import { API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
+import { readAgentMemoryEnabled } from "@/feature/agent-publish/application/usecases/queries";
+import { agentMemoryStateSchema } from "@/feature/agent-publish/validation";
 
-export async function GET(_request: Request): Promise<Response> {
-  void _request;
-  // TODO(AXY-57):服务令牌守卫、agentId 复验与记忆开关查询（plan_and_implement）
-  return respondWith({ ok: false, error: API_ERROR.LOAD_FAILED });
+export async function GET(request: Request): Promise<Response> {
+  const token = request.headers.get("x-service-token") ?? "";
+  if (token === "" || token !== process.env.AGENT_SERVICE_TOKEN) {
+    return respondWith({ ok: false, error: API_ERROR.UNAUTHORIZED });
+  }
+  const agentId = new URL(request.url).searchParams.get("agentId") ?? "";
+  if (agentId === "") {
+    return respondWith({
+      ok: false,
+      error: API_ERROR.INVALID_INPUT,
+      fieldErrors: {},
+    });
+  }
+  try {
+    const memoryEnabled = await readAgentMemoryEnabled(agentId);
+    const parsed = agentMemoryStateSchema.safeParse({ memoryEnabled });
+    if (!parsed.success) {
+      logger.error({ err: parsed.error }, "记忆开关载荷偏离契约");
+      return respondWith({ ok: false, error: API_ERROR.LOAD_FAILED });
+    }
+    return respondWith({ ok: true, data: parsed.data });
+  } catch (error) {
+    logger.error({ err: error }, "记忆开关查询失败");
+    return respondWith({ ok: false, error: API_ERROR.LOAD_FAILED });
+  }
 }

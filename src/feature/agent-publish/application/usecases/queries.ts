@@ -11,15 +11,19 @@ import {
 export type AgentPublishStateRow = {
   agentId: string;
   published: boolean;
+  memoryEnabled?: boolean;
 };
 
-/** 读指定 agent 的记忆开关（AXY-57）：缺行按关闭；预定义实例由调用侧兜底。
- *  TODO(AXY-57):查询实现（plan_and_implement）。 */
+/** 读指定 agent 的记忆开关（AXY-57）：缺行按关闭；预定义实例由调用侧兜底。 */
 export async function readAgentMemoryEnabled(
   agentId: string,
 ): Promise<boolean> {
-  void agentId;
-  return false;
+  const rows = await db
+    .select({ memoryEnabled: agentPublishState.memoryEnabled })
+    .from(agentPublishState)
+    .where(eq(agentPublishState.agentId, agentId))
+    .limit(1);
+  return rows[0]?.memoryEnabled ?? false;
 }
 
 /** 读全部发布状态行;缺行一律按未发布处理(AXY-31 语义反转,默认不可见),
@@ -31,6 +35,7 @@ export async function listAgentPublishStates(): Promise<
     .select({
       agentId: agentPublishState.agentId,
       published: agentPublishState.published,
+      memoryEnabled: agentPublishState.memoryEnabled,
     })
     .from(agentPublishState);
 }

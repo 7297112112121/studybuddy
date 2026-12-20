@@ -94,6 +94,7 @@ export const AGENT_CHAT_CONFIG_DEFAULTS: AgentChatConfigView = {
 const SCALAR_FIELD_KEYS = [
   "name",
   "systemPrompt",
+  "memoryEnabled",
   "triggerRatio",
   "reserveRatio",
   "contextBufferRatio",
@@ -120,6 +121,7 @@ function flattenConfig(view: AdminAgentView): Record<string, unknown> {
   return {
     name: view.name,
     systemPrompt: view.systemPrompt,
+    memoryEnabled: view.memoryEnabled ?? false,
     ...chat.contextConfig,
     ...chat.reactConfig,
     ...chat.inviteConfig,
