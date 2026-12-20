@@ -112,12 +112,12 @@ describe("POST /api/chat 附件校验拒绝臂", () => {
     });
   });
 
-  it("单文件超 10KB → 400 INVALID_INPUT + 大小文案键", async () => {
+  it("单文件超 50KB → 400 INVALID_INPUT + 大小文案键", async () => {
     const response = await postJson(
       triggerBody([
         {
           filename: "讲义.md",
-          url: `data:text/plain;base64,${"A".repeat(13660)}`,
+          url: `data:text/plain;base64,${"A".repeat(68268)}`,
         },
       ]),
     );
