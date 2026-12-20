@@ -2,7 +2,7 @@
  * 文件作用:题库读路径 service(统一接口端点调用,Drizzle 查询封装);
  * 入参校验统一在契约切面完成,查询信任切面产出的合法入参,恒带账号条件。
  */
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 
 import { db } from "@/config/db";
 import { bankQuestion } from "@/db/schema";
@@ -75,11 +75,25 @@ export async function listChapterQuestions(
 }
 
 /** 作用:按账号取最近新增题目所在科目/章节(BR-07);时间并列按科目、
- *  章节名升序取首个,题库为空返回 null。
- *  TODO(AXY-55):实现查询主体(plan_and_implement)。 */
+ *  章节名升序取首个,题库为空返回 null。 */
 export async function loadRecommendedPractice(
   userId: string,
 ): Promise<RecommendedPracticeView | null> {
-  void userId;
-  throw new Error("TODO(AXY-55): loadRecommendedPractice 未实现");
+  const rows = await db
+    .select({
+      subject: bankQuestion.subject,
+      chapter: bankQuestion.chapter,
+    })
+    .from(bankQuestion)
+    .where(eq(bankQuestion.userId, userId))
+    .orderBy(
+      desc(bankQuestion.createdAt),
+      asc(bankQuestion.subject),
+      asc(bankQuestion.chapter),
+    )
+    .limit(1);
+  const row = rows[0];
+  return row === undefined
+    ? null
+    : { subject: row.subject, chapter: row.chapter };
 }

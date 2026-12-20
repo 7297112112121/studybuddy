@@ -3,9 +3,11 @@
  * 操作按钮 ARIA 命名、首尾位禁用态与回调出参(AF-06/AC-5)。
  */
 import { cleanup, render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import WorkbenchCard from "@/feature/workbench/presentation/components/WorkbenchCard";
+import workbenchMessages from "@/share/locales/zh-CN/workbench.json";
 
 afterEach(cleanup);
 
@@ -27,7 +29,14 @@ function renderCard(overrides?: {
     children: <p>卡片内容</p>,
     ...overrides,
   };
-  render(<WorkbenchCard {...props} />);
+  render(
+    <NextIntlClientProvider
+      locale="zh-CN"
+      messages={{ workbench: workbenchMessages }}
+    >
+      <WorkbenchCard {...props} />
+    </NextIntlClientProvider>,
+  );
   return props;
 }
 

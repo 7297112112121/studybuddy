@@ -1,13 +1,20 @@
 /**
  * 工作台业务数据客户端持有层:布局状态、保存失败态与三卡独立数据切片;
- * 读/写编排动作壳在此定型,实现归 plan_and_implement(详见核心实现设计方案)。
- * 组件只订阅读取,本 store 是自身状态的唯一写手。
+ * 读/写编排动作在此落地(详见核心实现设计方案)。组件只订阅读取,本 store
+ * 是自身状态的唯一写手。
  */
 import { create } from "zustand";
 
+import { fetchRecommendedPractice } from "@/feature/bank/requests";
 import type { RecommendedPracticeView } from "@/feature/bank/validation";
+import { fetchCalendarEntries } from "@/feature/calendar/requests";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
+import { fetchClassroomCodes } from "@/feature/classroom/requests";
 import type { ClassroomLanguage } from "@/feature/classroom/validation";
+import {
+  fetchWorkbenchLayout,
+  saveWorkbenchLayout,
+} from "@/feature/workbench/requests";
 import type { WorkbenchCardType } from "@/feature/workbench/validation";
 import type { WorkbenchCardStatus } from "@/feature/workbench/presentation/components/contracts";
 
@@ -65,7 +72,14 @@ type WorkbenchState = {
   retrySave: () => Promise<void>;
 };
 
-export const useWorkbenchStore = create<WorkbenchState>()(() => ({
+let layoutLoadSeq = 0;
+let todayLoadSeq = 0;
+let recentClassroomLoadSeq = 0;
+let recommendedPracticeLoadSeq = 0;
+let savingPromise: Promise<void> | null = null;
+let pendingCards: WorkbenchCardType[] | null = null;
+
+export const useWorkbenchStore = create<WorkbenchState>()((set, get) => ({
   cards: null,
   layoutLoading: false,
   layoutError: false,
@@ -74,22 +88,128 @@ export const useWorkbenchStore = create<WorkbenchState>()(() => ({
   today: { status: "loading", entries: [] },
   recentClassroom: { status: "loading", codeName: null, language: null },
   recommendedPractice: { status: "loading", recommendation: null },
-  // TODO(AXY-55):实现编排主体(plan_and_implement)。
-  hydrateLayout: async () => {},
-  loadTodayCard: async (weekStart) => {
-    void weekStart;
+  hydrateLayout: async () => {
+    const seq = ++layoutLoadSeq;
+    set({ layoutLoading: true, layoutError: false });
+    const result = await fetchWorkbenchLayout();
+    if (seq !== layoutLoadSeq) return;
+    if (result.ok) {
+      set({
+        cards: result.data.cards,
+        layoutLoading: false,
+        layoutError: false,
+      });
+    } else {
+      set({ layoutLoading: false, layoutError: true });
+    }
   },
-  loadRecentClassroom: async () => {},
-  loadRecommendedPractice: async () => {},
+  loadTodayCard: async (weekStart) => {
+    const seq = ++todayLoadSeq;
+    set({ today: { ...get().today, status: "loading" } });
+    const result = await fetchCalendarEntries(weekStart);
+    if (seq !== todayLoadSeq) return;
+    if (result.ok) {
+      set({ today: { status: "ready", entries: result.data } });
+    } else {
+      set({ today: { status: "error", entries: [] } });
+    }
+  },
+  loadRecentClassroom: async () => {
+    const seq = ++recentClassroomLoadSeq;
+    set({ recentClassroom: { ...get().recentClassroom, status: "loading" } });
+    const result = await fetchClassroomCodes();
+    if (seq !== recentClassroomLoadSeq) return;
+    if (!result.ok) {
+      set({
+        recentClassroom: { status: "error", codeName: null, language: null },
+      });
+      return;
+    }
+    const { items, lastOpenedCodeId } = result.data;
+    const target =
+      items.find((item) => item.id === lastOpenedCodeId) ?? items[0];
+    set({
+      recentClassroom: {
+        status: "ready",
+        codeName: target?.name ?? null,
+        language: target?.language ?? null,
+      },
+    });
+  },
+  loadRecommendedPractice: async () => {
+    const seq = ++recommendedPracticeLoadSeq;
+    set({
+      recommendedPractice: {
+        ...get().recommendedPractice,
+        status: "loading",
+      },
+    });
+    const result = await fetchRecommendedPractice();
+    if (seq !== recommendedPracticeLoadSeq) return;
+    if (result.ok) {
+      set({
+        recommendedPractice: { status: "ready", recommendation: result.data },
+      });
+    } else {
+      set({
+        recommendedPractice: { status: "error", recommendation: null },
+      });
+    }
+  },
   addCard: async (type) => {
-    void type;
+    const current = get().cards ?? [];
+    if (current.includes(type)) return;
+    const next = [...current, type];
+    set({ cards: next });
+    await persistLayout(next);
   },
   removeCard: async (type) => {
-    void type;
+    const current = get().cards ?? [];
+    if (!current.includes(type)) return;
+    const next = current.filter((card) => card !== type);
+    set({ cards: next });
+    await persistLayout(next);
   },
   moveCard: async (type, direction) => {
-    void type;
-    void direction;
+    const current = get().cards ?? [];
+    const index = current.indexOf(type);
+    if (index < 0) return;
+    const targetIndex = direction === "up" ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= current.length) return;
+    const next = [...current];
+    const moved = next[index];
+    next[index] = next[targetIndex];
+    next[targetIndex] = moved;
+    set({ cards: next });
+    await persistLayout(next);
   },
-  retrySave: async () => {},
+  retrySave: async () => {
+    await persistLayout(get().cards ?? []);
+  },
 }));
+
+/** 保存单飞循环:请求在途时只保留最新快照,在途完成后补发,防旧响应后到覆盖。 */
+async function saveLoop(first: WorkbenchCardType[]): Promise<void> {
+  let snapshot: WorkbenchCardType[] | null = first;
+  useWorkbenchStore.setState({ saving: true });
+  while (snapshot !== null) {
+    pendingCards = null;
+    const result = await saveWorkbenchLayout({ cards: snapshot });
+    useWorkbenchStore.setState({ saveError: !result.ok });
+    snapshot = pendingCards;
+  }
+  useWorkbenchStore.setState({ saving: false });
+}
+
+/** 布局持久化编排:单飞串行 + 合并最新快照。 */
+async function persistLayout(next: WorkbenchCardType[]): Promise<void> {
+  if (savingPromise !== null) {
+    pendingCards = next;
+    await savingPromise;
+    return;
+  }
+  savingPromise = saveLoop(next).finally(() => {
+    savingPromise = null;
+  });
+  await savingPromise;
+}
