@@ -2,13 +2,13 @@
 
 AI 会话进入本域开发前必读;全局纪律见根 AGENTS.md。
 
-- 端点与 wire 契约:本域无 validation.ts、无 requests.ts,不定义端点与界限常量
-- 数据表:本域无独立表(无 infrastructure 目录)
-- 错误码:无独立错误码文件
-- 本域特有纪律与技术债:
-  - 现状为占位承接:`src/feature/workbench/presentation/components/WorkbenchScreen.tsx` 自述「工作台正式设计未做,整屏为占位承接,正式设计落地时整块替换」
-  - 会话展示数据经 authClient 会话 store 订阅(`authClient.useSession`),本屏不重复判会话(未登录由 (app) 布局守卫先行承接)
-  - 退出登录与日历入口已由全局应用壳承接(导航栏右端退出 + 「日程安排」段位),本屏只剩承接内容
-  - docs/dev/adr 无 workbench/工作台关键词命中,无本域专属 ADR
-- 未决项:工作台正式设计未做(整屏待替换)
-- 页面路由:`ROUTES.workbench = "/workbench"`;无 workbench 相关 API_ROUTES 条目
+- 端点与 wire 契约:`validation.ts` 定义卡片类型枚举、默认三卡与布局读写契约;`requests.ts` 封装 `GET/PUT /api/workbench/layout`(`API_ROUTES.workbenchLayout`)
+- 数据表:`workbench_layout`(`infrastructure/db/workbench-schema.ts`,账号唯一、有序卡片类型列表;经 `src/db/schema.ts` 导出)
+- 错误码:无独立错误码文件(复用统一契约码 INVALID_INPUT/UNAUTHORIZED/LOAD_FAILED/SAVE_FAILED)
+- 本域特有纪律:
+  - 工作台屏为组合层(`WorkbenchScreen`) + 模块根 hook(`useWorkbenchScreen`) + zustand store;默认三卡为今日安排、最近课堂、推荐练习
+  - 卡片数据只读复用日历请求与选择器、课堂代码列表请求、题库推荐端点 `GET /api/bank/recommended`;卡片不触发他域写动作
+  - 每次工作台屏挂载按当前布局重新读取卡片数据;布局保存为单飞串行合并最新快照,失败保留本地布局并提示重试
+  - 卡片类型增删须同步 `WORKBENCH_CARD_TYPES`、hook 标题/描述映射与屏幕渲染分支;写入按白名单去重校验,读取忽略未知类型
+- 未决项:无
+- 页面路由:`ROUTES.workbench = "/workbench"`;端点 `API_ROUTES.workbenchLayout`、`API_ROUTES.bankRecommended`
