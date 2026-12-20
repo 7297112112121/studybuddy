@@ -6,6 +6,7 @@
  */
 import {
   TOOL_GROUP_CALENDAR_CRUD,
+  TOOL_GROUP_WEB_SEARCH,
   type AdminToolGroupView,
   type AdminToolView,
 } from "@/feature/tool/validation";
@@ -17,6 +18,7 @@ const TOOL_GROUP_DISPLAY_NAMES: Record<string, string> = {
   plan_crud: "计划管理",
   classroom_crud: "课堂代码管理",
   question_bank: "题库管理",
+  [TOOL_GROUP_WEB_SEARCH]: "联网搜索",
 };
 
 /** 组展示名取值(服务端组视图与前端派生共用同一词汇)。 */

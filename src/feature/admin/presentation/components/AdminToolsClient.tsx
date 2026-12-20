@@ -39,8 +39,28 @@ export default function AdminToolsClient() {
     toggleGroupState,
     confirmGroupKick,
     cancelGroupKick,
+    toolCredentialApiKey,
+    toolCredentialFieldErrors,
+    toolCredentialSaving,
+    toolCredentialSaveError,
+    setToolCredentialApiKey,
+    saveToolCredential,
   } = useToolStore();
   const handleApiFailure = useApiFailureHandler();
+  const selectedTool = tools.find((tool) => tool.id === selectedToolId) ?? null;
+  const credential = selectedTool
+    ? {
+        hasCredential: selectedTool.hasCredential,
+        apiKey: toolCredentialApiKey,
+        fieldErrors: new Set(toolCredentialFieldErrors),
+        saving: toolCredentialSaving,
+        saveError: toolCredentialSaveError,
+        onApiKeyChange: setToolCredentialApiKey,
+        onSave: () => {
+          void saveToolCredential();
+        },
+      }
+    : null;
 
   useEffect(() => {
     void loadTools().then((result) => {
@@ -84,6 +104,7 @@ export default function AdminToolsClient() {
       onConfirmGroupKick={() => void confirmGroupKick()}
       onCancelGroupKick={cancelGroupKick}
       onRetry={() => void loadTools()}
+      credential={credential}
     />
   );
 }

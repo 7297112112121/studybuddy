@@ -38,14 +38,18 @@ from tool.server_plan import (
     create_plan_rename_tool,
 )
 from tool.server_quiz import create_quiz_generate_tool
+from tool.server_web_fetch import create_web_fetch_tool
+from tool.server_web_search import create_web_search_tool
 
 
 @dataclass(frozen=True)
 class InternalToolSpec:
     """内部工具规格:factory 构造工具(credential 为该租户会话凭据 holder
-    活引用)。"""
+    活引用)；requires_credential 为真时装配工厂须解析工具凭据并注入
+    tool_api_key/agent_id（AXY-58）。"""
 
     factory: Callable[[dict[str, str]], ToolBase]
+    requires_credential: bool = False
 
 
 # key 与平台库 tool 行的 key 列对齐;四个日历 key 同属"日程CRUD"工具组
@@ -86,4 +90,11 @@ INTERNAL_TOOL_REGISTRY: dict[str, InternalToolSpec] = {
     ),
     # 出题入库 key 属"出题"工具组(组键与整体启停真源在平台库)
     "quiz_generate": InternalToolSpec(factory=create_quiz_generate_tool),
+    # 联网搜索两个 key 同属"联网搜索"工具组(组键与整体启停真源在平台库)
+    "web_search": InternalToolSpec(
+        factory=create_web_search_tool, requires_credential=True
+    ),
+    "web_fetch": InternalToolSpec(
+        factory=create_web_fetch_tool, requires_credential=True
+    ),
 }

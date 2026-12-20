@@ -14,7 +14,11 @@ export const TOOL_DESCRIPTION_MAX = 2000;
  * service 入口校验,词汇在此);绑定关系仍按行落 agent_tool_binding。
  */
 export const TOOL_GROUP_CALENDAR_CRUD = "calendar_crud";
-export const toolGroupKeys = [TOOL_GROUP_CALENDAR_CRUD] as const;
+export const TOOL_GROUP_WEB_SEARCH = "web_search";
+export const toolGroupKeys = [
+  TOOL_GROUP_CALENDAR_CRUD,
+  TOOL_GROUP_WEB_SEARCH,
+] as const;
 export type ToolGroupKey = (typeof toolGroupKeys)[number];
 
 /** 工具分类值域:internal=系统内部工具(随发版种子),mcp=mcp工具(表单录入)。 */
@@ -79,6 +83,9 @@ export const adminToolUpdateSchema = z.object({
   description: z.string().trim().max(TOOL_DESCRIPTION_MAX).optional(),
   isTeamDeveloped: z.boolean().optional(),
   connectionConfig: mcpConnectionConfigSchema.optional(),
+  // 联网搜索内部工具密钥(AXY-58):仅联网搜索工具组可用;缺省或空串 =
+  // 保留旧值,首次配置由提交门要求非空。
+  apiKey: z.string().trim().optional(),
 });
 export type AdminToolUpdateInput = z.infer<typeof adminToolUpdateSchema>;
 
@@ -120,7 +127,12 @@ export const adminToolGroupViewsSchema = z.array(adminToolGroupViewSchema);
 export const toolAssemblySchema = z.object({
   tools: z.array(
     z.union([
-      z.object({ kind: z.literal("internal"), key: z.string() }),
+      z.object({
+        kind: z.literal("internal"),
+        key: z.string(),
+        // 联网搜索内部工具凭据引用(密钥不进本端点);未配置时缺省/空。
+        credentialId: z.string().nullable().optional(),
+      }),
       z.object({
         kind: z.literal("mcp"),
         name: z.string(),

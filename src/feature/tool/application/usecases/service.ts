@@ -5,7 +5,11 @@
  */
 import { eq, inArray } from "drizzle-orm";
 
-import { adminListAgents } from "@/share/ai/agent-client";
+import {
+  adminCreateCredential,
+  adminListAgents,
+  adminUpdateCredential,
+} from "@/share/ai/agent-client";
 import { AI_ERROR } from "@/share/ai/error";
 import { db } from "@/config/db";
 import { logger } from "@/config/logger";
@@ -18,7 +22,9 @@ import {
 } from "@/feature/tool/application/usecases/queries";
 import { toolGroupDisplayName } from "@/feature/tool/domain/tool-groups";
 import {
+  TOOL_CATEGORY_INTERNAL,
   TOOL_CATEGORY_MCP,
+  TOOL_GROUP_WEB_SEARCH,
   type AdminToolCreateInput,
   type AdminToolGroupView,
   type AdminToolStateInput,
@@ -78,6 +84,77 @@ export async function updateTool(
     })
     .where(eq(tool.id, toolId))
     .returning();
+  return rowToView(updated);
+}
+
+/** 联网搜索工具密钥的框架凭据展示名。 */
+const WEB_SEARCH_CREDENTIAL_NAME = "联网搜索";
+
+/**
+ * 作用:保存联网搜索工具密钥——仅联网搜索工具组可写,经框架凭据存储
+ * 创建/更新后回写同组工具行 credentialId/ownerId;空串保留已配置旧值,
+ * 首次为空拒绝;审计日志不含密钥明文。
+ */
+export async function saveToolCredential(
+  toolId: string,
+  apiKey: string,
+  ownerId: string,
+  cookie: string,
+): Promise<AdminToolView> {
+  const row = await findToolById(toolId);
+  if (row === undefined) {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  if (
+    row.category !== TOOL_CATEGORY_INTERNAL ||
+    row.toolGroupKey !== TOOL_GROUP_WEB_SEARCH
+  ) {
+    throw new ApiError(API_ERROR.INVALID_INPUT);
+  }
+  const trimmed = apiKey.trim();
+  if (trimmed === "") {
+    if (row.credentialId === null) {
+      throw new ApiError(API_ERROR.INVALID_INPUT);
+    }
+    return rowToView(row);
+  }
+  let credentialId = row.credentialId;
+  if (credentialId === null) {
+    const created = await adminCreateCredential(
+      {
+        type: "deepseek_credential",
+        name: WEB_SEARCH_CREDENTIAL_NAME,
+        apiKey: trimmed,
+      },
+      cookie,
+    );
+    credentialId = created.id;
+  } else {
+    await adminUpdateCredential(
+      credentialId,
+      {
+        type: "deepseek_credential",
+        name: WEB_SEARCH_CREDENTIAL_NAME,
+        apiKey: trimmed,
+      },
+      cookie,
+    );
+  }
+  const updatedRows = await db
+    .update(tool)
+    .set({ credentialId, ownerId, updatedAt: new Date() })
+    .where(eq(tool.toolGroupKey, TOOL_GROUP_WEB_SEARCH))
+    .returning();
+  const updated = updatedRows.find((item) => item.id === toolId) ?? row;
+  logger.info(
+    {
+      operatorId: ownerId,
+      toolId,
+      toolGroupKey: TOOL_GROUP_WEB_SEARCH,
+      credentialId,
+    },
+    "联网搜索密钥已配置",
+  );
   return rowToView(updated);
 }
 

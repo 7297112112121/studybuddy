@@ -13,6 +13,7 @@ import type { ToolDraft } from "@/feature/tool/domain/tool-draft";
 import ToolDetailSection from "./ToolDetailSection";
 import ToolKickConfirmDialog from "./ToolKickConfirmDialog";
 import ToolPanelListColumn from "./ToolPanelListColumn";
+import type { ToolCredentialFieldsProps } from "./ToolCredentialFields";
 import { useToolPanel } from "./useToolPanel";
 
 type ToolPanelProps = {
@@ -44,6 +45,8 @@ type ToolPanelProps = {
   onConfirmGroupKick?: () => void;
   onCancelGroupKick?: () => void;
   onRetry: () => void;
+  /** 联网搜索密钥配置区载荷(仅联网搜索组成员呈现)。 */
+  credential?: ToolCredentialFieldsProps | null;
 };
 
 export default function ToolPanel(props: ToolPanelProps) {
@@ -79,6 +82,7 @@ export default function ToolPanel(props: ToolPanelProps) {
         onSave={props.onSave}
         onDiscard={props.onDiscard}
         onToggle={props.onToggle}
+        credential={props.credential}
       />
       <ToolKickConfirmDialog
         kind="tool"

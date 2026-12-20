@@ -123,6 +123,17 @@ export function toolDraftToConnectionConfig(
   };
 }
 
+/** 联网搜索密钥提交门:首次未配置留空拦截,已配置留空视为保留旧值。 */
+export function invalidToolCredentialKeys(
+  apiKey: string,
+  hasCredential: boolean,
+): string[] {
+  if (!hasCredential && apiKey.trim() === "") {
+    return ["apiKey"];
+  }
+  return [];
+}
+
 /** JSON 文本解析:空白视为空值归 null,解析失败亦归 null。 */
 function parseJsonText(text: string): unknown {
   if (text.trim() === "") {

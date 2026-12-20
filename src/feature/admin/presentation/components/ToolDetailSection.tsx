@@ -8,6 +8,7 @@ import {
 } from "@/feature/tool/validation";
 import type { ToolDraft } from "@/feature/tool/domain/tool-draft";
 
+import type { ToolCredentialFieldsProps } from "./ToolCredentialFields";
 import ToolBasicFields from "./ToolBasicFields";
 import ToolFormFooter from "./ToolFormFooter";
 import ToolHttpFields from "./ToolHttpFields";
@@ -25,6 +26,7 @@ type ToolDetailSectionProps = {
   onSave: () => void;
   onDiscard: () => void;
   onToggle: (tool: AdminToolView, enabled: boolean) => void;
+  credential?: ToolCredentialFieldsProps | null;
 };
 
 export default function ToolDetailSection({
@@ -38,6 +40,7 @@ export default function ToolDetailSection({
   onSave,
   onDiscard,
   onToggle,
+  credential,
 }: ToolDetailSectionProps) {
   const t = useTranslations("admin");
 
@@ -48,6 +51,7 @@ export default function ToolDetailSection({
           tool={selected}
           toggling={toggling}
           onToggle={onToggle}
+          credential={credential}
         />
       ) : draft == null ? (
         <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
