@@ -20,6 +20,12 @@
       "empty": "还没有课堂代码",
       "go": "前往我的课堂"
     },
+    "classroom_code": {
+      "title": "课堂代码",
+      "empty": "还没有课堂代码",
+      "go": "前往我的课堂",
+      "run": "去课堂运行"
+    },
     "recommended_practice": {
       "title": "推荐练习",
       "empty": "题库还没有题目",
@@ -36,6 +42,7 @@
     "descriptions": {
       "today_schedule": "查看今天带时间的日程安排",
       "recent_classroom": "查看上次打开的课堂代码名称与语言",
+      "classroom_code": "阅读上次打开的课堂代码",
       "recommended_practice": "按最近新增题目的章节推荐练习"
     }
   },

@@ -6,13 +6,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 import { createAutoSaveController } from "@/feature/classroom/presentation/auto-save";
+import {
+  parseClassroomCodeParam,
+  type ClassroomPageParams,
+} from "@/feature/classroom/presentation/routes";
 import { useClassroomStore } from "@/feature/classroom/presentation/store";
 import type { ClassroomLanguage } from "@/feature/classroom/validation";
 
 /** 静默保存防抖档位。 */
 const AUTO_SAVE_DELAY_MS = 1500;
 
-export function useClassroomPageClient() {
+export function useClassroomPageClient(params: ClassroomPageParams = {}) {
   const router = useRouter();
   const content = useClassroomStore((s) => s.content);
   const language = useClassroomStore((s) => s.language);
@@ -68,9 +72,11 @@ export function useClassroomPageClient() {
     [],
   );
 
+  const preferredCodeId = parseClassroomCodeParam(params);
+
   useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
+    void hydrate(preferredCodeId);
+  }, [hydrate, preferredCodeId]);
 
   // 应用内离开 flush:capture 拦截站内链接(先于 Link 处理器),保存成功
   // 再跳转,失败停留原页;站外链接与已拦事件不干预

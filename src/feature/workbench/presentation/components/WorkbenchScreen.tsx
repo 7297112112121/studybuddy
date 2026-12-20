@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
 
 import AddCardDialog from "./AddCardDialog";
+import ClassroomCodeCard from "./ClassroomCodeCard";
 import RecentClassroomCard from "./RecentClassroomCard";
 import RecommendedPracticeCard from "./RecommendedPracticeCard";
 import TodayScheduleCard from "./TodayScheduleCard";
@@ -28,6 +29,7 @@ export default function WorkbenchScreen() {
     todaySlice,
     todayEntries,
     recentClassroom,
+    classroomCode,
     recommendedPractice,
     addOpen,
     setAddOpen,
@@ -41,6 +43,7 @@ export default function WorkbenchScreen() {
     retrySave,
     retryToday,
     retryRecentClassroom,
+    retryClassroomCode,
     retryRecommendedPractice,
   } = useWorkbenchScreen();
 
@@ -132,6 +135,13 @@ export default function WorkbenchScreen() {
                   codeName={recentClassroom.codeName}
                   language={recentClassroom.language}
                   onRetry={retryRecentClassroom}
+                />
+              ) : null}
+              {cardType === "classroom_code" ? (
+                <ClassroomCodeCard
+                  status={classroomCode.status}
+                  code={classroomCode.code}
+                  onRetry={retryClassroomCode}
                 />
               ) : null}
               {cardType === "recommended_practice" ? (

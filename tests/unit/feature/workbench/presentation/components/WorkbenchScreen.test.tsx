@@ -22,6 +22,8 @@ const DEFAULT_CARDS = [
 
 let layoutResponse: unknown;
 let calendarEntries: unknown[] = [];
+let classroomListResponse: unknown;
+let classroomCodeResponse: unknown;
 
 /** 按 URL 桩接布局与三卡读请求(成功形态)。 */
 async function workbenchFetchStub(
@@ -34,13 +36,14 @@ async function workbenchFetchStub(
   if (urlText.includes("/api/calendar/entries")) {
     return { json: async () => ({ ok: true, data: calendarEntries }) };
   }
-  if (urlText.includes("/api/classroom/codes")) {
-    return {
-      json: async () => ({
-        ok: true,
-        data: { items: [], lastOpenedCodeId: null },
-      }),
-    };
+  if (
+    urlText.includes("/api/classroom/codes/") &&
+    !urlText.endsWith("/api/classroom/codes")
+  ) {
+    return { json: async () => classroomCodeResponse };
+  }
+  if (urlText.endsWith("/api/classroom/codes")) {
+    return { json: async () => classroomListResponse };
   }
   if (urlText.includes("/api/bank/recommended")) {
     return { json: async () => ({ ok: true, data: null }) };
@@ -54,8 +57,21 @@ beforeEach(() => {
   useWorkbenchStore.setState(useWorkbenchStore.getInitialState(), true);
   fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
   layoutResponse = { ok: true, data: { cards: DEFAULT_CARDS } };
   calendarEntries = [];
+  classroomListResponse = {
+    ok: true,
+    data: { items: [], lastOpenedCodeId: null },
+  };
+  classroomCodeResponse = { ok: true, data: null };
 });
 
 afterEach(() => {
@@ -154,5 +170,53 @@ describe("WorkbenchScreen 工作台屏", () => {
     expect(await screen.findByText("算法复习")).toBeDefined();
     expect(screen.queryByText("待办无时间")).toBeNull();
     expect(screen.queryByText("其他日复习")).toBeNull();
+  });
+});
+
+describe("课堂代码卡片(AXY-56)", () => {
+  it("布局含课堂代码卡片:读取上次打开代码并呈现只读代码与去课堂运行入口", async () => {
+    layoutResponse = { ok: true, data: { cards: ["classroom_code"] } };
+    classroomListResponse = {
+      ok: true,
+      data: {
+        items: [
+          {
+            id: "c2",
+            name: "链表反转",
+            language: "javascript",
+            updatedAt: "2026-12-14T00:00:00.000Z",
+          },
+        ],
+        lastOpenedCodeId: "c2",
+      },
+    };
+    classroomCodeResponse = {
+      ok: true,
+      data: {
+        id: "c2",
+        name: "链表反转",
+        content: "console.log(1)",
+        language: "javascript",
+        updatedAt: "2026-12-14T00:00:00.000Z",
+      },
+    };
+    renderScreen();
+
+    expect(await screen.findByText("课堂代码")).toBeDefined();
+    expect(await screen.findByText("链表反转")).toBeDefined();
+    expect(screen.getByTestId("code-viewer").textContent).toContain(
+      "console.log(1)",
+    );
+    const link = screen.getByRole("link", { name: "去课堂运行" });
+    expect(link.getAttribute("href")).toBe("/classroom?codeId=c2");
+  });
+
+  it("课堂代码卡片:名下无代码时显示空态与前往我的课堂入口", async () => {
+    layoutResponse = { ok: true, data: { cards: ["classroom_code"] } };
+    renderScreen();
+
+    expect(await screen.findByText("还没有课堂代码")).toBeDefined();
+    const link = screen.getByRole("link", { name: "前往我的课堂" });
+    expect(link.getAttribute("href")).toBe("/classroom");
   });
 });

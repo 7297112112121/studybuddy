@@ -12,6 +12,7 @@ let layoutGetResponse: unknown;
 let layoutPutResponse: unknown;
 let calendarResponse: unknown;
 let classroomResponse: unknown;
+let classroomCodeResponse: unknown;
 let bankRecommendedResponse: unknown;
 const putBodies: unknown[] = [];
 
@@ -30,7 +31,13 @@ async function workbenchFetchStub(
   if (urlText.includes("/api/calendar/entries")) {
     return { json: async () => calendarResponse };
   }
-  if (urlText.includes("/api/classroom/codes")) {
+  if (
+    urlText.includes("/api/classroom/codes/") &&
+    !urlText.endsWith("/api/classroom/codes")
+  ) {
+    return { json: async () => classroomCodeResponse };
+  }
+  if (urlText.endsWith("/api/classroom/codes")) {
     return { json: async () => classroomResponse };
   }
   if (urlText.includes("/api/bank/recommended")) {
@@ -60,6 +67,7 @@ beforeEach(() => {
     ok: true,
     data: { items: [], lastOpenedCodeId: null },
   };
+  classroomCodeResponse = { ok: true, data: null };
   bankRecommendedResponse = { ok: true, data: null };
 });
 
@@ -342,5 +350,171 @@ describe("三卡独立数据读取", () => {
     expect(useWorkbenchStore.getState().recommendedPractice.status).toBe(
       "error",
     );
+  });
+});
+
+describe("课堂代码卡片读取(AXY-56)", () => {
+  const listItem = (id: string, name: string) => ({
+    id,
+    name,
+    language: "python",
+    updatedAt: "2026-12-14T00:00:00.000Z",
+  });
+
+  const codeView = (id: string, name: string, content: string) => ({
+    id,
+    name,
+    content,
+    language: "javascript",
+    updatedAt: "2026-12-14T00:00:00.000Z",
+  });
+
+  it("成功:按上次打开指针取按份内容并落 ready 视图", async () => {
+    classroomResponse = {
+      ok: true,
+      data: {
+        items: [listItem("c1", "排序练习"), listItem("c2", "链表反转")],
+        lastOpenedCodeId: "c2",
+      },
+    };
+    classroomCodeResponse = {
+      ok: true,
+      data: codeView("c2", "链表反转", "console.log(1)"),
+    };
+
+    await useWorkbenchStore.getState().loadClassroomCodeCard();
+
+    expect(useWorkbenchStore.getState().classroomCode).toEqual({
+      status: "ready",
+      code: codeView("c2", "链表反转", "console.log(1)"),
+    });
+    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(urls.some((url) => url.endsWith("/api/classroom/codes/c2"))).toBe(
+      true,
+    );
+  });
+
+  it("上次打开指针无效:回落列表首份并按份读取", async () => {
+    classroomResponse = {
+      ok: true,
+      data: {
+        items: [listItem("c1", "排序练习")],
+        lastOpenedCodeId: "missing",
+      },
+    };
+    classroomCodeResponse = {
+      ok: true,
+      data: { ...codeView("c1", "排序练习", "x=1"), language: "python" },
+    };
+
+    await useWorkbenchStore.getState().loadClassroomCodeCard();
+
+    expect(useWorkbenchStore.getState().classroomCode).toEqual({
+      status: "ready",
+      code: { ...codeView("c1", "排序练习", "x=1"), language: "python" },
+    });
+  });
+
+  it("名下无代码:落 ready 且 code 为 null(空态),不请求按份端点", async () => {
+    classroomResponse = {
+      ok: true,
+      data: { items: [], lastOpenedCodeId: null },
+    };
+
+    await useWorkbenchStore.getState().loadClassroomCodeCard();
+
+    expect(useWorkbenchStore.getState().classroomCode).toEqual({
+      status: "ready",
+      code: null,
+    });
+    const urls = fetchMock.mock.calls.map(([url]) => String(url));
+    expect(
+      urls.some(
+        (url) =>
+          url.includes("/api/classroom/codes/") &&
+          !url.endsWith("/api/classroom/codes"),
+      ),
+    ).toBe(false);
+  });
+
+  it("列表读取失败:落 error 且 code 为 null", async () => {
+    classroomResponse = { ok: false, error: "LOAD_FAILED" };
+
+    await useWorkbenchStore.getState().loadClassroomCodeCard();
+
+    expect(useWorkbenchStore.getState().classroomCode).toEqual({
+      status: "error",
+      code: null,
+    });
+  });
+
+  it("按份读取失败:落 error 且 code 为 null", async () => {
+    classroomResponse = {
+      ok: true,
+      data: {
+        items: [listItem("c1", "排序练习")],
+        lastOpenedCodeId: "c1",
+      },
+    };
+    classroomCodeResponse = { ok: false, error: "LOAD_FAILED" };
+
+    await useWorkbenchStore.getState().loadClassroomCodeCard();
+
+    expect(useWorkbenchStore.getState().classroomCode).toEqual({
+      status: "error",
+      code: null,
+    });
+  });
+
+  it("并发重读:仅采用最新一次请求结果,旧响应后到不覆盖", async () => {
+    classroomResponse = {
+      ok: true,
+      data: {
+        items: [listItem("c1", "排序练习")],
+        lastOpenedCodeId: "c1",
+      },
+    };
+    let releaseFirst!: (body: unknown) => void;
+    const firstGate = new Promise<unknown>((resolve) => {
+      releaseFirst = resolve;
+    });
+    let detailCalls = 0;
+    fetchMock.mockImplementation(async (url) => {
+      const urlText = String(url);
+      if (
+        urlText.includes("/api/classroom/codes/") &&
+        !urlText.endsWith("/api/classroom/codes")
+      ) {
+        detailCalls += 1;
+        if (detailCalls === 1) {
+          return { json: () => firstGate };
+        }
+        return {
+          json: async () => ({
+            ok: true,
+            data: codeView("c1", "排序练习", "new-content"),
+          }),
+        };
+      }
+      if (urlText.endsWith("/api/classroom/codes")) {
+        return { json: async () => classroomResponse };
+      }
+      return { json: async () => ({ ok: false, error: "LOAD_FAILED" }) };
+    });
+
+    const first = useWorkbenchStore.getState().loadClassroomCodeCard();
+    await Promise.resolve();
+    const second = useWorkbenchStore.getState().loadClassroomCodeCard();
+    await second;
+    releaseFirst({
+      ok: true,
+      data: codeView("c1", "排序练习", "old-content"),
+    });
+    await first;
+
+    expect(useWorkbenchStore.getState().classroomCode).toEqual({
+      status: "ready",
+      code: codeView("c1", "排序练习", "new-content"),
+    });
   });
 });

@@ -7,10 +7,18 @@
  * cacheComponents 即时导航校验(instant 为 route segment config,须在
  * Server Component 模块声明,故置于本薄壳而非客户端组合层)。
  */
-import { ClassroomPageClient } from "@/feature/classroom";
+import {
+  ClassroomPageClient,
+  type ClassroomPageParams,
+} from "@/feature/classroom";
 
 export const instant = false;
 
-export default function ClassroomPage() {
-  return <ClassroomPageClient />;
+export default async function ClassroomPage({
+  searchParams,
+}: {
+  searchParams: Promise<ClassroomPageParams>;
+}) {
+  const params = await searchParams;
+  return <ClassroomPageClient params={params} />;
 }

@@ -107,13 +107,13 @@ function baseState(overrides?: Partial<BaseState>): Record<string, unknown> {
   };
 }
 
-function renderClient() {
+function renderClient(params?: { codeId?: string | string[] }) {
   return render(
     <NextIntlClientProvider
       locale="zh-CN"
       messages={{ classroom: classroomMessages }}
     >
-      <ClassroomPageClient />
+      <ClassroomPageClient params={params} />
     </NextIntlClientProvider>,
   );
 }
@@ -170,6 +170,14 @@ describe("读取态与失败重试呈现", () => {
 
     getByText("重试").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(storeState.state.hydrate).toHaveBeenCalledTimes(2);
+  });
+
+  it("装配面带定位参数:恢复编排携带解析后的定位代码标识(AC-4)", () => {
+    storeState.state = baseState({ loaded: false });
+
+    renderClient({ codeId: "c2" });
+
+    expect(storeState.state.hydrate).toHaveBeenCalledWith("c2");
   });
 
   it("装载完成装配工具条与编辑器,语言/保存态经 props 注入", () => {

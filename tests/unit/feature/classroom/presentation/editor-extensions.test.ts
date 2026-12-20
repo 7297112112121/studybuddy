@@ -4,6 +4,7 @@
  * (装配内容以实装版本源码为准,断言锚常量引用而非预设内部结构。)
  */
 import { minimalSetup } from "codemirror";
+import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
 
@@ -13,6 +14,7 @@ import {
 } from "@/feature/classroom/validation";
 import {
   buildEditorExtensions,
+  buildReadonlyExtensions,
   languageExtension,
 } from "@/feature/classroom/presentation/editor-extensions";
 
@@ -51,4 +53,18 @@ describe("编辑器扩展装配(ADR-0042)", () => {
     expect(extensions.length).toBe(pythonLen);
     expect(extensions.length).toBeGreaterThan(0);
   });
+});
+
+describe("只读展示扩展装配(AXY-56)", () => {
+  it.each(CLASSROOM_LANGUAGES)(
+    "语言档位 %s 装配只读不可编辑状态",
+    (language) => {
+      const state = EditorState.create({
+        doc: "print(1)",
+        extensions: buildReadonlyExtensions(language as ClassroomLanguage),
+      });
+      expect(state.readOnly).toBe(true);
+      expect(state.facet(EditorView.editable)).toBe(false);
+    },
+  );
 });

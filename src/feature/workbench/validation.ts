@@ -3,18 +3,22 @@
  */
 import { z } from "zod";
 
-/** 卡片类型取值域(与 `workbench_card_type` 校验同源,顺序即默认摆放顺序)。 */
+/** 卡片类型取值域(与 `workbench_card_type` 校验同源,含可添加的已注册类型)。 */
 export const WORKBENCH_CARD_TYPES = [
   "today_schedule",
   "recent_classroom",
   "recommended_practice",
+  "classroom_code",
 ] as const;
 
 export type WorkbenchCardType = (typeof WORKBENCH_CARD_TYPES)[number];
 
-/** 默认摆放:今日安排→最近课堂→推荐练习(AC-1/BR-01)。 */
-export const DEFAULT_WORKBENCH_CARDS: readonly WorkbenchCardType[] =
-  WORKBENCH_CARD_TYPES;
+/** 默认摆放:今日安排→最近课堂→推荐练习(AC-1/BR-01;不含仅添加入口的课堂代码卡片)。 */
+export const DEFAULT_WORKBENCH_CARDS: readonly WorkbenchCardType[] = [
+  "today_schedule",
+  "recent_classroom",
+  "recommended_practice",
+];
 
 /** 卡片类型 wire 枚举校验。 */
 export const workbenchCardTypeSchema = z.enum(WORKBENCH_CARD_TYPES, {
