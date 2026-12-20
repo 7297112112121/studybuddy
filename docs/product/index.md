@@ -39,3 +39,4 @@ sidebar_position: 10
 | AXY-55 | 已批准 | P1 | 2026-12-20 | [story](./AXY-55-workbench-cards/story) | — | — |
 | AXY-56 | 已批准 | P2 | 2026-12-20 | [story](./AXY-56-workbench-code-reader/story) | — | — |
 | AXY-57 | 已批准 | P1 | 2026-12-20 | [story](./AXY-57-agent-long-term-memory/story) | — | — |
+| AXY-58 | 已批准 | P1 | 2026-12-20 | [story](./AXY-58-agent-web-search/story) | — | — |
