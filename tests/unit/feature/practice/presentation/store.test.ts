@@ -228,6 +228,25 @@ describe("practice store 写编排", () => {
     expect(state.progress!.answered).toEqual([]);
   });
 
+  it("submitAnswer 失败:清除本地即时判定,不残留对错反馈【BR-05/AC-5】", async () => {
+    usePracticeStore.setState({
+      scope: { subject: "计算机网络", chapter: "第三章" },
+      questions: [questionFixture("q1")],
+      progress: { status: "in_progress", answered: [], skipped: [] },
+      currentIndex: 0,
+      selectedAnswer: "乙",
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(responseOf(errorBody("SAVE_FAILED")));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await usePracticeStore.getState().submitAnswer();
+    const state = usePracticeStore.getState();
+    expect(state.submitError).toBe(true);
+    expect(state.localJudge).toBeNull();
+  });
+
   it("retrySubmit:失败后原样重试,成功清除 submitError 并落定【X-1/AC-5】", async () => {
     usePracticeStore.setState({
       scope: { subject: "计算机网络", chapter: "第三章" },

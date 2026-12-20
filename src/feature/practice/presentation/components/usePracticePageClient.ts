@@ -52,7 +52,11 @@ export function usePracticePageClient({
   const subjectiveJudged =
     gradedForCurrent ||
     (isSubjective && answeredItem !== undefined && !gradedForCurrent);
-  const judged = isSubjective ? subjectiveJudged : judgedForCurrent;
+  // 客观题落定面:本轮判定回执或历史已答条目(AC-3 回显)均承载锁定
+  const objectiveJudged =
+    judgedForCurrent ||
+    (!isSubjective && answeredItem !== undefined && !judgedForCurrent);
+  const judged = isSubjective ? subjectiveJudged : objectiveJudged;
   const objectiveShowFeedback =
     settled !== null || localJudge !== null || (!isSubjective && submitError);
   const subjectivePending = isSubjective && pending && !gradedForCurrent;

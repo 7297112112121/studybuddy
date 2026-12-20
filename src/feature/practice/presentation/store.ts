@@ -162,8 +162,9 @@ export const usePracticeStore = create<PracticeState>()((set, get) => ({
       userAnswer: selectedAnswer,
     });
     if (!result.ok) {
-      // 失败不落定(BR-05):所选保留,落重试态;进度与错题零变更
-      set({ pending: false, submitError: true });
+      // 失败不落定(BR-05):所选保留,清除本地即时判定落重试态;
+      // 进度与错题零变更
+      set({ pending: false, submitError: true, localJudge: null });
       return;
     }
     const receipt = result.data;

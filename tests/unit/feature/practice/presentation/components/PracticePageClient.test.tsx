@@ -225,6 +225,30 @@ describe("PracticePageClient 进行中主流程", () => {
     ).toBe(true);
   });
 
+  it("历史已答客观题:回显判定结果并锁定选项与提交【AC-3/BR-04】", () => {
+    setUpInProgress();
+    storeState.progress = {
+      status: "in_progress",
+      answered: [{ questionId: "q1", result: "wrong" }],
+      skipped: [],
+    };
+    storeState.selectedAnswer = "甲";
+    renderPractice();
+    const feedback = screen.getByTestId("practice-judgment-feedback");
+    expect(feedback.textContent).toContain("回答错误");
+    expect(feedback.textContent).toContain("正确答案:甲");
+    expect(
+      (screen.getByRole("radio", { name: "甲" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByTestId("practice-submit") as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: "跳过本题" }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
   it("判定未返回:呈现重试提示与重试按钮,点击调 retrySubmit【X-1/AC-5】", () => {
     setUpInProgress();
     storeState.submitError = true;
