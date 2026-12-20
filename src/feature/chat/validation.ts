@@ -17,7 +17,7 @@ export const CHAT_HISTORY_MAX = 200;
 export const CHAT_ATTACHMENT_MAX_COUNT = 10;
 
 /** 单个附件大小上限(字节)。 */
-export const CHAT_ATTACHMENT_MAX_BYTES = 10_240;
+export const CHAT_ATTACHMENT_MAX_BYTES = 51_200;
 
 /** 允许的附件扩展名(提出者格式名 word/md/txt 的落地面)。 */
 export const CHAT_ATTACHMENT_ALLOWED_EXTENSIONS = [
@@ -173,7 +173,7 @@ export const chatTriggerSchema = z
       ),
     {
       path: ["attachments"],
-      message: "chat.error.attachmentTooLarge", // 单文件超 10KB
+      message: "chat.error.attachmentTooLarge", // 单文件超 50KB
     },
   )
   .refine(

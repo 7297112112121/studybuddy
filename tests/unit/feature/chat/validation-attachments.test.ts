@@ -113,8 +113,16 @@ describe("chatTriggerSchema 附件分支", () => {
     }
   });
 
+  it(`单文件恰好 ${CHAT_ATTACHMENT_MAX_BYTES} 字节:通过`, () => {
+    const atLimit = `data:text/plain;base64,${Buffer.from(
+      "A".repeat(51_200),
+    ).toString("base64")}`;
+    const result = chatTriggerSchema.safeParse(triggerBody(atLimit));
+    expect(result.success).toBe(true);
+  });
+
   it(`单文件超 ${CHAT_ATTACHMENT_MAX_BYTES} 字节:拒绝并呈现大小文案键`, () => {
-    const oversized = `data:text/plain;base64,${"A".repeat(13660)}`;
+    const oversized = `data:text/plain;base64,${"A".repeat(68268)}`;
     const result = chatTriggerSchema.safeParse(triggerBody(oversized));
     expect(result.success).toBe(false);
     if (!result.success) {
