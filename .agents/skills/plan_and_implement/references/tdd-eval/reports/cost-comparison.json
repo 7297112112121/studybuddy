@@ -1,0 +1,199 @@
+{
+  "generated_at": "2026-12-19T20:18:02.793Z",
+  "threshold_pct": 10,
+  "metric": "fixed_universe cost_per_kill = Σtokens.total / Σkill_set_size over valid samples",
+  "variants": {
+    "C0-current": {
+      "aggregate": {
+        "samples_present": 3,
+        "samples_valid": 1,
+        "all_samples_valid": false,
+        "tokens_total": 643132,
+        "kill_set_size_total": 10,
+        "cost_per_kill": 64313.2,
+        "cost_usd_total": 0.809295,
+        "cost_usd_per_kill": 0.0809295,
+        "rounds_total": 2,
+        "new_tests_total": 13
+      },
+      "samples": {
+        "S1-AXY48-background-visual": {
+          "present": true,
+          "valid": true,
+          "gate_verdict": "VALID",
+          "kill_set_size": 10,
+          "tokens_total": 643132,
+          "cost_usd": 0.809295,
+          "cost_per_kill": 64313.2,
+          "rounds": 2,
+          "new_tests": 13
+        },
+        "S2-AXY33-stars-texture": {
+          "present": true,
+          "valid": false,
+          "gate_verdict": "INVALID_ORACLE",
+          "kill_set_size": null,
+          "tokens_total": 354408,
+          "cost_usd": 0.59816,
+          "cost_per_kill": null,
+          "rounds": 1,
+          "new_tests": 5
+        },
+        "S3-AXY34-calendar-form": {
+          "present": true,
+          "valid": false,
+          "gate_verdict": "INVALID_INCOMPATIBLE",
+          "kill_set_size": null,
+          "tokens_total": 2492567,
+          "cost_usd": 2.7547810000000004,
+          "cost_per_kill": null,
+          "rounds": 2,
+          "new_tests": 11
+        }
+      }
+    },
+    "C4-default": {
+      "aggregate": {
+        "samples_present": 3,
+        "samples_valid": 1,
+        "all_samples_valid": false,
+        "tokens_total": 621678,
+        "kill_set_size_total": 10,
+        "cost_per_kill": 62167.8,
+        "cost_usd_total": 0.8854229999999998,
+        "cost_usd_per_kill": 0.08854229999999999,
+        "rounds_total": 4,
+        "new_tests_total": 10
+      },
+      "samples": {
+        "S1-AXY48-background-visual": {
+          "present": true,
+          "valid": true,
+          "gate_verdict": "VALID",
+          "kill_set_size": 10,
+          "tokens_total": 621678,
+          "cost_usd": 0.8854229999999998,
+          "cost_per_kill": 62167.8,
+          "rounds": 4,
+          "new_tests": 10
+        },
+        "S2-AXY33-stars-texture": {
+          "present": true,
+          "valid": false,
+          "gate_verdict": "INVALID_INCOMPATIBLE",
+          "kill_set_size": null,
+          "tokens_total": 207118,
+          "cost_usd": 0.40640800000000005,
+          "cost_per_kill": null,
+          "rounds": 1,
+          "new_tests": 5
+        },
+        "S3-AXY34-calendar-form": {
+          "present": true,
+          "valid": false,
+          "gate_verdict": "REJECT_KILL_REGRESSION",
+          "kill_set_size": 296,
+          "tokens_total": 1998880,
+          "cost_usd": 2.4426680000000003,
+          "cost_per_kill": null,
+          "rounds": 1,
+          "new_tests": 9
+        }
+      }
+    },
+    "C3-context-prefix": {
+      "aggregate": {
+        "samples_present": 3,
+        "samples_valid": 1,
+        "all_samples_valid": false,
+        "tokens_total": 617045,
+        "kill_set_size_total": 10,
+        "cost_per_kill": 61704.5,
+        "cost_usd_total": 0.938062,
+        "cost_usd_per_kill": 0.09380619999999999,
+        "rounds_total": 1,
+        "new_tests_total": 17
+      },
+      "samples": {
+        "S1-AXY48-background-visual": {
+          "present": true,
+          "valid": true,
+          "gate_verdict": "VALID",
+          "kill_set_size": 10,
+          "tokens_total": 617045,
+          "cost_usd": 0.938062,
+          "cost_per_kill": 61704.5,
+          "rounds": 1,
+          "new_tests": 17
+        },
+        "S2-AXY33-stars-texture": {
+          "present": true,
+          "valid": false,
+          "gate_verdict": "REJECT_KILL_REGRESSION",
+          "kill_set_size": 35,
+          "tokens_total": 322414,
+          "cost_usd": 0.705181,
+          "cost_per_kill": null,
+          "rounds": 1,
+          "new_tests": 4
+        },
+        "S3-AXY34-calendar-form": {
+          "present": true,
+          "valid": false,
+          "gate_verdict": "INVALID_INCOMPATIBLE",
+          "kill_set_size": null,
+          "tokens_total": 2084061,
+          "cost_usd": 2.290851,
+          "cost_per_kill": null,
+          "rounds": 1,
+          "new_tests": 17
+        }
+      }
+    },
+    "C5-default-no-prefix": {
+      "aggregate": {
+        "samples_present": 0,
+        "samples_valid": 0,
+        "all_samples_valid": false,
+        "tokens_total": null,
+        "kill_set_size_total": null,
+        "cost_per_kill": null,
+        "cost_usd_total": null,
+        "cost_usd_per_kill": null,
+        "rounds_total": 0,
+        "new_tests_total": 0
+      },
+      "samples": {
+        "S1-AXY48-background-visual": {
+          "present": false,
+          "valid": false,
+          "cost_per_kill": null
+        },
+        "S2-AXY33-stars-texture": {
+          "present": false,
+          "valid": false,
+          "cost_per_kill": null
+        },
+        "S3-AXY34-calendar-form": {
+          "present": false,
+          "valid": false,
+          "cost_per_kill": null
+        }
+      }
+    }
+  },
+  "decision": {
+    "threshold_pct": 10,
+    "accepted_variant": null,
+    "promoted_variant": null,
+    "context_stable_prefix": "REJECTED_OR_UNVERIFIED_ROLLBACK",
+    "context_stable_prefix_recommended_value": false,
+    "regression_seen": true,
+    "stop_reason": "REGRESSION_AND_NO_PASSING_CONFIGURATION",
+    "converged": true,
+    "default_config_recommendation": {
+      "context_stable_prefix": false,
+      "note": "回滚 stable_prefix=false；若 C4-default 依赖 stable_prefix=true 运行，不以 C4 数据冒充回滚后的最终默认配置；若 C5-default-no-prefix 三样本通过门禁再以其数据收口"
+    }
+  }
+}

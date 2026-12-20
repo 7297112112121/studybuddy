@@ -1,0 +1,22 @@
+{
+  "generated_at": "2026-12-19T20:02:05.766Z",
+  "rule": "kill set 回退即拒绝：candidate.kill_set 必须包含 baseline.kill_set 的全部变异体",
+  "baseline": {
+    "file": "out/baseline/S1-AXY48-background-visual/killset.json",
+    "sha256": "c78e926a4a29d30d9e0dd2642218c8f7da207393df089bc188ae0d344070caad",
+    "kill_set_size": 9
+  },
+  "candidate": {
+    "file": "out/step-c/C0-current/S1-AXY48-background-visual/fixed-universe-killset.json",
+    "sha256": "1b9c97e624a80df88e81dcd5a3fa378f8d37d0e17cf3d13dc2f8f1d3c4769565",
+    "kill_set_size": 10
+  },
+  "kill_set_non_regression": true,
+  "verdict": "ACCEPT",
+  "regressed_count": 0,
+  "gained_count": 1,
+  "regressed_mutants": [],
+  "gained_mutants": [
+    "src/app/(auth)/layout.tsx#4"
+  ]
+}
