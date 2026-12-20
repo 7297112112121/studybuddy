@@ -190,13 +190,22 @@
     "kickDesc": "该工具仍被 {count} 个 Agent 使用,确认后将立即从其工具组踢出;重新启用不会自动复原,需逐个 Agent 重新配置。",
     "kickLoading": "正在查询受影响 Agent…",
     "kickConfirm": "确认踢出",
+    "credentialLabel": "DeepSeek API Key",
+    "credentialConfigured": "已配置",
+    "credentialNotConfigured": "未配置",
+    "credentialPlaceholderNew": "输入 API Key 以配置联网搜索",
+    "credentialPlaceholderReplace": "输入新 API Key 以替换（不回显旧密钥）",
+    "credentialSave": "保存密钥",
+    "credentialSaving": "保存中…",
+    "credentialSaveFailed": "保存失败,请稍后重试",
     "error": {
       "name": "请填写工具名称",
       "url": "请填写服务地址",
       "command": "请填写启动命令",
       "headers": "请求头须为合法 JSON 对象",
       "args": "启动参数须为合法 JSON 数组",
-      "env": "环境变量须为合法 JSON 对象"
+      "env": "环境变量须为合法 JSON 对象",
+      "apiKey": "请填写 API Key"
     },
     "groupMemberCount": "{count} 个工具",
     "groupKickTitle": "确认停用并踢出该工具组?",

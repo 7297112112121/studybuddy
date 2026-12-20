@@ -122,6 +122,21 @@ type ToolState = {
   > | null>;
   /** 取消组停用确认弹窗。 */
   cancelGroupKick: () => void;
+  /** 联网搜索密钥输入草稿(只写不读,不回显旧密钥)。 */
+  toolCredentialApiKey: string;
+  /** 联网搜索密钥提交门失败字段键集合。 */
+  toolCredentialFieldErrors: string[];
+  /** 联网搜索密钥保存在途标记(保存钮禁用防双发)。 */
+  toolCredentialSaving: boolean;
+  /** 联网搜索密钥保存失败标记。 */
+  toolCredentialSaveError: boolean;
+  /** 写回联网搜索密钥输入草稿并清空错误态。 */
+  setToolCredentialApiKey: (value: string) => void;
+  /** 保存联网搜索密钥(AXY-58 骨架,实现归 plan_and_implement)。 */
+  saveToolCredential: () => Promise<ApiResult<
+    AdminToolView,
+    ApiErrorCode | AiErrorCode
+  > | null>;
 };
 
 export const useToolStore = create<ToolState>()((set, get) => ({
@@ -138,6 +153,10 @@ export const useToolStore = create<ToolState>()((set, get) => ({
   groupKickAgents: null,
   groupKickLoading: false,
   pendingKickGroupKey: null,
+  toolCredentialApiKey: "",
+  toolCredentialFieldErrors: [],
+  toolCredentialSaving: false,
+  toolCredentialSaveError: false,
 
   loadTools: async () => {
     const seq = ++toolsLoadSeq;
@@ -159,7 +178,22 @@ export const useToolStore = create<ToolState>()((set, get) => ({
       toolDraft: toolDraftFromView(tool),
       toolSaveError: false,
       toolFieldErrors: [],
+      toolCredentialApiKey: "",
+      toolCredentialFieldErrors: [],
+      toolCredentialSaveError: false,
     });
+  },
+
+  setToolCredentialApiKey: (value) =>
+    set({
+      toolCredentialApiKey: value,
+      toolCredentialFieldErrors: [],
+      toolCredentialSaveError: false,
+    }),
+
+  saveToolCredential: async () => {
+    // AXY-58 TODO: 实现密钥保存编排(提交门/调接口/状态收口/重载清单)
+    return null;
   },
 
   createTool: (placeholderName) => {

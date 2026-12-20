@@ -82,6 +82,20 @@ export async function updateTool(
 }
 
 /**
+ * 作用:保存联网搜索工具密钥(AXY-58 骨架,实现归 plan_and_implement):
+ * 仅联网搜索工具组可写,经框架凭据存储创建/更新后回写同组工具行
+ * credentialId/ownerId,审计日志不含密钥明文。
+ */
+export async function saveToolCredential(
+  _toolId: string,
+  _apiKey: string,
+  _ownerId: string,
+  _cookie: string,
+): Promise<AdminToolView> {
+  throw new Error("AXY-58 TODO: saveToolCredential");
+}
+
+/**
  * 作用:启用/禁用工具。启用直接置位(绑定不复原,业务裁决:重新启用
  * 需逐 agent 重新配置);禁用在同事务内先删全部 agent_tool_binding 关联
  * (禁用即物理踢出)再置位——存在绑定且未携带确认(confirmKick)即拒绝

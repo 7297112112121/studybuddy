@@ -123,6 +123,15 @@ export function toolDraftToConnectionConfig(
   };
 }
 
+/** 联网搜索密钥提交门(AXY-58 骨架,实现归 plan_and_implement):首次
+ *  未配置留空拦截,已配置留空视为保留旧值。 */
+export function invalidToolCredentialKeys(
+  _apiKey: string,
+  _hasCredential: boolean,
+): string[] {
+  throw new Error("AXY-58 TODO: invalidToolCredentialKeys");
+}
+
 /** JSON 文本解析:空白视为空值归 null,解析失败亦归 null。 */
 function parseJsonText(text: string): unknown {
   if (text.trim() === "") {
