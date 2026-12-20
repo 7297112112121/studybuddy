@@ -226,3 +226,4 @@
 {"seq":226,"task_id":"CHORE-7","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"6871e3be1a9663f338fa86b52fd4f2b81896aad1","evidence_hash":"","ts":"2026-12-20T10:24:35.846Z","actor":"ci"}
 {"seq":227,"task_id":"REF-1","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"4904b36381ef7acb85999f422288150c71b195d4","evidence_hash":"","ts":"2026-12-20T10:49:36.948Z","actor":"ci"}
 {"seq":228,"task_id":"FIX-8","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-20T11:57:14.337Z","actor":"7297112112121"}
+{"seq":229,"task_id":"FIX-8","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"f429f6b88621999e53284d5f7bb822d0911e3f0b","evidence_hash":"5fe2732cb2ee736a1e3bfdf8cc7f6a8957893883afb55e9d1f36b275b409b0d3","ts":"2026-12-20T12:01:28.963Z","actor":"ci"}
