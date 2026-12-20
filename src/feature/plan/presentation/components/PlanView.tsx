@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
 import { CollectEntryModal } from "./CollectEntryModal";
-import { PlanEntryCard } from "./PlanEntryCard";
+import { PlanEntryFlowGrid } from "./PlanEntryFlowGrid";
 import PlanCreateForm from "./PlanCreateForm";
 import { PlanSwitcherBar } from "./PlanSwitcherBar";
 import { usePlanView } from "./usePlanView";
@@ -48,7 +48,7 @@ export function PlanView({ planId, onNewEntry }: PlanViewProps) {
   } = usePlanView({ planId });
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <PlanSwitcherBar
         plans={plans ?? []}
         currentPlanId={planId}
@@ -106,16 +106,11 @@ export function PlanView({ planId, onNewEntry }: PlanViewProps) {
               {t("view.emptyHint")}
             </p>
           ) : (
-            <div className="flex flex-col gap-3">
-              {planEntries.entries.map((entry) => (
-                <PlanEntryCard
-                  key={entry.id}
-                  entry={entry}
-                  removing={removingId === entry.id}
-                  onRemove={(entryId) => void handleRemoveEntry(entryId)}
-                />
-              ))}
-            </div>
+            <PlanEntryFlowGrid
+              entries={planEntries.entries}
+              removingId={removingId}
+              onRemove={(entryId) => void handleRemoveEntry(entryId)}
+            />
           )}
         </>
       )}

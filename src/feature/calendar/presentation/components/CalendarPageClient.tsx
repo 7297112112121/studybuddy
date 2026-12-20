@@ -42,7 +42,13 @@ export default function CalendarPageClient({
   } = useCalendarPageClient({ params });
 
   return (
-    <main className="relative isolate flex w-full flex-col gap-6 p-4 text-foreground md:p-6">
+    <main
+      className={`relative isolate flex w-full flex-col gap-6 p-4 text-foreground md:p-6 ${
+        pageView === "plan"
+          ? "h-[calc(100dvh-4rem)] min-h-0 overflow-hidden"
+          : ""
+      }`}
+    >
       <CalendarPageHeader
         pageView={pageView}
         onViewChange={setPageView}
