@@ -104,6 +104,9 @@ vi.mock("@/feature/calendar/presentation/components/WeekEntryDialog", () => ({
     return null;
   },
 }));
+vi.mock("@/feature/plan/presentation/components/PlanView", () => ({
+  PlanView: () => null,
+}));
 
 import {
   addWeeks,
@@ -331,6 +334,19 @@ describe("今日域装载与读域派生接线", () => {
       expect(failureHandlerCtl.queue.at(-1)).toHaveBeenCalledTimes(1);
     });
     expect(failureHandlerCtl.queue[0]).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("计划视图高度锁定", () => {
+  it("切到计划视图 → main 锁视口高度且溢出隐藏;日历视图不锁", () => {
+    const view = renderPage();
+    const main = view.container.querySelector("main");
+    expect(main?.className).not.toContain("h-[calc(100dvh-4rem)]");
+
+    fireEvent.click(screen.getByRole("button", { name: "计划视图" }));
+
+    expect(main?.className).toContain("h-[calc(100dvh-4rem)]");
+    expect(main?.className).toContain("overflow-hidden");
   });
 });
 

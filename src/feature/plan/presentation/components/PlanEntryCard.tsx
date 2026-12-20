@@ -26,7 +26,7 @@ export function PlanEntryCard({
   const timeText = formatPlanEntryTime(entry);
 
   return (
-    <div className="flex w-80 shrink-0 flex-col gap-2 rounded-xl border bg-card p-4 shadow-sm">
+    <div className="flex h-full w-full min-h-0 flex-col gap-2 overflow-hidden rounded-xl border bg-card p-4 shadow-sm">
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted-foreground">{entry.date}</span>
         {timeText === null ? (

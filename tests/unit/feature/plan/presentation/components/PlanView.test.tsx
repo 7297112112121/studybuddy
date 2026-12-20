@@ -3,7 +3,13 @@
  * vi.hoisted 供按例改写),真 zh-CN 文案渲染,证空计划引导、成员条目陈列
  * 与动作接线;模块未落地,预期全红。
  */
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -132,5 +138,65 @@ describe("PlanView:计划管理接线(M-1)", () => {
     expect(storeState.current.renamePlan).toHaveBeenCalledWith("p1", {
       name: "新名",
     });
+  });
+
+  it("切换计划标签 → load 收到选中计划 id", () => {
+    storeState.current = { ...storeState.current, planEntries: VIEW };
+    renderPlanView();
+    fireEvent.click(screen.getByRole("tab", { name: "高数一轮" }));
+    expect(storeState.current.load).toHaveBeenCalledWith("p1");
+  });
+
+  it("删除计划确认 → deletePlan 收到计划 id", () => {
+    storeState.current = { ...storeState.current, planEntries: VIEW };
+    renderPlanView();
+    fireEvent.click(screen.getByRole("button", { name: "删除高数一轮" }));
+    fireEvent.click(screen.getByRole("button", { name: "确认删除" }));
+    expect(storeState.current.deletePlan).toHaveBeenCalledWith("p1");
+  });
+
+  it("新建计划表单 → 填写确认调用 createPlan 并收起,取消收起", async () => {
+    storeState.current = { ...storeState.current, planEntries: VIEW };
+    renderPlanView();
+    fireEvent.click(screen.getByRole("button", { name: "新建计划" }));
+    const input = screen.getByLabelText("新建计划名称");
+    fireEvent.change(input, { target: { value: "英语计划" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "确认创建" }));
+    });
+    expect(storeState.current.createPlan).toHaveBeenCalledWith({
+      name: "英语计划",
+    });
+    expect(screen.queryByLabelText("新建计划名称")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "新建计划" }));
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.queryByLabelText("新建计划名称")).toBeNull();
+  });
+});
+
+describe("PlanView:收纳弹层回调", () => {
+  it("选中候选确认 → collectEntry 收到计划与条目 id;取消关闭弹层", () => {
+    storeState.current = {
+      ...storeState.current,
+      planEntries: VIEW,
+      collectCandidates: [
+        {
+          id: "c1",
+          date: "2026-12-15",
+          title: "待收纳日程",
+          content: null,
+          startTime: "2026-12-15T08:00",
+          endTime: null,
+        },
+      ],
+    };
+    renderPlanView();
+    fireEvent.click(screen.getByRole("button", { name: "收纳日程" }));
+    fireEvent.click(screen.getByRole("option", { name: /待收纳日程/ }));
+    fireEvent.click(screen.getByRole("button", { name: "收纳" }));
+    expect(storeState.current.collectEntry).toHaveBeenCalledWith("p1", "c1");
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
