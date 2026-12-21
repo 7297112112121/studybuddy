@@ -53,6 +53,7 @@ sidebar_position: 1
 | [0047](0047-pnpm-package-manager) | 2026-12-17 | 包管理器：pnpm 12（packageManager 钉 12.29.0；pnpm-workspace.yaml 为设置真源；pnpm-lock.yaml 接替 package-lock.json 进依赖文件纪律） | 已接受 |
 | [0048](0048-ci-tiered-pipeline) | 2026-12-19 | CI 三档变更门控与并行阶段流水线（已合并至 ADR-0018） | 已合并至 ADR-0018 |
 | [0049](0049-chat-markdown-gfm) | 2026-12-20 | 聊天消息 markdown 渲染启用 GFM：remark-gfm（已合并至 ADR-0039） | 已合并至 ADR-0039 |
+| [0050](0050-ai-observability-self-built-context-snapshot) | 2026-12-21 | AI 可观测：自研模型调用上下文快照并集成管理端（不引外部平台/新容器；仅完整 token 上下文，不做成本计算） | 提议（待评审） |
 
 ## 现行技术栈速查
 
@@ -78,3 +79,4 @@ sidebar_position: 1
 | [0043](0043-piston-code-execution) | 自托管 Piston + 交互运行通道 | 执行唯一经 Piston HTTP API（run_timeout=10s、run_memory_limit 显式设定），四档语言全支持；compose 独立服务 privileged 仅内网，镜像钉 tag，禁公共执行 API；交互运行下行 SSE+上行 POST，Next 经 /api/v2/connect WS 桥接（Node 内建客户端，Node≥22）；run_cpu_time=10s 承载累计执行上限，等待输入为呈现级判定，不改 chat SSE 通道 | 写执行/交互链路、调超时限额、部署 Piston 或升级镜像时 |
 | [0046](0046-word-text-extraction) | word 文本提取 | .docx 唯一经 mammoth（extractRawText），.doc 唯一经 word-extractor（getBody），版本钉 minor；解析包 try/catch，抛错归 failed 失败态不阻断消息；接入面唯一 extractAttachmentText | 回填 word 解析、调失败兜底或升级解析库时 |
 | [0047](0047-pnpm-package-manager) | pnpm 12 | packageManager 钉 12.29.0，跨 major 升级先核对迁移指南；工作区与设置真源 pnpm-workspace.yaml（不读 package.json#pnpm 与非 auth .npmrc）；装依赖一律 --frozen-lockfile；lockfile 进依赖文件独立分支纪律；CI 引入唯一经 pnpm/action-setup 钉 SHA | 迁移 lockfile、调 workspace 设置或升级 pnpm 时 |
+| [0050](0050-ai-observability-self-built-context-snapshot) | 自研模型调用上下文快照 | 仅采集模型调用完整 token 上下文并集成管理端；不引入外部可观测平台或新容器；不做成本计算；采集不得阻塞对话，失败可丢弃；存储与数据流原则由后续 proposal 裁决，不得默认突破 ADR-0029 | 新增模型调用采集、快照存储/查询或管理端查看页时 |
