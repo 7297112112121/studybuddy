@@ -1,8 +1,8 @@
 ---
 title: "Proposal 附录: AXY-59 AI 可观测：模型调用上下文查看"
 description: "假设、现状差距、建模、可行性与质量属性的展开"
-version: 0.1
-status: draft
+version: 1.0
+status: approved
 related:
   - ./proposal
 normative_language: zh-CN
