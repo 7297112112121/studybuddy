@@ -286,3 +286,4 @@
 {"seq":286,"task_id":"DOC-19","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-21T12:41:18.218Z","actor":"7297112112121"}
 {"seq":287,"task_id":"DOC-20","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-21T12:42:46.296Z","actor":"7297112112121"}
 {"seq":288,"task_id":"DOC-19","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"8382d57c2618cd936af8c7d9bd8135e266f1256d","evidence_hash":"192464da5cc7257aa0d1d0d8a21b4851b4a5ca5237ebc8dee787e929ff5cd5c5","ts":"2026-12-21T12:42:58.959Z","actor":"ci"}
+{"seq":289,"task_id":"DOC-20","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"4c0cd5016a95f0aa143768aed3f9939f36e25320","evidence_hash":"08df2ffe4f751d297390a6749d0858274ec545e924486038aaedec6688d4861a","ts":"2026-12-21T12:45:32.658Z","actor":"ci"}
