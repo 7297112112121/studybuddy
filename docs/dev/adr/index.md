@@ -53,7 +53,7 @@ sidebar_position: 1
 | [0047](0047-pnpm-package-manager) | 2026-12-17 | 包管理器：pnpm 12（packageManager 钉 12.29.0；pnpm-workspace.yaml 为设置真源；pnpm-lock.yaml 接替 package-lock.json 进依赖文件纪律） | 已接受 |
 | [0048](0048-ci-tiered-pipeline) | 2026-12-19 | CI 三档变更门控与并行阶段流水线（已合并至 ADR-0018） | 已合并至 ADR-0018 |
 | [0049](0049-chat-markdown-gfm) | 2026-12-20 | 聊天消息 markdown 渲染启用 GFM：remark-gfm（已合并至 ADR-0039） | 已合并至 ADR-0039 |
-| [0050](0050-ai-observability-self-built-context-snapshot) | 2026-12-21 | AI 可观测：自研模型调用上下文快照并集成管理端（不引外部平台/新容器；仅完整 token 上下文，不做成本计算） | 提议（待评审） |
+| [0050](0050-ai-observability-self-built-context-snapshot) | 2026-12-21 | AI 可观测：自研模型调用上下文快照并集成管理端（不引外部平台/新容器；仅完整 token 上下文，不做成本计算） | 已接受 |
 
 ## 现行技术栈速查
 
