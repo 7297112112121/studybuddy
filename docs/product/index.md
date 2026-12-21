@@ -40,3 +40,4 @@ sidebar_position: 10
 | AXY-56 | 已批准 | P2 | 2026-12-20 | [story](./AXY-56-workbench-code-reader/story) | — | — |
 | AXY-57 | 已批准 | P1 | 2026-12-20 | [story](./AXY-57-agent-long-term-memory/story) | — | — |
 | AXY-58 | 已批准 | P1 | 2026-12-20 | [story](./AXY-58-agent-web-search/story) | — | — |
+| AXY-59 | 已批准 | P1 | 2026-12-22 | [story](./AXY-59-ai-observability-model-calls/story) | — | — |
