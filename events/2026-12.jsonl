@@ -290,3 +290,4 @@
 {"seq":290,"task_id":"DOC-19","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"109090d5c294f0c5eaed79e3dc87bd0b95e6223e","evidence_hash":"","ts":"2026-12-21T12:48:11.422Z","actor":"ci"}
 {"seq":291,"task_id":"DOC-20","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"c6d0d0d7874cd9434776331bac3f4ec0696da1e1","evidence_hash":"","ts":"2026-12-21T12:52:09.115Z","actor":"ci"}
 {"seq":292,"task_id":"REF-3","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"114bb79bcd35afb1167b5a6b459d38806d2a5ea5","evidence_hash":"","ts":"2026-12-21T12:56:28.235Z","actor":"ci"}
+{"seq":293,"task_id":"DOC-21","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-21T13:01:14.700Z","actor":"7297112112121"}
