@@ -26,7 +26,7 @@ from runtime.agent import StudyBuddyAgent
 
 
 class FakeModel(ChatModelBase):
-    """假模型:首轮发起 PowerShell 工具调用,次轮按通用回复收尾。"""
+    """假模型:首轮发起需确认的工具调用,次轮按通用回复收尾。"""
 
     def __init__(self) -> None:
         super().__init__(
@@ -52,7 +52,7 @@ class FakeModel(ChatModelBase):
                 content=[
                     ToolCallBlock(
                         id="call-1",
-                        name="PowerShell",
+                        name="ShellTool",
                         input=json.dumps({"command": "Get-ChildItem"}),
                     ),
                 ],
@@ -78,7 +78,7 @@ def _build_agent() -> StudyBuddyAgent:
         name="tester",
         system_prompt="test",
         model=FakeModel(),
-        toolkit=Toolkit(tools=[FunctionTool(_power_shell, name="PowerShell")]),
+        toolkit=Toolkit(tools=[FunctionTool(_power_shell, name="ShellTool")]),
         state=AgentState(),
         react_config=ReActConfig(max_iters=4),
     )
