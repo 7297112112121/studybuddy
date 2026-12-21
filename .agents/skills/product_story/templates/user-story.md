@@ -9,7 +9,7 @@ sidebar_position: <序号，十位递增>
 | 编号 | AXY-<N> | 优先级 | <P0/P1/P2> | 故事点 | <估值> |
 | ---- | ------- | ------ | ---------- | ------ | ------ |
 
-> 编号由项目管理平台生成后回填，技能与 AI 不得自行分配；未下发前以「待编号」平铺落盘 `docs/product/<feature>.md`，下发后在同一动作里迁入 `docs/product/AXY-<N>-<slug>/story.md`。
+> 编号顺延取号（数据来源 ai-state 分支，`node scripts/ai-state/replay.mjs next-id AXY` 取 max+1），技能与 AI 不得复用编号；落盘路径 `docs/product/AXY-<N>-<slug>/story.md`。
 
 **状态**：草案 → 已批准（YYYY-MM-DD，DOR 自检通过）
 

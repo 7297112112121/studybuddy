@@ -27,7 +27,7 @@ discipline:
 
 1. **用户故事未经人工批准，不得进入开发落地。** proposal 以「已批准的用户故事」为输入前提；未批准状态标记为「草案」。
 2. **spike 一次性原型一律不入库。** 澄清期 spike 看完即弃；入库资产由下游承载——proposal 的「原型契约」与 design 期前端骨架（直画 `src/`，proposal 流程不产出原型）。
-3. **AXY 编号由项目管理平台生成。** 技能与 AI 不得自行分配、顺延或复用编号；新故事先产出名单（名称 + 一句话内容 + 依赖）申请编号，取号后按流程 5 落盘。
+3. **AXY 编号顺延取号，数据来源 ai-state 分支。** 新故事经 `node scripts/ai-state/replay.mjs next-id AXY` 重放 ai-state 分支事件流取 max+1 编号，技能与 AI 不得复用编号；取号后按流程 5 落盘。
 4. **单故事迭代。** 一次只澄清与落盘一个故事；多个独立故事先切割、逐个处理，禁止批量产出。
 
 ## 分支衔接
@@ -47,7 +47,7 @@ discipline:
 | 2 | 澄清对话 | 先开放题后选项收敛；按澄清预算只收敛故事陈述与验收标准 | [references/steps/step-2.md](references/steps/step-2.md) |
 | 3 | 切割判定与循环拆解 | 一故事一目标，业务轴拆分，循环到全部过判据，依依赖定排头故事 | [references/steps/step-3.md](references/steps/step-3.md) |
 | 4 | 语言纪律 | 故事只用用户语言，技术词先翻译成用户可感知的界面结果 | [references/steps/step-4.md](references/steps/step-4.md) |
-| 5 | 落盘故事 | 模板平铺→取号建目录迁入 + index.md 登记 | [references/steps/step-5.md](references/steps/step-5.md) |
+| 5 | 落盘故事 | 顺延取号→建目录落盘 + index.md 登记 | [references/steps/step-5.md](references/steps/step-5.md) |
 | 6 | DOR 自检与提请批准 | 逐项核对 DOR + 档位判定，缺口不闭合不提请；批准覆盖当前内容 | [references/steps/step-6.md](references/steps/step-6.md) |
 
 ## 反模式对照表
@@ -56,6 +56,6 @@ discipline:
 
 ## 产出物
 
-- `docs/product/AXY-<N>-<slug>/story.md` — 用户故事（编号未下发时按流程 5 平铺暂存 `docs/product/<feature>.md`，取号后同动作迁入）
-- `docs/product/index.md` — 用户故事总览表新增一行（编号来自项目管理平台）
+- `docs/product/AXY-<N>-<slug>/story.md` — 用户故事（编号顺延取号，数据来源 ai-state 分支）
+- `docs/product/index.md` — 用户故事总览表新增一行
 - （临时）spike 一次性 HTML — 不入库，看完即弃
