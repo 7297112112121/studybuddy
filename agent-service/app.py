@@ -32,6 +32,7 @@ from events.quiz import QuizEventBridgeMiddleware
 from memory.agent_memory import build_memory_middlewares, memory_router
 from runtime.access_policy import PlatformAgentAccessPolicy
 from runtime.agent import StudyBuddyAgent
+from runtime.tool_policy import BuiltinToolPolicyMiddleware
 from runtime.storage import framework_storage
 from tool.agent_tools import assemble_tools
 
@@ -106,12 +107,25 @@ async def _domain_event_middlewares(
     return middlewares
 
 
+async def _agent_middlewares(
+    user_id: str,
+    agent_id: str,
+    session_id: str,
+) -> list:
+    """完整 agent 中间件装配：域事件桥/记忆工厂 + 内置工具策略。"""
+    middlewares = await _domain_event_middlewares(
+        user_id, agent_id, session_id
+    )
+    middlewares.append(BuiltinToolPolicyMiddleware())
+    return middlewares
+
+
 app = create_app(
     storage=framework_storage(),
     message_bus=REDIS_BUS,
     workspace_manager=LocalWorkspaceManager(basedir=WORKSPACE_DIR),
     extra_agent_tools=assemble_tools,
-    extra_agent_middlewares=_domain_event_middlewares,
+    extra_agent_middlewares=_agent_middlewares,
     custom_agent_cls=StudyBuddyAgent,
     resource_access_policy=PlatformAgentAccessPolicy(
         fetch_agent_owner_ids,
