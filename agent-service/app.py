@@ -16,7 +16,6 @@ from fastapi import Header, HTTPException, Request
 from agentscope.app import create_app
 from agentscope.app.deps import get_current_user_id as _framework_user_id
 from agentscope.app.message_bus import RedisMessageBus
-from agentscope.app.workspace_manager import LocalWorkspaceManager
 
 from adapters.agent_owners import fetch_agent_owner_ids
 from adapters.auth import fetch_session_user_id
@@ -34,8 +33,8 @@ from observability.middleware import ModelCallCaptureMiddleware
 from observability.reporter import get_reporter
 from runtime.access_policy import PlatformAgentAccessPolicy
 from runtime.agent import StudyBuddyAgent
-from runtime.tool_policy import BuiltinToolPolicyMiddleware
 from runtime.storage import framework_storage
+from runtime.workspace import ServerWorkspaceManager
 from tool.agent_tools import assemble_tools
 
 STORAGE_URL = os.environ.get(
@@ -114,7 +113,7 @@ async def _agent_middlewares(
     agent_id: str,
     session_id: str,
 ) -> list:
-    """完整 agent 中间件装配：域事件桥/记忆工厂 + 内置工具策略。"""
+    """完整 agent 中间件装配：域事件桥/记忆工厂 + 观测采集。"""
     middlewares = await _domain_event_middlewares(
         user_id, agent_id, session_id
     )
@@ -133,14 +132,13 @@ async def _agent_middlewares(
             agent_id,
             exc_info=True,
         )
-    middlewares.append(BuiltinToolPolicyMiddleware())
     return middlewares
 
 
 app = create_app(
     storage=framework_storage(),
     message_bus=REDIS_BUS,
-    workspace_manager=LocalWorkspaceManager(basedir=WORKSPACE_DIR),
+    workspace_manager=ServerWorkspaceManager(basedir=WORKSPACE_DIR),
     extra_agent_tools=assemble_tools,
     extra_agent_middlewares=_agent_middlewares,
     custom_agent_cls=StudyBuddyAgent,
