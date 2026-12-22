@@ -414,6 +414,92 @@ export async function subscribeSessionStream(
 /** 会话创建回执:框架回 session_id,折算为统一 id 词汇。 */
 const chatSessionCreatedSchema = z.object({ session_id: z.string() });
 
+/** 会话配置列表 wire 形状(AXY-62):只取比对所需字段,其余字段由 zod
+    剥离;快照冻结面为 chat_model_config 的类型/凭据标识/模型名。 */
+const sessionConfigListWireSchema = z.object({
+  sessions: z.array(
+    z.object({
+      session: z.object({
+        id: z.string(),
+        config: z.object({
+          chat_model_config: z
+            .object({
+              type: z.string(),
+              credential_id: z.string(),
+              model: z.string(),
+            })
+            .nullable(),
+        }),
+      }),
+    }),
+  ),
+});
+
+/** 会话模型配置三元组(AXY-62):wire chat_model_config 的冻结比对面
+    (类型/凭据标识/模型名);密钥不在其中,按凭据标识由框架实时解析。 */
+export interface SessionModelTriple {
+  type: string;
+  credentialId: string;
+  model: string;
+}
+
+/** 会话配置快照读取(AXY-62):经会话列表读指定会话的 chat_model_config
+    比对面,会话不存在归 SESSION_MISSING。 */
+export async function readSessionChatConfig(
+  agentId: string,
+  sessionId: string,
+  cookie: string,
+): Promise<SessionModelTriple | null> {
+  const payload = sessionConfigListWireSchema.parse(
+    await agentFetchJson(
+      `/sessions/?agent_id=${encodeURIComponent(agentId)}`,
+      cookie,
+      AI_ERROR.AGENT_MISSING,
+    ),
+  );
+  const view = payload.sessions.find((entry) => entry.session.id === sessionId);
+  if (view === undefined) {
+    throw new ApiError(AI_ERROR.SESSION_MISSING);
+  }
+  const wire = view.session.config.chat_model_config;
+  return wire === null
+    ? null
+    : { type: wire.type, credentialId: wire.credential_id, model: wire.model };
+}
+
+/** 会话配置刷新(AXY-62):PUT /sessions/{id} 整体替换 chat_model_config,
+    运行中被框架 409 拒绝时归"运行中跳过",不向上抛错。 */
+export async function syncSessionChatConfig(
+  agentId: string,
+  sessionId: string,
+  triple: SessionModelTriple,
+  cookie: string,
+): Promise<"synced" | "running-skipped"> {
+  const response = await fetch(
+    `${AGENT_SERVICE_URL}/sessions/${encodeURIComponent(sessionId)}?agent_id=${encodeURIComponent(agentId)}`,
+    {
+      method: "PUT",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({
+        chat_model_config: {
+          type: triple.type,
+          credential_id: triple.credentialId,
+          model: triple.model,
+          model_class: "",
+          parameters: {},
+        },
+      }),
+    },
+  );
+  if (response.ok) {
+    return "synced";
+  }
+  if (response.status === 409) {
+    return "running-skipped";
+  }
+  throw new Error(`agent-service 会话配置刷新响应状态 ${response.status}`);
+}
+
 /** chat 域创建会话:以 agent 绑定的模型配置(管理端配置,经读路径装配)
     组装 chat_model_config,POST /sessions/ 挂到指定 agent,回资源 id。 */
 export async function chatCreateSession(
