@@ -27,7 +27,7 @@ description: pnpm 12 全局内容寻址 store 硬链接复用依赖,根治多工
 3. lockfile 迁移经 `pnpm import` 自 package-lock.json 生成,`pnpm install --frozen-lockfile` 验证;依赖构建脚本批准经 `allowBuilds` 显式收敛,不全局放行。
 4. CI 引入 pnpm 唯一经 **pnpm/action-setup**(action 钉完整 SHA);此为 ADR-0018「action 钉完整 SHA」条款的正常执行,非例外豁免。
 5. Dockerfile deps 阶段 COPY package.json、pnpm-lock.yaml、pnpm-workspace.yaml 三件套,pnpm 经 `npm i -g pnpm@<钉定版本>` 安装,装依赖 `--frozen-lockfile --ignore-scripts`。
-6. 建树依赖安装契约由 `npm ci` 改为 `pnpm install --frozen-lockfile`(worktree-create checklist 同步;new-worktree.sh 输出文案挂账 SKILL 任务另行收口)。
+6. 建树依赖安装契约由 `npm ci` 改为 `pnpm install --frozen-lockfile`(worktree-create 技能与 new-worktree.sh 已同步,SKILL-30 收口)。
 
 ## 备选方案
 
