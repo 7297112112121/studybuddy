@@ -1,22 +1,23 @@
-# 步骤 2：推送并提交 PR
+# 步骤 2:合并授权门与收束动作
 
-**推送前本地预检**(消除已知 CI 失败类;任何一项红先修再推):
-
-- 格式:`git diff --name-only origin/<基分支>...HEAD | grep -E '\.(ts|tsx)$' | xargs npx prettier --check`,有红跑 `prettier --write` 后重新提交;
-- 锁定测试双份:diff 触碰 `src/config/routes.ts` 时两份静态锁定测试都要同步并本地跑过——`tests/unit/config/api-routes.test.ts` 与 `tests/unit/config/routes.test.ts`,漏一即 CI 红(AXY-44 e94cd90 / AXY-47 ca5c220 教训);
-- 类型检查补位:新增/修改过测试文件时推送前跑 `npx tsc --noEmit`(测试桩链 mock 返回值缺 `as never` 断型一类错误 vitest 不报、CI type-check 拦,AXY-47 bf4f63d 教训);
-- Stryker 预跑(feat/refactor 大面积新增覆盖时):推送前本地 `npx stryker run` 预跑,突变明细本地直读,破线先补强再推;本地跑不动的在 PR 正文登记后跳过;
-- 覆盖率分母核对:diff 触碰的既有 src 文件无对应单测或靶面不全时,收口前补靶或显式登记(门禁按变更文件增量分母卡分支≥60,AXY-50 run 50250271352 教训);可本地 `--coverage.include <触碰文件>` 复算;
-- 生产构建:diff 触碰 feature barrel 或新增客户端组件引入时推送前跑 `pnpm build`(dev 不报、Turbopack 生产构建才挂的依赖拉入型红,AXY-50 run 50248992108 教训);
-- 判绿口径:全量单测判绿除 Test Files/Tests 行外必看 Errors 行——unhandled error 使「测试全过」仍非零退出并拖垮 Stryker dry-run(AXY-50 run 50250271352 教训)。
-
-独立树形态用 `git -C <树路径>` 前缀,主树形态直接执行:
+- 合并授权(squash merge)是外发动作,**必须单独向开发者确认**,不并入其他确认;
+- 开发者确认后重跑(跳过已过的预检):
 
 ```bash
-git push -u origin <branch>
-gh pr create --base <基分支> \
-  --title "<Conventional Commits 中文标题>" \
-  --body "<改动范围 + 测试情况 + 关联工件文档链接>"
+bash .agents/skills/worktree-pr/scripts/close-worktree.sh <树名> --yes-merge --skip-precheck
 ```
 
-PR 标题沿用分支提交的 Conventional Commits 格式;正文最少写清改动范围与测试情况。
+脚本自动完成:
+- `gh pr merge --squash --subject "<PR标题> (#<PR编号>)" --body <PR正文>`,并以 `gh pr view --json state` 校验 `MERGED`(非 MERGED 不得继续);squash 后本地分支对 git 为「未合并」,删分支用 `-D` 属预期(硬门禁 4);
+- `remove-worktree.sh <树名> -y`:工作树移除 → 分配记录释放 → 双库删除(studybuddy_w<N>/studybuddy_agent_w<N>,业务树)→ 本地分支删除 → 远程分支删除(远端无则跳过);docs 树记录行无库编号,跳过删库;
+- 基分支拉齐:基分支为 master 时主树在 master 且 `git merge --ff-only origin/master` 拉齐;非 master 时仅拉齐远端引用;
+- 准出核对:轮询 `replay.mjs trace <TYPE-N>` 等 exited 自动追加(至多 180s;缺失排查 `gh run list --workflow=ai-state-exit.yml` 并重跑,禁手改事件文件;无编号分支跳过);
+- 删除自检清单([../checklist.md](../checklist.md))自动项逐项校验 PASS/FAIL 与收尾报告输出(PR 链接/squash 提交/已删分支库/基分支 HEAD/ready 可准入队列);全部通过输出 `CLOSE_RESULT=done`。
+
+**树回收前置与半程失败恢复**(R-10 晋级,SKILL-9/AXY-46/AXY-47 三连回收失败教训):
+- 回收前清理本会话派生的长驻进程(dev server/e2e webServer/自检子进程,按 PID 精确杀,勿通配);
+- 脚本报「树不存在」或移除失败(半程)时按清单手动恢复:释放 `.worktree-ports` 行 → `git branch -D <branch>` → 远端分支删除 → 双库 `DROP DATABASE ... WITH (FORCE)`(分条执行);残留 husk 目录待占用方关闭后手删。
+
+主树分支形态(无独立树):脚本不支持,手工执行 `git checkout master && git pull --ff-only`(基分支非 master 时 `git fetch origin <基分支>`)与 `git branch -D <branch>`,准出核对同上。
+
+DoD:`CLOSE_RESULT=done`(或按输出修复 FAIL 项后复核)。

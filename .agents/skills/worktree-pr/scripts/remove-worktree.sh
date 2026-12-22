@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# worktree 清理:移除工作树、释放端口/库名分配记录、可选删库与删本地分支。
+# worktree 清理:移除工作树、释放端口/库名分配记录、可选删库与删本地/远程分支。
 # 合并动作本身走 worktree-pr 技能(squash PR),本脚本只做环境回收。
 # 用法(仅主树可调用,其他树调用报错退出):
 #   bash .agents/skills/worktree-pr/scripts/remove-worktree.sh studybuddy-wt-AXY-33(或简写 AXY-33)
 #   bash .agents/skills/worktree-pr/scripts/remove-worktree.sh AXY-33 -y   # 非交互全自动(调用方须已确认 PR 已合并)
+#   文档树须用全称 studybuddy-wt-docs-DOC-N-<slug>(简写不匹配)
 # 前置:交互模式(无 -y)逐项询问删库/删分支;非交互无 -y 时报错退出,防静默误删。
+# 删分支同时删除本地与远程分支(远端无该分支则跳过);docs 树记录行无库编号,跳过删库。
 set -euo pipefail
 
 RECORD_FILE=".worktree-ports"
@@ -44,7 +46,7 @@ else
   drop_dbs=0
   [[ "$ans" == "y" || "$ans" == "Y" ]] && drop_dbs=1
 
-  read -r -p "删除本地分支 $branch?(已合入 master 才建议,worktree-pr 完成后通常应删)(y/N) " ans
+  read -r -p "删除本地与远程分支 $branch?(已合入 master 才建议,worktree-pr 完成后通常应删)(y/N) " ans
   del_branch=0
   [[ "$ans" == "y" || "$ans" == "Y" ]] && del_branch=1
 fi
@@ -65,10 +67,8 @@ if [[ -f "$RECORD_FILE" ]]; then
   awk -F'\t' -v n="$name" '$1!=n' "$RECORD_FILE" > "$RECORD_FILE.tmp" && mv "$RECORD_FILE.tmp" "$RECORD_FILE"
 fi
 
-if [[ "$drop_dbs" -eq 1 ]]; then
-  [[ -n "$w_num" ]] || echo "提示:分配记录中无本树库名编号,跳过删库"
+if [[ "$drop_dbs" -eq 1 && -n "$w_num" ]]; then
   for w in "$w_num"; do
-    [[ -n "$w" ]] || continue
     docker exec studybuddy-postgres dropdb -U studybuddy "studybuddy_w$w" 2>/dev/null \
       && echo "已删库:studybuddy_w$w"
     docker exec studybuddy-postgres dropdb -U studybuddy "studybuddy_agent_w$w" 2>/dev/null \
@@ -78,6 +78,15 @@ fi
 
 if [[ "$del_branch" -eq 1 ]]; then
   git branch -D "$branch"
+  if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
+    if git push origin --delete "$branch" >/dev/null 2>&1; then
+      echo "已删远程分支:$branch"
+    else
+      echo "警告:远程分支 $branch 删除失败,请手动 git push origin --delete $branch" >&2
+    fi
+  else
+    echo "提示:远程无分支 $branch,跳过删远程分支"
+  fi
 fi
 
 echo "已清理:$name(端口与库名记录已释放)"

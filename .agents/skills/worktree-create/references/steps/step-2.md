@@ -1,5 +1,23 @@
-# 步骤 2：开发者确认
+# 步骤 2:一条脚本建树
 
-编号分配:feat 用故事池 AXY-N;其余类型经 `node scripts/ai-state/replay.mjs next-id <TYPE>` 重放取 max+1(TYPE ∈ FIX/REF/PERF/CHORE/DOC/SKILL/CI/UI,见研发流程纪律编号表)。
+主树执行(分支创建即在此完成,禁止另行 checkout 建支):
 
-向开发者报齐:分支名(feat/AXY-N-<slug> | docs/DOC-N-<slug> | chore/skill/ci/ui/fix/refactor/perf:<TYPE>-N-<name>)、基分支(默认 master,非 master 属特殊必要须开发者明确批准)、流程路线核对结论(映射表对应行)、一句话工作内容、负责人、预计端口/库名;故事类凭 `replay.mjs ready` 可准入队列准入,非故事类按映射表核对准入依据;确认通过才进入步骤 3。
+```bash
+bash .agents/skills/worktree-create/scripts/new-worktree.sh AXY-N <slug>             # feat/AXY-N-<slug>,分配端口/库
+bash .agents/skills/worktree-create/scripts/new-worktree.sh docs:worktree-flow-audit # 自动取号 docs/DOC-<N>-worktree-flow-audit,docs 树不分端口/库
+bash .agents/skills/worktree-create/scripts/new-worktree.sh docs:DOC-25-<slug>       # 带编号直接用(兼容旧用法)
+bash .agents/skills/worktree-create/scripts/new-worktree.sh skill:<slug>             # 自动取号 skill/SKILL-<N>-<slug>,分配端口/库
+```
+
+- 选项:`--no-push` 跳过推送与事件流登记等待;`--no-install` 跳过依赖安装;末位可选 `<基分支>`(默认 master,非 master 须步骤 1 开发者批准);
+- 未带编号的 `<prefix>:<slug>` 经 `replay.mjs next-id <TYPE>` 自动取号;带 `<TYPE>-N-<slug>` 直接使用。
+
+脚本自动完成(不必手工执行):
+- 前置占用双查:分支/树名 `git worktree list` 核对 + 任务编号事件流在册核对;
+- 基分支拉齐:`git fetch origin <基分支>`,主树位于基分支时 `git merge --ff-only origin/<基分支>`,新分支以 `origin/<基分支>` 为最新起点(无需手工 `git pull`/`git fetch`);
+- 建分支建树;业务树分配端口/库名/Redis db(端口池 3100-3109/8100-8109,库名 studybuddy_w<N>/studybuddy_agent_w<N>,Redis db 取未用最小编号;PG/Redis 共享 compose.dev.yaml infra)、写 `.env` 五项、登记 `.worktree-ports`(末列基分支,收束侧回读作 PR 目标);docs 树写记录行(端口/库列空,第 6 列基分支);
+- 业务树 `pnpm install --frozen-lockfile` 与 agent-service 内 `uv sync`;
+- 推送分支(触发 create 事件自动登记 task_registered),轮询 `replay.mjs trace <TYPE-N>` 等登记,超时经 `gh workflow run ai-state-register.yml -f task_id=<TYPE-N>` 补偿一次;
+- 末尾输出自检 PASS/FAIL(主树判定/占用双查/基分支拉齐/记录行/.env 五项/依赖安装/推送/登记)。
+
+DoD:脚本无报错且输出「自检全过」。
