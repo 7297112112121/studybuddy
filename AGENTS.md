@@ -21,7 +21,7 @@
 pnpm dev                 # 开发服务器(默认 :3000)
 pnpm build               # 生产构建
 pnpm start               # 运行生产构建产物
-pnpm lint                # ESLint
+pnpm lint                # Biome
 pnpm test                # Vitest 单测
 pnpm test:endpoint       # 接口测试(端点直调,真实 PG/Redis)
 pnpm test:e2e            # Playwright E2E(对生产构建产物跑)
