@@ -5,8 +5,9 @@
  * 挂接口不变;动画开关经 data-animation 属性承载,静止规则与系统「减少
  * 动态效果」媒体查询并列叠加。
  *
- * 共享视觉语言(BR-02):两候选根容器同挂 .stars-sky 渐变底、aria-hidden、
- * 不拦截指针、fixed -z-10——差异仅限候选装饰层本体。
+ * 共享视觉语言(BR-02):深色两候选根容器同挂 .stars-sky 渐变底、aria-hidden、
+ * 不拦截指针、fixed -z-10;水墨留白候选为浅色纸底(.ink-paper),仅装饰层
+ * 本体差异;三候选共同遵守 aria-hidden、不拦截指针与 fixed -z-10 约定。
  */
 import {
   DEFAULT_BACKGROUND_CANDIDATE,
@@ -15,6 +16,7 @@ import {
 
 import AuroraBackground from "./AuroraBackground";
 import StarsBackground from "./StarsBackground";
+import WhiteArtBackground from "./WhiteArtBackground";
 
 type AppBackgroundProps = {
   /** 背景候选业务键;缺省取全站默认候选(构建期常量)。 */
@@ -23,13 +25,24 @@ type AppBackgroundProps = {
   animationEnabled?: boolean;
 };
 
+function renderCandidate(candidate: BackgroundCandidate) {
+  switch (candidate) {
+    case "aurora":
+      return <AuroraBackground />;
+    case "white-art":
+      return <WhiteArtBackground />;
+    case "stars":
+      return <StarsBackground />;
+  }
+}
+
 export default function AppBackground({
   candidate = DEFAULT_BACKGROUND_CANDIDATE,
   animationEnabled = true,
 }: AppBackgroundProps) {
-  const candidateNode =
-    candidate === "aurora" ? <AuroraBackground /> : <StarsBackground />;
   return (
-    <div data-animation={animationEnabled ? "on" : "off"}>{candidateNode}</div>
+    <div data-animation={animationEnabled ? "on" : "off"}>
+      {renderCandidate(candidate)}
+    </div>
   );
 }
