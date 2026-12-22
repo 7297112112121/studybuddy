@@ -72,7 +72,7 @@ export default function QuestionCard({
                 className={`flex h-10 items-center rounded-lg border px-4 text-left text-sm transition-all duration-150 ease-out active:scale-[0.98] ${
                   selected
                     ? "border-primary bg-accent font-medium text-foreground"
-                    : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    : "border-border bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
                 } ${judged ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
               >
                 {option}
@@ -113,7 +113,7 @@ export default function QuestionCard({
                 className={`h-12 rounded-lg border text-base transition-all duration-150 ease-out active:scale-[0.98] ${
                   selected
                     ? "border-primary bg-accent font-medium text-foreground"
-                    : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground"
+                    : "border-border bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
                 } ${judged ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
               >
                 {value}

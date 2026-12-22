@@ -8,7 +8,7 @@ export default function AiRail() {
   return (
     <aside
       data-testid="ai-rail"
-      className="sticky top-0 hidden h-screen w-[360px] shrink-0 flex-col border-l border-border bg-muted/40 lg:flex"
+      className="sticky top-0 hidden h-screen w-[360px] shrink-0 flex-col border-l border-border bg-card lg:flex"
     >
       <ChatRail />
     </aside>

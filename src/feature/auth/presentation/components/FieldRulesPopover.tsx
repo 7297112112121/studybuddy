@@ -16,7 +16,7 @@ export default function FieldRulesPopover(props: FieldRulesPopoverProps) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-x-0 top-full z-20 mt-2 rounded-xl border border-border bg-popover p-3 shadow-lg backdrop-blur-md animate-in fade-in slide-in-from-top-1 [animation-duration:180ms] [animation-fill-mode:both] motion-reduce:animate-none"
+      className="overlay-blur pointer-events-none absolute inset-x-0 top-full z-20 mt-2 rounded-xl border border-border bg-popover p-3 shadow-lg animate-in fade-in slide-in-from-top-1 [animation-duration:180ms] [animation-fill-mode:both] motion-reduce:animate-none"
     >
       <ul className="space-y-1.5">
         {props.rules.map((rule) => (
