@@ -192,6 +192,24 @@
   );
 }
 
+/* 水墨留白候选纸底(UI-4):浅色宣纸渐变与细纸纹;浅色候选不沿用
+   .stars-sky 深色共享底,自有纸底类。 */
+.ink-paper {
+  background-color: #f5f2ea;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgb(31 35 40 / 3%) 0 1px,
+      transparent 1px 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgb(31 35 40 / 2%) 0 1px,
+      transparent 1px 6px
+    ),
+    radial-gradient(ellipse at 50% 40%, #fbfaf6 0%, #efeae0 70%, #e6dfd2 100%);
+}
+
 .stars-layer {
   position: absolute;
   left: 0;

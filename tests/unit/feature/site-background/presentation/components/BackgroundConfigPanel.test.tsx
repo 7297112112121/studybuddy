@@ -164,6 +164,32 @@ describe("BackgroundConfigPanel 就绪呈现与事件直转", () => {
     );
   });
 
+  it("水墨留白候选卡片呈现中文名、无动画徽标与静态预览", () => {
+    renderPanel();
+    const card = screen.getByTestId("candidate-white-art");
+    expect(card.textContent).toContain("水墨留白");
+    expect(
+      screen.getByTestId("candidate-animation-white-art").textContent,
+    ).toBe("无动画");
+    expect(card.querySelector('[data-animation="off"]')).not.toBeNull();
+    expect(within(card).getByTestId("white-art-sky")).not.toBeNull();
+  });
+
+  it("当前候选为水墨留白时动画开关禁用并呈现提示,点击候选可预览", () => {
+    backgroundStore.config = {
+      candidate: "white-art",
+      animationEnabled: false,
+    };
+    renderPanel();
+    expect(
+      screen.getByTestId("candidate-white-art").getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(
+      screen.getByTestId("animation-switch").hasAttribute("disabled"),
+    ).toBe(true);
+    expect(screen.getByTestId("animation-unavailable")).not.toBeNull();
+  });
+
   it("当前候选无动画时动画开关禁用并呈现提示", () => {
     backgroundStore.config = { candidate: "aurora", animationEnabled: false };
     renderPanel();
