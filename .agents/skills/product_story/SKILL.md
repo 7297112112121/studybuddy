@@ -1,8 +1,6 @@
 ---
 name: product_story
 description: 当出现未经结构化的产品想法时使用,将其澄清为用户故事;体量过大的需求(一句话多个用户目标)也用本技能做循环拆解与依赖排序。输入为模糊想法;用户故事已存在或已结构化时不应触发本技能。
-discipline:
-  - SDD渐进式披露纪律.md
 ---
 
 # 用户故事设计（product_story）
@@ -39,16 +37,14 @@ discipline:
 
 ## 流程
 
-> 流程档位、澄清预算与渐进加载按 [SDD渐进式披露纪律](../../rules/SDD渐进式披露纪律.md)（`.agents/rules/`，缺失即停询问开发者）。执行第 N 步才读该步文件及直链必读项，禁止预读后续步骤。
-
 | # | 步骤 | 一句话 | 细则 |
 | - | ---- | ------ | ---- |
 | 1 | 侦察 | 读 index/相邻故事/intro 盘点既有实现，不重开已决事项；提问与裁决不委派 | [references/steps/step-1.md](references/steps/step-1.md) |
-| 2 | 澄清对话 | 先开放题后选项收敛；按澄清预算只收敛故事陈述与验收标准 | [references/steps/step-2.md](references/steps/step-2.md) |
+| 2 | 澄清对话 | 先开放题后选项收敛；只收敛故事陈述与验收标准 | [references/steps/step-2.md](references/steps/step-2.md) |
 | 3 | 切割判定与循环拆解 | 一故事一目标，业务轴拆分，循环到全部过判据，依依赖定排头故事 | [references/steps/step-3.md](references/steps/step-3.md) |
 | 4 | 语言纪律 | 故事只用用户语言，技术词先翻译成用户可感知的界面结果 | [references/steps/step-4.md](references/steps/step-4.md) |
 | 5 | 落盘故事 | 顺延取号→建目录落盘 + index.md 登记 | [references/steps/step-5.md](references/steps/step-5.md) |
-| 6 | DOR 自检与提请批准 | 逐项核对 DOR + 档位判定，缺口不闭合不提请；批准覆盖当前内容 | [references/steps/step-6.md](references/steps/step-6.md) |
+| 6 | DOR 自检与提请批准 | 逐项核对 DOR，缺口不闭合不提请；批准覆盖当前内容 | [references/steps/step-6.md](references/steps/step-6.md) |
 
 ## 反模式对照表
 
