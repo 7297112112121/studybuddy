@@ -117,3 +117,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 工作树创建与分支创建统一走 worktree-create 技能,工作树清理与分支合并统一走 worktree-pr 技能,两技能均仅在主树执行,其他树无权执行创建与合并收束;分支占用与故事状态登记于 ai-state 事件流(纪律见 [docs/dev/ai-state.md](docs/dev/ai-state.md) 与 ADR-0045)。
 - 主会话只承载跨树协调动作(story 澄清落盘、索引类翻转型小 PR、建树、收束、冲突协调);建树后任务由建树会话在本树内连续执行,长任务结束经 worktree-pr 收束承载交接。
 - 端口/库名隔离、资源纪律、全局公共文件管控细则见 worktree-create 技能 references(全局公共文件管控.md 与 steps/step-3、checklist.md);收束段 CI 分派与监控见 worktree-pr 技能 references(steps/step-4)。
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
