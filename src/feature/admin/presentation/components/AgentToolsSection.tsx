@@ -62,7 +62,7 @@ export default function AgentToolsSection(props: AgentToolsSectionProps) {
       <h3 className="text-xs font-medium text-muted-foreground">
         {t("agentTools.title")}
       </h3>
-      <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/40 p-3">
+      <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted p-3">
         {groups.map((group) => (
           <label
             key={group.groupKey}

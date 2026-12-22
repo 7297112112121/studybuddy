@@ -13,7 +13,7 @@
 #   未带编号的 <prefix>:<slug> 经 node scripts/ai-state/replay.mjs next-id <TYPE> 自动取号;<prefix>:<TYPE>-N-<slug> 直接使用(兼容旧用法)。
 # 选项:
 #   --no-push     跳过分支推送与事件流登记等待
-#   --no-install  跳过 pnpm install --frozen-lockfile 与 agent-service 内 uv sync
+#   --no-install  跳过 pnpm install --frozen-lockfile 与 agent-service 内 uv sync --system-certs
 # 末位可选位置参数 <基分支>:新分支的基分支,默认 master;非 master 基分支属特殊必要,须经开发者确认后传入。
 # 基分支拉齐由脚本自动完成(git fetch origin <基分支> + 主树位于基分支时 merge --ff-only),以 origin/<基分支> 为起点。
 # 前置:仅允许在主工作树执行;业务树需 compose.dev.yaml infra 已启动(pnpm dev:infra)。
@@ -280,7 +280,7 @@ else
 fi
 
 if [[ $no_install -eq 1 ]]; then
-  skip "依赖安装(pnpm install/uv sync,--no-install)"
+  skip "依赖安装(pnpm install/uv sync --system-certs,--no-install)"
 elif [[ "$is_docs" -eq 1 ]]; then
   skip "pnpm install(docs 树可暂缓,如需经 run 技能)"
 else
@@ -290,10 +290,10 @@ else
     fail "pnpm install --frozen-lockfile(进树手动执行查看错误)"
   fi
   if [[ -f "$wt_path/agent-service/pyproject.toml" ]]; then
-    if command -v uv >/dev/null 2>&1 && (cd "$wt_path/agent-service" && uv sync >/dev/null 2>&1); then
-      pass "uv sync(agent-service)"
+    if command -v uv >/dev/null 2>&1 && (cd "$wt_path/agent-service" && uv sync --system-certs >/dev/null 2>&1); then
+      pass "uv sync --system-certs(agent-service)"
     else
-      fail "uv sync(agent-service;确认 uv 可用后进 agent-service 目录执行)"
+      fail "uv sync --system-certs(agent-service;确认 uv 可用后进 agent-service 目录执行)"
     fi
   fi
 fi

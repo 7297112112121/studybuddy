@@ -71,7 +71,7 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
         <h3 className="text-xs font-medium text-muted-foreground">
           {t("config.sectionNormal")}
         </h3>
-        <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3">
+        <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted p-3">
           <AgentTuningNumberFields
             draft={draft}
             chat={chat}

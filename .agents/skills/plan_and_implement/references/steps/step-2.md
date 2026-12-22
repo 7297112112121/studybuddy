@@ -10,4 +10,5 @@
 - **测试经济**:同一测试连续失败 2 次即退出修复循环转入诊断/回滚;新测试须有独家 mutation kill 贡献(`unique_kills > 0`)方可入永久套件,无贡献仅作一次性探针运行后丢弃;Refactor 后执行 Prune(零独家 kill 用例降级 probation→证书→删除);禁止以覆盖率或测试数量作为优化目标;协议见 `.agents/skills/plan_and_implement/references/tdd-eval/protocol/RULES.md`;
 - **纪律加载**(按 AGENTS.md):涉及 Drizzle 先加载 drizzle 技能(1.0 RC 勿凭记忆写);涉及 AI SDK 先加载 ai-sdk 技能;涉及 agent-service 先加载 agentscope-skill 技能(AgentScope 2.x 勿凭记忆写);写 Next.js 代码前读 `node_modules/next/dist/docs/` 对应指南;**纪律依赖**：编码排版纪律、校验纪律、异常处理纪律、代码目录、接口测试纪律、e2e测试纪律（各文件位于 `.agents/rules/`,缺失即停询问开发者,不臆测路径）;
 - **收波**:整波完成后跑该波全部测试靶 + 相关单测,全绿才开下一波;红了定位到任务回炉,不带红前进;
+- **执行记录登记**:偏离计划或触碰设计的动作(小修正经开发者确认、设计缺陷回流、波次重排、测试判废)逐条登记 plan.md 第 3 节(日期、任务、内容与原因、关联 D-xx);小修正同步在 design.md 第 6 节追加修订;计划内执行不逐条登记;
 - **设计缺陷出口**:停手按 SKILL.md 硬门禁 2 与迭代原则裁定,不在实现里静默改设计。

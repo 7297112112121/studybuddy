@@ -41,6 +41,7 @@ const ORIGIN = "http://localhost";
 const VIEW: SiteBackgroundConfigView = {
   candidate: "stars",
   animationEnabled: false,
+  skin: "glass",
 };
 
 beforeEach(() => {
@@ -102,7 +103,28 @@ describe("admin background-config 入参复验", () => {
   it("候选值域外归一输入无效(INVALID_INPUT)且不触达业务", async () => {
     signInAs(ADMIN_ROLE);
     const bodies = await errorBodies([
-      PUT(putRequest({ candidate: "night", animationEnabled: true })),
+      PUT(
+        putRequest({
+          candidate: "night",
+          animationEnabled: true,
+          skin: "glass",
+        }),
+      ),
+    ]);
+    expect(bodies).toEqual([API_ERROR.INVALID_INPUT]);
+    expect(serviceMocks.updateSiteBackgroundConfig).not.toHaveBeenCalled();
+  });
+
+  it("界面风格值域外归一输入无效(INVALID_INPUT)且不触达业务", async () => {
+    signInAs(ADMIN_ROLE);
+    const bodies = await errorBodies([
+      PUT(
+        putRequest({
+          candidate: "stars",
+          animationEnabled: true,
+          skin: "dark",
+        }),
+      ),
     ]);
     expect(bodies).toEqual([API_ERROR.INVALID_INPUT]);
     expect(serviceMocks.updateSiteBackgroundConfig).not.toHaveBeenCalled();

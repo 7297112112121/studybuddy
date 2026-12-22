@@ -56,7 +56,7 @@ export default function PresetConfigItem({
         <pre
           title={preset.systemPrompt}
           data-testid={`preset-config-prompt-${preset.presetId}`}
-          className="mt-2 line-clamp-4 overflow-hidden rounded-md border border-border bg-muted/40 p-2 font-sans text-[11px] leading-4 whitespace-pre-wrap text-muted-foreground"
+          className="mt-2 line-clamp-4 overflow-hidden rounded-md border border-border bg-muted p-2 font-sans text-[11px] leading-4 whitespace-pre-wrap text-muted-foreground"
         >
           {preset.systemPrompt}
         </pre>

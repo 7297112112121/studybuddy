@@ -25,7 +25,7 @@ export default function WrongReviewCard({ record }: Props) {
       role="button"
       tabIndex={0}
       aria-expanded={open}
-      className="cursor-pointer rounded-xl border border-border bg-card transition-[background-color,border-color,transform] duration-150 ease-out hover:border-foreground/20 hover:bg-muted/40 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ring"
+      className="cursor-pointer rounded-xl border border-border bg-card transition-[background-color,border-color,transform] duration-150 ease-out hover:border-foreground/20 hover:bg-muted active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-ring"
       data-testid="wrong-review-card"
       onClick={() => setOpen((v) => !v)}
       onKeyDown={(e) => {
@@ -43,8 +43,8 @@ export default function WrongReviewCard({ record }: Props) {
         <span
           className={`ml-auto rounded px-1.5 py-0.5 text-[10px] font-medium ${
             record.aiResult === "partial"
-              ? "bg-[#FF7D00]/10 text-[#FF7D00]"
-              : "bg-[#F53F3F]/10 text-[#F53F3F]"
+              ? "bg-warning/10 text-warning"
+              : "bg-destructive/10 text-destructive"
           }`}
         >
           {record.aiResult === "partial" ? t("partialBadge") : t("wrongBadge")}
@@ -84,9 +84,9 @@ function Detail({ record }: { record: PracticeWrongRecordView }) {
               key={opt}
               className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
                 isUser
-                  ? "border-[#F53F3F]/60 bg-[#F53F3F]/10 text-[#F53F3F]"
+                  ? "border-destructive/60 bg-destructive/10 text-destructive"
                   : isCorrect
-                    ? "border-[#00B42A]/60 bg-[#00B42A]/10 text-[#00B42A]"
+                    ? "border-success/60 bg-success/10 text-success"
                     : "border-border text-muted-foreground"
               }`}
             >
@@ -110,15 +110,15 @@ function Detail({ record }: { record: PracticeWrongRecordView }) {
   }
   return (
     <div className="mt-4 flex flex-col gap-4 border-t border-border pt-4">
-      <div className="rounded-lg border border-[#F53F3F]/60 bg-[#F53F3F]/10 px-3 py-2 text-sm text-[#F53F3F]">
+      <div className="rounded-lg border border-destructive/60 bg-destructive/10 px-3 py-2 text-sm text-destructive">
         <p className="text-[10px] opacity-80">{t("myAnswerLabel")}</p>
         <p>{record.userAnswer}</p>
       </div>
-      <div className="rounded-lg border border-[#00B42A]/60 bg-[#00B42A]/10 px-3 py-2 text-sm text-[#00B42A]">
+      <div className="rounded-lg border border-success/60 bg-success/10 px-3 py-2 text-sm text-success">
         <p className="text-[10px] opacity-80">{t("pointsLabel")}</p>
         <p>{(record.keyPoints ?? [record.answer]).join(";")}</p>
       </div>
-      <div className="rounded-lg border border-[#FF7D00]/60 bg-[#FF7D00]/10 px-3 py-2 text-sm text-[#FF7D00]">
+      <div className="rounded-lg border border-warning/60 bg-warning/10 px-3 py-2 text-sm text-warning">
         <p className="text-[10px] opacity-80">{t("aiJudgeLabel")}</p>
         <ul className="list-inside list-disc">
           {(record.missedKeyPoints ?? []).map((k) => (

@@ -36,7 +36,7 @@ export default function RoleConfirmActions({
         type="button"
         onClick={onConfirm}
         disabled={controlsDisabled}
-        className={`flex h-9 items-center gap-1.5 rounded-lg px-4 text-sm font-medium text-white transition-all duration-150 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 ${
+        className={`flex h-9 items-center gap-1.5 rounded-lg px-4 text-sm font-medium text-primary-foreground transition-all duration-150 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 ${
           destructive
             ? "bg-destructive hover:bg-destructive/90"
             : "bg-primary hover:bg-primary/90"

@@ -32,7 +32,7 @@ export default function AgentListColumn({
         className={`flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-xs transition-colors ${
           bindable
             ? "border-border hover:bg-accent"
-            : "cursor-not-allowed border-border bg-muted/40 text-muted-foreground opacity-70"
+            : "cursor-not-allowed border-border bg-muted text-muted-foreground opacity-70"
         }`}
       >
         {/* 单选指示:圆圈填充即当前绑定(agent 选中态随绑定写回即时切换) */}
