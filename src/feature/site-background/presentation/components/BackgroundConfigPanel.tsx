@@ -36,9 +36,11 @@ export default function BackgroundConfigPanel() {
     store,
     pendingCandidate,
     pendingAnimation,
+    pendingSkin,
     viewingCandidate,
     setPendingCandidate,
     setPendingAnimation,
+    setPendingSkin,
     setViewingCandidate,
     confirmSwitch,
     closeConfirm,
@@ -52,6 +54,7 @@ export default function BackgroundConfigPanel() {
   }
 
   const selectedCandidate = viewingCandidate ?? store.config.candidate;
+  const currentSkin = store.config.skin;
   const currentAnimated = ANIMATED_BACKGROUND_CANDIDATES.some(
     (key) => key === store.config?.candidate,
   );
@@ -70,19 +73,33 @@ export default function BackgroundConfigPanel() {
         animationAvailable={currentAnimated}
         applyDisabled={selectedCandidate === store.config.candidate}
         saveFailed={store.error !== null}
+        currentSkin={currentSkin}
         onAnimationChange={setPendingAnimation}
         onApply={() => setPendingCandidate(selectedCandidate)}
+        onSkinSelect={(skin) => {
+          if (skin !== currentSkin) {
+            setPendingSkin(skin);
+          }
+        }}
       />
       <BackgroundPreview
         candidate={selectedCandidate}
         animationEnabled={store.config.animationEnabled}
       />
       <AlertDialog
-        open={pendingCandidate !== null || pendingAnimation !== null}
+        open={
+          pendingCandidate !== null ||
+          pendingAnimation !== null ||
+          pendingSkin !== null
+        }
       >
         <AlertDialogContent>
-          <AlertDialogTitle>{t("confirmTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>{t("confirmDesc")}</AlertDialogDescription>
+          <AlertDialogTitle>
+            {pendingSkin !== null ? t("skinConfirmTitle") : t("confirmTitle")}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {pendingSkin !== null ? t("skinConfirmDesc") : t("confirmDesc")}
+          </AlertDialogDescription>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={closeConfirm}>
               {t("cancel")}
