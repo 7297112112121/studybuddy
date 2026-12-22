@@ -9,6 +9,9 @@ get_chat_model_class，与 agentscope/app/_service/_model.py 同款）；批改
 """
 
 import json
+import logging
+from datetime import datetime, timezone
+from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ValidationError
@@ -17,6 +20,10 @@ from agentscope.app.access import ResourceKind
 from agentscope.app.deps import get_current_user_id, get_resource_access_service
 from agentscope.credential import CredentialFactory
 from agentscope.message import UserMsg
+from observability.capture import build_model_call_snapshot
+from observability.reporter import get_reporter
+
+logger = logging.getLogger(__name__)
 
 grading_router = APIRouter(tags=["grading"])
 
@@ -111,6 +118,46 @@ def _extract_json_array(text: str) -> list:
     return json.loads(cleaned[start : end + 1])
 
 
+def _finish_reason(response) -> str | None:
+    value = getattr(response, "finished_reason", None)
+    if value is None:
+        return None
+    return str(getattr(value, "value", value))
+
+
+def _submit_grading_snapshot(
+    *,
+    call_id: str,
+    session_key: str,
+    user_id: str,
+    agent_id: str,
+    model: str,
+    started_at: datetime,
+    completed_at: datetime | None,
+    messages: list,
+    output,
+    finish_reason: str | None,
+) -> None:
+    try:
+        snapshot = build_model_call_snapshot(
+            call_id=call_id,
+            source="grading",
+            session_key=session_key,
+            user_id=user_id,
+            agent_id=agent_id,
+            model=model,
+            started_at=started_at,
+            completed_at=completed_at,
+            messages=messages,
+            tools=[],
+            output=output,
+            finish_reason=finish_reason,
+        )
+        get_reporter().submit(snapshot)
+    except Exception:  # noqa: BLE001
+        logger.warning("批改模型调用快照上报失败 call_id=%s", call_id, exc_info=True)
+
+
 @grading_router.post("/grading")
 async def grade_short_answer(
     request: GradingRequest,
@@ -123,6 +170,11 @@ async def grade_short_answer(
     deriveShortAnswerVerdict 推导，本端点只回逐点数据。
     """
     config = request.chat_model_config
+    call_id = uuid4().hex
+    session_key = uuid4().hex
+    started_at = datetime.now(timezone.utc)
+    messages = None
+    attempted = False
     try:
         # 模型构造（框架运行时模式，agentscope/app/_service/_model.py 同款）
         credential_record = await access.resolve_credential(
@@ -139,11 +191,39 @@ async def grade_short_answer(
             parameters=parameters,
             stream=False,
         )
-        response = await model([UserMsg(name="student", content=await _build_grading_message(
+        messages = [UserMsg(name="student", content=await _build_grading_message(
             request.agent_id, request.stem, request.key_points,
-            request.answer, user_id, access))])
+            request.answer, user_id, access))]
+        attempted = True
+        response = await model(messages)
     except Exception as error:
+        if attempted and messages is not None:
+            _submit_grading_snapshot(
+                call_id=call_id,
+                session_key=session_key,
+                user_id=user_id,
+                agent_id=request.agent_id,
+                model=config.model,
+                started_at=started_at,
+                completed_at=None,
+                messages=messages,
+                output=None,
+                finish_reason=None,
+            )
         raise HTTPException(status_code=503, detail="GRADING_UNAVAILABLE") from error
+
+    _submit_grading_snapshot(
+        call_id=call_id,
+        session_key=session_key,
+        user_id=user_id,
+        agent_id=request.agent_id,
+        model=config.model,
+        started_at=started_at,
+        completed_at=datetime.now(timezone.utc),
+        messages=messages,
+        output=response,
+        finish_reason=_finish_reason(response),
+    )
 
     try:
         items = _extract_json_array(_response_text(response))

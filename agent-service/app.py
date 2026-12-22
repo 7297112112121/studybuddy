@@ -30,6 +30,8 @@ from events.classroom import ClassroomEventBridgeMiddleware
 from events.plan import PlanEventBridgeMiddleware
 from events.quiz import QuizEventBridgeMiddleware
 from memory.agent_memory import build_memory_middlewares, memory_router
+from observability.middleware import ModelCallCaptureMiddleware
+from observability.reporter import get_reporter
 from runtime.access_policy import PlatformAgentAccessPolicy
 from runtime.agent import StudyBuddyAgent
 from runtime.tool_policy import BuiltinToolPolicyMiddleware
@@ -116,6 +118,21 @@ async def _agent_middlewares(
     middlewares = await _domain_event_middlewares(
         user_id, agent_id, session_id
     )
+    try:
+        middlewares.append(
+            ModelCallCaptureMiddleware(
+                user_id=user_id,
+                agent_id=agent_id,
+                session_key=session_id,
+                reporter=get_reporter(),
+            )
+        )
+    except Exception:  # noqa: BLE001
+        logger.warning(
+            "模型调用采集中间件挂接失败，跳过采集 agent=%s",
+            agent_id,
+            exc_info=True,
+        )
     middlewares.append(BuiltinToolPolicyMiddleware())
     return middlewares
 
