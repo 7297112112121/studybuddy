@@ -98,7 +98,7 @@ if [[ -z "$pr" || "$pr" == "null" ]]; then
     stat_tail=$(git -C "$wt_path" diff --stat "origin/$base...HEAD" | tail -1)
     pr_body=$(printf '改动范围：%s\n测试情况：pre-pr-check 本地预检通过' "$stat_tail")
   fi
-  gh pr create --base "$base" --title "$title" --body "$pr_body" >/dev/null || fail "PR 创建失败"
+  (cd "$wt_path" && gh pr create --base "$base" --head "$branch" --title "$title" --body "$pr_body" >/dev/null) || fail "PR 创建失败"
   pr=$(gh pr list --head "$branch" --json number -q '.[0].number' 2>/dev/null | head -1)
   [[ -n "$pr" && "$pr" != "null" ]] || fail "PR 创建后未查到 PR 编号:$branch"
   echo "已创建 PR #$pr"
