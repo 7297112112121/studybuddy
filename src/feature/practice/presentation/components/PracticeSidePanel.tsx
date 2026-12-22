@@ -48,7 +48,7 @@ export default function PracticeSidePanel({
       />
       <Link
         href={ROUTES.practiceWrongBook}
-        className="text-sm text-[#5B5BD6] hover:underline"
+        className="text-sm text-primary hover:underline"
         data-testid="practice-wrong-book-entry"
       >
         {t("page.wrongBookEntry")}

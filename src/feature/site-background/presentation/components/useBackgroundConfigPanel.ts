@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import type { BackgroundCandidate } from "@/config/background";
+import type { Skin } from "@/config/skin";
 import { useSiteBackgroundStore } from "@/feature/site-background/presentation/store";
 
 export function useBackgroundConfigPanel() {
@@ -17,6 +18,8 @@ export function useBackgroundConfigPanel() {
   const [pendingAnimation, setPendingAnimation] = useState<boolean | null>(
     null,
   );
+  // 确认弹窗承载的待切换界面风格(null 即弹窗关)
+  const [pendingSkin, setPendingSkin] = useState<Skin | null>(null);
   // 预览选中候选(本地呈现态;null 即跟随当前配置候选)
   const [viewingCandidate, setViewingCandidate] =
     useState<BackgroundCandidate | null>(null);
@@ -42,20 +45,32 @@ export function useBackgroundConfigPanel() {
       if (useSiteBackgroundStore.getState().error === null) {
         window.location.reload();
       }
+      return;
+    }
+    if (pendingSkin !== null) {
+      const skin = pendingSkin;
+      setPendingSkin(null);
+      await store.updateSkin(skin);
+      if (useSiteBackgroundStore.getState().error === null) {
+        window.location.reload();
+      }
     }
   };
   const closeConfirm = () => {
     setPendingCandidate(null);
     setPendingAnimation(null);
+    setPendingSkin(null);
   };
 
   return {
     store,
     pendingCandidate,
     pendingAnimation,
+    pendingSkin,
     viewingCandidate,
     setPendingCandidate,
     setPendingAnimation,
+    setPendingSkin,
     setViewingCandidate,
     confirmSwitch,
     closeConfirm,

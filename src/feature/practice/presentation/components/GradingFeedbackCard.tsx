@@ -63,7 +63,7 @@ export default function GradingFeedbackCard({
         {points.map((point) => (
           <div
             key={point.pointText}
-            className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2 text-sm leading-6"
+            className="flex items-start gap-2 rounded-lg border border-border bg-muted px-4 py-2 text-sm leading-6"
             data-testid="practice-grading-point"
           >
             {point.answered ? (

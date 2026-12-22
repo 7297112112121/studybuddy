@@ -30,11 +30,11 @@ export function PlanEntryCard({
       <div className="flex items-center gap-2">
         <span className="text-xs text-muted-foreground">{entry.date}</span>
         {timeText === null ? (
-          <span className="rounded-full bg-[#5B5BD6]/10 px-2 py-0.5 text-xs text-[#5B5BD6]">
+          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
             {t("entryCard.unsetTime")}
           </span>
         ) : (
-          <span className="rounded-full bg-[#5B5BD6]/10 px-2 py-0.5 text-xs text-[#5B5BD6]">
+          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
             {timeText}
           </span>
         )}

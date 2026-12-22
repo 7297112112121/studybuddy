@@ -4,8 +4,12 @@
  */
 import { create } from "zustand";
 
-import type { BackgroundCandidate } from "@/config/background";
+import {
+  DEFAULT_BACKGROUND_CANDIDATE,
+  type BackgroundCandidate,
+} from "@/config/background";
 import { type ApiErrorCode, type ApiResult } from "@/config/error";
+import { DEFAULT_SKIN, type Skin } from "@/config/skin";
 import {
   fetchSiteBackgroundConfig,
   fetchUpdateSiteBackgroundConfig,
@@ -20,6 +24,7 @@ type SiteBackgroundState = {
   loadConfig: () => Promise<void>;
   updateCandidate: (candidate: BackgroundCandidate) => Promise<void>;
   updateAnimationEnabled: (enabled: boolean) => Promise<void>;
+  updateSkin: (skin: Skin) => Promise<void>;
 };
 
 export const useSiteBackgroundStore = create<SiteBackgroundState>()((
@@ -30,11 +35,13 @@ export const useSiteBackgroundStore = create<SiteBackgroundState>()((
   const updateConfig = async (
     candidate: BackgroundCandidate,
     animationEnabled: boolean,
+    skin: Skin,
   ): Promise<void> => {
     const previous = get().config;
     const optimistic: SiteBackgroundConfigView = {
       candidate,
       animationEnabled,
+      skin,
     };
     set({ saving: true, error: null, config: optimistic });
     const result: ApiResult<SiteBackgroundConfigView, ApiErrorCode> =
@@ -61,10 +68,25 @@ export const useSiteBackgroundStore = create<SiteBackgroundState>()((
       set({ loading: false, error: result.error });
     },
     updateCandidate: async (candidate) => {
-      await updateConfig(candidate, get().config?.animationEnabled ?? false);
+      await updateConfig(
+        candidate,
+        get().config?.animationEnabled ?? false,
+        get().config?.skin ?? DEFAULT_SKIN,
+      );
     },
     updateAnimationEnabled: async (enabled) => {
-      await updateConfig(get().config?.candidate ?? "stars", enabled);
+      await updateConfig(
+        get().config?.candidate ?? DEFAULT_BACKGROUND_CANDIDATE,
+        enabled,
+        get().config?.skin ?? DEFAULT_SKIN,
+      );
+    },
+    updateSkin: async (skin) => {
+      await updateConfig(
+        get().config?.candidate ?? DEFAULT_BACKGROUND_CANDIDATE,
+        get().config?.animationEnabled ?? false,
+        skin,
+      );
     },
   };
 });

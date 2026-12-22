@@ -78,9 +78,7 @@ export function CollectEntryModal({
                   aria-selected={selected}
                   onClick={() => setSelectedId(selected ? null : candidate.id)}
                   className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
-                    selected
-                      ? "border-[#5B5BD6] bg-[#5B5BD6]/5"
-                      : "hover:bg-muted"
+                    selected ? "border-primary bg-primary/5" : "hover:bg-muted"
                   }`}
                 >
                   <span className="text-xs text-muted-foreground">
@@ -90,11 +88,11 @@ export function CollectEntryModal({
                     {candidate.title}
                   </span>
                   {timeText === null ? (
-                    <span className="rounded-full bg-[#5B5BD6]/10 px-2 py-0.5 text-xs text-[#5B5BD6]">
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
                       {t("entryCard.unsetTime")}
                     </span>
                   ) : (
-                    <span className="rounded-full bg-[#5B5BD6]/10 px-2 py-0.5 text-xs text-[#5B5BD6]">
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
                       {timeText}
                     </span>
                   )}

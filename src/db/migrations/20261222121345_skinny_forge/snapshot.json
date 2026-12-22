@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "a0cf3c8f-75c6-452d-86cb-cec926f9154f",
+  "prevIds": [
+    "eb35e42e-83da-4fde-97b9-f9665281e272"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "site_background_config",
+        "skin"
+      ],
+      "writes": [
+        "s|col|public.site_background_config.skin",
+        "n|col|public.site_background_config.skin",
+        "e|col|public.site_background_config.skin"
+      ],
+      "reads": [
+        "n|tbl|public.site_background_config",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "site_background_config",
+        "name": "skin",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'glass'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

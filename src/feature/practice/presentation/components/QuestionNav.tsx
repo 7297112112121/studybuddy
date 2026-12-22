@@ -47,7 +47,7 @@ export default function QuestionNav({
             className={`flex h-9 shrink-0 items-center justify-between gap-2 rounded-lg border px-3 text-sm transition-colors ${
               current
                 ? "border-primary bg-accent text-foreground"
-                : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground"
+                : "border-border bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
             }`}
           >
             <span className="min-w-0 flex-1 truncate">
