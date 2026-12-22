@@ -1,0 +1,1 @@
+ALTER TABLE "site_background_config" ADD COLUMN "skin" text DEFAULT 'glass' NOT NULL;
