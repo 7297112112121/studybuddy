@@ -8,6 +8,7 @@ import {
   modelCallRecordViewSchema,
   modelCallSnapshotSchema,
   observabilitySessionViewSchema,
+  observabilityUsageSummarySchema,
   type ModelCallSnapshot,
 } from "@/feature/observability/validation";
 
@@ -19,6 +20,8 @@ function completeSnapshot(): ModelCallSnapshot {
     userId: "user-1",
     agentId: "agent-1",
     model: "deepseek-chat",
+    inputTokens: 120,
+    outputTokens: 80,
     startedAt: "2026-12-22T10:00:00.000Z",
     completedAt: "2026-12-22T10:00:03.000Z",
     status: "complete",
@@ -122,6 +125,39 @@ describe("modelCallSnapshotSchema", () => {
     expect(parsed.success).toBe(false);
   });
 
+  it("用量非法值归一为 null 且不阻断快照其余字段解析", () => {
+    const parsed = modelCallSnapshotSchema.safeParse({
+      ...completeSnapshot(),
+      inputTokens: -1,
+      outputTokens: 3.5,
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.inputTokens).toBeNull();
+      expect(parsed.data.outputTokens).toBeNull();
+      expect(parsed.data.callId).toBe("call-1");
+    }
+  });
+
+  it("用量缺失时归一为 null", () => {
+    const {
+      inputTokens: _input,
+      outputTokens: _output,
+      ...withoutUsage
+    } = completeSnapshot();
+    void _input;
+    void _output;
+
+    const parsed = modelCallSnapshotSchema.safeParse(withoutUsage);
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.inputTokens).toBeNull();
+      expect(parsed.data.outputTokens).toBeNull();
+    }
+  });
+
   it("来源枚举非法或必填标识缺失时拒绝", () => {
     const invalid = { ...completeSnapshot(), callId: "", source: "embedding" };
 
@@ -158,10 +194,58 @@ describe("观测只读视图契约", () => {
       missingParts: ["finishReason"],
       startedAt: "2026-12-22T10:00:00.000Z",
       completedAt: null,
+      inputTokens: 120,
+      outputTokens: 80,
       input: { messages: [], toolDefinitions: [] },
       output: { blocks: [], finishReason: null },
     };
 
     expect(modelCallRecordViewSchema.safeParse(view).success).toBe(true);
+    expect(
+      modelCallRecordViewSchema.safeParse({ ...view, inputTokens: -1 }).success,
+    ).toBe(false);
+  });
+
+  it("用量汇总视图接受按来源与按模型分组并拒绝负数指标", () => {
+    const summary = {
+      bySource: [
+        {
+          source: "chat",
+          inputTokens: 120,
+          outputTokens: 80,
+          totalTokens: 200,
+          countedCalls: 1,
+          uncountedCalls: 0,
+        },
+        {
+          source: "grading",
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          countedCalls: 0,
+          uncountedCalls: 0,
+        },
+      ],
+      byModel: [
+        {
+          model: "deepseek-chat",
+          inputTokens: 120,
+          outputTokens: 80,
+          totalTokens: 200,
+          countedCalls: 1,
+          uncountedCalls: 0,
+        },
+      ],
+    };
+
+    expect(observabilityUsageSummarySchema.safeParse(summary).success).toBe(
+      true,
+    );
+    expect(
+      observabilityUsageSummarySchema.safeParse({
+        ...summary,
+        byModel: [{ ...summary.byModel[0], inputTokens: -1 }],
+      }).success,
+    ).toBe(false);
   });
 });
