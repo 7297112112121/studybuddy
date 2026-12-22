@@ -64,6 +64,7 @@ npm run lint
 ## 部署
 
 - **主应用**:任意支持 Next.js 的平台均可,生产构建与启动:
+
   ```bash
   npm run build
   npm run start

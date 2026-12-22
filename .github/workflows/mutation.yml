@@ -12,7 +12,7 @@ on:
         required: false
         default: ""
   pull_request:
-    types: [labeled]
+    types: [ labeled ]
 
 permissions:
   contents: read

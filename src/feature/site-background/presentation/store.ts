@@ -27,66 +27,65 @@ type SiteBackgroundState = {
   updateSkin: (skin: Skin) => Promise<void>;
 };
 
-export const useSiteBackgroundStore = create<SiteBackgroundState>()((
-  set,
-  get,
-) => {
-  /** 即改即存公共编排:乐观写本地 → 提交 → 失败回滚上次成功值并置错误码。 */
-  const updateConfig = async (
-    candidate: BackgroundCandidate,
-    animationEnabled: boolean,
-    skin: Skin,
-  ): Promise<void> => {
-    const previous = get().config;
-    const optimistic: SiteBackgroundConfigView = {
-      candidate,
-      animationEnabled,
-      skin,
-    };
-    set({ saving: true, error: null, config: optimistic });
-    const result: ApiResult<SiteBackgroundConfigView, ApiErrorCode> =
-      await fetchUpdateSiteBackgroundConfig(optimistic);
-    if (result.ok) {
-      set({ config: result.data, saving: false, error: null });
-      return;
-    }
-    set({ config: previous, saving: false, error: result.error });
-  };
-
-  return {
-    config: null,
-    loading: false,
-    saving: false,
-    error: null,
-    loadConfig: async () => {
-      set({ loading: true, error: null });
-      const result = await fetchSiteBackgroundConfig();
+export const useSiteBackgroundStore = create<SiteBackgroundState>()(
+  (set, get) => {
+    /** 即改即存公共编排:乐观写本地 → 提交 → 失败回滚上次成功值并置错误码。 */
+    const updateConfig = async (
+      candidate: BackgroundCandidate,
+      animationEnabled: boolean,
+      skin: Skin,
+    ): Promise<void> => {
+      const previous = get().config;
+      const optimistic: SiteBackgroundConfigView = {
+        candidate,
+        animationEnabled,
+        skin,
+      };
+      set({ saving: true, error: null, config: optimistic });
+      const result: ApiResult<SiteBackgroundConfigView, ApiErrorCode> =
+        await fetchUpdateSiteBackgroundConfig(optimistic);
       if (result.ok) {
-        set({ config: result.data, loading: false, error: null });
+        set({ config: result.data, saving: false, error: null });
         return;
       }
-      set({ loading: false, error: result.error });
-    },
-    updateCandidate: async (candidate) => {
-      await updateConfig(
-        candidate,
-        get().config?.animationEnabled ?? false,
-        get().config?.skin ?? DEFAULT_SKIN,
-      );
-    },
-    updateAnimationEnabled: async (enabled) => {
-      await updateConfig(
-        get().config?.candidate ?? DEFAULT_BACKGROUND_CANDIDATE,
-        enabled,
-        get().config?.skin ?? DEFAULT_SKIN,
-      );
-    },
-    updateSkin: async (skin) => {
-      await updateConfig(
-        get().config?.candidate ?? DEFAULT_BACKGROUND_CANDIDATE,
-        get().config?.animationEnabled ?? false,
-        skin,
-      );
-    },
-  };
-});
+      set({ config: previous, saving: false, error: result.error });
+    };
+
+    return {
+      config: null,
+      loading: false,
+      saving: false,
+      error: null,
+      loadConfig: async () => {
+        set({ loading: true, error: null });
+        const result = await fetchSiteBackgroundConfig();
+        if (result.ok) {
+          set({ config: result.data, loading: false, error: null });
+          return;
+        }
+        set({ loading: false, error: result.error });
+      },
+      updateCandidate: async (candidate) => {
+        await updateConfig(
+          candidate,
+          get().config?.animationEnabled ?? false,
+          get().config?.skin ?? DEFAULT_SKIN,
+        );
+      },
+      updateAnimationEnabled: async (enabled) => {
+        await updateConfig(
+          get().config?.candidate ?? DEFAULT_BACKGROUND_CANDIDATE,
+          enabled,
+          get().config?.skin ?? DEFAULT_SKIN,
+        );
+      },
+      updateSkin: async (skin) => {
+        await updateConfig(
+          get().config?.candidate ?? DEFAULT_BACKGROUND_CANDIDATE,
+          get().config?.animationEnabled ?? false,
+          skin,
+        );
+      },
+    };
+  },
+);

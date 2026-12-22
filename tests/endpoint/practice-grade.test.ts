@@ -444,8 +444,9 @@ describe("POST /api/practice/grade(简答批改)", () => {
       ],
     });
     // 客观题先行判定(主线前置,既有链路)
-    const { POST: postAnswerRoute } =
-      await import("@/app/api/practice/answer/route");
+    const { POST: postAnswerRoute } = await import(
+      "@/app/api/practice/answer/route"
+    );
     const choice = await db
       .select()
       .from(bankQuestion)

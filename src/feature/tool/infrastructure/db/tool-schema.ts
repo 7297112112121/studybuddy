@@ -58,9 +58,7 @@ export const tool = pgTable(
   },
   (t) => [
     // key 部分唯一:mcp 行 key 为 NULL 不参与唯一约束
-    uniqueIndex("tool_key_unique")
-      .on(t.key)
-      .where(sql`${t.key} is not null`),
+    uniqueIndex("tool_key_unique").on(t.key).where(sql`${t.key} is not null`),
     // 受影响 agent 反查(禁用弹窗)走本索引
     index("tool_category").on(t.category),
   ],

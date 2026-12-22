@@ -49,7 +49,8 @@ export function createChatStreamEvents(input: {
 }): ChatStreamEvents {
   const { setQuizNotice } = input;
   let setMessages:
-    ((updater: (prev: UIMessage[]) => UIMessage[]) => void) | null = null;
+    | ((updater: (prev: UIMessage[]) => UIMessage[]) => void)
+    | null = null;
   return {
     bindSetMessages: (fn) => {
       setMessages = fn;

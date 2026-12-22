@@ -48,6 +48,8 @@ export function DraftEditor({ value, language, onChange }: DraftEditorProps) {
     onChangeRef.current = onChange;
   }, [onChange]);
 
+  // 挂载一次;value/language 后续变更经下方同步 effect 处理,避免重建丢失撤销历史
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 挂载一次;value/language 后续变更经下方同步 effect 处理,避免重建丢失撤销历史
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -61,8 +63,6 @@ export function DraftEditor({ value, language, onChange }: DraftEditorProps) {
       view.destroy();
       viewRef.current = null;
     };
-    // 挂载一次;value/language 后续变更经下方同步 effect 处理,避免重建丢失撤销历史
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // 外部内容变更(恢复/空态落默认)同步进 view;自源变更回环由相等性短路阻断
