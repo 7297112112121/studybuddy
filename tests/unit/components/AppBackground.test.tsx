@@ -66,10 +66,37 @@ describe("AppBackground(tests/unit/components/AppBackground)", () => {
     expect(auroraRoot?.classList.contains("pointer-events-none")).toBe(true);
   });
 
+  it("②-2 candidate=white-art 时挂接水墨留白候选且不渲染星点星层", () => {
+    const { container } = render(<AppBackground candidate="white-art" />);
+
+    expect(
+      container.querySelector("[data-testid='white-art-sky']"),
+    ).not.toBeNull();
+    expect(container.querySelectorAll(".stars-layer")).toHaveLength(0);
+    expect(container.querySelector("[data-testid='aurora-sky']")).toBeNull();
+  });
+
+  it("③-2 水墨留白候选根容器挂浅色纸底 ink-paper 且装饰层语义一致", () => {
+    const { container } = render(<AppBackground candidate="white-art" />);
+    const root = container.querySelector("[data-testid='white-art-sky']");
+
+    expect(root?.classList.contains("ink-paper")).toBe(true);
+    expect(root?.getAttribute("aria-hidden")).toBe("true");
+    expect(root?.classList.contains("pointer-events-none")).toBe(true);
+  });
+
   it("④ 极光候选为纯静态呈现:渲染全程零 Canvas 烘焙调用", () => {
     const bake = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
 
     render(<AppBackground candidate="aurora" />);
+
+    expect(bake).not.toHaveBeenCalled();
+  });
+
+  it("⑤ 水墨留白候选为纯静态呈现:渲染全程零 Canvas 烘焙调用", () => {
+    const bake = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
+
+    render(<AppBackground candidate="white-art" />);
 
     expect(bake).not.toHaveBeenCalled();
   });

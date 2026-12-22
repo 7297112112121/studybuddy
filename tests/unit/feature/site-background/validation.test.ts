@@ -13,6 +13,10 @@ describe("siteBackgroundConfigUpdateSchema 合法输入", () => {
   it.each([
     ["星点候选加动画开", { candidate: "stars", animationEnabled: true }],
     ["极光候选加动画关", { candidate: "aurora", animationEnabled: false }],
+    [
+      "水墨留白候选加动画关",
+      { candidate: "white-art", animationEnabled: false },
+    ],
   ])("两项整体提交通过(%s)", (_name, input) => {
     expect(siteBackgroundConfigUpdateSchema.safeParse(input).success).toBe(
       true,
