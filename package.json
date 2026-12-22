@@ -17,7 +17,7 @@
     "test:watch": "node scripts/run-vitest.mjs",
     "test:report": "node scripts/run-vitest.mjs run --coverage",
     "test:mutation": "node scripts/run-stryker.mjs run",
-    "test:endpoint": "node scripts/run-vitest.mjs run --config vitest.config.endpoint.ts",
+    "test:endpoint": "node scripts/run-vitest.mjs run --config vitest.config.endpoint.mts",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -92,7 +92,6 @@
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vite": "^8.4.4",
-    "vite-tsconfig-paths": "^6.1.1",
     "vitest": "5.1.2"
   },
   "packageManager": "pnpm@12.29.0"

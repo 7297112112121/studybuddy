@@ -63,7 +63,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
 
       - name: Setup Node
         if: steps.tier.outputs.tier != 'file-only'
@@ -84,16 +84,18 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
 
       - name: Wait for unit shards
+        id: wait-unit-shards
         if: steps.tier.outputs.tier != 'file-only'
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/ci/wait-unit-shards.mjs
 
       - name: Download blob reports
-        if: steps.tier.outputs.tier != 'file-only'
+        if: always() && steps.tier.outputs.tier != 'file-only'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: vitest-blob-*
@@ -101,19 +103,19 @@ jobs:
           merge-multiple: true
 
       - name: Merge unit reports and coverage gate
-        if: steps.tier.outputs.tier != 'file-only'
+        if: always() && steps.tier.outputs.tier != 'file-only'
         env:
           CHANGED_SRC: ${{ steps.tier.outputs.changed_src }}
         run: |
           if [ -z "$CHANGED_SRC" ]; then
-            npm run test -- --merge-reports --reporter=default --reporter=json --outputFile.json=coverage/unit-results.json
+            npm run test -- --merge-reports --reporter=minimal --reporter=json --outputFile.json=coverage/unit-results.json
           else
             args=""
             while IFS= read -r f; do
               [ -n "$f" ] && args="$args --coverage.include $f"
             done <<< "$CHANGED_SRC"
             npm run test:report -- --merge-reports $args \
-              --reporter=default --reporter=json \
+              --reporter=minimal --reporter=json \
               --outputFile.json=coverage/unit-results.json
           fi
 
@@ -121,6 +123,10 @@ jobs:
         if: always() && steps.tier.outputs.tier != 'file-only'
         continue-on-error: true
         run: node scripts/render-test-summary.mjs
+
+      - name: Propagate unit shard failure
+        if: always() && steps.wait-unit-shards.outcome == 'failure'
+        run: exit 1
 
       - name: Wait for verification stages
         if: steps.tier.outputs.tier != 'file-only'
@@ -196,7 +202,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
 
       - name: Setup Node
         if: steps.tier.outputs.tier != 'file-only'
@@ -217,7 +223,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
 
       - name: Static and endpoint checks
         if: steps.tier.outputs.tier != 'file-only'
@@ -279,7 +285,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
 
       - name: Setup Node
         if: steps.tier.outputs.tier != 'file-only'
@@ -300,7 +306,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
 
       - name: Unit tests shard ${{ matrix.shard }}/5
         if: steps.tier.outputs.tier != 'file-only'
@@ -309,14 +315,15 @@ jobs:
         run: |
           if [ -z "$CHANGED_SRC" ]; then
             echo "无 src 变更:退化纯单测,不跑覆盖率门禁"
-            npm run test -- --shard=${{ matrix.shard }}/5 --reporter=blob
+            npm run test -- --shard=${{ matrix.shard }}/5 --reporter=blob --reporter=minimal
           else
             args=""
             while IFS= read -r f; do
               [ -n "$f" ] && args="$args --coverage.include $f"
             done <<< "$CHANGED_SRC"
-            # 分片只采集覆盖率进 blob，覆盖率阈值统一在 gate 的 merge-reports 阶段判定
-            npm run test:report -- --shard=${{ matrix.shard }}/5 --reporter=blob \
+            # 分片只采集覆盖率进 blob，覆盖率阈值统一在 gate 的 merge-reports 阶段判定；
+            # minimal reporter 失败时输出失败用例详情、通过时近静默，避免日志灌入上下文
+            npm run test:report -- --shard=${{ matrix.shard }}/5 --reporter=blob --reporter=minimal \
               --coverage.thresholds.branches=0 $args
           fi
 
@@ -364,7 +371,7 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
 
       - name: Setup Node
         if: steps.tier.outputs.tier == 'medium'
@@ -385,7 +392,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}
+          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
 
       - name: Cache Playwright apt deps
         if: steps.tier.outputs.tier == 'medium'
