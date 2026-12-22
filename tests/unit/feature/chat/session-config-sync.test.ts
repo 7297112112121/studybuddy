@@ -60,12 +60,13 @@ describe("compareSessionConfig 快照比对(纯函数,零桩)", () => {
 });
 
 describe("ensureSessionModelConfig 发送前收敛(BR-01~BR-04)", () => {
-  it("绑定缺失 → MODEL_MISSING 归一错误(BR-04),不读快照", async () => {
+  it("绑定缺失 → 跳过同步沿用现存配置(BR-04),不读快照不报错", async () => {
     mockedBinding.mockResolvedValue(null);
     await expect(
       ensureSessionModelConfig("agent-1", "session-1", "cookie"),
-    ).rejects.toMatchObject({ code: AI_ERROR.MODEL_MISSING });
+    ).resolves.toBe("no-binding-skipped");
     expect(mockedRead).not.toHaveBeenCalled();
+    expect(mockedSync).not.toHaveBeenCalled();
   });
 
   it("快照与绑定一致 → already-in-sync,零写调用(AC-5)", async () => {

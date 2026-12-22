@@ -1,12 +1,9 @@
 /**
  * 会话模型配置同步(AXY-62):发送前把会话配置快照收敛到 agent 当前绑定。
  * 一致零写入(AC-5);运行中被拒跳过不中断本轮(BR-02,AC-3);绑定缺失
- * 沿用 MODEL_MISSING 归一(BR-04,与创建路径唯一出口同源)。
+ * 跳过同步沿用会话现存配置(BR-04,不拦发送)。
  */
-import { ApiError } from "@/config/error";
-
 import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
-import { AI_ERROR } from "@/share/ai/error";
 
 import {
   readSessionChatConfig,
@@ -14,9 +11,10 @@ import {
   type SessionModelTriple,
 } from "@/share/ai/agent-client";
 
-/** 同步结局:快照与绑定一致(零写入)/已刷新/运行中跳过(本轮用旧配置)。 */
+/** 同步结局:快照与绑定一致(零写入)/已刷新/运行中跳过(本轮用旧配置)/
+    绑定缺失跳过(沿用会话现存配置,与现状一致)。 */
 export type SessionConfigSyncOutcome =
-  "already-in-sync" | "synced" | "running-skipped";
+  "already-in-sync" | "synced" | "running-skipped" | "no-binding-skipped";
 
 /** 快照与当前绑定是否一致:三元组逐项相等即一致(纯函数)。 */
 export function compareSessionConfig(
@@ -38,7 +36,7 @@ export async function ensureSessionModelConfig(
 ): Promise<SessionConfigSyncOutcome> {
   const modelConfig = await getChatSessionModelConfig(agentId);
   if (modelConfig === null) {
-    throw new ApiError(AI_ERROR.MODEL_MISSING);
+    return "no-binding-skipped";
   }
   const current: SessionModelTriple = {
     type: modelConfig.providerType,
