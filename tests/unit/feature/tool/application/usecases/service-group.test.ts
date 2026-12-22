@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/config/db";
 import { API_ERROR } from "@/config/error";
+import { logger } from "@/config/logger";
 import { AI_ERROR } from "@/share/ai/error";
 import { TOOL_GROUP_CALENDAR_CRUD } from "@/feature/tool/validation";
 
@@ -24,6 +25,10 @@ vi.mock("@/config/db", () => ({
   },
 }));
 
+vi.mock("@/config/logger", () => ({
+  logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+}));
+
 const dbMock = vi.mocked(db);
 
 /** 桩定事务:回调透传执行(事务内行锁语义由接口轨真依赖承接)。 */
@@ -32,6 +37,7 @@ beforeEach(() => {
   dbMock.select.mockReset();
   dbMock.update.mockReset();
   dbMock.delete.mockReset();
+  vi.mocked(logger.info).mockClear();
   dbMock.transaction.mockImplementation(async (callback) =>
     callback(dbMock as unknown as Parameters<typeof callback>[0]),
   );
@@ -102,6 +108,15 @@ describe("setToolGroupState:组级整体启停(S-12)", () => {
     expect(view.enabled).toBe(false);
     expect(dbMock.update).toHaveBeenCalledTimes(2);
     expect(dbMock.delete).toHaveBeenCalled();
+    expect(vi.mocked(logger.info)).toHaveBeenCalledWith(
+      {
+        operatorId: "admin-1",
+        groupKey: TOOL_GROUP_CALENDAR_CRUD,
+        memberToolIds: ["tool-1", "tool-2"],
+        affectedAgentIds: ["agt-1"],
+      },
+      "工具组停用(踢出)",
+    );
   });
 });
 

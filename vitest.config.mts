@@ -1,25 +1,25 @@
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import tsconfigPaths from "vite-tsconfig-paths";
 
 /**
  * Vitest 单测配置（ADR-0012）。
  *
  * - 按 Next.js 16.4.6 官方测试指南（node_modules/next/dist/docs/01-app/02-guides/testing/vitest.md）
- *   组合 @vitejs/plugin-react + jsdom + vite-tsconfig-paths；
- * - vite-tsconfig-paths 复用 tsconfig 的 `@/*` 别名，应用与测试共享一套解析；
+ *   组合 @vitejs/plugin-react + jsdom + Vite 原生 tsconfig paths；
+ * - resolve.tsconfigPaths 复用根 tsconfig 的 `@/*` 别名，应用与测试共享一套解析；
  * - 不开 globals：测试文件显式 `import { describe, it, expect } from "vitest"`，
  *   免去为全局注入单独维护 ESLint 配置；
  * - include 锁定 tests/**：Playwright 的 e2e/*.spec.ts 同样命中 vitest 默认
  *   include 模式，不显式收窄会把 E2E 文件误当单测跑；
  * - exclude 掉 tests/endpoint/** 与 tests/migrations/**：接口测试走
- *   vitest.config.endpoint.ts 分轨（端点直调 + 落库断言，真实 PG）——
+ *   vitest.config.endpoint.mts 分轨（端点直调 + 落库断言，真实 PG）——
  *   CI 无数据库服务上下文，`pnpm test` 不得触达。
  */
 export default defineConfig({
-  plugins: [tsconfigPaths(), react()],
+  plugins: [react()],
   resolve: {
+    tsconfigPaths: true,
     alias: {
       /**
        * next-intl（Task 8，ADR-0010）：单测（无 react-server 导出条件）下

@@ -26,7 +26,7 @@ tests
 e2e
 test-results
 playwright.config.ts
-vitest.config.ts
+vitest.config.mts
 knip.ts
 eslint.config.mjs
 scripts
