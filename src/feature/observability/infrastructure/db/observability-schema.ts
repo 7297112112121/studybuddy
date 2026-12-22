@@ -58,6 +58,8 @@ export const observabilityModelCall = pgTable(
       .references(() => observabilitySession.id, { onDelete: "cascade" }),
     sequence: integer().notNull(),
     model: text().notNull(),
+    inputTokens: integer(),
+    outputTokens: integer(),
     status: text().notNull(),
     missingParts: jsonb().$type<string[]>().notNull(),
     input: jsonb().$type<ModelCallInput | null>(),

@@ -34,6 +34,7 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       adminModelConfigs: "/api/admin/model-configs",
       adminTools: "/api/admin/tools",
       adminObservabilitySessions: "/api/admin/observability/sessions",
+      adminObservabilityUsage: "/api/admin/observability/usage",
       internalObservabilityCalls: "/api/internal/observability/calls",
       authRegister: "/api/auth/register",
       bankQuestions: "/api/bank/questions",

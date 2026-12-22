@@ -6,8 +6,11 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Any, Sequence
+
+logger = logging.getLogger(__name__)
 
 
 def _iso_utc(value: datetime | None) -> str | None:
@@ -130,6 +133,35 @@ def _serialize_output_block(block: Any) -> dict[str, Any] | None:
     return None
 
 
+def _normalize_usage_count(value: Any) -> int | None:
+    """用量计数归一：仅接受非负整数，其余按未提供处理。"""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
+
+
+def _extract_usage_counts(output: Any) -> tuple[int | None, int | None]:
+    """从模型输出读取输入/输出用量计数；缺失或非法留痕并归空。"""
+    if output is None:
+        return None, None
+    usage = _field(output, "usage")
+    if usage is None:
+        logger.warning("模型调用未返回用量计数，按未提供记录")
+        return None, None
+    raw_input = _field(usage, "input_tokens")
+    raw_output = _field(usage, "output_tokens")
+    input_tokens = _normalize_usage_count(raw_input)
+    output_tokens = _normalize_usage_count(raw_output)
+    if input_tokens is None or output_tokens is None:
+        logger.warning(
+            "模型调用用量计数非法或缺失，按未提供记录 input_tokens=%r "
+            "output_tokens=%r",
+            raw_input,
+            raw_output,
+        )
+    return input_tokens, output_tokens
+
+
 def _output_blocks(output: Any) -> list[dict[str, Any]]:
     content = _field(output, "content")
     if content is None and isinstance(output, list):
@@ -187,6 +219,7 @@ def build_model_call_snapshot(
         "blocks": None if output is None else _output_blocks(output),
         "finishReason": finish_reason,
     }
+    input_tokens, output_tokens = _extract_usage_counts(output)
 
     return {
         "callId": call_id,
@@ -195,6 +228,8 @@ def build_model_call_snapshot(
         "userId": user_id,
         "agentId": agent_id,
         "model": model,
+        "inputTokens": input_tokens,
+        "outputTokens": output_tokens,
         "startedAt": _iso_utc(started_at),
         "completedAt": _iso_utc(completed_at),
         "status": "complete" if not missing_parts else "incomplete",

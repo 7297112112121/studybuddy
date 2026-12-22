@@ -14,15 +14,20 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
 
-const { fetchObservabilitySessionsMock, fetchObservabilitySessionCallsMock } =
-  vi.hoisted(() => ({
-    fetchObservabilitySessionsMock: vi.fn(),
-    fetchObservabilitySessionCallsMock: vi.fn(),
-  }));
+const {
+  fetchObservabilitySessionsMock,
+  fetchObservabilitySessionCallsMock,
+  fetchObservabilityUsageSummaryMock,
+} = vi.hoisted(() => ({
+  fetchObservabilitySessionsMock: vi.fn(),
+  fetchObservabilitySessionCallsMock: vi.fn(),
+  fetchObservabilityUsageSummaryMock: vi.fn(),
+}));
 
 vi.mock("@/feature/observability/requests", () => ({
   fetchObservabilitySessions: fetchObservabilitySessionsMock,
   fetchObservabilitySessionCalls: fetchObservabilitySessionCallsMock,
+  fetchObservabilityUsageSummary: fetchObservabilityUsageSummaryMock,
 }));
 
 import adminMessages from "@/share/locales/zh-CN/admin.json";
@@ -30,10 +35,12 @@ import { useObservabilityStore } from "@/feature/observability/presentation/stor
 import ObservabilityPageClient from "@/feature/observability/presentation/components/ObservabilityPageClient";
 import ObservabilityCallCard from "@/feature/observability/presentation/components/ObservabilityCallCard";
 import ObservabilitySnapshotBlock from "@/feature/observability/presentation/components/ObservabilitySnapshotBlock";
+import ObservabilityUsageSummary from "@/feature/observability/presentation/components/ObservabilityUsageSummary";
 import type {
   ModelCallRecordView,
   ObservabilitySessionCallsView,
   ObservabilitySessionView,
+  ObservabilityUsageSummary as ObservabilityUsageSummaryData,
 } from "@/feature/observability/validation";
 
 function renderWithIntl(ui: ReactElement) {
@@ -70,6 +77,8 @@ function callOf(
     missingParts: [],
     startedAt: "2026-12-22T10:00:00.000Z",
     completedAt: "2026-12-22T10:00:03.000Z",
+    inputTokens: null,
+    outputTokens: null,
     input: {
       messages: [
         {
@@ -98,15 +107,99 @@ function callsViewOf(
   return { session, calls };
 }
 
+const EMPTY_USAGE_SUMMARY: ObservabilityUsageSummaryData = {
+  bySource: [
+    {
+      source: "chat",
+      inputTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      countedCalls: 0,
+      uncountedCalls: 0,
+    },
+    {
+      source: "grading",
+      inputTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      countedCalls: 0,
+      uncountedCalls: 0,
+    },
+    {
+      source: "memory",
+      inputTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      countedCalls: 0,
+      uncountedCalls: 0,
+    },
+  ],
+  byModel: [],
+};
+
+const USAGE_SUMMARY: ObservabilityUsageSummaryData = {
+  bySource: [
+    {
+      source: "chat",
+      inputTokens: 160,
+      outputTokens: 100,
+      totalTokens: 260,
+      countedCalls: 2,
+      uncountedCalls: 1,
+    },
+    {
+      source: "grading",
+      inputTokens: 10,
+      outputTokens: 5,
+      totalTokens: 15,
+      countedCalls: 1,
+      uncountedCalls: 0,
+    },
+    {
+      source: "memory",
+      inputTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      countedCalls: 0,
+      uncountedCalls: 0,
+    },
+  ],
+  byModel: [
+    {
+      model: "deepseek-chat",
+      inputTokens: 120,
+      outputTokens: 80,
+      totalTokens: 200,
+      countedCalls: 1,
+      uncountedCalls: 0,
+    },
+    {
+      model: "deepseek-reasoner",
+      inputTokens: 50,
+      outputTokens: 25,
+      totalTokens: 75,
+      countedCalls: 2,
+      uncountedCalls: 2,
+    },
+  ],
+};
+
 beforeEach(() => {
   fetchObservabilitySessionsMock.mockReset();
   fetchObservabilitySessionCallsMock.mockReset();
+  fetchObservabilityUsageSummaryMock.mockReset();
+  fetchObservabilityUsageSummaryMock.mockResolvedValue({
+    ok: true,
+    data: EMPTY_USAGE_SUMMARY,
+  });
   useObservabilityStore.setState({
     sessions: [],
     sessionsStatus: "idle",
     selectedSessionId: null,
     sessionCalls: null,
     callsStatus: "idle",
+    usageSummary: null,
+    usageStatus: "idle",
   });
 });
 
@@ -315,5 +408,147 @@ describe("长内容与失败态（AC-4 / 读取异常）", () => {
     expect(
       await screen.findByText("会话已不存在或已过期清理"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("调用记录用量展示（AC-1 / AC-3）", () => {
+  it("展示本次调用的输入用量、输出用量与合计", () => {
+    renderWithIntl(
+      <ObservabilityCallCard
+        call={callOf({ inputTokens: 120, outputTokens: 80 })}
+      />,
+    );
+
+    expect(screen.getByText("输入用量")).toBeInTheDocument();
+    expect(screen.getByText("120")).toBeInTheDocument();
+    expect(screen.getByText("输出用量")).toBeInTheDocument();
+    expect(screen.getByText("80")).toBeInTheDocument();
+    expect(screen.getByText("合计")).toBeInTheDocument();
+    expect(screen.getByText("200")).toBeInTheDocument();
+  });
+
+  it("输入或输出用量缺失时对应值与合计均显示未提供而非 0", () => {
+    renderWithIntl(<ObservabilityCallCard call={callOf()} />);
+
+    expect(screen.getAllByText("未提供")).toHaveLength(3);
+  });
+
+  it("仅一侧用量缺失时该侧与合计显示未提供", () => {
+    renderWithIntl(
+      <ObservabilityCallCard
+        call={callOf({ inputTokens: 120, outputTokens: null })}
+      />,
+    );
+
+    expect(screen.getByText("120")).toBeInTheDocument();
+    expect(screen.getAllByText("未提供")).toHaveLength(2);
+  });
+});
+
+describe("用量汇总区（AC-2 / AC-3 / AC-4）", () => {
+  it("按来源与按模型两组独立展示输入、输出、合计与未计入说明", () => {
+    renderWithIntl(
+      <ObservabilityUsageSummary
+        summary={USAGE_SUMMARY}
+        status="ready"
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("按来源汇总")).toBeInTheDocument();
+    expect(screen.getByText("按模型汇总")).toBeInTheDocument();
+    expect(screen.getByText("对话")).toBeInTheDocument();
+    expect(screen.getByText("简答批改")).toBeInTheDocument();
+    expect(screen.getByText("长期记忆提取")).toBeInTheDocument();
+    expect(screen.getByText("deepseek-chat")).toBeInTheDocument();
+    expect(screen.getByText("deepseek-reasoner")).toBeInTheDocument();
+    expect(screen.getByText("160")).toBeInTheDocument();
+    expect(screen.getByText("100")).toBeInTheDocument();
+    expect(screen.getByText("260")).toBeInTheDocument();
+    expect(screen.getByText("10")).toBeInTheDocument();
+    expect(screen.getByText("5")).toBeInTheDocument();
+    expect(screen.getByText("15")).toBeInTheDocument();
+    expect(screen.getByText("120")).toBeInTheDocument();
+    expect(screen.getByText("80")).toBeInTheDocument();
+    expect(screen.getByText("200")).toBeInTheDocument();
+    expect(screen.getByText("50")).toBeInTheDocument();
+    expect(screen.getByText("25")).toBeInTheDocument();
+    expect(screen.getByText("75")).toBeInTheDocument();
+    expect(screen.getByText("未计入 1 条未提供用量的调用")).toBeInTheDocument();
+    expect(screen.getByText("未计入 2 条未提供用量的调用")).toBeInTheDocument();
+  });
+
+  it("无任何用量记录时展示空态说明", () => {
+    renderWithIntl(
+      <ObservabilityUsageSummary
+        summary={EMPTY_USAGE_SUMMARY}
+        status="ready"
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("暂无用量汇总")).toBeInTheDocument();
+    expect(screen.queryByText("NaN")).not.toBeInTheDocument();
+  });
+
+  it("加载中展示加载提示", () => {
+    renderWithIntl(
+      <ObservabilityUsageSummary
+        summary={null}
+        status="loading"
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("加载中")).toBeInTheDocument();
+  });
+
+  it("加载失败时提示失败并可重试", () => {
+    const onRetry = vi.fn();
+    renderWithIntl(
+      <ObservabilityUsageSummary
+        summary={null}
+        status="error"
+        onRetry={onRetry}
+      />,
+    );
+
+    expect(screen.getByText("加载失败")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "重试" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("页面用量汇总集成（AC-2 / AC-3 / AC-4）", () => {
+  it("打开观测页时加载并在页面展示用量汇总", async () => {
+    fetchObservabilitySessionsMock.mockResolvedValue({ ok: true, data: [] });
+    fetchObservabilityUsageSummaryMock.mockResolvedValue({
+      ok: true,
+      data: USAGE_SUMMARY,
+    });
+
+    renderWithIntl(<ObservabilityPageClient />);
+
+    await waitFor(() =>
+      expect(fetchObservabilityUsageSummaryMock).toHaveBeenCalledTimes(1),
+    );
+    expect(await screen.findByText("按来源汇总")).toBeInTheDocument();
+  });
+
+  it("用量汇总加载失败后可通过重试恢复", async () => {
+    fetchObservabilitySessionsMock.mockResolvedValue({ ok: true, data: [] });
+    fetchObservabilityUsageSummaryMock
+      .mockResolvedValueOnce({ ok: false, error: "LOAD_FAILED" })
+      .mockResolvedValueOnce({ ok: true, data: USAGE_SUMMARY });
+
+    renderWithIntl(<ObservabilityPageClient />);
+
+    expect(await screen.findByText("加载失败")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "重试" }));
+
+    await waitFor(() =>
+      expect(fetchObservabilityUsageSummaryMock).toHaveBeenCalledTimes(2),
+    );
+    expect(await screen.findByText("按来源汇总")).toBeInTheDocument();
   });
 });

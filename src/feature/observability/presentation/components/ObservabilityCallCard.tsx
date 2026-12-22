@@ -65,6 +65,10 @@ export default function ObservabilityCallCard({
   const outputToolCalls = outputBlocks.filter(
     (block) => block.type === "tool_call",
   );
+  const totalTokens =
+    call.inputTokens !== null && call.outputTokens !== null
+      ? call.inputTokens + call.outputTokens
+      : null;
 
   return (
     <article className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4">
@@ -78,6 +82,39 @@ export default function ObservabilityCallCard({
             : t("observability.statusIncomplete")}
         </span>
       </header>
+
+      <section className="flex flex-wrap gap-4 text-sm">
+        <div className="flex flex-col gap-1">
+          <span className="text-muted-foreground">
+            {t("observability.usageInput")}
+          </span>
+          <span className="font-medium text-foreground">
+            {call.inputTokens === null
+              ? t("observability.usageUnavailable")
+              : call.inputTokens}
+          </span>
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="text-muted-foreground">
+            {t("observability.usageOutput")}
+          </span>
+          <span className="font-medium text-foreground">
+            {call.outputTokens === null
+              ? t("observability.usageUnavailable")
+              : call.outputTokens}
+          </span>
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="text-muted-foreground">
+            {t("observability.usageTotal")}
+          </span>
+          <span className="font-medium text-foreground">
+            {totalTokens === null
+              ? t("observability.usageUnavailable")
+              : totalTokens}
+          </span>
+        </div>
+      </section>
 
       <section className="flex flex-col gap-3">
         <h4 className="text-sm font-semibold text-foreground">

@@ -9,11 +9,13 @@ const {
   recordModelCallMock,
   listObservabilitySessionsMock,
   getObservabilitySessionCallsMock,
+  getObservabilityUsageSummaryMock,
 } = vi.hoisted(() => ({
   getCurrentSessionMock: vi.fn(),
   recordModelCallMock: vi.fn(),
   listObservabilitySessionsMock: vi.fn(),
   getObservabilitySessionCallsMock: vi.fn(),
+  getObservabilityUsageSummaryMock: vi.fn(),
 }));
 
 vi.mock("@/feature/auth", () => ({
@@ -25,6 +27,7 @@ vi.mock("@/feature/observability/application/usecases/service", () => ({
 vi.mock("@/feature/observability/application/usecases/queries", () => ({
   listObservabilitySessions: listObservabilitySessionsMock,
   getObservabilitySessionCalls: getObservabilitySessionCallsMock,
+  getObservabilityUsageSummary: getObservabilityUsageSummaryMock,
 }));
 vi.mock("@/config/logger", () => ({
   logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
@@ -35,12 +38,14 @@ import { API_ROUTES, apiAdminObservabilitySessionCalls } from "@/config/routes";
 import { POST as internalPost } from "@/app/api/internal/observability/calls/route";
 import { GET as adminSessionsGet } from "@/app/api/admin/observability/sessions/route";
 import { GET as adminCallsGet } from "@/app/api/admin/observability/sessions/[sessionId]/calls/route";
+import { GET as adminUsageGet } from "@/app/api/admin/observability/usage/route";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import type {
   ModelCallSnapshot,
   ObservabilitySessionCallsView,
   ObservabilitySessionView,
+  ObservabilityUsageSummary,
 } from "@/feature/observability/validation";
 
 const ORIGIN = "http://localhost";
@@ -53,6 +58,8 @@ const SNAPSHOT: ModelCallSnapshot = {
   userId: "user-1",
   agentId: "agent-1",
   model: "deepseek-chat",
+  inputTokens: 120,
+  outputTokens: 80,
   startedAt: "2026-12-22T10:00:00.000Z",
   completedAt: "2026-12-22T10:00:02.000Z",
   status: "complete",
@@ -88,8 +95,49 @@ const CALLS_VIEW: ObservabilitySessionCallsView = {
       missingParts: [],
       startedAt: "2026-12-22T10:00:00.000Z",
       completedAt: "2026-12-22T10:00:03.000Z",
+      inputTokens: 120,
+      outputTokens: 80,
       input: SNAPSHOT.input,
       output: SNAPSHOT.output,
+    },
+  ],
+};
+
+const USAGE_SUMMARY: ObservabilityUsageSummary = {
+  bySource: [
+    {
+      source: "chat",
+      inputTokens: 160,
+      outputTokens: 100,
+      totalTokens: 260,
+      countedCalls: 2,
+      uncountedCalls: 1,
+    },
+    {
+      source: "grading",
+      inputTokens: 10,
+      outputTokens: 5,
+      totalTokens: 15,
+      countedCalls: 1,
+      uncountedCalls: 0,
+    },
+    {
+      source: "memory",
+      inputTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      countedCalls: 0,
+      uncountedCalls: 0,
+    },
+  ],
+  byModel: [
+    {
+      model: "deepseek-chat",
+      inputTokens: 120,
+      outputTokens: 80,
+      totalTokens: 200,
+      countedCalls: 1,
+      uncountedCalls: 0,
     },
   ],
 };
@@ -129,6 +177,7 @@ beforeEach(() => {
   recordModelCallMock.mockReset();
   listObservabilitySessionsMock.mockReset();
   getObservabilitySessionCallsMock.mockReset();
+  getObservabilityUsageSummaryMock.mockReset();
   process.env.AGENT_SERVICE_TOKEN = SERVICE_TOKEN;
 });
 
@@ -277,6 +326,54 @@ describe("管理员会话调用记录端点", () => {
     await expect(response.json()).resolves.toEqual({
       ok: false,
       error: API_ERROR.NOT_FOUND,
+    });
+  });
+});
+
+describe("管理员用量汇总端点", () => {
+  it("管理员查询返回按来源与按模型汇总", async () => {
+    signInAs(ADMIN_ROLE);
+    getObservabilityUsageSummaryMock.mockResolvedValue(USAGE_SUMMARY);
+
+    const response = await adminUsageGet(
+      request(API_ROUTES.adminObservabilityUsage),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      ok: true,
+      data: USAGE_SUMMARY,
+    });
+    expect(getObservabilityUsageSummaryMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("未登录与普通用户被拒绝且不查询汇总", async () => {
+    getCurrentSessionMock.mockResolvedValue(null);
+    const unauthorized = await adminUsageGet(
+      request(API_ROUTES.adminObservabilityUsage),
+    );
+    expect(unauthorized.status).toBe(401);
+
+    signInAs("user");
+    const forbidden = await adminUsageGet(
+      request(API_ROUTES.adminObservabilityUsage),
+    );
+    expect(forbidden.status).toBe(403);
+    expect(getObservabilityUsageSummaryMock).not.toHaveBeenCalled();
+  });
+
+  it("查询异常时归一加载失败", async () => {
+    signInAs(ADMIN_ROLE);
+    getObservabilityUsageSummaryMock.mockRejectedValue(new Error("db down"));
+
+    const response = await adminUsageGet(
+      request(API_ROUTES.adminObservabilityUsage),
+    );
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toEqual({
+      ok: false,
+      error: API_ERROR.LOAD_FAILED,
     });
   });
 });
