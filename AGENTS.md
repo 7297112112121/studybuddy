@@ -7,6 +7,14 @@
 
 学习陪伴伙伴(studybuddy)Web 应用,基于 Next.js 16.5.3(App Router)+ React 19 + TypeScript(strict)技术栈构建,样式使用 Tailwind CSS 4。仓库为 pnpm workspace 结构(ADR-0047):主应用代码位于 `src/` 目录(目录约定见 `.agents/rules/代码目录.md`),文档站点位于 `website/`(Docusaurus)。
 
+## 现实痛点
+
+在技术高速更新下，技术学习重心无法把握，聊天式 AI 学习局限在聊天窗口。
+
+1. 把 AI 聊天窗口中的规划知识转换为可持续的个性化课程集成
+2. 发挥 AI 对技术快速掌握的能力，反哺学生的技术学习
+3. 技术学习存在连续陡坡，情绪容易跌宕起伏对我产生怀疑，利用 AI 对自然语言的理解持续提供情绪价值
+
 ## 常用命令
 
 ```bash
@@ -51,7 +59,6 @@ pnpm dev:infra           # 本地基础设施(compose.dev.yaml:PostgreSQL 17 + R
 
 - 禁止添加大量解释文字
 - 禁止添加文档位置跳转标记
-- 修改字数大于 > 100 字 必须显示修改后的文档部分
 - 上下文工程(不重复注入/缓存前缀稳定/按需注入/窄过滤)见[.agents/rules/上下文工程纪律.md](.agents/rules/上下文工程纪律.md)
 
 ## 测试规则
