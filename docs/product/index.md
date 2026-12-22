@@ -43,3 +43,4 @@ sidebar_position: 10
 | AXY-59 | 已批准 | P1 | 2026-12-22 | [story](./AXY-59-ai-observability-model-calls/story) | — | — |
 | AXY-60 | 已批准 | P1 | 2026-12-22 | [story](./AXY-60-ai-observability-usage-tokens/story) | — | — |
 | AXY-61 | 已批准 | P1 | 2026-12-22 | [story](./AXY-61-component-skin-switch/story) | — | — |
+| AXY-62 | 已批准 | P1 | 2026-12-22 | [story](./AXY-62-chat-config-sync/story) | — | — |
