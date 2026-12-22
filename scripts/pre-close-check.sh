@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# 收口自检包(SKILL-8 波 1 产出):一键跑 format:check → lint → type-check → test:mutation(增量) → kill-set 证书。
+# 收口自检包(SKILL-8 波 1 产出):一键跑 format:check → lint → type-check → test:mutation(变更域窄口径) → kill-set 证书。
 # 一行结论 + 红项定位,关键汇报 ≤10 行;全绿才可声明「实现收口全绿」(硬门,见 plan_and_implement step-3)。
 # 不依赖本地基础设施(不含接口/e2e 轨,该两轨维持 CI 承载)。
 # 用法:bash scripts/pre-close-check.sh [--force-mutation]   (--force-mutation 全量重建增量文件)
 # 可选环境变量 TDD_ECON_BASELINE=<baseline killset.json>：kill set 回退即拒绝(退出码 1)。
-# Stryker 只看 vitest 单测轨;增量口径:--incremental(默认文件 reports/stryker-incremental.json,首跑无文件即全量)。
-# FIX-3:diff 无 src/ 变更时跳过 mutation(输出 SKIP);树内无增量基线时自主树借位后跑(省新树全量)。
+# Stryker 只看 vitest 单测轨;FIX-15:默认按 CI PR 同款变更域窄口径(--mutate 变更的 src/feature 文件)+ --incremental
+# (增量文件 reports/stryker-incremental.json 仅作加速缓存,缺失/过期不阻塞,冷跑变更域即可)+ dryRun 超时 15 分钟。
+# FIX-3:diff 无 src/feature 变更时跳过 mutation(输出 SKIP);树内无增量基线时自主树借位(可选加速)。
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
@@ -38,7 +39,7 @@ run() { # run <pnpm-script> [args...]
 }
 
 # FIX-2:落实现头部声明的 --force-mutation(Stryker --force 重建增量文件)。
-mutation_args=(--incremental)
+mutation_args=(--incremental --dryRunTimeoutMinutes 15)
 if [[ "${1:-}" == "--force-mutation" ]]; then
   mutation_args+=(--force)
 fi
@@ -47,23 +48,33 @@ run format:check
 run lint
 run type-check
 
-# FIX-3-A:无 src 变更跳过 mutation(mutate 范围 src/feature/**,docs/skill/rules 类 diff 对结果零影响);
-# --force-mutation 仍强制跑。diff 基线不可用时按有变更处理(不跳,保收口硬门语义)。
+# FIX-15:默认按 CI PR 同款口径取 origin/master...HEAD 变更的 src/feature/**/*.ts(x) 作 --mutate;
+# 无此类变更时跳过(--force-mutation 仍全量强制跑)。diff 基线不可用时退回配置全量(不跳,保收口硬门语义)。
 skip_mutation=0
-if git rev-parse -q --verify origin/master >/dev/null 2>&1 \
-  && ! git diff --name-only origin/master...HEAD 2>/dev/null | grep -qE '^src/' \
-  && [[ "${1:-}" != "--force-mutation" ]]; then
-  skip_mutation=1
+full_mutation=0
+mutate_scope=""
+if [[ "${1:-}" == "--force-mutation" ]]; then
+  full_mutation=1
+elif git rev-parse -q --verify origin/master >/dev/null 2>&1; then
+  mutate_scope="$(git diff --name-only --diff-filter=d origin/master...HEAD -- src/feature/ 2>/dev/null | grep -E '\.(ts|tsx)$' | tr '\n' ',' | sed 's/,$//' || true)"
+  if [[ -z "$mutate_scope" ]]; then
+    skip_mutation=1
+  fi
+else
+  full_mutation=1
 fi
 
 if (( skip_mutation == 0 )); then
-  # FIX-3-B:树内无增量基线时从主树借位(本机件不入库,新树首跑无文件即全量)。
+  if (( full_mutation == 0 )); then
+    mutation_args+=(--mutate "$mutate_scope")
+  fi
+  # FIX-3-B:树内无增量基线时从主树借位(本机件不入库,仅加速;缺失/过期冷跑变更域即可)。
   if [[ ! -f reports/stryker-incremental.json && "${1:-}" != "--force-mutation" ]]; then
     main_root="$(dirname "$(git rev-parse --git-common-dir)")"
     if [[ -f "$main_root/reports/stryker-incremental.json" ]]; then
       mkdir -p reports
       cp "$main_root/reports/stryker-incremental.json" reports/stryker-incremental.json
-      emit "mutation 基线自主树借位(增量复用)"
+      emit "mutation 增量缓存自主树借位(可选加速)"
     fi
   fi
   run test:mutation "${mutation_args[@]}"
@@ -85,12 +96,12 @@ if (( skip_mutation == 0 )); then
     fi
   fi
 else
-  emit "SKIP test:mutation(无 src 变更)"
+  emit "SKIP test:mutation(无 src/feature 变更)"
 fi
 
 if [[ ${#failed[@]} -eq 0 ]]; then
   if (( skip_mutation == 1 )); then
-    echo "收口自检:全绿(3/4,mutation 跳过:无 src 变更)——可声明「实现收口全绿」"
+    echo "收口自检:全绿(3/4,mutation 跳过:无 src/feature 变更)——可声明「实现收口全绿」"
   else
     echo "收口自检:全绿(5/5)——可声明「实现收口全绿」"
   fi
