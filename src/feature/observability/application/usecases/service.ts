@@ -100,6 +100,8 @@ export async function recordModelCall(
         sessionId: sessionRow.id,
         sequence,
         model: snapshot.model,
+        inputTokens: snapshot.inputTokens,
+        outputTokens: snapshot.outputTokens,
         status: snapshot.status,
         missingParts: snapshot.missingParts,
         input: snapshot.input,

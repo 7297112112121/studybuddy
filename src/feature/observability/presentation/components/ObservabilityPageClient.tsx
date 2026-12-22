@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { useObservabilityStore } from "@/feature/observability/presentation/store";
 import ObservabilitySessionList from "@/feature/observability/presentation/components/ObservabilitySessionList";
 import ObservabilityCallList from "@/feature/observability/presentation/components/ObservabilityCallList";
+import ObservabilityUsageSummary from "@/feature/observability/presentation/components/ObservabilityUsageSummary";
 
 export default function ObservabilityPageClient() {
   const t = useTranslations("admin");
@@ -18,13 +19,17 @@ export default function ObservabilityPageClient() {
     selectedSessionId,
     sessionCalls,
     callsStatus,
+    usageSummary,
+    usageStatus,
     loadSessions,
+    loadUsageSummary,
     selectSession,
   } = useObservabilityStore();
 
   useEffect(() => {
     void loadSessions();
-  }, [loadSessions]);
+    void loadUsageSummary();
+  }, [loadSessions, loadUsageSummary]);
 
   const selectedSession =
     sessionCalls?.session ??
@@ -36,6 +41,11 @@ export default function ObservabilityPageClient() {
       <h1 className="text-xl font-semibold text-foreground">
         {t("observability.title")}
       </h1>
+      <ObservabilityUsageSummary
+        summary={usageSummary}
+        status={usageStatus}
+        onRetry={() => void loadUsageSummary()}
+      />
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
         <ObservabilitySessionList
           sessions={sessions}

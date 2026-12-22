@@ -40,6 +40,7 @@ import {
 } from "@/feature/observability/application/usecases/service";
 import {
   getObservabilitySessionCalls,
+  getObservabilityUsageSummary,
   listObservabilitySessions,
 } from "@/feature/observability/application/usecases/queries";
 import type {
@@ -56,6 +57,7 @@ let selectSteps: SelectStep[] = [];
 let insertSteps: Array<{ returning: unknown[] }> = [];
 let deleteSteps: Array<unknown[] | undefined> = [];
 const updateSetCalls: unknown[] = [];
+const insertValueCalls: unknown[] = [];
 
 function snapshotOf(
   overrides: Partial<ModelCallSnapshot> = {},
@@ -67,6 +69,8 @@ function snapshotOf(
     userId: "user-1",
     agentId: "agent-1",
     model: "deepseek-chat",
+    inputTokens: 120,
+    outputTokens: 80,
     startedAt: "2026-12-22T10:00:00.000Z",
     completedAt: "2026-12-22T10:00:03.000Z",
     status: "complete",
@@ -82,15 +86,18 @@ function buildSelectMock(): void {
     const step = selectSteps.shift() ?? {};
     const rows = step.rows ?? [];
     const limit = vi.fn(() => Promise.resolve(step.limitRows ?? rows));
+    const groupBy = vi.fn(() => Promise.resolve(rows));
+    const orderBy = vi.fn(() => Promise.resolve(rows));
     const where = vi.fn(() =>
       Object.assign(Promise.resolve(rows), {
         limit,
-        orderBy: vi.fn(() => Promise.resolve(rows)),
+        orderBy,
+        groupBy,
       }),
     );
-    const orderBy = vi.fn(() => Promise.resolve(rows));
     const leftJoin = vi.fn(() => ({ orderBy, where }));
-    return { from: vi.fn(() => ({ where, leftJoin })) };
+    const innerJoin = vi.fn(() => ({ where, groupBy }));
+    return { from: vi.fn(() => ({ where, leftJoin, innerJoin })) };
   });
 }
 
@@ -98,11 +105,14 @@ function buildInsertMock(): void {
   insertMock.mockImplementation(() => {
     const step = insertSteps.shift() ?? { returning: [] };
     return {
-      values: vi.fn(() => ({
-        onConflictDoNothing: vi.fn(() => ({
-          returning: vi.fn(() => Promise.resolve(step.returning)),
-        })),
-      })),
+      values: vi.fn((value: unknown) => {
+        insertValueCalls.push(value);
+        return {
+          onConflictDoNothing: vi.fn(() => ({
+            returning: vi.fn(() => Promise.resolve(step.returning)),
+          })),
+        };
+      }),
     };
   });
 }
@@ -141,6 +151,7 @@ beforeEach(() => {
   insertSteps = [];
   deleteSteps = [];
   updateSetCalls.length = 0;
+  insertValueCalls.length = 0;
   [transactionMock, selectMock, insertMock, updateMock, deleteMock].forEach(
     (mock) => mock.mockReset(),
   );
@@ -189,6 +200,32 @@ describe("recordModelCall", () => {
     expect(updateSetCalls).toEqual([
       { lastCallAt: new Date("2026-12-22T10:00:00.000Z") },
     ]);
+  });
+
+  it("快照写入时将输入与输出用量一并落库", async () => {
+    selectSteps = [
+      { limitRows: [] },
+      { limitRows: [] },
+      { rows: [{ maxSequence: null }] },
+    ];
+    insertSteps = [
+      {
+        returning: [
+          {
+            id: "session-1",
+            lastCallAt: new Date("2026-12-22T10:00:00.000Z"),
+          },
+        ],
+      },
+      { returning: [{ id: "call-row-1" }] },
+    ];
+
+    await recordModelCall(snapshotOf({ inputTokens: 120, outputTokens: 80 }));
+
+    expect(insertValueCalls[1]).toMatchObject({
+      inputTokens: 120,
+      outputTokens: 80,
+    });
   });
 
   it("已存在会话且调用写入冲突时跳过最近时间更新", async () => {
@@ -341,6 +378,8 @@ describe("观测只读查询", () => {
             callId: "call-1",
             sequence: 1,
             model: "deepseek-chat",
+            inputTokens: 120,
+            outputTokens: 80,
             status: "complete",
             missingParts: [],
             startedAt: new Date("2026-12-22T10:00:00.000Z"),
@@ -367,11 +406,138 @@ describe("观测只读查询", () => {
     const view = await getObservabilitySessionCalls("session-1");
 
     expect(view.calls).toHaveLength(2);
+    expect(view.calls[0]).toMatchObject({
+      inputTokens: 120,
+      outputTokens: 80,
+    });
     expect(view.calls[1]).toMatchObject({
       completedAt: null,
       input: null,
       output: null,
+      inputTokens: null,
+      outputTokens: null,
       sequence: 2,
+    });
+  });
+});
+
+describe("观测用量汇总查询", () => {
+  it("无任何记录时返回三个零值来源分组与空模型分组", async () => {
+    selectSteps = [{ rows: [] }, { rows: [] }];
+
+    const summary = await getObservabilityUsageSummary();
+
+    expect(summary).toEqual({
+      bySource: [
+        {
+          source: "chat",
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          countedCalls: 0,
+          uncountedCalls: 0,
+        },
+        {
+          source: "grading",
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          countedCalls: 0,
+          uncountedCalls: 0,
+        },
+        {
+          source: "memory",
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          countedCalls: 0,
+          uncountedCalls: 0,
+        },
+      ],
+      byModel: [],
+    });
+  });
+
+  it("按来源固定三来源顺序并聚合模型分组", async () => {
+    selectSteps = [
+      {
+        rows: [
+          {
+            source: "chat",
+            inputTokens: 180,
+            outputTokens: 100,
+            countedCalls: 2,
+            uncountedCalls: 1,
+          },
+        ],
+      },
+      {
+        rows: [
+          {
+            model: "deepseek-chat",
+            inputTokens: 120,
+            outputTokens: 80,
+            countedCalls: 1,
+            uncountedCalls: 0,
+          },
+          {
+            model: "deepseek-reasoner",
+            inputTokens: 60,
+            outputTokens: 20,
+            countedCalls: 1,
+            uncountedCalls: 1,
+          },
+        ],
+      },
+    ];
+
+    const summary = await getObservabilityUsageSummary();
+
+    expect(summary).toEqual({
+      bySource: [
+        {
+          source: "chat",
+          inputTokens: 180,
+          outputTokens: 100,
+          totalTokens: 280,
+          countedCalls: 2,
+          uncountedCalls: 1,
+        },
+        {
+          source: "grading",
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          countedCalls: 0,
+          uncountedCalls: 0,
+        },
+        {
+          source: "memory",
+          inputTokens: 0,
+          outputTokens: 0,
+          totalTokens: 0,
+          countedCalls: 0,
+          uncountedCalls: 0,
+        },
+      ],
+      byModel: [
+        {
+          model: "deepseek-chat",
+          inputTokens: 120,
+          outputTokens: 80,
+          totalTokens: 200,
+          countedCalls: 1,
+          uncountedCalls: 0,
+        },
+        {
+          model: "deepseek-reasoner",
+          inputTokens: 60,
+          outputTokens: 20,
+          totalTokens: 80,
+          countedCalls: 1,
+          uncountedCalls: 1,
+        },
+      ],
     });
   });
 });

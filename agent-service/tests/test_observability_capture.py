@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 
 import pytest
@@ -13,7 +14,7 @@ from agentscope.message import (
     ToolCallBlock,
     ToolResultBlock,
 )
-from agentscope.model import ChatResponse
+from agentscope.model import ChatResponse, ChatUsage
 
 from observability.capture import build_model_call_snapshot
 from observability.reporter import ModelCallReporter
@@ -110,6 +111,8 @@ def test_builds_complete_snapshot_with_all_input_output_categories() -> None:
         "userId": "user-1",
         "agentId": "agent-1",
         "model": "deepseek-chat",
+        "inputTokens": None,
+        "outputTokens": None,
         "startedAt": "2026-12-22T10:00:00Z",
         "completedAt": "2026-12-22T10:00:03Z",
         "status": "complete",
@@ -173,6 +176,63 @@ def test_builds_complete_snapshot_with_all_input_output_categories() -> None:
             "finishReason": "completed",
         },
     }
+
+
+# S-9: 模型响应携带用量时提取输入/输出计数（BR-01 / AC-1）
+def test_extracts_input_and_output_usage_from_chat_response() -> None:
+    output = ChatResponse(
+        content=[TextBlock(text="导数是函数的变化率。")],
+        is_last=True,
+        usage=ChatUsage(input_tokens=120, output_tokens=80, time=0.4),
+    )
+    snapshot = build_model_call_snapshot(
+        call_id="call-usage-1",
+        source="chat",
+        session_key="session-usage-1",
+        user_id="user-1",
+        agent_id="agent-1",
+        model="deepseek-chat",
+        started_at=_started_at(),
+        completed_at=_completed_at(),
+        messages=_input_messages(),
+        tools=[],
+        output=output,
+        finish_reason="completed",
+    )
+
+    assert snapshot["inputTokens"] == 120
+    assert snapshot["outputTokens"] == 80
+
+
+# S-7: 用量非法值归一为未提供并留痕，不阻断快照其余字段（BR-02 / TR-04）
+def test_normalizes_invalid_usage_counts_to_null_and_logs(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    output = ChatResponse(
+        content=[TextBlock(text="导数是函数的变化率。")],
+        is_last=True,
+        usage=ChatUsage(input_tokens=-1, output_tokens=2.5, time=0.4),
+    )
+    with caplog.at_level(logging.WARNING):
+        snapshot = build_model_call_snapshot(
+            call_id="call-usage-2",
+            source="grading",
+            session_key="grading-usage-2",
+            user_id="user-2",
+            agent_id="agent-2",
+            model="deepseek-chat",
+            started_at=_started_at(),
+            completed_at=_completed_at(),
+            messages=_input_messages(),
+            tools=[],
+            output=output,
+            finish_reason="completed",
+        )
+
+    assert snapshot["inputTokens"] is None
+    assert snapshot["outputTokens"] is None
+    assert snapshot["status"] == "complete"
+    assert any("用量" in record.message for record in caplog.records)
 
 
 # S-2: 模型调用失败仍保留已有输入并标记不完整（A-4 / BR-03）

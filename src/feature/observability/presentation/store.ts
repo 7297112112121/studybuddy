@@ -7,10 +7,12 @@ import { create } from "zustand";
 import {
   fetchObservabilitySessionCalls,
   fetchObservabilitySessions,
+  fetchObservabilityUsageSummary,
 } from "@/feature/observability/requests";
 import type {
   ObservabilitySessionCallsView,
   ObservabilitySessionView,
+  ObservabilityUsageSummary,
 } from "@/feature/observability/validation";
 
 export type ObservabilityLoadStatus =
@@ -22,12 +24,16 @@ export type ObservabilityState = {
   selectedSessionId: string | null;
   sessionCalls: ObservabilitySessionCallsView | null;
   callsStatus: ObservabilityLoadStatus;
+  usageSummary: ObservabilityUsageSummary | null;
+  usageStatus: ObservabilityLoadStatus;
   loadSessions: () => Promise<void>;
   selectSession: (sessionId: string) => Promise<void>;
+  loadUsageSummary: () => Promise<void>;
 };
 
 let sessionsLoadSeq = 0;
 let callsLoadSeq = 0;
+let usageLoadSeq = 0;
 
 export const useObservabilityStore = create<ObservabilityState>()((set) => ({
   sessions: [],
@@ -35,6 +41,20 @@ export const useObservabilityStore = create<ObservabilityState>()((set) => ({
   selectedSessionId: null,
   sessionCalls: null,
   callsStatus: "idle",
+  usageSummary: null,
+  usageStatus: "idle",
+
+  loadUsageSummary: async () => {
+    const seq = ++usageLoadSeq;
+    set({ usageStatus: "loading" });
+    const result = await fetchObservabilityUsageSummary();
+    if (seq !== usageLoadSeq) return;
+    if (!result.ok) {
+      set({ usageStatus: "error" });
+      return;
+    }
+    set({ usageSummary: result.data, usageStatus: "ready" });
+  },
 
   loadSessions: async () => {
     const seq = ++sessionsLoadSeq;

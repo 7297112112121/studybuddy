@@ -99,6 +99,17 @@ export const modelCallOutputSchema = z.object({
 export type ModelCallOutput = z.infer<typeof modelCallOutputSchema>;
 
 /**
+ * 用量计数写入契约:非负整数(建议,待确认);缺失或非法输入归一为 null,
+ * 不阻断快照其余字段写入(BR-02)。
+ */
+const usageTokenCountSchema = z
+  .number()
+  .int()
+  .nonnegative()
+  .nullable()
+  .catch(null);
+
+/**
  * 模型调用快照写入契约:agent-service 内部上报载荷。
  * 不变量:complete 当且仅当 missingParts 为空;缺失项与对应字段 null 一一对应。
  */
@@ -112,6 +123,8 @@ export const modelCallSnapshotSchema = z
     model: z.string().min(1).max(OBSERVABILITY_MODEL_MAX),
     startedAt: z.iso.datetime(),
     completedAt: z.iso.datetime().nullable(),
+    inputTokens: usageTokenCountSchema,
+    outputTokens: usageTokenCountSchema,
     status: z.enum(MODEL_CALL_STATUSES),
     missingParts: z.array(z.enum(MODEL_CALL_MISSING_PARTS)),
     input: modelCallInputSchema.nullable(),
@@ -176,6 +189,8 @@ export const modelCallRecordViewSchema = z.object({
   missingParts: z.array(z.enum(MODEL_CALL_MISSING_PARTS)),
   startedAt: z.iso.datetime(),
   completedAt: z.iso.datetime().nullable(),
+  inputTokens: z.number().int().nonnegative().nullable(),
+  outputTokens: z.number().int().nonnegative().nullable(),
   input: modelCallInputSchema.nullable(),
   output: modelCallOutputSchema.nullable(),
 });
@@ -188,4 +203,40 @@ export const observabilitySessionCallsViewSchema = z.object({
 });
 export type ObservabilitySessionCallsView = z.infer<
   typeof observabilitySessionCallsViewSchema
+>;
+
+/** 用量汇总分组指标:输入/输出/合计合计值、有效条数与未计入条数。 */
+const usageSummaryMetricsShape = {
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  totalTokens: z.number().int().nonnegative(),
+  countedCalls: z.number().int().nonnegative(),
+  uncountedCalls: z.number().int().nonnegative(),
+};
+
+/** 按来源汇总分组(固定保留全部来源枚举)。 */
+export const observabilityUsageBySourceSchema = z.object({
+  source: z.enum(OBSERVABILITY_SOURCES),
+  ...usageSummaryMetricsShape,
+});
+export type ObservabilityUsageBySource = z.infer<
+  typeof observabilityUsageBySourceSchema
+>;
+
+/** 按模型汇总分组(模型标识沿用观测模型字段上限)。 */
+export const observabilityUsageByModelSchema = z.object({
+  model: z.string().min(1).max(OBSERVABILITY_MODEL_MAX),
+  ...usageSummaryMetricsShape,
+});
+export type ObservabilityUsageByModel = z.infer<
+  typeof observabilityUsageByModelSchema
+>;
+
+/** 管理员只读用量汇总视图:按来源与按模型两组独立汇总。 */
+export const observabilityUsageSummarySchema = z.object({
+  bySource: z.array(observabilityUsageBySourceSchema),
+  byModel: z.array(observabilityUsageByModelSchema),
+});
+export type ObservabilityUsageSummary = z.infer<
+  typeof observabilityUsageSummarySchema
 >;
