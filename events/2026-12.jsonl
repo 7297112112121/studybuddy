@@ -355,3 +355,4 @@
 {"seq":355,"task_id":"AXY-61","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-22T12:04:18.803Z","actor":"7297112112121"}
 {"seq":356,"task_id":"AXY-62","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-22T13:27:52.748Z","actor":"mowenwuzheng"}
 {"seq":357,"task_id":"FIX-16","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-22T14:18:14.794Z","actor":"7297112112121"}
+{"seq":358,"task_id":"FIX-16","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"775d305a5faa6802d222dd451dd1ba91c85c58a7","evidence_hash":"2c0f45061bb54ed70a42a502d58ae87de678cc1ca2d8ff1545e9eca958cb5634","ts":"2026-12-22T14:34:32.981Z","actor":"ci"}
