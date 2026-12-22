@@ -16,7 +16,7 @@ bash .agents/skills/worktree-create/scripts/new-worktree.sh skill:<slug>        
 - 前置占用双查:分支/树名 `git worktree list` 核对 + 任务编号事件流在册核对;
 - 基分支拉齐:`git fetch origin <基分支>`,主树位于基分支时 `git merge --ff-only origin/<基分支>`,新分支以 `origin/<基分支>` 为最新起点(无需手工 `git pull`/`git fetch`);
 - 建分支建树;业务树分配端口/库名/Redis db(端口池 3100-3109/8100-8109,库名 studybuddy_w<N>/studybuddy_agent_w<N>,Redis db 取未用最小编号;PG/Redis 共享 compose.dev.yaml infra)、写 `.env` 五项、登记 `.worktree-ports`(末列基分支,收束侧回读作 PR 目标);docs 树写记录行(端口/库列空,第 6 列基分支);
-- 业务树 `pnpm install --frozen-lockfile` 与 agent-service 内 `uv sync`;
+- 业务树 `pnpm install --frozen-lockfile` 与 agent-service 内 `uv sync --system-certs`;
 - 推送分支(触发 create 事件自动登记 task_registered),轮询 `replay.mjs trace <TYPE-N>` 等登记,超时经 `gh workflow run ai-state-register.yml -f task_id=<TYPE-N>` 补偿一次;
 - 末尾输出自检 PASS/FAIL(主树判定/占用双查/基分支拉齐/记录行/.env 五项/依赖安装/推送/登记)。
 

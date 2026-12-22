@@ -7,7 +7,7 @@
 - [ ] 基分支拉齐(基分支与 origin 对齐,新分支起点为 `origin/<基分支>`)
 - [ ] 分配记录行已登记(.worktree-ports,含 docs 树记录行)
 - [ ] .env 五项与端口/库名一致:BETTER_AUTH_URL、DATABASE_URL、AGENT_STORAGE_URL、AGENT_SERVICE_URL、REDIS_URL(业务树;docs 树不适用)
-- [ ] 依赖安装:pnpm install --frozen-lockfile 与 agent-service 内 uv sync(docs 树可暂缓)
+- [ ] 依赖安装:pnpm install --frozen-lockfile 与 agent-service 内 uv sync --system-certs(docs 树可暂缓)
 - [ ] 分支已推送且事件流含 task_registered(dependabot 不适用)
 
 ## 人工核对项

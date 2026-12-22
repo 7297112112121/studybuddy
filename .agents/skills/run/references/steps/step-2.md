@@ -5,10 +5,10 @@
 ## 2.1 agent-service 依赖
 
 ```bash
-cd agent-service && uv sync
+cd agent-service && uv sync --system-certs
 ```
 
-`uv sync` 会按 lockfile 建齐自身目录内 `.venv`(步骤 3 的启动 venv 即此处产物,禁止在树根另建)。
+`uv sync --system-certs` 会按 lockfile 建齐自身目录内 `.venv`(步骤 3 的启动 venv 即此处产物,禁止在树根另建)。
 
 ## 2.2 数据库迁移
 
@@ -22,5 +22,5 @@ pnpm db:migrate
 
 ## DoD
 
-- `uv sync` 无报错,`agent-service/.venv` 存在;
+- `uv sync --system-certs` 无报错,`agent-service/.venv` 存在;
 - `db:migrate` Applied 成功。
