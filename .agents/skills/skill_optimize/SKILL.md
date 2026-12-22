@@ -1,13 +1,15 @@
 ---
 name: skill_optimize
 description: 当开发者要求优化/瘦身既有技能时使用——体量审计、渐进式披露改造、references 按步拆分(steps/step-N.md)、去重防双真源、校验交付。触发语如「优化这个技能」「技能瘦身」「拆分 references」「审计技能体量」。新建技能归 skill_create;行为缺陷修复归 bug_fix;分支建树与收束归 worktree-create/worktree-pr,均不在本技能范围。
+discipline:
+  - 上下文工程纪律.md
 ---
 
 # 技能优化(skill_optimize)
 
 ## 定位
 
-既有技能优化改造的元技能:把仓库已实践的优化形态(轻主控+按步细则,拆分约定见 skill_create step-4)审计、落地为技能文件改造。改造对象是 `.agents/skills/` 下技能包的 SKILL.md 与 references/;产出为文件重排,不改技能行为语义。
+既有技能优化改造的元技能:把仓库已实践的优化形态(轻主控+按步细则,拆分约定见 skill_create step-4)审计、落地为技能文件改造。改造对象是 `.agents/skills/` 下技能包的 SKILL.md 与 references/;产出为文件重排,不改技能行为语义。审计项含上下文工程合规。
 
 **开始时声明**:「我正在使用 skill_optimize 技能优化技能 `<name>`,先做体量审计。」
 
