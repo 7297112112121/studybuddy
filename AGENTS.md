@@ -46,6 +46,8 @@ pnpm dev:infra           # 本地基础设施(compose.dev.yaml:PostgreSQL 17 + R
 ## MCP 工具使用规则
 
 - 查询符号、调用方、被调用方或修改影响范围,用 codegraph 工具;模糊文本查找或 codegraph 之外的补充文件,用 rg / read;codegraph 已返回的源码不重复 read。
+- codegraph 仅用于索引范围内的源码(`src/` 等);`.agents/skills/`、`.agents/rules/`、`scripts/`、`.claude/`、配置与文档直接用 rg/read,不要先查 codegraph。
+- 查询目标为技能名、脚本文件名或文档名时跳过 codegraph;返回内容与查询明显不相关时判定为未命中,放弃结果并回退到直接读取。
 - 写 UI 需要查询组件 registry 时,使用 shadcn 工具,避免凭记忆写组件 API。
 
 ## 脚本调用纪律
