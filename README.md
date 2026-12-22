@@ -48,14 +48,14 @@ npm run docs:dev
 ```bash
 npm run build        # 生产构建主应用
 npm run start        # 运行生产构建产物
-npm run lint         # ESLint 检查
+npm run lint         # Biome 检查
 npm run docs:build   # 构建文档站点
 npm run docs:serve   # 本地预览文档站点构建产物
 ```
 
 ## 运行测试
 
-项目尚未引入测试框架(后续计划见仓库进展)。当前阶段使用 ESLint 做代码质量检查:
+项目尚未引入测试框架(后续计划见仓库进展)。当前阶段使用 Biome 做代码质量检查:
 
 ```bash
 npm run lint
