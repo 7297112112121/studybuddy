@@ -6,7 +6,7 @@
     "dev": "next dev",
     "dev:infra": "docker compose -f compose.dev.yaml up -d",
     "build": "next build",
-    "start": "next start",
+    "start": "node scripts/start-standalone.mjs",
     "lint": "node scripts/check-test-mocks.mjs && eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
