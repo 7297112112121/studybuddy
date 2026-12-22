@@ -22,6 +22,7 @@ import {
 import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
 import { listAgentPreviews } from "@/feature/chat/application/usecases/previews";
+import { ensureSessionModelConfig } from "@/feature/chat/application/usecases/session-config-sync";
 import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 import { GET as getAgents } from "@/app/api/chat/agents/route";
 import { GET as getPreviews } from "@/app/api/chat/previews/route";
@@ -51,6 +52,10 @@ vi.mock("@/feature/agent-publish/application/usecases/queries", () => ({
 }));
 vi.mock("@/feature/chat/application/usecases/previews", () => ({
   listAgentPreviews: vi.fn(),
+}));
+vi.mock("@/feature/chat/application/usecases/session-config-sync", () => ({
+  ensureSessionModelConfig: vi.fn(),
+  compareSessionConfig: vi.fn(),
 }));
 vi.mock("@/share/ai/chat-stream", () => ({
   createChatUiMessageStream: vi.fn(),
@@ -93,6 +98,11 @@ beforeEach(() => {
   vi.mocked(subscribeSessionStream).mockReset();
   vi.mocked(triggerChat).mockReset();
   vi.mocked(createChatUiMessageStream).mockReset();
+  // AXY-62 发送前收敛接线随路由进入本测试 mock 面:默认已一致跳过,
+  // 各用例如需滞后臂自行改写
+  vi.mocked(ensureSessionModelConfig)
+    .mockReset()
+    .mockResolvedValue("already-in-sync");
 });
 
 describe("GET /api/chat/agents", () => {
