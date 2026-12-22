@@ -350,3 +350,4 @@
 {"seq":350,"task_id":"DOC-26","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"f39b879d8264091091e2ee104f2707f42b094dca","evidence_hash":"dad18702a8e89da43a851136924aad616e5044fabf8159999dc116109bea20ca","ts":"2026-12-22T11:59:39.673Z","actor":"ci"}
 {"seq":351,"task_id":"DOC-27","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"69005ef41b56b459baa6ebab5ab32719b3280583","evidence_hash":"","ts":"2026-12-22T11:59:57.885Z","actor":"ci"}
 {"seq":352,"task_id":"DOC-26","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"9d48d60457621d5d056f339d65860efceea15171","evidence_hash":"","ts":"2026-12-22T12:01:28.394Z","actor":"ci"}
+{"seq":353,"task_id":"CHORE-9","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-22T12:02:06.069Z","actor":"7297112112121"}
