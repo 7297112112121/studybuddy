@@ -47,6 +47,7 @@ export const API_ROUTES = {
   adminModelConfigs: "/api/admin/model-configs",
   adminTools: "/api/admin/tools",
   adminObservabilitySessions: "/api/admin/observability/sessions",
+  adminObservabilityUsage: "/api/admin/observability/usage",
   internalObservabilityCalls: "/api/internal/observability/calls",
   presetAgents: "/api/admin/preset-agents",
   authRegister: "/api/auth/register",

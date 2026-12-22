@@ -8,8 +8,10 @@ import type { ApiErrorCode, ApiResult } from "@/config/error";
 import {
   observabilitySessionCallsViewSchema,
   observabilitySessionViewsSchema,
+  observabilityUsageSummarySchema,
   type ObservabilitySessionCallsView,
   type ObservabilitySessionView,
+  type ObservabilityUsageSummary,
 } from "@/feature/observability/validation";
 
 /** 读端点:管理员查询全部用户观测会话列表。 */
@@ -31,5 +33,16 @@ export function fetchObservabilitySessionCalls(
     apiAdminObservabilitySessionCalls(sessionId),
     undefined,
     observabilitySessionCallsViewSchema,
+  );
+}
+
+/** 读端点:管理员查询全部留存记录按来源与按模型用量汇总。 */
+export function fetchObservabilityUsageSummary(): Promise<
+  ApiResult<ObservabilityUsageSummary, ApiErrorCode>
+> {
+  return requestContractResult<ObservabilityUsageSummary>(
+    API_ROUTES.adminObservabilityUsage,
+    undefined,
+    observabilityUsageSummarySchema,
   );
 }
