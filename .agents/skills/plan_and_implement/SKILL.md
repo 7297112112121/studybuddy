@@ -8,7 +8,6 @@ discipline:
   - 代码目录.md
   - 接口测试纪律.md
   - e2e测试纪律.md
-  - SDD渐进式披露纪律.md
 ---
 
 # 计划与实现(plan_and_implement)
@@ -39,8 +38,6 @@ discipline:
 
 ## 流程
 
-流程档位、澄清预算与渐进加载按 [SDD渐进式披露纪律](../../rules/SDD渐进式披露纪律.md)(`.agents/rules/`,缺失即停询问开发者):档位读 proposal frontmatter `tier`;本技能澄清配额轻量档 0 次、普通档 1 次;执行第 N 步才读该步文件,不预读后续步骤。
-
 | # | 步骤 | 一句话 | 细则 |
 | - | ---- | ------ | ---- |
 | 0 | 前提校验与物料读取 | 功能分支与设计产出物齐备性校验,缺测试空壳/契约/实现计划即打回 | [references/steps/step-0.md](references/steps/step-0.md) |
@@ -48,8 +45,6 @@ discipline:
 | 2 | 按波次实现与边界控制 | 逐波 TDD 红→绿,主/子 Agent 分派与冲突熔断,整波全绿才开下一波 | [references/steps/step-2.md](references/steps/step-2.md) |
 | 3 | 收口验证 | 集成+E2E+dev 冒烟+静态验证,只跑本特性范围;输出经窄过滤收敛 | [references/steps/step-3.md](references/steps/step-3.md) |
 | 4 | 汇报与清理 | 对照波次表汇报,确认后删临时产物,提交/PR 归开发者 | [references/steps/step-4.md](references/steps/step-4.md) |
-
-**轻量档**:单波串行,主会话直做(不派子 Agent);计划批准门、TDD 纪律与收口门照常。
 
 ## 反模式对照表
 

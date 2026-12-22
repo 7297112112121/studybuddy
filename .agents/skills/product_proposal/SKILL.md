@@ -1,8 +1,6 @@
 ---
 name: product_proposal
 description: 将已批准的用户故事转化为经评审批准的 SDD proposal,批准后触发 /product_design。触发条件——用户要求编写/评审/批准 product proposal,或提供 story 要求进入 proposal 阶段。用户故事尚不存在或未经结构化时用 product_story,不应触发本技能。
-discipline:
-  - SDD渐进式披露纪律.md
 ---
 
 # 产品提案（product_proposal）
@@ -28,11 +26,9 @@ discipline:
 
 裁剪只裁步骤深度、不裁步骤；模板主文 1–4 节 + 附录 1–7 节固定，条件节（附录 5.2、第 7 节）无内容整节省略，其余不可删，不适用写「不适用/无」+ 理由；story.md 为真源，复述与 AC 原文不复制；「不做/延后」项不进第 4–7 步。
 
-按 [SDD渐进式披露纪律](../../rules/SDD渐进式披露纪律.md)（`.agents/rules/`，缺失即停询问开发者）：第 1 步复核档位写入 frontmatter `tier`；澄清配额 1 次；执行第 N 步才读该步文件与直链必读项；轻量档体量门见第 8 步。
-
 | # | 步骤 | 细则 |
 | - | ---- | ---- |
-| 1 | 输入校验与故事复述澄清（含档位复核） | [step-1](references/steps/step-1.md) |
+| 1 | 输入校验与故事复述澄清 | [step-1](references/steps/step-1.md) |
 | 2 | 现状与影响面复查（只写事实） | [step-2](references/steps/step-2.md) |
 | 3 | 范围决策（只写决策） | [step-3](references/steps/step-3.md) |
 | 4 | 业务建模（最小五项） | [step-4](references/steps/step-4.md) |
@@ -51,7 +47,7 @@ discipline:
 ## 输出物
 
 - `docs/product/AXY-<N>-<slug>/proposal.md` + `proposal-appendix.md`（模板 [proposal.md](templates/proposal.md) / [proposal-appendix.md](templates/proposal-appendix.md)）
-- 交接清单：业务约束/质量目标/风险清单/未决项 + 档位
+- 交接清单：业务约束/质量目标/风险清单/未决项
 
 ## 衔接技能
 
