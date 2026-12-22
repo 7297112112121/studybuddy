@@ -373,3 +373,4 @@
 {"seq":373,"task_id":"CI-7","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-22T16:22:15.554Z","actor":"7297112112121"}
 {"seq":374,"task_id":"CI-7","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"ee61e65b9de1f9e6ab256acb872bd843dd8b973e","evidence_hash":"bcdcc390338167b86ed4f1e4fa18e1143d3bcecb7bd7e72f7c2ba9b6ad45eeef","ts":"2026-12-22T16:35:53.538Z","actor":"ci"}
 {"seq":375,"task_id":"CI-7","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"60ddf72564bf1aa2a20ab82265a3abf9abeaf01f","evidence_hash":"","ts":"2026-12-22T16:40:29.373Z","actor":"ci"}
+{"seq":376,"task_id":"CI-8","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-22T16:50:04.180Z","actor":"7297112112121"}
