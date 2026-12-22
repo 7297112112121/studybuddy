@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ROUTES, apiBankQuestion } from "@/config/routes";
 
 describe("ROUTES 路由常量（边界 #7）", () => {
-  it("路径全集与现行契约一致(管理端五路由:Agent 设置+批改业务绑定+页面背景管理+模型配置+工具管理)", () => {
+  it("路径全集与现行契约一致(管理端六路由:Agent 设置+批改业务绑定+页面背景管理+模型配置+工具管理+AI 观测)", () => {
     expect(ROUTES).toEqual({
       login: "/login",
       register: "/register",
@@ -17,6 +17,7 @@ describe("ROUTES 路由常量（边界 #7）", () => {
       adminBackground: "/admin/background",
       adminModelConfigs: "/admin/model-configs",
       adminTools: "/admin/tools",
+      adminObservability: "/admin/observability",
       adminLogin: "/admin/login",
     });
   });

@@ -17,7 +17,8 @@
     "gradingBinding": "业务分配",
     "background": "页面背景管理",
     "modelConfigs": "模型配置",
-    "tools": "工具管理"
+    "tools": "工具管理",
+    "observability": "AI 观测"
   },
   "background": {
     "title": "页面背景管理",
@@ -314,5 +315,44 @@
     "confirmDesc": "确认后批改将按「{name}」执行;已在途的学生提交按其提交时刻的绑定为准。",
     "confirm": "确认",
     "cancel": "取消"
+  },
+  "observability": {
+    "title": "AI 观测",
+    "sessions": "会话列表",
+    "calls": "调用记录",
+    "selectSessionHint": "请选择左侧会话查看模型调用记录",
+    "empty": "暂无模型调用记录",
+    "callsEmpty": "该会话暂无模型调用记录",
+    "notFound": "会话已不存在或已过期清理",
+    "loadFailed": "加载失败",
+    "loading": "加载中",
+    "retry": "重试",
+    "missing": "未采集到",
+    "expand": "展开",
+    "collapse": "收起",
+    "source": "来源",
+    "user": "用户",
+    "lastCallAt": "最近调用时间",
+    "model": "模型",
+    "status": "完整性",
+    "statusComplete": "完整",
+    "statusIncomplete": "不完整",
+    "input": "输入",
+    "output": "输出",
+    "systemPrompt": "系统设定",
+    "historyMessages": "历史消息",
+    "toolDefinitions": "工具定义",
+    "inputThinking": "思考内容",
+    "toolCalls": "工具调用",
+    "toolResults": "工具结果",
+    "outputThinking": "输出思考",
+    "outputText": "输出文本",
+    "outputToolCalls": "输出工具调用",
+    "finishReason": "结束原因",
+    "sources": {
+      "chat": "对话",
+      "grading": "简答批改",
+      "memory": "长期记忆提取"
+    }
   }
 }

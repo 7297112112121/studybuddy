@@ -21,6 +21,7 @@ export const ROUTES = {
   adminBackground: "/admin/background",
   adminModelConfigs: "/admin/model-configs",
   adminTools: "/admin/tools",
+  adminObservability: "/admin/observability",
   adminLogin: "/admin/login",
 } as const;
 
@@ -45,6 +46,8 @@ export const API_ROUTES = {
   adminGradingBinding: "/api/admin/grading-binding",
   adminModelConfigs: "/api/admin/model-configs",
   adminTools: "/api/admin/tools",
+  adminObservabilitySessions: "/api/admin/observability/sessions",
+  internalObservabilityCalls: "/api/internal/observability/calls",
   presetAgents: "/api/admin/preset-agents",
   authRegister: "/api/auth/register",
   bankQuestions: "/api/bank/questions",
@@ -148,6 +151,11 @@ export function apiAdminAgentTools(agentId: string): Route {
 /** admin agent 发布端点（动态段 [agentId]）:发布/取消发布唯一转换通道。 */
 export function apiAdminAgentPublish(agentId: string): Route {
   return `/api/admin/agents/${encodeURIComponent(agentId)}/publish` as Route;
+}
+
+/** admin 观测会话调用记录端点（动态段 [sessionId]）:路径形状与会话 id 编码单点构造。 */
+export function apiAdminObservabilitySessionCalls(sessionId: string): Route {
+  return `/api/admin/observability/sessions/${encodeURIComponent(sessionId)}/calls` as Route;
 }
 
 /** 预定义实例化端点(动态段 [presetId]):添加即两步事务唯一通道(AXY-50)。 */

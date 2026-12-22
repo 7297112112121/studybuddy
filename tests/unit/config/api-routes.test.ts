@@ -12,6 +12,7 @@ import {
   apiAdminDispatchRule,
   apiAdminDispatchRuleEnabled,
   apiAdminModelConfig,
+  apiAdminObservabilitySessionCalls,
   apiAdminTool,
   apiAdminToolAffectedAgents,
   apiAdminToolState,
@@ -32,6 +33,8 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       adminGradingBinding: "/api/admin/grading-binding",
       adminModelConfigs: "/api/admin/model-configs",
       adminTools: "/api/admin/tools",
+      adminObservabilitySessions: "/api/admin/observability/sessions",
+      internalObservabilityCalls: "/api/internal/observability/calls",
       authRegister: "/api/auth/register",
       bankQuestions: "/api/bank/questions",
       bankRecommended: "/api/bank/recommended",
@@ -100,6 +103,12 @@ describe("动态段端点构造(encodeURIComponent 编码单点)", () => {
 
   it("apiAdminModelConfig 编码配置 id 落入 admin 模型配置动态段", () => {
     expect(apiAdminModelConfig("c/1")).toBe("/api/admin/model-configs/c%2F1");
+  });
+
+  it("apiAdminObservabilitySessionCalls 编码会话 id 并携带 /calls 后缀", () => {
+    expect(apiAdminObservabilitySessionCalls("s/1")).toBe(
+      "/api/admin/observability/sessions/s%2F1/calls",
+    );
   });
 
   it("apiAdminTool 编码工具 id 落入 admin 工具动态段", () => {

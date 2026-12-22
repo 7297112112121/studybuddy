@@ -11,6 +11,7 @@ export * from "../feature/calendar/infrastructure/db/calendar-schema";
 export * from "../feature/classroom/infrastructure/db/classroom-schema";
 export * from "../feature/dispatch/infrastructure/db/dispatch-rule-schema";
 export * from "../feature/model-config/infrastructure/db/model-config-schema";
+export * from "../feature/observability/infrastructure/db/observability-schema";
 export * from "../feature/plan/infrastructure/db/plan-schema";
 export * from "../feature/practice/infrastructure/db/practice-schema";
 export * from "../feature/preset-agent/infrastructure/db/preset-agent-schema";
