@@ -341,3 +341,4 @@
 {"seq":341,"task_id":"UI-4","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"f2f14b1e004365fbf1dc3a5f743a0fba1b8bd67c","evidence_hash":"","ts":"2026-12-22T10:19:39.048Z","actor":"ci"}
 {"seq":342,"task_id":"AXY-60","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"83c19174a0aa7dd48c3cc7993e17bddada4fcacb","evidence_hash":"1b6d711fe5bd3f1c9ce49056164a7b3e9e9c671e72f21cf6b10dce49fd8ac39c","ts":"2026-12-22T11:27:16.969Z","actor":"ci"}
 {"seq":343,"task_id":"AXY-60","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"d5fbd25fa13047f905bd0ad12a77c9ef2cbfa3f4","evidence_hash":"","ts":"2026-12-22T11:35:54.348Z","actor":"ci"}
+{"seq":344,"task_id":"FIX-15","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-22T11:36:17.063Z","actor":"7297112112121"}
