@@ -52,4 +52,5 @@ jobs:
             --type exited \
             --task-id "$TASK_ID" \
             --commit-sha "$COMMIT_SHA" \
-            --actor ci
+            --actor ci \
+            --if-absent

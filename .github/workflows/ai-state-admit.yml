@@ -62,4 +62,5 @@ jobs:
             --task-id "$TASK_ID" \
             --commit-sha "$HEAD_SHA" \
             --evidence-hash "$EVIDENCE_HASH" \
-            --actor ci
+            --actor ci \
+            --if-absent
