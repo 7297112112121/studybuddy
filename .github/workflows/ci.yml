@@ -340,6 +340,7 @@ jobs:
   e2e:
     name: E2E (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -416,8 +417,21 @@ jobs:
           ) &
           build_pid=$!
           (
-            npx playwright install --with-deps chromium \
-              > "$RUNNER_TEMP/playwright-install.log" 2>&1
+            install_ok=0
+            for attempt in 1 2 3; do
+              if timeout --kill-after=10 240 npx playwright install --with-deps chromium \
+                > "$RUNNER_TEMP/playwright-install.log" 2>&1; then
+                install_ok=1
+                break
+              fi
+              echo "Playwright 安装第 $attempt 次失败或超时"
+              if [ "$attempt" != "3" ]; then
+                sleep 5
+              fi
+            done
+            if [ "$install_ok" != "1" ]; then
+              exit 1
+            fi
           ) &
           pw_pid=$!
           echo "[prepare] 等待基础设施"
