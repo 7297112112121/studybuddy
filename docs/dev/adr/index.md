@@ -31,7 +31,7 @@ sidebar_position: 1
 | [0022](ci-secrets) | 2026-11-12 | CI 机密管理：分环境隔离与三层分界（已合并至 ADR-0018） | 已合并至 ADR-0018 |
 | [0025](client-data-layer) | 2026-11-23 | 客户端数据层：Route Handler + Server Actions（已取代，已合并至 ADR-0033） | 已合并至 ADR-0033 |
 | [0026](ci-path-filtering) | 2026-11-19 | CI 按变更路径裁剪：dorny/paths-filter（已合并至 ADR-0018） | 已合并至 ADR-0018 |
-| [0027](0027-deep-space-theme-background) | 2026-12-16（补录） | 深空主题与背景全站挂载：全站固定深空暗色主题 + 品牌色板派生语义 token + 背景层全站单源挂载（既往决策追溯补录，AXY-48 D-02） | 已接受 |
+| [0027](deep-space-theme-background) | 2026-12-16（补录） | 深空主题与背景全站挂载：全站固定深空暗色主题 + 品牌色板派生语义 token + 背景层全站单源挂载（既往决策追溯补录，AXY-48 D-02） | 已接受 |
 | [0029](agentscope) | 2026-11-23 | AI 服务（agent-service）技术栈：AgentScope 2.0 + Mem0 长期记忆 + 持久化边界 + httpx + pytest + RedisMessageBus（合并原 ADR-0032、0034、0038、0040、0041） | 已接受 |
 | [0030](sse-streaming) | 2026-11-23 | AI 流式链路：SSE 全链 + AI SDK UI 渲染（合并原 ADR-0031；不引入 WebSocket/gRPC） | 已接受 |
 | [0031](ai-sdk-ui) | 2026-11-23 | AI UI 流式渲染：AI SDK（已合并至 ADR-0030） | 已合并至 ADR-0030 |
@@ -44,19 +44,19 @@ sidebar_position: 1
 | [0038](agent-service-httpx) | 2026-11-30 | agent-service HTTP 发起库：httpx（已合并至 ADR-0029） | 已合并至 ADR-0029 |
 | [0039](chat-markdown-react-markdown) | 2026-12-02 | 聊天消息 markdown 渲染：react-markdown + remark-gfm（合并原 ADR-0049） | 已接受 |
 | [0040](agent-service-pytest) | 2026-12-08 | agent-service 测试基建：pytest + pytest-asyncio（已合并至 ADR-0029） | 已合并至 ADR-0029 |
-| [0041](0041-agent-service-redis-message-bus) | 2026-12-11 | agent-service 事件总线：RedisMessageBus（已合并至 ADR-0029） | 已合并至 ADR-0029 |
-| [0042](0042-codemirror-6-editor) | 2026-12-12 | 代码编辑器：CodeMirror 6（minimalSetup 显式装配；不引 React 包装器） | 已接受 |
-| [0043](0043-piston-code-execution) | 2026-12-13 | 代码执行环境与交互式运行通道：自托管 Piston + SSE+POST 与 connect 桥接（合并原 ADR-0044） | 已接受 |
-| [0044](0044-interactive-run-channel) | 2026-12-14 | 交互式运行通道：SSE 下行+POST 上行（已合并至 ADR-0043） | 已合并至 ADR-0043 |
-| [0045](0045-ai-state-event-stream) | 2026-12-15 | AI 开发状态事件流：ai-state 孤儿分支（已合并至 ADR-0018） | 已合并至 ADR-0018 |
-| [0046](0046-word-text-extraction) | 2026-12-16 | 聊天附件 word 文本提取：mammoth(.docx) + word-extractor(.doc OLE) 双库组合 | 已接受 |
-| [0047](0047-pnpm-package-manager) | 2026-12-17 | 包管理器：pnpm 12（packageManager 钉 12.29.0；pnpm-workspace.yaml 为设置真源；pnpm-lock.yaml 接替 package-lock.json 进依赖文件纪律） | 已接受 |
-| [0048](0048-ci-tiered-pipeline) | 2026-12-19 | CI 三档变更门控与并行阶段流水线（已合并至 ADR-0018） | 已合并至 ADR-0018 |
-| [0049](0049-chat-markdown-gfm) | 2026-12-20 | 聊天消息 markdown 渲染启用 GFM：remark-gfm（已合并至 ADR-0039） | 已合并至 ADR-0039 |
-| [0050](0050-ai-observability-self-built-context-snapshot) | 2026-12-21 | AI 可观测：自研模型调用上下文快照并集成管理端（不引外部平台/新容器；仅完整 token 上下文，不做成本计算） | 已接受 |
-| [0051](0051-biome-replace-eslint-prettier) | 2026-12-23 | 代码规范：Biome 替代 ESLint + Prettier（单工具 lint + 格式化，关闭 organizeImports，记录未覆盖规则） | 已接受 |
-| [0052](0052-typescript-7-native-compiler) | 2026-12-23 | TypeScript 升级至 7.1.2（原生编译器；根应用与 studybuddyui，website 保持 6.x） | 已接受 |
-| [0053](0053-pdf-text-extraction) | 2026-12-23 | 课表 PDF 文本提取：pdfjs-dist 6.5.438（Node legacy 构建 + 本地 cMaps/标准字体；坐标经 viewport 变换归一） | 已接受 |
+| [0041](agent-service-redis-message-bus) | 2026-12-11 | agent-service 事件总线：RedisMessageBus（已合并至 ADR-0029） | 已合并至 ADR-0029 |
+| [0042](codemirror-6-editor) | 2026-12-12 | 代码编辑器：CodeMirror 6（minimalSetup 显式装配；不引 React 包装器） | 已接受 |
+| [0043](piston-code-execution) | 2026-12-13 | 代码执行环境与交互式运行通道：自托管 Piston + SSE+POST 与 connect 桥接（合并原 ADR-0044） | 已接受 |
+| [0044](interactive-run-channel) | 2026-12-14 | 交互式运行通道：SSE 下行+POST 上行（已合并至 ADR-0043） | 已合并至 ADR-0043 |
+| [0045](ai-state-event-stream) | 2026-12-15 | AI 开发状态事件流：ai-state 孤儿分支（已合并至 ADR-0018） | 已合并至 ADR-0018 |
+| [0046](word-text-extraction) | 2026-12-16 | 聊天附件 word 文本提取：mammoth(.docx) + word-extractor(.doc OLE) 双库组合 | 已接受 |
+| [0047](pnpm-package-manager) | 2026-12-17 | 包管理器：pnpm 12（packageManager 钉 12.29.0；pnpm-workspace.yaml 为设置真源；pnpm-lock.yaml 接替 package-lock.json 进依赖文件纪律） | 已接受 |
+| [0048](ci-tiered-pipeline) | 2026-12-19 | CI 三档变更门控与并行阶段流水线（已合并至 ADR-0018） | 已合并至 ADR-0018 |
+| [0049](chat-markdown-gfm) | 2026-12-20 | 聊天消息 markdown 渲染启用 GFM：remark-gfm（已合并至 ADR-0039） | 已合并至 ADR-0039 |
+| [0050](ai-observability-self-built-context-snapshot) | 2026-12-21 | AI 可观测：自研模型调用上下文快照并集成管理端（不引外部平台/新容器；仅完整 token 上下文，不做成本计算） | 已接受 |
+| [0051](biome-replace-eslint-prettier) | 2026-12-23 | 代码规范：Biome 替代 ESLint + Prettier（单工具 lint + 格式化，关闭 organizeImports，记录未覆盖规则） | 已接受 |
+| [0052](typescript-7-native-compiler) | 2026-12-23 | TypeScript 升级至 7.1.2（原生编译器；根应用与 studybuddyui，website 保持 6.x） | 已接受 |
+| [0053](pdf-text-extraction) | 2026-12-23 | 课表 PDF 文本提取：pdfjs-dist 6.5.438（Node legacy 构建 + 本地 cMaps/标准字体；坐标经 viewport 变换归一） | 已接受 |
 
 ## 现行技术栈速查
 
@@ -67,8 +67,8 @@ sidebar_position: 1
 | [0004](shadcn-ui) | shadcn/ui | 组件源码复制进仓库，不整体升级、只按需 diff 上游 | 新增组件或同步上游时 |
 | [0006](drizzle-orm) | Drizzle ORM | 迁移经 drizzle-kit 生成 SQL 入库评审，禁手改 | rename 等破坏性变更需核对 SQL 时 |
 | [0010](i18n) | next-intl | 单语言无路由前缀，缓存键必须含语言维度防串语言 | 需迁 `[lang]` 前缀或升级 Next 时 |
-| [0051](0051-biome-replace-eslint-prettier) | Biome | lint 与格式化统一由 `biome.json` 承载（`preset: none` + 迁移规则）；关闭 `organizeImports`；formatter 对齐原 Prettier 选项；版本精确钉；未覆盖的 Next 专属与 React Compiler 规则见 ADR | 新增/调整 lint 规则、升级 Biome、格式化差异或补位未覆盖规则时 |
-| [0052](0052-typescript-7-native-compiler) | TypeScript 7.1 | 根应用与 `studybuddyui` 精确钉 `7.1.2`；Next 走默认 `useTypeScriptCli`；不装 TS 6 兼容别名；`website` 保持 6.x；Biome 语法基线为 TS 5.9/ES2024 | 升级 TypeScript、引入新语法、Next/工具链依赖 TS API 或改造 website 时 |
+| [0051](biome-replace-eslint-prettier) | Biome | lint 与格式化统一由 `biome.json` 承载（`preset: none` + 迁移规则）；关闭 `organizeImports`；formatter 对齐原 Prettier 选项；版本精确钉；未覆盖的 Next 专属与 React Compiler 规则见 ADR | 新增/调整 lint 规则、升级 Biome、格式化差异或补位未覆盖规则时 |
+| [0052](typescript-7-native-compiler) | TypeScript 7.1 | 根应用与 `studybuddyui` 精确钉 `7.1.2`；Next 走默认 `useTypeScriptCli`；不装 TS 6 兼容别名；`website` 保持 6.x；Biome 语法基线为 TS 5.9/ES2024 | 升级 TypeScript、引入新语法、Next/工具链依赖 TS API 或改造 website 时 |
 | [0012](vitest) | Vitest + coverage-v8 + StrykerJS | 异步 Server Components 不做单测，留 E2E 补位；coverage provider 与 vitest 钉同版本、升级必须同步；变异 core 与 vitest-runner 版本互钉、只跑单测轨、报告零外发、CI 独立 job 在 mutation.yml 增量跑 | mock next/* 或测 RSC、改覆盖率配置/变异 job 或升级 vitest/Stryker 时 |
 | [0013](better-auth) | Better Auth | 会话 / 用户表落自有 PG（drizzleAdapter 同库迁移），守卫经 `auth.api.getSession` | 启新插件或改安全配置时 |
 | [0016](docker-compose) | Docker Compose 基础设施栈 | 单机 compose 编排，镜像钉版本禁 latest，应用服务保持无状态，内部只绑内网；PostgreSQL 17 + pgvector 为唯一持久化主库（不引独立向量库）；Redis 7 只存可重建/可过期数据，持久化事实以 PG 为准；SeaweedFS 只走 S3 兼容 API + 预签名直传 | 多机扩容、反向代理选型、换存储引擎、高级 S3 特性或升级 PG/Redis 时 |
@@ -79,9 +79,9 @@ sidebar_position: 1
 | [0033](store-centric-data-layer) | store 居中数据层（zustand） | 业务组件只订阅 store，全部读写经统一接口（自写 Route Handler）进出，RSC 不直读服务层；持有层 zustand v5 切片、选择器订阅 + shallow；持久偏好走 URL / localStorage；错误经判别联合返回不抛裸异常；不引入 TanStack Query/SWR | 对接新业务域读写、处理 store 失效编排或评估客户端缓存库时 |
 | [0035](pino-logging) | pino | 服务端留痕唯一载体：JSON 行写 stdout，级别经 LOG_LEVEL 调节；不启用 transport/pretty；客户端留痕仍 console.error | 改日志形态、接观测平台或日志收集时 |
 | [0039](chat-markdown-react-markdown) | react-markdown + remark-gfm | markdown 渲染唯一经 react-markdown；不启用 rehype-raw（裸 HTML 转义）；样式经 components 映射手写 Tailwind 不引 typography 插件；仅 assistant 气泡渲染；GFM 经 remark-gfm 启用（表格/删除线/待办清单/自动链接） | 换渲染库、改 GFM 插件或调安全边界时 |
-| [0042](0042-codemirror-6-editor) | CodeMirror 6 | minimalSetup + 显式扩展限定功能面（自动缩进/高亮/软换行），不启用 autocomplete/closeBrackets/折叠；不引 React 包装器，自写容器持有 EditorView 生命周期；版本钉 minor，跨 minor 升级先核对 breaking change | 写编辑器扩展、调装配面或升级 CodeMirror 时 |
-| [0043](0043-piston-code-execution) | 自托管 Piston + 交互运行通道 | 执行唯一经 Piston HTTP API（run_timeout=10s、run_memory_limit 显式设定），四档语言全支持；compose 独立服务 privileged 仅内网，镜像钉 tag，禁公共执行 API；交互运行下行 SSE+上行 POST，Next 经 /api/v2/connect WS 桥接（Node 内建客户端，Node≥22）；run_cpu_time=10s 承载累计执行上限，等待输入为呈现级判定，不改 chat SSE 通道 | 写执行/交互链路、调超时限额、部署 Piston 或升级镜像时 |
-| [0046](0046-word-text-extraction) | word 文本提取 | .docx 唯一经 mammoth（extractRawText），.doc 唯一经 word-extractor（getBody），版本钉 minor；解析包 try/catch，抛错归 failed 失败态不阻断消息；接入面唯一 extractAttachmentText | 回填 word 解析、调失败兜底或升级解析库时 |
-| [0047](0047-pnpm-package-manager) | pnpm 12 | packageManager 钉 12.29.0，跨 major 升级先核对迁移指南；工作区与设置真源 pnpm-workspace.yaml（不读 package.json#pnpm 与非 auth .npmrc）；装依赖一律 --frozen-lockfile；lockfile 进依赖文件独立分支纪律；CI 引入唯一经 pnpm/action-setup 钉 SHA | 迁移 lockfile、调 workspace 设置或升级 pnpm 时 |
-| [0050](0050-ai-observability-self-built-context-snapshot) | 自研模型调用上下文快照 | 仅采集模型调用完整 token 上下文并集成管理端；不引入外部可观测平台或新容器；不做成本计算；采集不得阻塞对话，失败可丢弃；存储与数据流原则由后续 proposal 裁决，不得默认突破 ADR-0029 | 新增模型调用采集、快照存储/查询或管理端查看页时 |
-| [0053](0053-pdf-text-extraction) | 课表 PDF 文本提取 | 唯一经 pdfjs-dist 6.5.438 Node legacy 构建提取（`cmaps`/`standard_fonts` 本地资源、viewport 变换归一坐标）；版本精确钉；`serverExternalPackages` + `outputFileTracingIncludes` 追踪资源；接入面唯一 `extractPdfPageTexts` | 换提取库、调整资源追踪、升级 pdfjs-dist 或扩展版式时 |
+| [0042](codemirror-6-editor) | CodeMirror 6 | minimalSetup + 显式扩展限定功能面（自动缩进/高亮/软换行），不启用 autocomplete/closeBrackets/折叠；不引 React 包装器，自写容器持有 EditorView 生命周期；版本钉 minor，跨 minor 升级先核对 breaking change | 写编辑器扩展、调装配面或升级 CodeMirror 时 |
+| [0043](piston-code-execution) | 自托管 Piston + 交互运行通道 | 执行唯一经 Piston HTTP API（run_timeout=10s、run_memory_limit 显式设定），四档语言全支持；compose 独立服务 privileged 仅内网，镜像钉 tag，禁公共执行 API；交互运行下行 SSE+上行 POST，Next 经 /api/v2/connect WS 桥接（Node 内建客户端，Node≥22）；run_cpu_time=10s 承载累计执行上限，等待输入为呈现级判定，不改 chat SSE 通道 | 写执行/交互链路、调超时限额、部署 Piston 或升级镜像时 |
+| [0046](word-text-extraction) | word 文本提取 | .docx 唯一经 mammoth（extractRawText），.doc 唯一经 word-extractor（getBody），版本钉 minor；解析包 try/catch，抛错归 failed 失败态不阻断消息；接入面唯一 extractAttachmentText | 回填 word 解析、调失败兜底或升级解析库时 |
+| [0047](pnpm-package-manager) | pnpm 12 | packageManager 钉 12.29.0，跨 major 升级先核对迁移指南；工作区与设置真源 pnpm-workspace.yaml（不读 package.json#pnpm 与非 auth .npmrc）；装依赖一律 --frozen-lockfile；lockfile 进依赖文件独立分支纪律；CI 引入唯一经 pnpm/action-setup 钉 SHA | 迁移 lockfile、调 workspace 设置或升级 pnpm 时 |
+| [0050](ai-observability-self-built-context-snapshot) | 自研模型调用上下文快照 | 仅采集模型调用完整 token 上下文并集成管理端；不引入外部可观测平台或新容器；不做成本计算；采集不得阻塞对话，失败可丢弃；存储与数据流原则由后续 proposal 裁决，不得默认突破 ADR-0029 | 新增模型调用采集、快照存储/查询或管理端查看页时 |
+| [0053](pdf-text-extraction) | 课表 PDF 文本提取 | 唯一经 pdfjs-dist 6.5.438 Node legacy 构建提取（`cmaps`/`standard_fonts` 本地资源、viewport 变换归一坐标）；版本精确钉；`serverExternalPackages` + `outputFileTracingIncludes` 追踪资源；接入面唯一 `extractPdfPageTexts` | 换提取库、调整资源追踪、升级 pdfjs-dist 或扩展版式时 |

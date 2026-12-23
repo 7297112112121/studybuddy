@@ -75,7 +75,7 @@ normative_language: zh-CN
 | 2 | AI 按答案要点批改,判定+逐点点评 | 未实现 | 批改输入契约已备:题库简答题必带答案要点(≤10 条×200 字,bank/validation.ts:30-31,58-66,92-93),题目读载荷含 answer+keyPoints(validation.ts:136-140) | 无 AI 批改链路与回执呈现 |
 | 3 | AI 能力承载面 | 部分具备 | agent-service 为 AgentScope 框架 app(会话流+工具组+事件桥,app.py:68-78);Next 半边 src/share/ai/agent-client.ts(触发聊天/列 agent/订阅会话事件流);内部工具 18 个(calendar 4/plan 7/classroom 6/quiz 1,registry.py:53-89);quiz 工具先例完整(server_quiz.py+QuizEventBridgeMiddleware+tool 表种子) | 非对话页面触发的 AI 调用无先例:classroom run 为 Piston 代码执行(interactive-run.ts),非模型调用;通道形态待定(C-6) |
 | 4 | 未答全/答错连同 AI 判定与要点记错题 | 部分实现 | 错题记录单表已落(practice-schema.ts:51-74),判定事务内逐次写入、快照承载(题型/题干/选项/正确答案/userAnswer);无 AI 判定与要点字段;简答题 keyPoints 未进快照 | 缺主观批改载荷扩展 |
-| 5 | 进度可续、保留批改结果 | 部分实现 | 进度单行表(userId+subject+chapter 唯一,单行后写覆盖),answered 为 {questionId, result} jsonb(practice-schema.ts:28-44);判定结果取值域仅 correct/wrong 二值(validation.ts:15) | 三值判定超出取值域;jsonb 结构本身可承载扩展 |
+| 5 | 进度可续、保留批改结果 | 部分实现 | 进度单行表(userId+subject+chapter 唯一,单行后写覆盖),answered 为 \{questionId, result\} jsonb(practice-schema.ts:28-44);判定结果取值域仅 correct/wrong 二值(validation.ts:15) | 三值判定超出取值域;jsonb 结构本身可承载扩展 |
 | 6 | 空章节提示指引 | 部分实现 | 空章抛 PRACTICE_CHAPTER_EMPTY、前端空态指引已落(AXY-45 AC-4);但空章判定只计客观题(service.ts:80-92)——只有简答题的章节会被误判为空 | 空章口径按题型集合修正 |
 | 7 | 批改失败重试、答案保留 | 部分实现 | 作答失败保留/重试先例已落(AXY-45 AC-5,store 失败落态);作答入参上限现值 500 字(validation.ts:20) | 批改为 AI 调用非同步比对,等待态/重试形态无先例;作答文本上限待扩(C-8) |
 

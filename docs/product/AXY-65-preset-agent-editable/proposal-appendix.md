@@ -30,7 +30,7 @@ normative_language: zh-CN
 | # | story 中的能力 | 现状 | 证据（模块/文件/文档） | 差距说明 |
 | - | -------------- | ---- | ---------------------- | -------- |
 | 1 | AC-1 预定义实例全部配置可编辑（名称/系统提示词/对话配置/工具/模型绑定） | 冲突 | `src/feature/admin/presentation/components/AgentConfigForm.tsx:34-38,46,59,66,81,88,96,108`；`AgentBasicFields.tsx:35-38,47,114`；`AgentTuningNumberFields.tsx:66`；`AgentTuningContextFields.tsx:60,79`；`AgentInviteConfigFields.tsx:40,59`；`AgentDangerousSection` 接收 `disabled || presetLock` | 预定义实例 `presetLock` 锁定除模型绑定外的全部字段；`AgentConfigForm` 白名单提示只读 |
-| 2 | AC-1 长期记忆开关可编辑 | 冲突 | `src/app/api/admin/agents/route.ts:53-56`（预定义实例 `memoryEnabled` 固定 false）；`AgentBasicFields.tsx:99`（`disabled={disabled \\|\\| presetLock}`）；`src/app/api/admin/agents/[id]/route.ts:45-47`（普通 agent 支持保存） | 读取固定关闭且表单禁改 |
+| 2 | AC-1 长期记忆开关可编辑 | 冲突 | `src/app/api/admin/agents/route.ts:53-56`（预定义实例 `memoryEnabled` 固定 false）；`AgentBasicFields.tsx:99`（`disabled={disabled \|\| presetLock}`）；`src/app/api/admin/agents/[id]/route.ts:45-47`（普通 agent 支持保存） | 读取固定关闭且表单禁改 |
 | 3 | AC-2 保存后配置持久 | 部分实现 | `src/app/api/admin/agents/[id]/route.ts:38-50`（普通 agent 走 `adminUpdateAgent`+绑定+记忆开关；预定义实例在 :40-42 抛 `PRESET_IMMUTABLE`）；`src/feature/admin/presentation/store/agent-slice.ts:72-95`（预定义实例保存只走模型换绑） | 普通 agent 已实现；预定义实例保存链被拦截 |
 | 4 | AC-3 修改并发布后学生侧按新配置执行 | 已实现 | AXY-31 发布状态与发布流程；AXY-62 对话按最新配置执行；`src/feature/agent-publish/**` | 机制存在，预定义实例当前因不可修改不可达 |
 | 5 | AC-4 修改后保留预定义来源身份与分组 | 已实现 | `src/app/api/admin/agents/route.ts:51-52`（`isPreset` 由登记表合并）；`AgentManagerListColumn.tsx:29-30`（预定义分组）；`src/feature/preset-agent/application/usecases/queries.ts:44-60`；`preset-agent-schema.ts:16-35` | 来源登记只由添加/删除维护，配置更新不触碰 |
