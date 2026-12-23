@@ -19,6 +19,14 @@ pnpm db:migrate
 ```
 
 **新树库必空,必须迁移**;跳过迁移 → 业务接口 500。迁移目标为步骤 1 读出的 `studybuddy_w<N>`,误连其他库即停。
+建树脚本已在依赖安装后自动执行迁移与种子 SQL(`scripts/seeds/dev-user.sql`,种子账户 `海渝` / `123456asd`);若建树用了 `--no-install` 或迁移/种子自检 FAIL,树根补跑:
+
+```bash
+pnpm db:migrate
+docker exec -i studybuddy-postgres psql -U studybuddy -d "studybuddy_w<N>" -v ON_ERROR_STOP=1 < scripts/seeds/dev-user.sql
+```
+
+
 
 ## DoD
 

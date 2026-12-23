@@ -29,7 +29,7 @@ description: 分支门禁技能(创建侧)——为故事/任务创建独立工�
 | 步骤 | 一句话 | 细则 |
 | --- | --- | --- |
 | 1 | 按映射表核对流程路线与准入依据,向开发者报齐分支名/基分支/内容/负责人确认(编号可省略由脚本自动取号) | [references/steps/step-1.md](references/steps/step-1.md) |
-| 2 | 跑 new-worktree.sh:自动完成占用双查/取号/基分支拉齐/建树/端口库分配/依赖安装/推送与登记等待/自检输出 | [references/steps/step-2.md](references/steps/step-2.md) |
+| 2 | 跑 new-worktree.sh:自动完成占用双查/取号/基分支拉齐/建树/端口库分配/依赖安装/迁移与种子账户/推送与登记等待/自检输出 | [references/steps/step-2.md](references/steps/step-2.md) |
 | 3 | 核对脚本自检 PASS/FAIL,检查属主窗口冲突,汇报树路径/分支/端口/库名与资源纪律 | [references/steps/step-3.md](references/steps/step-3.md) |
 
 ## 合理化对照表
