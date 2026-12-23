@@ -20,7 +20,7 @@
       "name": "Next.js: dev 调试 (server)",
       "type": "node-terminal",
       "request": "launch",
-      "command": "npm run dev -- --inspect",
+      "command": "pnpm run dev --inspect",
       "cwd": "${workspaceFolder}",
       "skipFiles": ["<node_internals>/**"]
     }
