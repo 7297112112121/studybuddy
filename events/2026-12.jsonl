@@ -427,3 +427,4 @@
 {"seq":428,"task_id":"CI-10","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"2557f0258eba2c07aa682bd008e87911df71244d","evidence_hash":"","ts":"2026-12-23T12:53:18.905Z","actor":"ci"}
 {"seq":429,"task_id":"CI-9","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"a5267f33cc6077771a8fac20f2b4e390402889a0","evidence_hash":"00cd43bddadb6e4dacdf768d870277313f02e2a44a5ff5f7bd7d01c3b01ffbc0","ts":"2026-12-23T12:58:27.998Z","actor":"ci"}
 {"seq":430,"task_id":"CI-9","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"91e329cb15f293d1456ab207fc3325e1cc2f8f95","evidence_hash":"","ts":"2026-12-23T13:02:20.854Z","actor":"ci"}
+{"seq":431,"task_id":"SKILL-34","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-23T13:09:54.748Z","actor":"7297112112121"}
