@@ -444,3 +444,4 @@
 {"seq":445,"task_id":"CHORE-14","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"3e6ba9c130612d8e6cb39df1444fc5ad037695d7","evidence_hash":"74a19bb5813b611896b7f27fdd426210b5b77baabd7165a7d249e9938f14a15c","ts":"2026-12-23T15:41:06.515Z","actor":"ci"}
 {"seq":446,"task_id":"CHORE-14","type":"exited","from_state":"admitted","to_state":"exited","stage":"","commit_sha":"3bd126798d42fe426fd12e68b9c37f70f491cd5e","evidence_hash":"","ts":"2026-12-23T15:42:18.135Z","actor":"ci"}
 {"seq":447,"task_id":"FIX-20","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-23T15:50:35.110Z","actor":"7297112112121"}
+{"seq":448,"task_id":"SKILL-35","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-23T15:51:31.257Z","actor":"7297112112121"}
