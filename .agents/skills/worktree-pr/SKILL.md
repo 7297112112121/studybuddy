@@ -1,6 +1,6 @@
 ---
 name: worktree-pr
-description: 分支门禁技能(收束侧)——阶段性工作完成、需要合并回基分支(默认 master)并回收工作树时使用,统一收口推送 PR、squash merge、删分支、树回收与 ai-state 准出核对。触发语如「收掉这个树」「合并这个分支然后删树」。仅在主工作树执行;流程未到结束标志(如 feat 的 proposal/design 未批准)时不应触发;半程操作不走本技能。
+description: 分支门禁技能(收束侧)——阶段性工作完成、需要合并回基分支(默认 master)并回收工作树时使用,统一收口推送 PR、squash merge、删分支、树回收与 ai-state 准出核对。触发语如「收掉这个树」「合并这个分支然后删树」。仅在主工作树执行;流程未到结束标志(如 feat 的 proposal/design 未批准、验收未完成)时不应触发;半程操作不走本技能。
 ---
 
 # 工作树收束(worktree-pr)
@@ -49,5 +49,5 @@ description: 分支门禁技能(收束侧)——阶段性工作完成、需要�
 
 ## 关联技能
 
-- 前置:分支内容已完工(proposal/design 批准或实现收口),触发时机由流程衔接点指认。
+- 前置:分支内容已完工(proposal/design 批准、实现收口及 feat 的 product_acceptance 验收完成),触发时机由流程衔接点指认。
 - 后置:全部活跃树按 AGENTS.md 纪律 rebase origin/master;

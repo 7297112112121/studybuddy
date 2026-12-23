@@ -40,5 +40,6 @@ description: 当开发者要求对已收束/已中断的任务或会话做复盘
 
 ## 关联技能
 
+- 前置:feat 故事链路中 `product_acceptance` 验收完成后可选触发复盘(见研发流程纪律分支流程映射)。
 - 输入来源:worktree-pr step-7 交接块(`handoff/<TASK-ID>.md`)、ai-state 事件流 trace、incident 文档、开发者口述。
 - 后置:规则晋级走 SKILL-N(skill_create)/DOC-N 分支;技能改造归 skill_optimize;新流程承载归 skill_create;缺陷修复归 bug_fix。
