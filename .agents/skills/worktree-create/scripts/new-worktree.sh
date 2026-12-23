@@ -100,7 +100,7 @@ task_id=$(printf '%s' "$name" | sed -nE 's/^([A-Z]+-[0-9]+)(-.*)?$/\1/p')
 
 wt_path="../$wt_name"
 
-# 前置占用双查:worktree list(分支/树名) + 事件流(编号是否已在册)
+# 前置占用双查:worktree list(分支/树名) + 事件流(已准出/已准入在途拒绝;待准入 pending 允许)
 wt_list=$(git worktree list --porcelain)
 if grep -qE "^branch refs/heads/${branch}$" <<<"$wt_list"; then
   die "分支已被工作树占用:$branch(先 git worktree list 核对,或收束既有树)"
@@ -110,8 +110,12 @@ if grep -qE "^worktree .*/${wt_name}$" <<<"$wt_list"; then
 fi
 if command -v node >/dev/null 2>&1 && [[ -f scripts/ai-state/replay.mjs ]]; then
   trace_out=$(node scripts/ai-state/replay.mjs trace "$task_id" 2>/dev/null || true)
-  if grep -q '"task_id"' <<<"$trace_out"; then
-    die "任务编号 $task_id 已在事件流在册(禁止重复建树/撞号):先 node scripts/ai-state/replay.mjs trace $task_id 核对"
+  if grep -q '"to_state":"exited"' <<<"$trace_out"; then
+    die "任务编号 $task_id 已在事件流准出(禁止重复建树/撞号):先 node scripts/ai-state/replay.mjs trace $task_id 核对"
+  elif grep -q '"to_state":"admitted"' <<<"$trace_out"; then
+    die "任务编号 $task_id 已准入在途(禁止重复建树/撞号):先 node scripts/ai-state/replay.mjs trace $task_id 核对"
+  elif grep -q '"task_id"' <<<"$trace_out"; then
+    echo "说明:任务编号 $task_id 为待准入(pending),无活跃分支/树,允许建树" >&2
   elif ! grep -q '事件流中无' <<<"$trace_out"; then
     echo "警告:事件流占用核对未取得结果(网络或脚本异常),继续建树;登记由状态机拒绝兜底" >&2
   fi
@@ -253,7 +257,7 @@ fi
 
 echo "自检:"
 pass "主树执行"
-pass "分支/树名占用与事件流双查($task_id 不在册)"
+pass "分支/树名占用与事件流双查($task_id 未准出/未准入在途)"
 pass "基分支拉齐(基分支=$base,起点=$start_ref@$start_sha)"
 
 if awk -F'\t' -v n="$wt_name" '$1==n' "$RECORD_FILE" | grep -q .; then

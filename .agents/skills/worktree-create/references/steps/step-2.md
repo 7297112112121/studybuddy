@@ -13,7 +13,7 @@ bash .agents/skills/worktree-create/scripts/new-worktree.sh skill:<slug>        
 - 未带编号的 `<prefix>:<slug>` 经 `replay.mjs next-id <TYPE>` 自动取号;带 `<TYPE>-N-<slug>` 直接使用。
 
 脚本自动完成(不必手工执行):
-- 前置占用双查:分支/树名 `git worktree list` 核对 + 任务编号事件流在册核对;
+- 前置占用双查:分支/树名 `git worktree list` 核对 + 任务编号事件流核对(已准出/已准入在途拒绝,pending 允许);
 - 基分支拉齐:`git fetch origin <基分支>`,主树位于基分支时 `git merge --ff-only origin/<基分支>`,新分支以 `origin/<基分支>` 为最新起点(无需手工 `git pull`/`git fetch`);
 - 建分支建树;业务树分配端口/库名/Redis db(端口池 3100-3109/8100-8109,库名 studybuddy_w<N>/studybuddy_agent_w<N>,Redis db 取未用最小编号;PG/Redis 共享 compose.dev.yaml infra)、写 `.env` 五项、登记 `.worktree-ports`(末列基分支,收束侧回读作 PR 目标);docs 树写记录行(端口/库列空,第 6 列基分支);
 - 业务树 `pnpm install --frozen-lockfile` 与 agent-service 内 `uv sync --system-certs`;
