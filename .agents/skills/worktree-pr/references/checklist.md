@@ -8,7 +8,7 @@
 - [ ] 独立树:双库已删(`studybuddy_w<N>`/`studybuddy_agent_w<N>`;docs 树无库名编号跳过)
 - [ ] 本地分支与远程分支已删
 - [ ] 基分支为 master 时主树在 master 且与 origin/master 拉齐;非 master 时基分支远端引用已拉齐
-- [ ] exited 事件已在事件流(dependabot 等无编号分支不适用)
+- [ ] TaskView 状态已为 exited(dependabot 等无编号分支不适用)
 - [ ] 收尾报告已输出(PR 链接、squash 提交、已删分支/库、基分支 HEAD、ready 可准入队列)
 
 ## 人工核对项

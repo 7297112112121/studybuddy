@@ -10,4 +10,4 @@
 - **完成标准**：story 的每条能力在矩阵中有现状判定与证据；无相关项时写「无」并说明检索范围。
 - **边界**：本步**只写事实**，禁止出现「所以我们应该 / 本期只做」等决策语句——那是第 3 步的事。
 
-**依赖门控**：deps_declared 所列上游故事未准出（exited）时本步不得启动（`node scripts/ai-state/replay.mjs ready` 核对；SKILL.md 硬门禁 8）。
+**依赖门控**：TaskView 依赖图所列上游故事未准出（exited）时本步不得启动（`node scripts/taskview/query.mjs ready` 核对；SKILL.md 硬门禁 8）。

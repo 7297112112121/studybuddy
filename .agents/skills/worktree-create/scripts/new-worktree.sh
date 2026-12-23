@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # worktree 一站式创建:前置占用双查/自动取号/基分支拉齐 → 建分支建树 → 端口与库名分配(.env 五项/.worktree-ports)
-# → 依赖安装 → 数据库迁移与种子账户 → 推送分支与事件流登记等待 → 自检 PASS/FAIL 输出。
+# → 依赖安装 → 数据库迁移与种子账户 → 推送分支与 TaskView 登记 → 自检 PASS/FAIL 输出。
 # 端口逻辑:自建端口池(Next 3100-3109,agent-service 8100-8109)→ 剔除记录文件中已被
 # 其他工作树登记的端口 → netstat 实测本机占用再剔除 → 取首个空闲;全占用报「端口列表耗尽」。
 # 用法(仅主树可调用,其他树调用报错退出):
@@ -10,9 +10,9 @@
 #   bash .agents/skills/worktree-create/scripts/new-worktree.sh chore:CHORE-1-foo        → chore/CHORE-1-foo(分配端口/库)
 #   bash .agents/skills/worktree-create/scripts/new-worktree.sh skill:foo                → 自动取号 skill/SKILL-<N>-foo
 #   前缀白名单:chore/fix/refactor/perf/skill/ci/ui,其余前缀报错退出;dependabot 为机器人自动分支,不经本脚本建树。
-#   未带编号的 <prefix>:<slug> 经 node scripts/ai-state/replay.mjs next-id <TYPE> 自动取号;<prefix>:<TYPE>-N-<slug> 直接使用(兼容旧用法)。
+#   未带编号的 <prefix>:<slug> 经 node scripts/taskview/numbering.mjs next-id <TYPE> 自动取号;<prefix>:<TYPE>-N-<slug> 直接使用(兼容旧用法)。
 # 选项:
-#   --no-push     跳过分支推送与事件流登记等待
+#   --no-push     跳过分支推送与 TaskView 登记
 #   --no-install  跳过 pnpm install --frozen-lockfile、agent-service 内 uv sync --system-certs 与数据库迁移/种子
 # 末位可选位置参数 <基分支>:新分支的基分支,默认 master;非 master 基分支属特殊必要,须经开发者确认后传入。
 # 基分支拉齐由脚本自动完成(git fetch origin <基分支> + 主树位于基分支时 merge --ff-only),以 origin/<基分支> 为起点。
@@ -46,14 +46,14 @@ done
 set -- ${pos[@]+"${pos[@]}"}
 [[ $# -ge 1 ]] || die "用法:bash .agents/skills/worktree-create/scripts/new-worktree.sh <AXY-N> <slug> | docs:|chore:|fix:|refactor:|perf:|skill:|ci:|ui:<slug> [基分支] [--no-push] [--no-install]"
 
-# 自动取号:未带编号的 <slug> 经 replay.mjs next-id <TYPE> 取 max+1;带编号(<TYPE>-N-<slug>)直接使用
+# 自动取号:未带编号的 <slug> 经 taskview/numbering.mjs next-id <TYPE> 取 max+1;带编号(<TYPE>-N-<slug>)直接使用
 declare -A id_of=([docs]=DOC [chore]=CHORE [fix]=FIX [refactor]=REF [perf]=PERF [skill]=SKILL [ci]=CI [ui]=UI)
 resolve_name() {
   local name="$1" type_id="$2"
   if [[ ! "$name" =~ ^${type_id}-[0-9]+(-.+)?$ ]]; then
     local new_id
-    new_id=$(node scripts/ai-state/replay.mjs next-id "$type_id" 2>/dev/null | tail -1) || new_id=""
-    [[ "$new_id" =~ ^${type_id}-[0-9]+$ ]] || die "自动取号失败(replay.mjs next-id $type_id):$new_id"
+    new_id=$(node scripts/taskview/numbering.mjs next-id "$type_id" 2>/dev/null | tail -1) || new_id=""
+    [[ "$new_id" =~ ^${type_id}-[0-9]+$ ]] || die "自动取号失败(taskview/numbering.mjs next-id $type_id):$new_id"
     name="${new_id}-${name}"
   fi
   echo "$name"
@@ -94,13 +94,16 @@ else
   die "用法:bash .agents/skills/worktree-create/scripts/new-worktree.sh <AXY-N> <slug> | docs:|chore:|fix:|refactor:|perf:|skill:|ci:|ui:<slug> [基分支] [--no-push] [--no-install]"
 fi
 
-# 任务编号(事件流 task_id):从 name 取 TYPE-N
+# 任务编号(TaskView task_id):从 name 取 TYPE-N
 task_id=$(printf '%s' "$name" | sed -nE 's/^([A-Z]+-[0-9]+)(-.*)?$/\1/p')
 [[ -n "$task_id" ]] || die "无法从分支名解析任务编号 TYPE-N:$name"
+slug="${name#"$task_id"}"
+slug="${slug#-}"
+[[ -n "$slug" ]] || slug="task"
 
 wt_path="../$wt_name"
 
-# 前置占用双查:worktree list(分支/树名) + 事件流(已准出/已准入在途拒绝;待准入 pending 允许)
+# 前置占用双查:worktree list(分支/树名) + TaskView(已准出/已准入在途拒绝;待准入 pending 允许)
 wt_list=$(git worktree list --porcelain)
 if grep -qE "^branch refs/heads/${branch}$" <<<"$wt_list"; then
   die "分支已被工作树占用:$branch(先 git worktree list 核对,或收束既有树)"
@@ -108,19 +111,18 @@ fi
 if grep -qE "^worktree .*/${wt_name}$" <<<"$wt_list"; then
   die "工作树名已占用:$wt_name"
 fi
-if command -v node >/dev/null 2>&1 && [[ -f scripts/ai-state/replay.mjs ]]; then
-  trace_out=$(node scripts/ai-state/replay.mjs trace "$task_id" 2>/dev/null || true)
-  if grep -q '"to_state":"exited"' <<<"$trace_out"; then
-    die "任务编号 $task_id 已在事件流准出(禁止重复建树/撞号):先 node scripts/ai-state/replay.mjs trace $task_id 核对"
-  elif grep -q '"to_state":"admitted"' <<<"$trace_out"; then
-    die "任务编号 $task_id 已准入在途(禁止重复建树/撞号):先 node scripts/ai-state/replay.mjs trace $task_id 核对"
-  elif grep -q '"task_id"' <<<"$trace_out"; then
-    echo "说明:任务编号 $task_id 为待准入(pending),无活跃分支/树,允许建树" >&2
-  elif ! grep -q '事件流中无' <<<"$trace_out"; then
-    echo "警告:事件流占用核对未取得结果(网络或脚本异常),继续建树;登记由状态机拒绝兜底" >&2
-  fi
+if command -v node >/dev/null 2>&1 && [[ -f scripts/taskview/query.mjs ]]; then
+  task_state=$(node scripts/taskview/query.mjs status "$task_id" 2>/dev/null | tail -1) \
+    || die "TaskView 占用核对失败(确认本地 SSH 隧道与 token 配置):node scripts/taskview/query.mjs status $task_id"
+  case "$task_state" in
+    exited) die "任务编号 $task_id 已在 TaskView 准出(禁止重复建树/撞号):先 node scripts/taskview/query.mjs trace $task_id 核对" ;;
+    admitted) die "任务编号 $task_id 已在 TaskView 准入在途(禁止重复建树/撞号):先 node scripts/taskview/query.mjs trace $task_id 核对" ;;
+    pending) echo "说明:任务编号 $task_id 在 TaskView 为待准入(pending),无活跃分支/树,允许建树" >&2 ;;
+    missing) ;;
+    *) die "TaskView 状态核对返回异常:$task_state" ;;
+  esac
 else
-  die "缺少 node 或 scripts/ai-state/replay.mjs,无法核对事件流占用"
+  die "缺少 node 或 scripts/taskview/query.mjs,无法核对 TaskView 占用"
 fi
 
 # 基分支:默认 master;指定时须为已存在的本地/远程分支
@@ -234,17 +236,6 @@ pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; fail_count=$((fail_count+1)); }
 skip() { echo "  [SKIP] $1"; }
 
-wait_registered() {
-  local deadline=$(( $(date +%s) + $1 ))
-  while (( $(date +%s) < deadline )); do
-    if node scripts/ai-state/replay.mjs trace "$task_id" 2>/dev/null | grep -q '"task_id"'; then
-      return 0
-    fi
-    sleep 5
-  done
-  return 1
-}
-
 echo "已创建工作树:$wt_path($branch,基分支 $base)"
 if [[ "$is_docs" -eq 1 ]]; then
   echo "  文档树不分端口/库,无需 .env 适配"
@@ -257,7 +248,7 @@ fi
 
 echo "自检:"
 pass "主树执行"
-pass "分支/树名占用与事件流双查($task_id 未准出/未准入在途)"
+pass "分支/树名占用与 TaskView 状态双查($task_id 未准出/未准入在途)"
 pass "基分支拉齐(基分支=$base,起点=$start_ref@$start_sha)"
 
 if awk -F'\t' -v n="$wt_name" '$1==n' "$RECORD_FILE" | grep -q .; then
@@ -324,25 +315,18 @@ else
 fi
 
 if [[ $no_push -eq 1 ]]; then
-  skip "推送与事件流登记(--no-push)"
+  skip "推送与 TaskView 登记(--no-push)"
 else
   if git -C "$wt_path" push -u origin "$branch" >/dev/null 2>&1; then
-    pass "分支已推送(create 事件自动登记触发)"
-    registered=0
-    wait_registered 120 && registered=1
-    if [[ $registered -eq 0 ]]; then
-      if gh workflow run ai-state-register.yml -f task_id="$task_id" >/dev/null 2>&1; then
-        wait_registered 120 && registered=1
-      fi
-    fi
-    if [[ $registered -eq 1 ]]; then
-      pass "事件流 task_registered($task_id)"
+    pass "分支已推送"
+    if register_out=$(node scripts/taskview/register.mjs --task-id "$task_id" --slug "$slug" --branch "$branch" 2>&1); then
+      pass "TaskView 任务已登记($task_id pending)"
     else
-      fail "事件流 task_registered($task_id):超时未登记,检查 gh run list --workflow=ai-state-register.yml"
+      fail "TaskView 任务登记失败($task_id):$(tail -n 1 <<<"$register_out")"
     fi
   else
-    fail "分支推送失败:手动 git -C $wt_path push -u origin $branch 后核对登记"
-    fail "事件流 task_registered($task_id)(未推送)"
+    fail "分支推送失败:手动 git -C $wt_path push -u origin $branch 后补 TaskView 登记"
+    fail "TaskView 任务登记($task_id)(未推送)"
   fi
 fi
 

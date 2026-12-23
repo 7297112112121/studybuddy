@@ -25,13 +25,13 @@ description: 当出现未经结构化的产品想法时使用,将其澄清为用
 
 1. **用户故事未经人工批准，不得进入开发落地。** proposal 以「已批准的用户故事」为输入前提；未批准状态标记为「草案」。
 2. **spike 一次性原型一律不入库。** 澄清期 spike 看完即弃；入库资产由下游承载——proposal 的「原型契约」与 design 期前端骨架（直画 `src/`，proposal 流程不产出原型）。
-3. **AXY 编号顺延取号，数据来源 ai-state 分支。** 新故事经 `node scripts/ai-state/replay.mjs next-id AXY` 重放 ai-state 分支事件流取 max+1 编号，技能与 AI 不得复用编号；取号后按流程 5 落盘。
+3. **AXY 编号顺延取号，数据来源 TaskView 任务管理。** 新故事经 `node scripts/taskview/numbering.mjs next-id AXY` 结合 TaskView 任务与冻结编号基线取 max+1 编号，技能与 AI 不得复用编号；取号后按流程 5 落盘。
 4. **单故事迭代。** 一次只澄清与落盘一个故事；多个独立故事先切割、逐个处理，禁止批量产出。
 
 ## 分支衔接
 
 - **前后继**：上游无（流程起点）；下游 proposal。
-- **澄清与落盘在主树**：拆分轮次确认后按 ai-state 登记顺序在主树逐个澄清、落盘、提请批准（硬门禁 4 不变），不建工作树；每故事落盘走独立 docs 小 PR——主树建 `docs/story-<slug>` 分支，story.md 与 index.md 行同 PR，合并即进 master。
+- **澄清与落盘在主树**：拆分轮次确认后按 TaskView 依赖顺序在主树逐个澄清、落盘、提请批准（硬门禁 4 不变），不建工作树；每故事落盘走独立 docs 小 PR——主树建 `docs/story-<slug>` 分支，story.md 与 index.md 行同 PR，合并即进 master。
 - **proposal 随故事树**：story 批准后经 worktree-create 建 `feat/AXY-<N>-<slug>` 树；proposal、design、实现共用同一棵树同一分支，proposal 不单独收束。
 - **依赖与并行**：story 不受依赖门控；依赖门控压 proposal 侧（启动门建树准入 + product_proposal 硬门禁 8）。
 
@@ -52,6 +52,6 @@ description: 当出现未经结构化的产品想法时使用,将其澄清为用
 
 ## 产出物
 
-- `docs/product/AXY-<N>-<slug>/story.md` — 用户故事（编号顺延取号，数据来源 ai-state 分支）
+- `docs/product/AXY-<N>-<slug>/story.md` — 用户故事（编号顺延取号，数据来源 TaskView 任务管理）
 - `docs/product/index.md` — 用户故事总览表新增一行
 - （临时）spike 一次性 HTML — 不入库，看完即弃

@@ -15,11 +15,11 @@ description: 当开发者要求对已收束/已中断的任务或会话做复盘
 
 ## 硬门禁(HARD-GATE)
 
-1. **证据门**:候选规则必须附可回查的证据指针(事件流/文件:行/PR 号/交接块/口述日期),无证据不入候选。
+1. **证据门**:候选规则必须附可回查的证据指针(TaskView 任务/文件:行/PR 号/交接块/口述日期),无证据不入候选。
 2. **不直接改根**:根纪律(`.agents/rules/`、`AGENTS.md`)、既有技能、脚本、契约表一律不动,只输出候选清单;晋级动作归对应分支流程。
 3. **单次不晋升**:一次偶然失败只记 candidate(同证 ≥2 次,或单次成本极高经开发者批准,才建议晋级 active)。
 4. **不写过程**:报告只收归因与规则,禁止原始日志、工具原始输出、完整对话入盘。
-5. **只读轨迹**:ai-state 事件流只读,禁止手改事件文件;CI 专属脚本禁调禁读(`scripts/README.md` 契约表为准)。
+5. **只读轨迹**:TaskView 任务只读查询走 `scripts/taskview/query.mjs`,禁止直接改 TaskView 数据库或其他任务数据;脚本黑盒契约以 `scripts/README.md` 为准。
 6. **物料窄读**:大文档先标题/搜索/摘要按需取,禁止全文读取。
 
 ## 流程
@@ -41,5 +41,5 @@ description: 当开发者要求对已收束/已中断的任务或会话做复盘
 ## 关联技能
 
 - 前置:feat 故事链路中 `product_acceptance` 验收完成后可选触发复盘(见研发流程纪律分支流程映射)。
-- 输入来源:worktree-pr step-7 交接块(`handoff/<TASK-ID>.md`)、ai-state 事件流 trace、incident 文档、开发者口述。
+- 输入来源:worktree-pr step-7 交接块(`handoff/<TASK-ID>.md`)、TaskView `query.mjs trace`、incident 文档、开发者口述。
 - 后置:规则晋级走 SKILL-N(skill_create)/DOC-N 分支;技能改造归 skill_optimize;新流程承载归 skill_create;缺陷修复归 bug_fix。

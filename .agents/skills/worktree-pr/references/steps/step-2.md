@@ -12,7 +12,7 @@ bash .agents/skills/worktree-pr/scripts/merge-worktree.sh <树名>
 - `gh pr merge --squash --subject "<PR标题> (#<PR编号>)" --body <PR正文>`,并以 `gh pr view --json state` 校验 `MERGED`(非 MERGED 不得继续);squash 后本地分支对 git 为「未合并」,删分支用 `-D` 属预期(硬门禁 4);
 - `remove-worktree.sh <树名> -y`:工作树移除 → 分配记录释放 → 双库删除(studybuddy_w<N>/studybuddy_agent_w<N>,业务树)→ 本地分支删除 → 远程分支删除(远端无则跳过);docs 树记录行无库编号,跳过删库;
 - 基分支拉齐:基分支为 master 时主树在 master 且 `git merge --ff-only origin/master` 拉齐;非 master 时仅拉齐远端引用;
-- 准出核对:轮询 `replay.mjs trace <TYPE-N>` 等 exited 自动追加(至多 180s;缺失排查 `gh run list --workflow=ai-state-exit.yml` 并重跑,禁手改事件文件;无编号分支跳过);
+- 准出核对:调用 `node scripts/taskview/transition.mjs exit <TYPE-N> --commit-sha <sha> --evidence "PR #<PR> squash merge"` 登记 TaskView `exited` 并查询状态核对(无编号分支跳过);
 - 删除自检清单([../checklist.md](../checklist.md))自动项逐项校验 PASS/FAIL 与收尾报告输出(PR 链接/squash 提交/已删分支库/基分支 HEAD/ready 可准入队列);全部通过输出 `CLOSE_RESULT=done`。
 
 **树回收前置与半程失败恢复**(R-10 晋级,SKILL-9/AXY-46/AXY-47 三连回收失败教训):

@@ -7,11 +7,11 @@ description: GitHub Actions 及其配套：TCR 镜像、Trivy/Dependabot、机�
 
 ## 状态
 
-已接受（2026-12-21 合并 ADR-0020：腾讯云 TCR 镜像仓库、ADR-0021：Trivy + Dependabot 安全扫描、ADR-0022：CI 机密管理、ADR-0026：CI 按变更路径裁剪、ADR-0045：ai-state 事件流、ADR-0048：CI 三档变更门控与并行阶段流水线）
+已接受（2026-12-21 合并 ADR-0020：腾讯云 TCR 镜像仓库、ADR-0021：Trivy + Dependabot 安全扫描、ADR-0022：CI 机密管理、ADR-0026：CI 按变更路径裁剪、ADR-0045：ai-state 事件流、ADR-0048：CI 三档变更门控与并行阶段流水线；2026-12-24 其中 ai-state 事件流部分由 ADR-0054 取代并移除运行时）
 
 ## 日期
 
-2026-11-12（2026-11-19 路径裁剪；2026-12-15 ai-state；2026-12-19 三档门控；2026-12-21 合并 ADR-0020、0021、0022、0026、0045、0048）
+2026-11-12（2026-11-19 路径裁剪；2026-12-15 ai-state；2026-12-19 三档门控；2026-12-21 合并 ADR-0020、0021、0022、0026、0045、0048；2026-12-24 ai-state 由 ADR-0054 取代）
 
 ## 背景
 
@@ -59,7 +59,7 @@ CI/CD 采用 GitHub Actions：
 
 1. CI 只持 TCR 凭证与各服务器 SSH key，按 environment 分环境存放，production 加 required reviewers。
 2. 应用运行时机密只存服务器 `.env`，CI 不持有。
-3. `GITHUB_TOKEN` 最小权限；action 钉完整 commit SHA，白名单限官方组织，例外须 ADR 评审（现例外 dorny/paths-filter；ai-state 三个 workflow 持 `contents: write` 属原 ADR-0045 修订边界，仅用于事件流分支推进，不接触任何机密）。
+3. `GITHUB_TOKEN` 最小权限；action 钉完整 commit SHA，白名单限官方组织，例外须 ADR 评审（现例外 dorny/paths-filter；ai-state 三个 workflow 持 `contents: write` 属原 ADR-0045 修订边界，仅用于事件流分支推进，不接触任何机密；该三个 workflow 已于 ADR-0054 移除）。
 
 ### 变更路径裁剪与三档门控（原 ADR-0026、ADR-0048）
 
@@ -70,7 +70,7 @@ CI/CD 采用 GitHub Actions：
 5. 阶段作业并行：Static checks（格式/lint/type-check 与接口测试并行，docker run 懒启动 PG/Redis，仅 light/medium）、Unit tests 5 分片、E2E 6 分片（仅 medium，`E2E_SKIP_BUILD=1` 复用预构建产物、workers 4）；Discipline bindings 并入门闸。
 6. 变异测试迁出 PR 默认轨至 `mutation.yml`（夜间、手动、PR `run-mutation` 标签触发）；Stryker 增加并发（config 按 CPU 百分比 `50%`，CI 显式 `--concurrency 4`）与 `--incremental` 缓存复用，阈值不变（修订 ADR-0012 变异测试条款的 job 位置与触发）。
 
-### AI 开发状态事件流：ai-state 孤儿分支（原 ADR-0045）
+### AI 开发状态事件流：ai-state 孤儿分支（原 ADR-0045；2026-12-24 由 ADR-0054 取代并移除运行时，以下为历史记录）
 
 1. 独立孤儿分支 `ai-state` 承载状态事件流,不携带源码历史;`master` 只放代码,任何代码 PR diff 不得出现事件文件。
 2. 事件流 append-only JSONL,月分片 `events/YYYY-MM.jsonl`,只追加不修改旧行。

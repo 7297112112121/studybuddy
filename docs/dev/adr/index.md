@@ -25,7 +25,7 @@ sidebar_position: 1
 | [0015](seaweedfs) | 2026-11-12 | 对象存储：SeaweedFS（已合并至 ADR-0016） | 已合并至 ADR-0016 |
 | [0016](docker-compose) | 2026-11-12 | 基础设施与部署编排：Docker Compose + PostgreSQL 17/pgvector + Redis 7 + SeaweedFS（合并原 ADR-0005、0007、0015） | 已接受 |
 | [0017](playwright-e2e) | 2026-11-12 | E2E 测试：Playwright（补 ADR-0012 异步 RSC 盲区） | 已接受 |
-| [0018](cicd-github-actions) | 2026-11-12 | CI/CD 流水线：GitHub Actions + TCR 镜像 + Trivy/Dependabot + CI 机密分界 + 路径裁剪/三档门控 + ai-state 事件流（合并原 ADR-0020、0021、0022、0026、0045、0048） | 已接受 |
+| [0018](cicd-github-actions) | 2026-11-12 | CI/CD 流水线：GitHub Actions + TCR 镜像 + Trivy/Dependabot + CI 机密分界 + 路径裁剪/三档门控（合并原 ADR-0020、0021、0022、0026、0045、0048；ai-state 部分 2026-12-24 由 ADR-0054 取代） | 已接受 |
 | [0020](tencent-tcr-registry) | 2026-11-12 | 镜像仓库：腾讯云 TCR 个人版（已合并至 ADR-0018） | 已合并至 ADR-0018 |
 | [0021](trivy-dependabot) | 2026-11-12 | 安全扫描：Trivy 镜像门禁 + Dependabot 依赖监听（已合并至 ADR-0018） | 已合并至 ADR-0018 |
 | [0022](ci-secrets) | 2026-11-12 | CI 机密管理：分环境隔离与三层分界（已合并至 ADR-0018） | 已合并至 ADR-0018 |
@@ -48,7 +48,7 @@ sidebar_position: 1
 | [0042](codemirror-6-editor) | 2026-12-12 | 代码编辑器：CodeMirror 6（minimalSetup 显式装配；不引 React 包装器） | 已接受 |
 | [0043](piston-code-execution) | 2026-12-13 | 代码执行环境与交互式运行通道：自托管 Piston + SSE+POST 与 connect 桥接（合并原 ADR-0044） | 已接受 |
 | [0044](interactive-run-channel) | 2026-12-14 | 交互式运行通道：SSE 下行+POST 上行（已合并至 ADR-0043） | 已合并至 ADR-0043 |
-| [0045](ai-state-event-stream) | 2026-12-15 | AI 开发状态事件流：ai-state 孤儿分支（已合并至 ADR-0018） | 已合并至 ADR-0018 |
+| [0045](ai-state-event-stream) | 2026-12-15 | AI 开发状态事件流：ai-state 孤儿分支（原内容已合并至 ADR-0018；运行时已被 ADR-0054 取代） | 已被 ADR-0054 取代 |
 | [0046](word-text-extraction) | 2026-12-16 | 聊天附件 word 文本提取：mammoth(.docx) + word-extractor(.doc OLE) 双库组合 | 已接受 |
 | [0047](pnpm-package-manager) | 2026-12-17 | 包管理器：pnpm 12（packageManager 钉 12.29.0；pnpm-workspace.yaml 为设置真源；pnpm-lock.yaml 接替 package-lock.json 进依赖文件纪律） | 已接受 |
 | [0048](ci-tiered-pipeline) | 2026-12-19 | CI 三档变更门控与并行阶段流水线（已合并至 ADR-0018） | 已合并至 ADR-0018 |
@@ -57,6 +57,7 @@ sidebar_position: 1
 | [0051](biome-replace-eslint-prettier) | 2026-12-23 | 代码规范：Biome 替代 ESLint + Prettier（单工具 lint + 格式化，关闭 organizeImports，记录未覆盖规则） | 已接受 |
 | [0052](typescript-7-native-compiler) | 2026-12-23 | TypeScript 升级至 7.1.2（原生编译器；根应用与 studybuddyui，website 保持 6.x） | 已接受 |
 | [0053](pdf-text-extraction) | 2026-12-23 | 课表 PDF 文本提取：pdfjs-dist 6.5.438（Node legacy 构建 + 本地 cMaps/标准字体；坐标经 viewport 变换归一） | 已接受 |
+| [0054](taskview-task-management) | 2026-12-24 | AI 开发任务管理：TaskView 手动/AI 登记替代 ai-state 事件流；移除 GitHub Actions 自动登记/准入/准出 | 已接受 |
 
 ## 现行技术栈速查
 
@@ -73,7 +74,8 @@ sidebar_position: 1
 | [0013](better-auth) | Better Auth | 会话 / 用户表落自有 PG（drizzleAdapter 同库迁移），守卫经 `auth.api.getSession` | 启新插件或改安全配置时 |
 | [0016](docker-compose) | Docker Compose 基础设施栈 | 单机 compose 编排，镜像钉版本禁 latest，应用服务保持无状态，内部只绑内网；PostgreSQL 17 + pgvector 为唯一持久化主库（不引独立向量库）；Redis 7 只存可重建/可过期数据，持久化事实以 PG 为准；SeaweedFS 只走 S3 兼容 API + 预签名直传 | 多机扩容、反向代理选型、换存储引擎、高级 S3 特性或升级 PG/Redis 时 |
 | [0017](playwright-e2e) | Playwright | 只测关键旅程，LLM 调用一律 mock，对生产构建跑 | cacheComponents 导航断言或独立测试库时 |
-| [0018](cicd-github-actions) | GitHub Actions + TCR + Trivy/Dependabot + 变更门控 + ai-state | PR 作业零机密不部署；生产仅 v* tag 触发 + 人工放行；镜像 tag = 短 SHA，发版附加 semver；Trivy 阻断 HIGH/CRITICAL，action 钉完整 SHA（例外须 ADR 评审）；应用运行时机密零过 CI 只存服务器；三档门控清单真源 .github/ci-tiers.json、判定 classify-changes.mjs、必需检查名不变、变异测试迁 mutation.yml；ai-state append-only JSONL 孤儿分支 CI 唯一写入者 | 改流水线触发/部署通道、新增 CI 机密或第三方 action、改分档清单/阶段分片/门闸轮询或事件流时 |
+| [0018](cicd-github-actions) | GitHub Actions + TCR + Trivy/Dependabot + 变更门控 | PR 作业零机密不部署；生产仅 v* tag 触发 + 人工放行；镜像 tag = 短 SHA，发版附加 semver；Trivy 阻断 HIGH/CRITICAL，action 钉完整 SHA（例外须 ADR 评审）；应用运行时机密零过 CI 只存服务器；三档门控清单真源 .github/ci-tiers.json、判定 classify-changes.mjs、必需检查名不变、变异测试迁 mutation.yml | 改流水线触发/部署通道、新增 CI 机密或第三方 action、改分档清单/阶段分片/门闸轮询时 |
+| [0054](taskview-task-management) | TaskView 手动/AI 任务管理 | TaskView 项目 `studdy_buddy` 为任务状态与依赖唯一真源；标题 `[TYPE-N]`、类型标签、依赖图、状态 TODO/In Progress/Done = pending/admitted/exited；移除 ai-state workflows/脚本；状态变更仅经 `scripts/taskview/` 或 MCP；token 只存本机未入库配置；不开放公网 | 改任务状态机、编号规则、依赖语义或 TaskView 接入方式时 |
 | [0029](agentscope) | AgentScope 2.0 + agent-service 技术栈 | 模型接入一律经 Credential 配置禁止硬编码；版本钉 2.x minor，跨 minor 升级先核对 breaking change；用户隔离对接 Better Auth；记忆经 Mem0Middleware（mem0 OSS）落独立库 studybuddy_memory（agent-service 直连，history 本地 SQLite 单副本），embedder 智谱 Embedding-3，遥测强制关闭；python 无持久层（记忆例外），其余 AI 数据经 Next 内网 API；HTTP 唯一 httpx；单测 pytest + pytest-asyncio（auto，dev 组不入运行镜像）；总线唯一 RedisMessageBus（REDIS_URL） | 启用新 Toolkit/Context 能力、换记忆中间件、跨 minor 升级或改 python 依赖/测试/总线时 |
 | [0030](sse-streaming) | SSE 全链 + AI SDK | python 侧用 Agent Service 会话事件流不自建协议；Next Route Handler 关闭代理缓冲；用户输入走普通 POST 不经流通道；前端 useChat + message parts，transport 指向自有 Route Handler，不引入第二套聊天组件库；AI SDK 代码以随包版本匹配文档为真源；双向实时需求出现时另立 ADR 不改造本通道 | 调通中转层缓冲/背压、前端重连续流、写 AI SDK 代码或升级 major 时 |
 | [0033](store-centric-data-layer) | store 居中数据层（zustand） | 业务组件只订阅 store，全部读写经统一接口（自写 Route Handler）进出，RSC 不直读服务层；持有层 zustand v5 切片、选择器订阅 + shallow；持久偏好走 URL / localStorage；错误经判别联合返回不抛裸异常；不引入 TanStack Query/SWR | 对接新业务域读写、处理 store 失效编排或评估客户端缓存库时 |

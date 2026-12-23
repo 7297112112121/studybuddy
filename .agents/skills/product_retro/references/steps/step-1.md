@@ -4,7 +4,7 @@
 
 | 物料 | 取法 | 说明 |
 | --- | --- | --- |
-| 任务级轨迹 | `git fetch origin ai-state` 后 `node scripts/ai-state/replay.mjs trace <TASK-ID>` | 事件流只读;输出已窄,可直接用 |
+| 任务级轨迹 | `node scripts/taskview/query.mjs trace <TASK-ID>` | 任务只读查询;输出已窄,可直接用 |
 | 交接块 | `handoff/<TASK-ID>.md` | 三节:下一任务入口/开放挂账/晋级教训指针 |
 | 开发者口述 | 问答收集 | 做了什么/卡在哪/返工几轮/最终怎么解/哪些澄清反复出现 |
 | 事故/研究文档 | `docs/other/` 按标题筛选 | 仅主题相关时读摘要段 |
