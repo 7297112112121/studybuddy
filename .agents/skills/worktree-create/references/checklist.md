@@ -3,7 +3,7 @@
 ## 脚本自动项(new-worktree.sh 自检输出 PASS)
 
 - [ ] 主树执行
-- [ ] 分支/树名占用与事件流双查(`git worktree list` + 事件流编号不在册)
+- [ ] 分支/树名占用与事件流双查(`git worktree list` + 事件流编号未准出/未准入在途,pending 允许)
 - [ ] 基分支拉齐(基分支与 origin 对齐,新分支起点为 `origin/<基分支>`)
 - [ ] 分配记录行已登记(.worktree-ports,含 docs 树记录行)
 - [ ] .env 五项与端口/库名一致:BETTER_AUTH_URL、DATABASE_URL、AGENT_STORAGE_URL、AGENT_SERVICE_URL、REDIS_URL(业务树;docs 树不适用)
