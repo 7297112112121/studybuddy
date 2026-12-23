@@ -5,19 +5,28 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fetchCalendarEntries } from "@/feature/calendar/requests";
+import {
+  fetchCalendarEntries,
+  fetchTimetableOccurrences,
+} from "@/feature/calendar/requests";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 import { API_ERROR, type ApiResult } from "@/config/error";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";
 
 vi.mock("@/feature/calendar/requests", () => ({
   fetchCalendarEntries: vi.fn(),
+  fetchTimetableOccurrences: vi.fn(),
+  createTimetableCourse: vi.fn(),
+  uploadTimetablePdf: vi.fn(),
+  updateTimetableCourse: vi.fn(),
+  deleteTimetableCourse: vi.fn(),
   createCalendarEntry: vi.fn(),
   updateCalendarEntry: vi.fn(),
   deleteCalendarEntry: vi.fn(),
 }));
 
 const fetchMock = vi.mocked(fetchCalendarEntries);
+const fetchTimetableMock = vi.mocked(fetchTimetableOccurrences);
 
 function entry(id: string): CalendarEntryView {
   return {
@@ -47,6 +56,8 @@ beforeEach(() => {
     scope: null,
   });
   fetchMock.mockReset();
+  fetchTimetableMock.mockReset();
+  fetchTimetableMock.mockResolvedValue({ ok: true, data: [] });
 });
 
 describe("invalidateAll:跨模块双读域失效", () => {

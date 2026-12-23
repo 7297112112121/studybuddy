@@ -2,8 +2,8 @@
 title: "实施计划与执行记录: AXY-63 日程课表"
 description: "新建日程弹窗新增「课表」分类，支持上传教务 PDF 课表或逐门手动输入，一次生成整学期重复课程日程"
 sidebar_position: 4
-version: 0.1
-status: draft
+version: 1.0
+status: approved
 based_on_proposal: 1.0
 based_on_design: 0.1
 created: 2026-12-23
@@ -68,23 +68,52 @@ normative_language: zh-CN
 
 ## 2. 波次编排
 
-（plan_and_implement 填写）
+| 波次 | 任务 | 目标 | 落点 | 测试靶 | 执行方式 |
+| ---- | ---- | ---- | ---- | ------ | -------- |
+| W1 | T-01 | 周次对齐/单双周/周展开/展示合并纯函数 | `src/feature/calendar/domain/timetable.ts` | `tests/unit/feature/calendar/domain/timetable.test.ts` | 主会话 |
+| W1 | T-02 | PDF 规则解析（版面文本项 → 课程草稿/无法识别；提取边界暂留桩） | `src/feature/calendar/domain/timetable-pdf.ts` | `tests/unit/feature/calendar/domain/timetable-pdf.test.ts` | 主会话 |
+| W2 | T-03 | 课表读查询：读本人课程并展开指定周 | `src/feature/calendar/application/usecases/timetable-queries.ts` | `tests/unit/feature/calendar/application/usecases/timetable-queries.test.ts` | 主会话 |
+| W2 | T-04 | 课表写 service：建/整门改删/PDF 导入单事务与字段级错误 | `src/feature/calendar/application/usecases/timetable-service.ts` | `tests/unit/feature/calendar/application/usecases/timetable-service.test.ts` | 主会话 |
+| W2 | T-05 | 课表端点族契约接线（会话/校验/错误编码/动态段） | `src/app/api/calendar/timetable-courses/{route,upload/route,[id]/route}.ts` | `tests/unit/app/api/calendar-timetable-routes.test.ts` | 主会话 |
+| W2 | T-07 | store 双读域并行合并+竞态守卫+课程写编排 | `src/feature/calendar/presentation/store.ts` | `tests/unit/feature/calendar/presentation/store-timetable.test.ts` + 既有 store 单测（同步 URL 感知桩） | 主会话 |
+| W2 | T-08 | 课表写链 hooks：字段态/校验/文件读 dataURL/失败分支/防重/删除确认 | `src/feature/calendar/presentation/actions/timetable-forms.ts` | `tests/unit/feature/calendar/presentation/components/TimetableForms.test.tsx` | 主会话 |
+| W3 | T-09 | 课表 UI 组件接线完善（分类/方式/编辑/删除提示/状态完整性） | `src/feature/calendar/presentation/components/{WeekEntryDialog,TimetableCreateForm,TimetableManualForm,TimetablePdfUploadForm,TimetableCourseEditForm,EntryRow,EntryDeleteConfirm}.tsx` | `TimetableForms.test.tsx` + 既有日历组件单测 | 主会话 |
+| W3 | T-06 | drizzle-kit 生成迁移文件（仅生成不执行，交开发者执行） | `src/db/migrations/` | 迁移产物 + 接口测试前置 | 主会话 |
+| W3 | T-11 | PDF 提取库 ADR（开发者选型）+ 依赖接入 + 提取边界实现 + 样例离线验证 | ADR 文档 + `package.json` + `extractPdfPageTexts` | 样例离线验证（去敏不入库）+ T-02 单测 | 主会话（ADR 选型需开发者确认） |
+| W4 | T-10 | 真实 PG 接口测试（迁移由开发者执行后运行） | 端点族 + `timetable_course` 表 | `tests/endpoint/calendar-timetable.test.ts` | 主会话 |
+| W4 | T-12 | E2E 与集成回归（AC-1~6、普通日程与 AI 日程回归、收口自检包） | `e2e/calendar-timetable.spec.ts` + 收口验证 | E2E + 既有回归 + `scripts/pre-close-check.sh` | 主会话 |
+
+波次图：`W1[T-01, T-02] → W2[T-03, T-04, T-05, T-07, T-08] → W3[T-09, T-06, T-11] → W4[T-10, T-12]`
+
+编排依据：W1 两个域纯函数彼此无共享文件且被下游共同依赖，先行串行收绿；W2 五个任务落点文件互不相交（用例两个独立文件、三个端点壳、store、actions），测试桩边界各自独立，无接口运行时依赖，可并行；T-06 迁移生成与 T-11 提取库选型放在 W3（T-11 需先经 ADR 开发者选型，T-06 生成后交开发者执行迁移，T-10 真实 PG 接口测试依赖迁移执行后才可运行）；T-09 组件对接在 hooks 就绪后收尾；T-12 收口回归全特性最后执行。共享文件判定：T-02 与 T-11 同触 `timetable-pdf.ts`，分属 W1/W3 串行；T-07 与既有 store 测试桩同波内由同一会话处理避免冲突。
+
+### 2.1 计划批准记录
+
+| 版本 | 批准人 | 日期 | 结论 | 修订说明 |
+| ---- | ------ | ---- | ---- | -------- |
+| 1.0 | 海渝 | 2026-12-23 | 批准 | W1→W2→W3→W4 按序执行；T-11 提取库选型另经 ADR 提请确认 |
 
 ## 3. 执行记录
 
 | 日期 | 波次 / 任务 | 事件 | 内容与原因 | 关联 |
 | ---- | ----------- | ---- | ---------- | ---- |
 | 2026-12-23 | 设计 / 步骤 3 | 设计修正 | D-08 补正：`ApiError` 增可选 `fieldErrors`，操作侧 `INVALID_INPUT` 可携带字段级错误（PDF 无法识别定位 `dataUrl`），不新增错误码；第 1 周周一字段由两种方式表单各自承载（同字段语义） | D-08、3.1 |
+| 2026-12-23 | W1 T-01/T-02 | 完成 | 实现周次对齐/单双周/周展开/展示合并与规则解析；`timetable.test.ts`、`timetable-pdf.test.ts` 全绿 | T-01、T-02 |
+| 2026-12-23 | W2 T-03/T-04/T-05/T-07/T-08 | 完成 | 实现课表查询、写 service、端点族、store 双读合并与写链 hooks；课表单测与既有 store 单测（URL 感知桩）全绿；同步 `tests/unit/config/api-routes.test.ts` 端点锁定 | T-03~T-05、T-07、T-08、L-04 |
+| 2026-12-23 | W3 T-09 | 完成 | 课表 UI 组件分类栏/方式切换/编辑/删除提示接线核对，日历域 30 个单测文件 240 例全绿 | T-09 |
+| 2026-12-23 | W3 T-06 | 完成（迁移未执行） | `pnpm exec drizzle-kit generate --name timetable_course` 生成 `src/db/migrations/20261223101653_timetable_course/`（仅生成 SQL+snapshot，未执行迁移），待开发者执行 `pnpm db:migrate` 后运行 T-10 | T-06、L-03 |
+| 2026-12-23 | W3 T-11 | 完成 | ADR-0053 选型 pdfjs-dist@6.5.438（开发者确认）；实现 `extractPdfPageTexts`（legacy Node、cMaps/标准字体本地路径、viewport 坐标归一）；本地样例离线验证去敏通过（2 页 20 门课程，畸形字节干净抛错，样例不入库）；按真实版式增强解析器跨页/多行元信息/左列时间配对，契约与既有断言未改 | T-11、ADR-0053、L-01、L-02 |
+| 2026-12-23 | W4 T-12 | 进行中 | 新增 `e2e/calendar-timetable.spec.ts`（手动创建整学期重复/编辑整门/删除提示/PDF 失败就地提示）；待迁移执行后运行接口与 E2E 回归 | T-12 |
 
 ## 4. 遗留项
 
 | # | 遗留项 | 类别 | 原因 | 去向 |
 | - | ------ | ---- | ---- | ---- |
-| L-01 | PDF 文本提取库选型与版本（B-01） | 未及处理 | C-06 受 ADR 门控，设计阶段不拍板 | T-11 经 ADR 最小离线验证后接入 |
-| L-02 | 真实样例 PDF 含个人信息不入库；解析验证使用本地样例 + 合成 fixture | 主动搁置 | 隐私与文档约束 | T-11 本地离线验证，入库 fixture 仅合成数据 |
-| L-03 | 数据库迁移生成/执行 | 主动搁置 | product_design 硬门禁 4 不执行 SQL/迁移 | T-06 生成迁移交开发者执行 |
-| L-04 | 既有 store 单测 fetch 桩需在 T-07 改为 URL 感知（双读域新增第二请求） | 未及处理 | 设计阶段保持既有绿测不变，新行为由新红靶覆盖 | T-07 同步调整既有测试桩 |
-| L-05 | 既有 store 读域实现的 URL 感知 mock、端点接口测试真实运行 | 未及处理 | 设计阶段不执行端点测试（其 globalSetup 会应用迁移） | T-07 / T-10 |
+| L-01 | PDF 文本提取库选型与版本（B-01） | 已关闭 | 已由 ADR-0053 选型 pdfjs-dist@6.5.438 并接入 | ADR-0053 |
+| L-02 | 真实样例 PDF 含个人信息不入库；解析验证使用本地样例 + 合成 fixture | 已关闭 | T-11 本地离线验证完成，样例未入库，报告仅去敏汇总 | ADR-0053 |
+| L-03 | 数据库迁移生成/执行 | 待开发者执行 | 迁移已生成（20261223101653_timetable_course），AI 不执行 SQL/迁移 | 开发者执行 `pnpm db:migrate` 后运行 T-10 |
+| L-04 | 既有 store 单测 fetch 桩需在 T-07 改为 URL 感知（双读域新增第二请求） | 已关闭 | T-07 已改为 URL 感知 fetch 桩并全绿 | T-07 |
+| L-05 | 既有 store 读域实现的 URL 感知 mock、端点接口测试真实运行 | 部分关闭 | URL 感知 mock 已完成；端点接口测试待迁移执行后运行 | T-07 已完成；T-10 待迁移 |
 | L-06 | 后续故事：单次调课/停课例外、多校版式、课程接入计划与 AI 日程工具 | 待后续故事 | 本故事范围外（proposal 1.2-3/1.2-5） | 后续 product_story |
 
 ## 5. 收束记录

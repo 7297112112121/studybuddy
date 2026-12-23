@@ -13,10 +13,12 @@ import {
   deleteCalendarEntry,
   deleteTimetableCourse as deleteTimetableCourseRequest,
   fetchCalendarEntries,
+  fetchTimetableOccurrences,
   updateCalendarEntry,
   updateTimetableCourse as updateTimetableCourseRequest,
   uploadTimetablePdf as uploadTimetablePdfRequest,
 } from "@/feature/calendar/requests";
+import { mergeCalendarItems } from "@/feature/calendar/domain/timetable";
 import { API_ERROR, type ApiResult } from "@/config/error";
 import type {
   CalendarDisplayItem,
@@ -96,24 +98,45 @@ export const useCalendarStore = create<CalendarState>()((set, get) => ({
   load: async (weekStart) => {
     const seq = ++navigationLoadSeq;
     get().applyNavigationLoad(weekStart);
-    const data = await fetchCalendarEntries(weekStart);
+    const [entriesResult, occurrencesResult] = await Promise.all([
+      fetchCalendarEntries(weekStart),
+      fetchTimetableOccurrences(weekStart),
+    ]);
     if (seq !== navigationLoadSeq) return null;
-    if (data.ok) {
-      get().applyNavigationResult(data.data, false);
-    } else if (data.error === API_ERROR.UNAUTHORIZED) {
+    const applyFailure = (error: string): void => {
       // 未授权跳登录由调用侧经失败分支策略分派,此处不落技术失败态
-      get().applyNavigationResult([], false);
-    } else {
-      get().applyNavigationResult([], true);
+      get().applyNavigationResult([], error !== API_ERROR.UNAUTHORIZED);
+    };
+    if (!entriesResult.ok) {
+      applyFailure(entriesResult.error);
+      return entriesResult;
     }
-    return data;
+    if (!occurrencesResult.ok) {
+      applyFailure(occurrencesResult.error);
+      return occurrencesResult as ApiResult<CalendarDisplayItem[]>;
+    }
+    const merged = mergeCalendarItems(
+      entriesResult.data,
+      occurrencesResult.data,
+    );
+    get().applyNavigationResult(merged, false);
+    return { ok: true, data: merged };
   },
   loadToday: async (weekStart) => {
     const seq = ++todayLoadSeq;
     get().applyTodayLoad(weekStart);
-    const data = await fetchCalendarEntries(weekStart);
+    const [entriesResult, occurrencesResult] = await Promise.all([
+      fetchCalendarEntries(weekStart),
+      fetchTimetableOccurrences(weekStart),
+    ]);
     if (seq !== todayLoadSeq) return;
-    get().applyTodayEntries(data.ok ? data.data : []);
+    if (entriesResult.ok && occurrencesResult.ok) {
+      get().applyTodayEntries(
+        mergeCalendarItems(entriesResult.data, occurrencesResult.data),
+      );
+    } else {
+      get().applyTodayEntries([]);
+    }
   },
   createEntry: async (input) => {
     const result = await createCalendarEntry(input);
@@ -131,25 +154,24 @@ export const useCalendarStore = create<CalendarState>()((set, get) => ({
     return result;
   },
   createTimetableCourse: async (input) => {
-    void input;
-    void createTimetableCourseRequest;
-    throw new Error("Not implemented: store.createTimetableCourse");
+    const result = await createTimetableCourseRequest(input);
+    if (result.ok) await refreshAfterWrite();
+    return result;
   },
   importTimetablePdf: async (input) => {
-    void input;
-    void uploadTimetablePdfRequest;
-    throw new Error("Not implemented: store.importTimetablePdf");
+    const result = await uploadTimetablePdfRequest(input);
+    if (result.ok) await refreshAfterWrite();
+    return result;
   },
   updateTimetableCourse: async (courseId, input) => {
-    void courseId;
-    void input;
-    void updateTimetableCourseRequest;
-    throw new Error("Not implemented: store.updateTimetableCourse");
+    const result = await updateTimetableCourseRequest(courseId, input);
+    if (result.ok) await refreshAfterWrite();
+    return result;
   },
   deleteTimetableCourse: async (courseId) => {
-    void courseId;
-    void deleteTimetableCourseRequest;
-    throw new Error("Not implemented: store.deleteTimetableCourse");
+    const result = await deleteTimetableCourseRequest(courseId);
+    if (result.ok) await refreshAfterWrite();
+    return result;
   },
   resync: async () => {
     const scope = get().scope;

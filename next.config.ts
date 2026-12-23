@@ -16,6 +16,16 @@ const nextConfig: NextConfig = {
   // 供多阶段 Dockerfile 打包；构建期不注入环境变量，运行时注入实现单镜像多环境
   output: "standalone",
   cacheComponents: true,
+  // PDF 文本提取(ADR-0053):pdfjs-dist Node 构建走原生 require,并追踪包内 cMaps/标准字体资源
+  serverExternalPackages: ["pdfjs-dist"],
+  outputFileTracingIncludes: {
+    "/api/calendar/timetable-courses/upload": [
+      "./node_modules/pdfjs-dist/package.json",
+      "./node_modules/pdfjs-dist/legacy/build/**/*",
+      "./node_modules/pdfjs-dist/cmaps/**/*",
+      "./node_modules/pdfjs-dist/standard_fonts/**/*",
+    ],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {
