@@ -106,6 +106,7 @@ normative_language: zh-CN
 | 2026-12-23 | W4 T-10 | 完成 | `pnpm test:endpoint tests/endpoint/calendar-timetable.test.ts` 7 例通过（跨账号隔离、整门改删、重复上传、原子失败）；既有日历接口回归 36 例通过 | T-10、L-03、L-05 |
 | 2026-12-23 | W4 T-12 | 完成 | 新增 `e2e/calendar-timetable.spec.ts`（手动创建整学期重复/编辑整门/删除提示/PDF 失败就地提示）4 例通过，既有日历 E2E 回归 21 例通过；dev 全栈冒烟通过（零 console error、零 HTTP≥400）；因本机浏览器版本缺失使用系统 Chrome 临时配置运行，临时文件已删除 | T-12 |
 | 2026-12-23 | W4 T-12 / 收口自检 | 裁定 | `pre-close-check.sh` 中 format:check、lint、type-check 通过；开发者指示跳过 Stryker 与 mutation 审计并直接合并，故未产出 Stryker 分数与测试经济证书，不声明 pre-close 全绿 | 开发者裁定、T-12 |
+| 2026-12-23 | 收束 / CI 修复 | 完成 | rebase origin/master 解决 `requests.ts` 冲突（移除 AXY-67 已删除的 `confirmCalendarDelete`）；同步 `tests/unit/share/locales/messages.test.ts` calendar.error 十八键锁定（新增课表错误键）；目标单测 268 + 文案 11 通过 | AXY-63、CI-10、AXY-67 |
 
 ## 4. 遗留项
 
