@@ -56,6 +56,7 @@ sidebar_position: 1
 | [0050](0050-ai-observability-self-built-context-snapshot) | 2026-12-21 | AI 可观测：自研模型调用上下文快照并集成管理端（不引外部平台/新容器；仅完整 token 上下文，不做成本计算） | 已接受 |
 | [0051](0051-biome-replace-eslint-prettier) | 2026-12-23 | 代码规范：Biome 替代 ESLint + Prettier（单工具 lint + 格式化，关闭 organizeImports，记录未覆盖规则） | 已接受 |
 | [0052](0052-typescript-7-native-compiler) | 2026-12-23 | TypeScript 升级至 7.1.2（原生编译器；根应用与 studybuddyui，website 保持 6.x） | 已接受 |
+| [0053](0053-pdf-text-extraction) | 2026-12-23 | 课表 PDF 文本提取：pdfjs-dist 6.5.438（Node legacy 构建 + 本地 cMaps/标准字体；坐标经 viewport 变换归一） | 已接受 |
 
 ## 现行技术栈速查
 
@@ -83,3 +84,4 @@ sidebar_position: 1
 | [0046](0046-word-text-extraction) | word 文本提取 | .docx 唯一经 mammoth（extractRawText），.doc 唯一经 word-extractor（getBody），版本钉 minor；解析包 try/catch，抛错归 failed 失败态不阻断消息；接入面唯一 extractAttachmentText | 回填 word 解析、调失败兜底或升级解析库时 |
 | [0047](0047-pnpm-package-manager) | pnpm 12 | packageManager 钉 12.29.0，跨 major 升级先核对迁移指南；工作区与设置真源 pnpm-workspace.yaml（不读 package.json#pnpm 与非 auth .npmrc）；装依赖一律 --frozen-lockfile；lockfile 进依赖文件独立分支纪律；CI 引入唯一经 pnpm/action-setup 钉 SHA | 迁移 lockfile、调 workspace 设置或升级 pnpm 时 |
 | [0050](0050-ai-observability-self-built-context-snapshot) | 自研模型调用上下文快照 | 仅采集模型调用完整 token 上下文并集成管理端；不引入外部可观测平台或新容器；不做成本计算；采集不得阻塞对话，失败可丢弃；存储与数据流原则由后续 proposal 裁决，不得默认突破 ADR-0029 | 新增模型调用采集、快照存储/查询或管理端查看页时 |
+| [0053](0053-pdf-text-extraction) | 课表 PDF 文本提取 | 唯一经 pdfjs-dist 6.5.438 Node legacy 构建提取（`cmaps`/`standard_fonts` 本地资源、viewport 变换归一坐标）；版本精确钉；`serverExternalPackages` + `outputFileTracingIncludes` 追踪资源；接入面唯一 `extractPdfPageTexts` | 换提取库、调整资源追踪、升级 pdfjs-dist 或扩展版式时 |

@@ -193,3 +193,173 @@ export const calendarEntryViewsSchema = z.array(calendarEntryViewSchema);
 export type CalendarFieldErrors = Partial<
   Record<keyof CalendarEntryInput, string>
 >;
+
+/**
+ * AXY-63 课表课程契约:手动录入/PDF 上传/整门更新/周查询与课程日程视图
+ * (条目视图同形 + courseId 归属标识)。既有条目 schema 与视图保持不动。
+ */
+
+/** PDF 单文件大小上限(前后端一致,开发者确认 5MB)。 */
+export const TIMETABLE_PDF_MAX_BYTES = 5 * 1024 * 1024;
+
+/** 课程周次范围(1~30,开发者确认)。 */
+export const TIMETABLE_WEEK_MIN = 1;
+export const TIMETABLE_WEEK_MAX = 30;
+
+/** 单双周取值集合。 */
+export const TIMETABLE_WEEK_PARITIES = ["all", "odd", "even"] as const;
+export type TimetableWeekParity = (typeof TIMETABLE_WEEK_PARITIES)[number];
+
+/** 课程时间 "HH:MM" 格式判定。 */
+function isValidHhmm(value: string): boolean {
+  return TIME_HHMM_RE.test(value);
+}
+
+/** PDF data URL 判定:前缀为 application/pdf;base64、可解码、≤5MB 且以 PDF 魔数开头。 */
+export function isValidPdfDataUrl(value: string): boolean {
+  const prefix = "data:application/pdf;base64,";
+  if (!value.startsWith(prefix)) return false;
+  const base64 = value.slice(prefix.length);
+  if (base64.length === 0 || base64.length % 4 !== 0) return false;
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return false;
+  let bytes: Uint8Array;
+  try {
+    const binary = atob(base64);
+    bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+  } catch {
+    return false;
+  }
+  if (bytes.byteLength > TIMETABLE_PDF_MAX_BYTES) return false;
+  // PDF 魔数 "%PDF-" 前置检查(损坏/非 PDF 内容拦截)
+  return (
+    bytes.byteLength >= 5 &&
+    bytes[0] === 0x25 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x44 &&
+    bytes[3] === 0x46 &&
+    bytes[4] === 0x2d
+  );
+}
+
+/** 手动创建课程入参:字段规则 + 结束晚于开始 + 结束周不早于开始周。 */
+export const timetableCourseInputSchema = z
+  .object({
+    title: z
+      .string()
+      .min(1, { message: "calendar.error.titleRequired" })
+      .max(50, { message: "calendar.error.titleTooLong" }),
+    content: z
+      .string()
+      .max(2000, { message: "calendar.error.contentTooLong" })
+      .nullable(),
+    weekday: z
+      .number()
+      .int()
+      .min(1, { message: "calendar.error.weekdayInvalid" })
+      .max(7, { message: "calendar.error.weekdayInvalid" }),
+    startTime: z
+      .string()
+      .refine(isValidHhmm, { message: "calendar.error.invalidTime" }),
+    endTime: z
+      .string()
+      .refine(isValidHhmm, { message: "calendar.error.invalidTime" }),
+    startWeek: z
+      .number()
+      .int()
+      .min(TIMETABLE_WEEK_MIN, { message: "calendar.error.weekOutOfRange" })
+      .max(TIMETABLE_WEEK_MAX, { message: "calendar.error.weekOutOfRange" }),
+    endWeek: z
+      .number()
+      .int()
+      .min(TIMETABLE_WEEK_MIN, { message: "calendar.error.weekOutOfRange" })
+      .max(TIMETABLE_WEEK_MAX, { message: "calendar.error.weekOutOfRange" }),
+    weekParity: z.enum(TIMETABLE_WEEK_PARITIES, {
+      message: "calendar.error.invalidParity",
+    }),
+    firstWeekMonday: z
+      .string()
+      .refine(isValidWeekStart, { message: "calendar.error.invalidWeekStart" }),
+  })
+  .refine((value) => value.endTime > value.startTime, {
+    path: ["endTime"],
+    message: "calendar.error.endTimeAfterStart",
+  })
+  .refine((value) => value.endWeek >= value.startWeek, {
+    path: ["endWeek"],
+    message: "calendar.error.weekRangeInvalid",
+  });
+export type TimetableCourseInput = z.infer<typeof timetableCourseInputSchema>;
+
+/** 整门更新入参:仅事项/具体内容/时间范围(时刻),周几/周次/单双周不可改。 */
+export const timetableCourseUpdateInputSchema = z
+  .object({
+    title: z
+      .string()
+      .min(1, { message: "calendar.error.titleRequired" })
+      .max(50, { message: "calendar.error.titleTooLong" }),
+    content: z
+      .string()
+      .max(2000, { message: "calendar.error.contentTooLong" })
+      .nullable(),
+    startTime: z
+      .string()
+      .refine(isValidHhmm, { message: "calendar.error.invalidTime" }),
+    endTime: z
+      .string()
+      .refine(isValidHhmm, { message: "calendar.error.invalidTime" }),
+  })
+  .refine((value) => value.endTime > value.startTime, {
+    path: ["endTime"],
+    message: "calendar.error.endTimeAfterStart",
+  });
+export type TimetableCourseUpdateInput = z.infer<
+  typeof timetableCourseUpdateInputSchema
+>;
+
+/** PDF 上传入参:第 1 周周一 + PDF data URL(≤5MB)。 */
+export const timetablePdfUploadInputSchema = z.object({
+  firstWeekMonday: z
+    .string()
+    .refine(isValidWeekStart, { message: "calendar.error.invalidWeekStart" }),
+  dataUrl: z
+    .string()
+    .min(1, { message: "calendar.error.pdfRequired" })
+    .refine(isValidPdfDataUrl, { message: "calendar.error.pdfInvalid" }),
+});
+export type TimetablePdfUploadInput = z.infer<
+  typeof timetablePdfUploadInputSchema
+>;
+
+/** 课表周读查询入参:周一锚点 week。 */
+export const timetableCoursesQuerySchema = z.object({
+  week: z
+    .string()
+    .refine(isValidWeekStart, { message: "calendar.error.invalidWeekStart" }),
+});
+export type TimetableCoursesQuery = z.infer<typeof timetableCoursesQuerySchema>;
+
+/** 课程日程视图:与条目视图同形 + courseId 归属标识(id 为派生发生标识)。 */
+export const timetableOccurrenceViewSchema = calendarEntryViewSchema.extend({
+  courseId: z.string(),
+});
+export type TimetableOccurrenceView = z.infer<
+  typeof timetableOccurrenceViewSchema
+>;
+
+/** 课程日程集合响应复验组合。 */
+export const timetableOccurrenceViewsSchema = z.array(
+  timetableOccurrenceViewSchema,
+);
+
+/** 日历展示项:普通条目(courseId 缺省)或课程日程(courseId 在场)。 */
+export type CalendarDisplayItem = CalendarEntryView & { courseId?: string };
+
+/** 课表字段级错误:键随课程/上传入参 schema 字段推导。 */
+export type TimetableCourseFieldErrors = Partial<
+  Record<
+    | keyof TimetableCourseInput
+    | keyof TimetableCourseUpdateInput
+    | keyof TimetablePdfUploadInput,
+    string
+  >
+>;

@@ -11,6 +11,7 @@ import {
   createCalendarEntry,
   deleteCalendarEntry,
   fetchCalendarEntries,
+  fetchTimetableOccurrences,
   updateCalendarEntry,
 } from "@/feature/calendar/requests";
 import { API_ERROR, type ApiResult } from "@/config/error";
@@ -19,12 +20,18 @@ import { useCalendarStore } from "@/feature/calendar/presentation/store";
 
 vi.mock("@/feature/calendar/requests", () => ({
   fetchCalendarEntries: vi.fn(),
+  fetchTimetableOccurrences: vi.fn(),
+  createTimetableCourse: vi.fn(),
+  uploadTimetablePdf: vi.fn(),
+  updateTimetableCourse: vi.fn(),
+  deleteTimetableCourse: vi.fn(),
   createCalendarEntry: vi.fn(),
   updateCalendarEntry: vi.fn(),
   deleteCalendarEntry: vi.fn(),
 }));
 
 const fetchMock = vi.mocked(fetchCalendarEntries);
+const fetchTimetableMock = vi.mocked(fetchTimetableOccurrences);
 const createMock = vi.mocked(createCalendarEntry);
 const updateMock = vi.mocked(updateCalendarEntry);
 const deleteMock = vi.mocked(deleteCalendarEntry);
@@ -74,6 +81,8 @@ beforeEach(() => {
     scope: null,
   });
   fetchMock.mockReset();
+  fetchTimetableMock.mockReset();
+  fetchTimetableMock.mockResolvedValue({ ok: true, data: [] });
   createMock.mockReset();
   updateMock.mockReset();
   deleteMock.mockReset();

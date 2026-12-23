@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "cn";
 
-import type { CalendarEntryView } from "@/feature/calendar/validation";
+import type { CalendarDisplayItem } from "@/feature/calendar/validation";
 
 import type { DaySegment } from "../../domain/datetime";
 import { PX_PER_MINUTE, minutesToHhmm } from "../../domain/grid";
@@ -21,7 +21,7 @@ type WeekTimeGridProps = {
   nowMinutes: number;
   hasToday: boolean;
   onCreate: (date: string, slotMinutes: number) => void;
-  onEdit: (entry: CalendarEntryView) => void;
+  onEdit: (entry: CalendarDisplayItem) => void;
 };
 
 export default function WeekTimeGrid({

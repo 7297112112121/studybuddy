@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 
-import type { CalendarEntryView } from "@/feature/calendar/validation";
+import type { CalendarDisplayItem } from "@/feature/calendar/validation";
 
 import { daySegments, type DaySegment } from "../../domain/datetime";
 import { PX_PER_MINUTE } from "../../domain/grid";
@@ -46,14 +46,14 @@ type WeekViewProps = {
   /** 恰 7 项，页面组合层经 buildWeekDays 产出。 */
   days: WeekDay[];
   /** 该周全部条目。 */
-  entries: CalendarEntryView[];
+  entries: CalendarDisplayItem[];
   /** 导航读域加载失败：呈现失败文案与重试，替代整周空态。 */
   loadFailed: boolean;
   /** 失败重试：重载当前读域。 */
   onRetry: () => void;
   /** 槽位/色块点击回调（编辑卡开合态在页面级）。 */
   onCreate: (date: string, slotMinutes: number) => void;
-  onEdit: (entry: CalendarEntryView) => void;
+  onEdit: (entry: CalendarDisplayItem) => void;
 };
 
 export default function WeekView({

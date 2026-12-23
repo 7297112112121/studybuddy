@@ -8,7 +8,7 @@
  */
 import { useTranslations } from "next-intl";
 
-import type { CalendarEntryView } from "@/feature/calendar/validation";
+import type { CalendarDisplayItem } from "@/feature/calendar/validation";
 
 import { formatMonthDay } from "../../domain/month";
 import EntryRow from "./EntryRow";
@@ -16,7 +16,7 @@ import EntryRow from "./EntryRow";
 type TodayPanelProps = {
   today: string;
   /** 今天当天已安排时间的条目（页面组合层 selectTodaysSchedule 派生产物）。 */
-  entries: CalendarEntryView[];
+  entries: CalendarDisplayItem[];
 };
 
 export default function TodayPanel({ today, entries }: TodayPanelProps) {

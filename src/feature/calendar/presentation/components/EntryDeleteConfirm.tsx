@@ -21,6 +21,8 @@ type EntryDeleteConfirmProps = {
   open: boolean;
   /** 待删条目标题，呈现在确认层描述行。 */
   title: string;
+  /** 补充提示（课程删除提示全部周次；缺省不渲染，普通条目文案不变）。 */
+  hint?: string;
   /** 删除提交中：禁用确认钮，防确认框双击双发。 */
   isPending?: boolean;
   onCancel: () => void;
@@ -30,6 +32,7 @@ type EntryDeleteConfirmProps = {
 export default function EntryDeleteConfirm({
   open,
   title,
+  hint,
   isPending = false,
   onCancel,
   onConfirm,
@@ -44,6 +47,9 @@ export default function EntryDeleteConfirm({
       <AlertDialogContent>
         <AlertDialogTitle>{t("entry.confirmTitle")}</AlertDialogTitle>
         <AlertDialogDescription>{title}</AlertDialogDescription>
+        {hint !== undefined && (
+          <AlertDialogDescription>{hint}</AlertDialogDescription>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel onClick={onCancel}>
             {t("entry.cancel")}

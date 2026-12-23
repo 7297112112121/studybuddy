@@ -36,7 +36,15 @@
     "titleTooLong": "事项内容不能超过 50 字",
     "contentTooLong": "具体内容不能超过 2000 字",
     "invalidDate": "日期不合法",
-    "invalidTime": "时间不合法"
+    "invalidTime": "时间不合法",
+    "weekdayInvalid": "请选择上课日",
+    "weekOutOfRange": "周次需在 1 到 30 之间",
+    "weekRangeInvalid": "结束周不能早于开始周",
+    "invalidParity": "单双周不合法",
+    "invalidWeekStart": "第 1 周周一不合法（需为周一）",
+    "pdfRequired": "请选择 PDF 课表文件",
+    "pdfInvalid": "文件不是有效的 PDF 或超过 5MB",
+    "pdfUnrecognized": "无法识别课表 PDF，请确认文件为教务系统导出的课表"
   },
   "form": {
     "titleLabel": "事项",
@@ -52,6 +60,7 @@
     "edit": "编辑",
     "delete": "删除",
     "confirmTitle": "确定删除这条安排吗？",
+    "confirmCourseDeleteHint": "该课程的全部周次日程都将被删除",
     "cancel": "取消"
   },
   "unscheduled": {
@@ -64,6 +73,33 @@
     "nowLine": "当前时间 {time}",
     "createAt": "周{weekday} {time} 新建条目",
     "dialogCreate": "新建条目",
-    "dialogEdit": "编辑条目"
+    "dialogEdit": "编辑条目",
+    "dialogCourseEdit": "编辑课程"
+  },
+  "timetable": {
+    "categoryNormal": "普通日程",
+    "categoryTimetable": "课表",
+    "methodPdf": "上传 PDF 课表",
+    "methodManual": "手动输入",
+    "firstWeekMondayLabel": "第 1 周周一",
+    "courseTitleLabel": "课程名",
+    "courseContentLabel": "地点/老师",
+    "weekdayLabel": "上课日",
+    "startWeekLabel": "开始周",
+    "endWeekLabel": "结束周",
+    "weekParityLabel": "单双周",
+    "parityAll": "每周",
+    "parityOdd": "单周",
+    "parityEven": "双周",
+    "weekdayMon": "周一",
+    "weekdayTue": "周二",
+    "weekdayWed": "周三",
+    "weekdayThu": "周四",
+    "weekdayFri": "周五",
+    "weekdaySat": "周六",
+    "weekdaySun": "周日",
+    "pdfFileLabel": "PDF 课表文件",
+    "uploadButton": "上传并生成",
+    "addButton": "添加课程"
   }
 }

@@ -35,6 +35,19 @@ function responseOf(body: unknown) {
   return { json: async () => body };
 }
 
+/** 双读域:课表端固定空成功,条目端走测试桩的调用序。 */
+function stubSplitFetch(entriesFetch: () => unknown): void {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: unknown) => {
+      if (String(input).includes("/timetable-courses")) {
+        return Promise.resolve(responseOf(okBody([])));
+      }
+      return entriesFetch();
+    }),
+  );
+}
+
 /** 手工控阀的响应:json() 返回未决 promise,测试按序放行以构造乱序到达。 */
 function deferredBody() {
   let resolve!: (body: unknown) => void;
@@ -64,8 +77,7 @@ describe("store load 竞态守卫", () => {
   it("快速翻周:前序响应后到,不覆盖新读域;新鲜结果原样返回、过期返回 null", async () => {
     const weekA = deferredBody();
     const weekB = deferredBody();
-    vi.stubGlobal(
-      "fetch",
+    stubSplitFetch(
       vi.fn().mockReturnValueOnce(weekA).mockReturnValueOnce(weekB),
     );
 
@@ -88,8 +100,7 @@ describe("store load 竞态守卫", () => {
   it("前序异常后到(fetch reject),丢弃且不误置失败态;留痕发生在请求封装归一点", async () => {
     const weekA = deferredBody();
     const weekB = deferredBody();
-    vi.stubGlobal(
-      "fetch",
+    stubSplitFetch(
       vi.fn().mockReturnValueOnce(weekA).mockReturnValueOnce(weekB),
     );
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -111,16 +122,14 @@ describe("store load 竞态守卫", () => {
 
 describe("store load 失败归一", () => {
   it("技术失败落失败态;未授权(UNAUTHORIZED)不落失败态、新鲜结果原样返回供调用侧分派;成功清位", async () => {
-    vi.stubGlobal(
-      "fetch",
+    stubSplitFetch(
       vi.fn().mockResolvedValue(responseOf(errorBody(API_ERROR.LOAD_FAILED))),
     );
     await load("2026-11-16");
     expect(useCalendarStore.getState().loadError).toBe(true);
     expect(useCalendarStore.getState().entries).toEqual([]);
 
-    vi.stubGlobal(
-      "fetch",
+    stubSplitFetch(
       vi.fn().mockResolvedValue(responseOf(errorBody(API_ERROR.UNAUTHORIZED))),
     );
     const unauthorized = await load("2026-11-16");
@@ -128,8 +137,7 @@ describe("store load 失败归一", () => {
     expect(useCalendarStore.getState().loadError).toBe(false);
     expect(useCalendarStore.getState().entries).toEqual([]);
 
-    vi.stubGlobal(
-      "fetch",
+    stubSplitFetch(
       vi.fn().mockResolvedValue(responseOf(okBody([entry("a1")]))),
     );
     await load("2026-11-16");
@@ -139,10 +147,7 @@ describe("store load 失败归一", () => {
 
   it("fetch reject 由请求封装归一为读兜底码并留痕", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockRejectedValue(new TypeError("network down")),
-    );
+    stubSplitFetch(vi.fn().mockRejectedValue(new TypeError("network down")));
 
     const result = await load("2026-11-16");
 
@@ -158,8 +163,7 @@ describe("store loadToday 竞态守卫", () => {
   it("前序响应后到,不覆盖今日读域", async () => {
     const todayA = deferredBody();
     const todayB = deferredBody();
-    vi.stubGlobal(
-      "fetch",
+    stubSplitFetch(
       vi.fn().mockReturnValueOnce(todayA).mockReturnValueOnce(todayB),
     );
 
@@ -179,8 +183,7 @@ describe("store loadToday 竞态守卫", () => {
 
 describe("store loadToday 失败归一", () => {
   it("读取失败 → todayEntries 归一空数组", async () => {
-    vi.stubGlobal(
-      "fetch",
+    stubSplitFetch(
       vi.fn().mockResolvedValue(responseOf(errorBody(API_ERROR.LOAD_FAILED))),
     );
 
@@ -192,8 +195,7 @@ describe("store loadToday 失败归一", () => {
 
 describe("store resync 失败重试", () => {
   it("按当前 scope 重载,成功后清失败态", async () => {
-    vi.stubGlobal(
-      "fetch",
+    stubSplitFetch(
       vi
         .fn()
         .mockResolvedValueOnce(responseOf(errorBody(API_ERROR.LOAD_FAILED)))
