@@ -90,3 +90,4 @@ description: Vitest + Testing Library 承担单元与组件测试；覆盖率 v8
 
 ## 变更记录
 - 2026-12-13：新增 devDependency `@testing-library/jest-dom`（经批准），`tests/setup.ts` 引入 `@testing-library/jest-dom/vitest` 全局扩展 expect，组件断言改用 DOM 状态 matcher（`toBeInTheDocument` 等）；依赖文件独立分支独立 PR。
+- 2026-12-23：经批准升级 `@stryker-mutator/core` 与 `@stryker-mutator/vitest-runner` `10.1.1` → `10.2.0`（两包互钉同步）；TypeScript 7 移除编译器 JS API，Stryker 10.1.1 的 `TSConfigPreprocessor` 调用 `ts.parseConfigFileTextToJson` / `ts.resolveProjectReferencePath` 崩溃，10.2.0 改用 `jsonc-parser`（上游 issue #6111）。
