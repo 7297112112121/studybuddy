@@ -1,22 +1,24 @@
 "use client";
 
 /**
- * 条目行组合层：行文案与删除操作接线；删除走删除确认链
- * （useEntryDeleteConfirm），确认层无额外输入；无时间条目且传入点行回调时
- * 行主体可点进编辑，带时间条目行主体不可交互（编辑仅周视图色块）。
+ * 条目行组合层：行文案与删除操作接线；普通条目删除走删除确认链
+ * （useEntryDeleteConfirm），课程日程删除走课程删除确认链（整门删除，
+ * 确认层提示全部周次）；无时间条目且传入点行回调时行主体可点进编辑，
+ * 带时间条目行主体不可交互（编辑仅周视图色块）。
  */
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 
-import type { CalendarEntryView } from "@/feature/calendar/validation";
+import type { CalendarDisplayItem } from "@/feature/calendar/validation";
 
 import { daySegments } from "../../domain/datetime";
 import { useEntryDeleteConfirm } from "../actions/forms";
+import { useTimetableDeleteConfirm } from "../actions/timetable-forms";
 import EntryDeleteConfirm from "./EntryDeleteConfirm";
 
 type EntryRowProps = {
-  entry: CalendarEntryView;
+  entry: CalendarDisplayItem;
   /** 传入时替代时间前缀展示于行首（右栏未安排卡显示周几）。 */
   leadingText?: string;
   /** 今日安排卡当天日期：传入时展示该条目在当天的覆盖段文案。 */
@@ -32,14 +34,10 @@ export default function EntryRow({
   onRowEdit,
 }: EntryRowProps) {
   const t = useTranslations("calendar");
-  const {
-    confirmOpen,
-    openConfirm,
-    closeConfirm,
-    isDeleting,
-    deleteError,
-    confirmDelete,
-  } = useEntryDeleteConfirm();
+  const entryDelete = useEntryDeleteConfirm();
+  const courseDelete = useTimetableDeleteConfirm();
+  const isCourse = entry.courseId !== undefined;
+  const deleteChain = isCourse ? courseDelete : entryDelete;
 
   const segment =
     referenceDate === undefined
@@ -76,21 +74,28 @@ export default function EntryRow({
             <Button
               variant="ghost"
               size="sm"
-              disabled={isDeleting}
-              onClick={openConfirm}
+              disabled={deleteChain.isDeleting}
+              onClick={deleteChain.openConfirm}
             >
               {t("entry.delete")}
             </Button>
             <EntryDeleteConfirm
-              open={confirmOpen}
+              open={deleteChain.confirmOpen}
               title={entry.title}
-              isPending={isDeleting}
-              onCancel={closeConfirm}
-              onConfirm={() => confirmDelete(entry.id)}
+              hint={isCourse ? t("entry.confirmCourseDeleteHint") : undefined}
+              isPending={deleteChain.isDeleting}
+              onCancel={deleteChain.closeConfirm}
+              onConfirm={() => {
+                if (isCourse) {
+                  void courseDelete.confirmDelete(entry.courseId ?? "");
+                } else {
+                  void entryDelete.confirmDelete(entry.id);
+                }
+              }}
             />
           </div>
         </div>
-        {deleteError && (
+        {deleteChain.deleteError && (
           <p role="alert" className="text-destructive text-sm">
             {t("error.deleteFailed")}
           </p>

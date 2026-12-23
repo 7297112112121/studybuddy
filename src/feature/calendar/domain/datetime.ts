@@ -6,14 +6,14 @@ import { formatUtcDate, MS_PER_DAY } from "@/util/date";
 import {
   dateOfDateTime,
   timeOfDateTime,
-  type CalendarEntryView,
+  type CalendarDisplayItem,
 } from "@/feature/calendar/validation";
 
 import { minutesToHhmm, SLOT_MINUTES, timeToMinutes } from "./grid";
 
 /** 一个带时间条目在某个覆盖日的当天段(渲染与文案共用)。 */
 export type DaySegment = {
-  entry: CalendarEntryView;
+  entry: CalendarDisplayItem;
   date: string;
   startMinutes: number;
   endMinutes: number;
@@ -21,7 +21,7 @@ export type DaySegment = {
 };
 
 /** 按半开区间 [开始, 结束) 切分覆盖日期为当天段;无时间条目返回空集。 */
-export function daySegments(entry: CalendarEntryView): DaySegment[] {
+export function daySegments(entry: CalendarDisplayItem): DaySegment[] {
   if (entry.startTime === null) return [];
   const startDate = dateOfDateTime(entry.startTime);
   const startMinutes = timeToMinutes(timeOfDateTime(entry.startTime));

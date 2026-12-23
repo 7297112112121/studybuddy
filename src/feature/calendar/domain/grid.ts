@@ -3,7 +3,7 @@
  * 槽位常量与时刻换算、槽位预填、条目按日分组、重叠色块布局与时间前缀。
  */
 import { TIME_HHMM_RE } from "@/feature/calendar/validation";
-import type { CalendarEntryView } from "@/feature/calendar/validation";
+import type { CalendarDisplayItem } from "@/feature/calendar/validation";
 
 import type { DaySegment } from "./datetime";
 
@@ -110,7 +110,7 @@ export function layoutDayBlocks(segments: DaySegment[]): WeekBlock[] {
 export type WeekBlock = {
   entryId: string;
   /** 块对应原条目引用（与 entryId 同源产出），渲染直取，勿再按 id 回查。 */
-  entry: CalendarEntryView;
+  entry: CalendarDisplayItem;
   date: string;
   label: string;
   leftPercent: number;

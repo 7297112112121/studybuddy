@@ -26,9 +26,14 @@ export const API_ERROR_STATUS: Record<ApiErrorCode, number> = {
   [API_ERROR.LOAD_FAILED]: 500,
 };
 
-/** 业务层抛出的契约化错误(ApiError):携带错误码,切面按错误码归一进响应体;其余异常一律归一保存失败(SAVE_FAILED)。错误码类型参数容纳各层 error.ts 的域码。 */
+/** 业务层抛出的契约化错误(ApiError):携带错误码,切面按错误码归一进响应体;
+ *  可选字段级错误仅输入无效(INVALID_INPUT)时承载(如 PDF 无法识别定位上传字段);
+ *  其余异常一律归一保存失败(SAVE_FAILED)。错误码类型参数容纳各层 error.ts 的域码。 */
 export class ApiError<TCode extends string = ApiErrorCode> extends Error {
-  constructor(readonly code: TCode) {
+  constructor(
+    readonly code: TCode,
+    readonly fieldErrors?: Record<string, string>,
+  ) {
     super(code);
   }
 }

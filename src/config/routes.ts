@@ -55,6 +55,8 @@ export const API_ROUTES = {
   bankRecommended: "/api/bank/recommended",
   bankTree: "/api/bank/tree",
   calendarEntries: "/api/calendar/entries",
+  timetableCourses: "/api/calendar/timetable-courses",
+  timetableCoursesUpload: "/api/calendar/timetable-courses/upload",
   chatAgents: "/api/chat/agents",
   classroomCodes: "/api/classroom/codes",
   classroomCodeLastOpened: "/api/classroom/codes/last-opened",
@@ -85,6 +87,10 @@ export const API_ROUTES = {
 /** 日历条目端点（动态段 [id]）:路径形状与条目 id 编码单点构造。 */
 export function apiCalendarEntry(entryId: string): Route {
   return `/api/calendar/entries/${encodeURIComponent(entryId)}` as Route;
+}
+
+export function apiTimetableCourse(courseId: string): Route {
+  return `/api/calendar/timetable-courses/${encodeURIComponent(courseId)}` as Route;
 }
 
 /** 题库题目端点(动态段 [id]):清除单题单点构造。 */

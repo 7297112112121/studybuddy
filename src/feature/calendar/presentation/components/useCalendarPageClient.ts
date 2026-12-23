@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useApiFailureHandler } from "@/share/api/contract";
 import { localToday } from "@/util/date";
 import type { ApiFailure } from "@/config/error";
-import type { CalendarEntryView } from "@/feature/calendar/validation";
+import type { CalendarDisplayItem } from "@/feature/calendar/validation";
 import { combineDateAndTime } from "@/feature/calendar/validation";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import { usePlanStore } from "@/feature/plan/presentation/store";
@@ -105,7 +105,7 @@ export function useCalendarPageClient({
       prefillEnd: "",
     });
   };
-  const openEdit = (entry: CalendarEntryView) => {
+  const openEdit = (entry: CalendarDisplayItem) => {
     setDialogState({ mode: "edit", entry });
   };
   const closeDialog = () => setDialogState(null);

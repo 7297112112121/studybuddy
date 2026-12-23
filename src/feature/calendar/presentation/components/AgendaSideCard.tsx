@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import type { CalendarEntryView } from "@/feature/calendar/validation";
+import type { CalendarDisplayItem } from "@/feature/calendar/validation";
 
 import TodayPanel from "./TodayPanel";
 import UnscheduledPanel from "./UnscheduledPanel";
@@ -16,13 +16,13 @@ import UnscheduledPanel from "./UnscheduledPanel";
 type AgendaSideCardProps = {
   today: string;
   /** 今天当天已安排时间的条目（页面组合层 selectTodaysSchedule 派生产物）。 */
-  todayEntries: CalendarEntryView[];
+  todayEntries: CalendarDisplayItem[];
   /** 当前查看周的无时间条目（页面组合层 selectWeekUnscheduled 派生产物）。 */
-  unscheduledEntries: CalendarEntryView[];
+  unscheduledEntries: CalendarDisplayItem[];
   /** 导航读域加载失败：未安排视图呈现失败文案（数据源与周视图同一读域）。 */
   loadFailed: boolean;
   /** 点行编辑回调（页面级编辑卡开合态）。 */
-  onRowEdit: (entry: CalendarEntryView) => void;
+  onRowEdit: (entry: CalendarDisplayItem) => void;
 };
 
 export default function AgendaSideCard({

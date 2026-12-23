@@ -3,7 +3,7 @@
 /** 周视图单日列（纯展示）：48 个点击槽（时间预填槽起点）与重叠并列均分的色块。 */
 import { useTranslations } from "next-intl";
 
-import type { CalendarEntryView } from "@/feature/calendar/validation";
+import type { CalendarDisplayItem } from "@/feature/calendar/validation";
 
 import type { DaySegment } from "../../domain/datetime";
 import {
@@ -19,7 +19,7 @@ type WeekDayColumnProps = {
   day: WeekDay;
   segments: DaySegment[];
   onCreate: (date: string, slotMinutes: number) => void;
-  onEdit: (entry: CalendarEntryView) => void;
+  onEdit: (entry: CalendarDisplayItem) => void;
 };
 
 export default function WeekDayColumn({

@@ -175,8 +175,12 @@ async function runContract<TInput, TData>(
     if (error instanceof ApiError) {
       const code = error.code;
       if (code === API_ERROR.INVALID_INPUT) {
-        // 读入参非法时无表单字段可定位,字段级错误恒为空对象
-        return { ok: false, error: API_ERROR.INVALID_INPUT, fieldErrors: {} };
+        // 业务层可携带字段级错误(如 PDF 无法识别定位上传字段);读入参非法时缺省为空对象
+        return {
+          ok: false,
+          error: API_ERROR.INVALID_INPUT,
+          fieldErrors: error.fieldErrors ?? {},
+        };
       }
       return { ok: false, error: code };
     }

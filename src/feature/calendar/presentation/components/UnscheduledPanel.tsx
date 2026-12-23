@@ -9,18 +9,18 @@
  */
 import { useTranslations } from "next-intl";
 
-import type { CalendarEntryView } from "@/feature/calendar/validation";
+import type { CalendarDisplayItem } from "@/feature/calendar/validation";
 
 import { weekdayKeyOf } from "../../domain/week";
 import EntryRow from "./EntryRow";
 
 type UnscheduledPanelProps = {
   /** 当前查看周的无时间条目（页面组合层 selectWeekUnscheduled 派生产物）。 */
-  entries: CalendarEntryView[];
+  entries: CalendarDisplayItem[];
   /** 导航读域加载失败：失败文案替代空态（数据源与周视图同一读域）。 */
   loadFailed: boolean;
   /** 点行编辑回调（页面级编辑卡开合态）。 */
-  onRowEdit: (entry: CalendarEntryView) => void;
+  onRowEdit: (entry: CalendarDisplayItem) => void;
 };
 
 export default function UnscheduledPanel({
