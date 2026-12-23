@@ -10,7 +10,9 @@ import {
 } from "@/app/api/contract";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
 import { listAgentModelBindings } from "@/feature/model-config/application/usecases/queries";
-import { listPresetRegistryAgentIds } from "@/feature/preset-agent/application/usecases/queries";
+import { listPresetRegistryEntries } from "@/feature/preset-agent/application/usecases/queries";
+import { parsePresetRegistry } from "@/feature/preset-agent/domain/preset-registry";
+import { isPresetDefinitionInSync } from "@/feature/preset-agent/domain/preset-update";
 import { createAdminAgent } from "@/feature/admin/application/usecases/service";
 import { adminAgentCreateSchema } from "@/feature/admin/validation";
 
@@ -23,12 +25,12 @@ export async function GET(request: Request): Promise<Response> {
     null,
     NO_INPUT_SCHEMA,
     async () => {
-      const [agents, bindings, publishStates, presetAgentIds] =
+      const [agents, bindings, publishStates, presetEntries] =
         await Promise.all([
           adminListAgents(cookie),
           listAgentModelBindings(),
           listAgentPublishStates(),
-          listPresetRegistryAgentIds(),
+          listPresetRegistryEntries(),
         ]);
       const bindingMap = new Map(
         bindings.map((binding) => [binding.agentId, binding.modelConfigId]),
@@ -42,17 +44,39 @@ export async function GET(request: Request): Promise<Response> {
           state.memoryEnabled ?? false,
         ]),
       );
-      const presetIds = new Set(presetAgentIds);
-      return agents.map((agent) => ({
-        ...agent,
-        modelConfigId: bindingMap.get(agent.id),
-        // 缺行一律按未发布处理(AXY-31 语义反转,默认不可见)
-        published: publishMap.get(agent.id) ?? false,
-        // AXY-50 来源登记合并:在册即预定义实例(前端展示徽标与分组)
-        isPreset: presetIds.has(agent.id),
-        // AXY-57 记忆开关在 Next 侧合并;AXY-65 预定义实例同回持久值,缺行 false
-        memoryEnabled: memoryMap.get(agent.id) ?? false,
-      }));
+      const entryByAgentId = new Map(
+        presetEntries.map((entry) => [entry.agentId, entry]),
+      );
+      const definitionByPresetId = new Map(
+        parsePresetRegistry().presets.map((preset) => [
+          preset.presetId,
+          preset,
+        ]),
+      );
+      return agents.map((agent) => {
+        const presetEntry = entryByAgentId.get(agent.id);
+        const definition = presetEntry
+          ? definitionByPresetId.get(presetEntry.presetId)
+          : undefined;
+        return {
+          ...agent,
+          modelConfigId: bindingMap.get(agent.id),
+          // 缺行一律按未发布处理(AXY-31 语义反转,默认不可见)
+          published: publishMap.get(agent.id) ?? false,
+          // AXY-50 来源登记合并:在册即预定义实例(前端展示徽标与分组)
+          isPreset: presetEntry !== undefined,
+          // AXY-57 记忆开关在 Next 侧合并;AXY-65 预定义实例同回持久值,缺行 false
+          memoryEnabled: memoryMap.get(agent.id) ?? false,
+          // AXY-66 更新判定合并:定义条目缺失/一致回落 false
+          presetUpdateAvailable:
+            definition !== undefined &&
+            !isPresetDefinitionInSync(definition, {
+              name: agent.name,
+              systemPrompt: agent.systemPrompt,
+              chatConfig: agent.chatConfig,
+            }),
+        };
+      });
     },
   );
   return respondWith(result);

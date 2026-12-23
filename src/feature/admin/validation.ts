@@ -211,6 +211,9 @@ export const adminAgentViewSchema = z.object({
   isPreset: z.boolean().optional(),
   // 长期记忆开关在 Next 侧(AXY-57),经发布状态表合并;缺行/预定义实例按 false
   memoryEnabled: z.boolean().optional(),
+  // 系统定义更新标识(AXY-66):预定义实例当前配置与定义显式提供字段不一致为
+  // true;非预定义、一致或定义条目缺失均为 false(由服务端清单读合并下发)
+  presetUpdateAvailable: z.boolean().optional(),
 });
 
 export type AdminAgentView = z.infer<typeof adminAgentViewSchema>;

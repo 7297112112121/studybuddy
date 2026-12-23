@@ -7,6 +7,8 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { AGENT_CHAT_CONFIG_DEFAULTS } from "@/feature/admin/domain/agent-config";
+
 const { selectMock, parseMock } = vi.hoisted(() => ({
   selectMock: vi.fn(),
   parseMock: vi.fn(),
@@ -22,6 +24,7 @@ vi.mock("@/feature/preset-agent/domain/preset-registry", () => ({
 import {
   listPresetAgents,
   listPresetRegistryAgentIds,
+  listPresetRegistryEntries,
 } from "@/feature/preset-agent/application/usecases/queries";
 
 const HELPER_DEF = {
@@ -85,6 +88,25 @@ describe("listPresetAgents 清单合并读", () => {
     expect(views).toHaveLength(1);
     expect(views[0]?.added).toBe(false);
   });
+
+  it("清单透出定义提供的 systemPrompt 与 chatConfig", async () => {
+    parseMock.mockReturnValue({
+      presets: [
+        {
+          ...HELPER_DEF,
+          systemPrompt: "定义提示词",
+          chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
+        },
+      ],
+      invalid: [],
+    });
+    stubSelectRows([]);
+
+    const views = await listPresetAgents("admin-1");
+
+    expect(views[0]?.systemPrompt).toBe("定义提示词");
+    expect(views[0]?.chatConfig).toEqual(AGENT_CHAT_CONFIG_DEFAULTS);
+  });
 });
 
 describe("listPresetRegistryAgentIds 登记索引", () => {
@@ -98,5 +120,31 @@ describe("listPresetRegistryAgentIds 登记索引", () => {
       "agt-1",
       "agt-2",
     ]);
+  });
+});
+
+describe("listPresetRegistryEntries 登记映射读", () => {
+  it("回登记表 presetId/userId/agentId 映射行(无 where 链)", async () => {
+    const rows = [
+      { presetId: "helper-agent", userId: "admin-1", agentId: "agt-1" },
+      { presetId: "second-agent", userId: "admin-1", agentId: "agt-2" },
+    ];
+    const fromMock = vi.fn().mockResolvedValue(rows);
+    selectMock.mockReturnValue({ from: fromMock } as never);
+
+    await expect(listPresetRegistryEntries()).resolves.toEqual(rows);
+  });
+
+  it("按 presetId/userId/agentId 投影列读取", async () => {
+    const fromMock = vi.fn().mockResolvedValue([]);
+    selectMock.mockReturnValue({ from: fromMock } as never);
+
+    await listPresetRegistryEntries();
+
+    expect(selectMock).toHaveBeenCalledWith({
+      presetId: expect.anything(),
+      userId: expect.anything(),
+      agentId: expect.anything(),
+    });
   });
 });

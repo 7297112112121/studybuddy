@@ -302,7 +302,13 @@
     "confirmAdd": "确认添加",
     "chatConfigCustom": "对话配置:自定义",
     "chatConfigDefault": "对话配置:出厂默认",
-    "close": "关闭"
+    "close": "关闭",
+    "updateAvailable": "系统定义有更新",
+    "updateAction": "更新为系统预定义配置",
+    "updateConfirmTitle": "确认更新为系统预定义配置",
+    "updateConfirmDesc": "更新为系统预定义配置将覆盖你的配置且无法恢复，确定吗？",
+    "updateConfirmOk": "确定",
+    "updateFailed": "更新失败,请稍后重试"
   },
   "gradingBinding": {
     "businessList": "业务列表",

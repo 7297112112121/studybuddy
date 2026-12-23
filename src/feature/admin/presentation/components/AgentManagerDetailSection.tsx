@@ -46,6 +46,12 @@ type AgentManagerDetailSectionProps = Pick<
   | "onDeleteDispatchRequest"
   | "onConfirmDispatchDelete"
   | "onCancelDispatchDelete"
+  | "pendingPresetUpdate"
+  | "presetUpdating"
+  | "presetUpdateError"
+  | "onRequestPresetUpdate"
+  | "onConfirmPresetUpdate"
+  | "onCancelPresetUpdate"
 > & {
   selected: AdminAgentView;
   draft: AdminAgentView;
@@ -74,6 +80,20 @@ export default function AgentManagerDetailSection(
           )}
         </div>
       )}
+      {selected.isPreset === true &&
+        selected.presetUpdateAvailable === true &&
+        selected.editable && (
+          <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2 text-xs">
+            <span>{t("preset.updateAvailable")}</span>
+            <button
+              type="button"
+              onClick={props.onRequestPresetUpdate}
+              className="font-medium text-primary transition-colors hover:underline"
+            >
+              {t("preset.updateAction")}
+            </button>
+          </div>
+        )}
       <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
         <AgentConfigForm
           draft={draft}

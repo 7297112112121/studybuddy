@@ -47,3 +47,23 @@ export async function listPresetRegistryAgentIds(): Promise<string[]> {
     .from(presetAgentRegistry);
   return rows.map((row) => row.agentId);
 }
+
+/** 登记映射行(AXY-66):agentId→presetId 判定与审计用。 */
+export type PresetRegistryEntry = {
+  presetId: string;
+  userId: string;
+  agentId: string;
+};
+
+/** 登记表全量映射读(AXY-66):供清单/回执合并更新判定与审计取 presetId。 */
+export async function listPresetRegistryEntries(): Promise<
+  PresetRegistryEntry[]
+> {
+  return db
+    .select({
+      presetId: presetAgentRegistry.presetId,
+      userId: presetAgentRegistry.userId,
+      agentId: presetAgentRegistry.agentId,
+    })
+    .from(presetAgentRegistry);
+}
