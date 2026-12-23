@@ -27,6 +27,9 @@ RUN npm run build
 # standalone 产物不含 public 与 .next/static，需按官方 output 文档手工带入；
 # server.js 通过 PORT / HOSTNAME 环境变量监听（已在下方默认 0.0.0.0:3000）
 FROM node:26.13-alpine AS runner
+# 基础包升级（ADR-0018 Trivy 镜像门禁）：alpine 仓库已发布修复版时随构建升级，
+# 避免 busybox/openssl 等 HIGH 漏洞阻断部署（不写 .trivyignore 豁免可修复项）。
+RUN apk upgrade --no-cache
 WORKDIR /app
 ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
