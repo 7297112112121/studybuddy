@@ -67,7 +67,7 @@ normative_language: zh-CN
 | 1 | 管理面板批改业务绑定处 | 未实现 | `src/feature/admin/presentation/components/AgentManagerPanel.tsx` 现有区段(AXY-31/32/50)无绑定区;无绑定表 | 绑定区整体缺位 |
 | 2 | 可选清单仅含已发布 agent | 部分(机制在,消费缺) | `agent_publish_state` 表(`src/feature/agent-publish/infrastructure/db/agent-publish-schema.ts:14`,published 默认 false,AXY-31 发布可见性唯一真源);published 过滤查询已有(`src/feature/agent-publish/application/usecases/service.ts:63`) | 绑定清单消费面不存在 |
 | 3 | 批改按绑定 agent 执行 | 冲突(隐式约定反向) | 批改模型配置取「最新创建 agent」(`src/feature/practice/application/usecases/service.ts:353-369`,listAgents 按 createdAt 排序取首) | 与绑定语义冲突,需改造 |
-| 4 | 三值判定+逐点短评形态 | 已实现 | python `/grading` 回 points[](`agent-service/grading.py:90`);`deriveShortAnswerVerdict`+`normalizeGradingPoints`(`src/feature/practice/domain/grading.ts`) | 无(沿用保持) |
+| 4 | 三值判定+逐点短评形态 | 已实现 | python `/grading` 回 points[]（`agent-service/grading.py:90`);`deriveShortAnswerVerdict`+`normalizeGradingPoints`(`src/feature/practice/domain/grading.ts`) | 无(沿用保持) |
 | 5 | 切换经确认弹窗 | 未实现(绑定不存在) | 确认弹窗模式先例齐(publish/delete AlertDialog) | 随绑定区落地 |
 | 6 | 失效场景(agent 删/下架)提示 | 未实现 | 现状仅 AI_GRADING_FAILED 统一失败面(AXY-46 BR-05 不落定),无绑定失效区分态;agent 删除级联链已有 | 失效态区分与呈现缺位 |
 | 7 | 无已发布 agent 空态 | 未实现 | 绑定处不存在;空态模式先例多 | 随绑定区落地 |

@@ -57,10 +57,10 @@ AiRail「出题」 → POST /api/chat → agent-service(模型生成)
 
 | 失败类 | 传播路径 | 终点呈现 |
 | --- | --- | --- |
-| 校验失败(BR-02/06/07/08/09) | 端点 {ok:false,error} → 工具失败臂 → ToolChunk 失败文本 + QUIZ_FAILED_EVENT | 对话内「出题未完成」提示;零入库 |
+| 校验失败(BR-02/06/07/08/09) | 端点 `{ok:false,error}` → 工具失败臂 → ToolChunk 失败文本 + QUIZ_FAILED_EVENT | 对话内「出题未完成」提示;零入库 |
 | 越权(BR-01/05) | UNAUTHORIZED/NOT_FOUND → 同上;页面判别联合 | 对话提示;页面错误提示 |
 | 下游异常(模型中断/服务不可达) | 对话流失败呈现,未达写端点 | 对话内提示;零入库 |
-| 事务失败 | 整批回滚 → {ok:false} → 失败臂 → EV-03 | 同校验失败 |
+| 事务失败 | 整批回滚 → `{ok:false}` → 失败臂 → EV-03 | 同校验失败 |
 
 ## 5. 设计裁决记录
 

@@ -7,10 +7,10 @@ description: 已合并至 ADR-0043
 
 ## 状态
 
-已合并至 [ADR-0043](0043-piston-code-execution)
+已合并至 [ADR-0043](piston-code-execution)
 
 ## 日期
 
 2026-12-14（2026-12-21 合并）
 
-> 编号存根：内容已并入 [ADR-0043：课堂代码执行环境采用自托管 Piston](0043-piston-code-execution)。
+> 编号存根：内容已并入 [ADR-0043：课堂代码执行环境采用自托管 Piston](piston-code-execution)。

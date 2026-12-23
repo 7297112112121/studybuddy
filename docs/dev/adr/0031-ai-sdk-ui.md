@@ -7,10 +7,10 @@ description: 已合并至 ADR-0030
 
 ## 状态
 
-已合并至 [ADR-0030](0030-sse-streaming)
+已合并至 [ADR-0030](sse-streaming)
 
 ## 日期
 
 2026-11-23（2026-12-21 合并）
 
-> 编号存根：内容已并入 [ADR-0030：AI 流式链路采用 SSE 全链](0030-sse-streaming)。
+> 编号存根：内容已并入 [ADR-0030：AI 流式链路采用 SSE 全链](sse-streaming)。

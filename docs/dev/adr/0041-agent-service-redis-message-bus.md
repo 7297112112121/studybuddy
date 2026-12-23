@@ -7,10 +7,10 @@ description: 已合并至 ADR-0029
 
 ## 状态
 
-已合并至 [ADR-0029](0029-agentscope)
+已合并至 [ADR-0029](agentscope)
 
 ## 日期
 
 2026-12-11（2026-12-21 合并）
 
-> 编号存根：内容已并入 [ADR-0029：AI 服务（agent-service）技术栈采用 AgentScope 2.0](0029-agentscope)。
+> 编号存根：内容已并入 [ADR-0029：AI 服务（agent-service）技术栈采用 AgentScope 2.0](agentscope)。
