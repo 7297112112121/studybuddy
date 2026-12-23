@@ -92,7 +92,6 @@ export default function StarsBackground({
   useEffect(() => {
     if (textures.length > 0) return;
     // 客户端唯一一次确定性烘焙:SSR 侧无 canvas,必须晚于水合执行
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTextures(
       LAYERS.map((layer, index) =>
         createStarLayerTexture(layer, BASE_SEED + index),

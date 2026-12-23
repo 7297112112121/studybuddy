@@ -19,7 +19,7 @@ sidebar_position: 1
 | [0007](redis) | 2026-11-12 | 缓存与临时态：Redis（已合并至 ADR-0016） | 已合并至 ADR-0016 |
 | [0009](zustand) | 2026-11-12 | 客户端状态：zustand（已合并至 ADR-0033） | 已合并至 ADR-0033 |
 | [0010](i18n) | 2026-11-12 | 国际化：next-intl（原提案 react-i18next） | 已接受 |
-| [0011](eslint-prettier) | 2026-11-12 | 代码规范：ESLint + Prettier | 已接受 |
+| [0011](eslint-prettier) | 2026-11-12 | 代码规范：ESLint + Prettier | 已被 ADR-0051 取代 |
 | [0012](vitest) | 2026-11-12 | 单元测试：Vitest + v8 覆盖率 + StrykerJS 变异（合并原 ADR-0036、0037） | 已接受 |
 | [0013](better-auth) | 2026-11-12 | 认证与会话：Better Auth（原提案 Auth.js / Clerk / 自建） | 已接受 |
 | [0015](seaweedfs) | 2026-11-12 | 对象存储：SeaweedFS（已合并至 ADR-0016） | 已合并至 ADR-0016 |
@@ -54,6 +54,7 @@ sidebar_position: 1
 | [0048](0048-ci-tiered-pipeline) | 2026-12-19 | CI 三档变更门控与并行阶段流水线（已合并至 ADR-0018） | 已合并至 ADR-0018 |
 | [0049](0049-chat-markdown-gfm) | 2026-12-20 | 聊天消息 markdown 渲染启用 GFM：remark-gfm（已合并至 ADR-0039） | 已合并至 ADR-0039 |
 | [0050](0050-ai-observability-self-built-context-snapshot) | 2026-12-21 | AI 可观测：自研模型调用上下文快照并集成管理端（不引外部平台/新容器；仅完整 token 上下文，不做成本计算） | 已接受 |
+| [0051](0051-biome-replace-eslint-prettier) | 2026-12-23 | 代码规范：Biome 替代 ESLint + Prettier（单工具 lint + 格式化，关闭 organizeImports，记录未覆盖规则） | 已接受 |
 
 ## 现行技术栈速查
 
@@ -64,7 +65,7 @@ sidebar_position: 1
 | [0004](shadcn-ui) | shadcn/ui | 组件源码复制进仓库，不整体升级、只按需 diff 上游 | 新增组件或同步上游时 |
 | [0006](drizzle-orm) | Drizzle ORM | 迁移经 drizzle-kit 生成 SQL 入库评审，禁手改 | rename 等破坏性变更需核对 SQL 时 |
 | [0010](i18n) | next-intl | 单语言无路由前缀，缓存键必须含语言维度防串语言 | 需迁 `[lang]` 前缀或升级 Next 时 |
-| [0011](eslint-prettier) | ESLint + Prettier | 格式全归 Prettier，ESLint 关格式类规则，CI 分步检查 | 引新 lint 工具或规则冲突时 |
+| [0051](0051-biome-replace-eslint-prettier) | Biome | lint 与格式化统一由 `biome.json` 承载（`preset: none` + 迁移规则）；关闭 `organizeImports`；formatter 对齐原 Prettier 选项；版本精确钉；未覆盖的 Next 专属与 React Compiler 规则见 ADR | 新增/调整 lint 规则、升级 Biome、格式化差异或补位未覆盖规则时 |
 | [0012](vitest) | Vitest + coverage-v8 + StrykerJS | 异步 Server Components 不做单测，留 E2E 补位；coverage provider 与 vitest 钉同版本、升级必须同步；变异 core 与 vitest-runner 版本互钉、只跑单测轨、报告零外发、CI 独立 job 在 mutation.yml 增量跑 | mock next/* 或测 RSC、改覆盖率配置/变异 job 或升级 vitest/Stryker 时 |
 | [0013](better-auth) | Better Auth | 会话 / 用户表落自有 PG（drizzleAdapter 同库迁移），守卫经 `auth.api.getSession` | 启新插件或改安全配置时 |
 | [0016](docker-compose) | Docker Compose 基础设施栈 | 单机 compose 编排，镜像钉版本禁 latest，应用服务保持无状态，内部只绑内网；PostgreSQL 17 + pgvector 为唯一持久化主库（不引独立向量库）；Redis 7 只存可重建/可过期数据，持久化事实以 PG 为准；SeaweedFS 只走 S3 兼容 API + 预签名直传 | 多机扩容、反向代理选型、换存储引擎、高级 S3 特性或升级 PG/Redis 时 |

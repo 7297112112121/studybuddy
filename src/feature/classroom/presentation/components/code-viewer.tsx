@@ -22,6 +22,8 @@ export function CodeViewer({ content, language }: CodeViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
 
+  // 挂载一次;content/language 后续变更经下方同步 effect 处理
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 挂载一次;content/language 后续变更经下方同步 effect 处理
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -35,8 +37,6 @@ export function CodeViewer({ content, language }: CodeViewerProps) {
       view.destroy();
       viewRef.current = null;
     };
-    // 挂载一次;content/language 后续变更经下方同步 effect 处理
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

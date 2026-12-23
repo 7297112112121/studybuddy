@@ -5,7 +5,7 @@ name: AI state exit
 
 on:
   push:
-    branches-ignore: [ai-state]
+    branches-ignore: [ ai-state ]
 
 permissions:
   contents: write

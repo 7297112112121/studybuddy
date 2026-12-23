@@ -7,7 +7,7 @@ description: ESLint 9 flat config 管代码质量，Prettier 管格式化，二�
 
 ## 状态
 
-已接受（Accepted）
+已被取代（Superseded）：由 [ADR-0051](0051-biome-replace-eslint-prettier) 替代（2026-12-23）
 
 ## 日期
 

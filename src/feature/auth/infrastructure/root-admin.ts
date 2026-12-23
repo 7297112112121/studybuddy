@@ -36,9 +36,9 @@ export async function bootstrapRootAdmin(): Promise<void> {
     await registerWithUsername({ username, password });
     logger.info({ username }, "根管理员账户已创建");
   } catch (err) {
-    if (!(
-      err instanceof ApiError && err.code === USERNAME_ALREADY_REGISTERED
-    )) {
+    if (
+      !(err instanceof ApiError && err.code === USERNAME_ALREADY_REGISTERED)
+    ) {
       throw err;
     }
     logger.info({ username }, "根管理员账户已存在,跳过注册");

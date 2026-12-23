@@ -137,7 +137,8 @@ describe("stream 端点:SSE 下行与收口", () => {
     const returnSpy = vi.fn();
     let releaseNext: (() => void) | null = null;
     let pendingResolve:
-      ((r: IteratorResult<ClassroomRunStreamEvent>) => void) | null = null;
+      | ((r: IteratorResult<ClassroomRunStreamEvent>) => void)
+      | null = null;
     let returnedDone = false;
     bridgeMocks.subscribeEvents.mockReturnValue({
       [Symbol.asyncIterator]: () => ({

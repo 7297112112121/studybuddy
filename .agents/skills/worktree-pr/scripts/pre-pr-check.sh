@@ -4,7 +4,7 @@
 # 用法:
 #   bash .agents/skills/worktree-pr/scripts/pre-pr-check.sh [--base <基分支>] [--skip-mutation]
 # 预检项(触发依据 git diff origin/<基分支>...HEAD):
-#   1. 格式: ts/tsx 变更 → npx prettier --check(红则提示 prettier --write)
+#   1. 格式: ts/tsx 变更 → npx biome format(红则提示 biome format --write)
 #   2. 锁定测试:触碰 src/config/routes.ts → 跑 tests/unit/config/api-routes.test.ts 与 routes.test.ts 两份
 #   3. 类型检查:新增/修改测试文件 → npx tsc --noEmit
 #   4. Stryker 预跑:feat/refactor 分支且 src 新增行>=200 或变更 src 文件>=5 → pnpm test:mutation(--skip-mutation 跳过)
@@ -83,14 +83,14 @@ echo "pre-pr-check($(git rev-parse --abbrev-ref HEAD),基分支 $base_ref):"
 # 1. 格式
 ts_files=$(printf '%s\n' "$changed" | grep -E '\.(ts|tsx)$' || true)
 if [[ -z "$ts_files" ]]; then
-  skip "格式(prettier):无 ts/tsx 变更"
+  skip "格式(biome):无 ts/tsx 变更"
 else
-  out=$(printf '%s\n' "$ts_files" | xargs npx prettier --check 2>&1)
+  out=$(printf '%s\n' "$ts_files" | xargs npx biome format 2>&1)
   if [[ $? -eq 0 ]]; then
-    pass "格式(prettier --check)"
+    pass "格式(biome format)"
   else
-    fail "格式:prettier --check 未过 → npx prettier --write <文件> 后重新提交"
-    grep -E '\[warn\]' <<<"$out" | head -10 | sed 's/^/    /' || true
+    fail "格式:biome format 未过 → npx biome format --write <文件> 后重新提交"
+    head -10 <<<"$out" | sed 's/^/    /' || true
   fi
 fi
 

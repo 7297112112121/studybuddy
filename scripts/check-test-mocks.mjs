@@ -7,7 +7,7 @@
  * 目的:重构移动层间依赖后,mock 钉在已不存在或无人 import 的模块上时,
  * 在 lint 期即报错,而非等负断言静默通过或运行期超时。
  *
- * 用法:pnpm lint(先于 eslint 执行);发现漂移以非零码退出。
+ * 用法:pnpm lint(先于 biome lint 执行);发现漂移以非零码退出。
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
