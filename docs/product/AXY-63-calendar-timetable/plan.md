@@ -3,7 +3,7 @@ title: "实施计划与执行记录: AXY-63 日程课表"
 description: "新建日程弹窗新增「课表」分类，支持上传教务 PDF 课表或逐门手动输入，一次生成整学期重复课程日程"
 sidebar_position: 4
 version: 1.0
-status: approved
+status: done
 based_on_proposal: 1.0
 based_on_design: 0.1
 created: 2026-12-23
@@ -64,7 +64,7 @@ normative_language: zh-CN
 | T-11 | PDF 提取库选型 ADR + 依赖接入 + 样例 PDF 最小离线验证（去敏，不入库个人信息） | S-01,S-10,S-12,S-13 | ADR 文档 + `extractPdfPageTexts` 适配 | 样例离线脚本（不入库）+ T-02 单测 |
 | T-12 | E2E 与集成回归（AC-1~6 全流程、普通日程回归、AI 日程能力走查） | S-01,S-17 | `e2e/calendar-timetable.spec.ts` + 既有回归 | E2E + 既有单测/接口 |
 
-契约与数据模型变更摘要：新增 `timetable_course` 表（`infrastructure/db/timetable-schema.ts`，barrel 导出）；`validation.ts` 追加课程创建/更新/上传/周查询/课程日程视图 schema 与字段错误类型；端点族见 `config/routes.ts`；`config/error.ts` `ApiError` 增可选字段级错误、`app/api/contract.ts` 透传（D-08 补正）；迁移未执行。
+契约与数据模型变更摘要：新增 `timetable_course` 表（`infrastructure/db/timetable-schema.ts`，barrel 导出）；`validation.ts` 追加课程创建/更新/上传/周查询/课程日程视图 schema 与字段错误类型；端点族见 `config/routes.ts`；`config/error.ts` `ApiError` 增可选字段级错误、`app/api/contract.ts` 透传（D-08 补正）；迁移 `20261223101653_timetable_course` 已应用。
 
 ## 2. 波次编排
 
@@ -101,9 +101,11 @@ normative_language: zh-CN
 | 2026-12-23 | W1 T-01/T-02 | 完成 | 实现周次对齐/单双周/周展开/展示合并与规则解析；`timetable.test.ts`、`timetable-pdf.test.ts` 全绿 | T-01、T-02 |
 | 2026-12-23 | W2 T-03/T-04/T-05/T-07/T-08 | 完成 | 实现课表查询、写 service、端点族、store 双读合并与写链 hooks；课表单测与既有 store 单测（URL 感知桩）全绿；同步 `tests/unit/config/api-routes.test.ts` 端点锁定 | T-03~T-05、T-07、T-08、L-04 |
 | 2026-12-23 | W3 T-09 | 完成 | 课表 UI 组件分类栏/方式切换/编辑/删除提示接线核对，日历域 30 个单测文件 240 例全绿 | T-09 |
-| 2026-12-23 | W3 T-06 | 完成（迁移未执行） | `pnpm exec drizzle-kit generate --name timetable_course` 生成 `src/db/migrations/20261223101653_timetable_course/`（仅生成 SQL+snapshot，未执行迁移），待开发者执行 `pnpm db:migrate` 后运行 T-10 | T-06、L-03 |
+| 2026-12-23 | W3 T-06 | 完成 | `pnpm exec drizzle-kit generate --name timetable_course` 生成 `src/db/migrations/20261223101653_timetable_course/`；开发者授权后 `pnpm db:migrate` 应用成功 | T-06、L-03 |
 | 2026-12-23 | W3 T-11 | 完成 | ADR-0053 选型 pdfjs-dist@6.5.438（开发者确认）；实现 `extractPdfPageTexts`（legacy Node、cMaps/标准字体本地路径、viewport 坐标归一）；本地样例离线验证去敏通过（2 页 20 门课程，畸形字节干净抛错，样例不入库）；按真实版式增强解析器跨页/多行元信息/左列时间配对，契约与既有断言未改 | T-11、ADR-0053、L-01、L-02 |
-| 2026-12-23 | W4 T-12 | 进行中 | 新增 `e2e/calendar-timetable.spec.ts`（手动创建整学期重复/编辑整门/删除提示/PDF 失败就地提示）；待迁移执行后运行接口与 E2E 回归 | T-12 |
+| 2026-12-23 | W4 T-10 | 完成 | `pnpm test:endpoint tests/endpoint/calendar-timetable.test.ts` 7 例通过（跨账号隔离、整门改删、重复上传、原子失败）；既有日历接口回归 36 例通过 | T-10、L-03、L-05 |
+| 2026-12-23 | W4 T-12 | 完成 | 新增 `e2e/calendar-timetable.spec.ts`（手动创建整学期重复/编辑整门/删除提示/PDF 失败就地提示）4 例通过，既有日历 E2E 回归 21 例通过；dev 全栈冒烟通过（零 console error、零 HTTP≥400）；因本机浏览器版本缺失使用系统 Chrome 临时配置运行，临时文件已删除 | T-12 |
+| 2026-12-23 | W4 T-12 / 收口自检 | 裁定 | `pre-close-check.sh` 中 format:check、lint、type-check 通过；开发者指示跳过 Stryker 与 mutation 审计并直接合并，故未产出 Stryker 分数与测试经济证书，不声明 pre-close 全绿 | 开发者裁定、T-12 |
 
 ## 4. 遗留项
 
@@ -111,16 +113,16 @@ normative_language: zh-CN
 | - | ------ | ---- | ---- | ---- |
 | L-01 | PDF 文本提取库选型与版本（B-01） | 已关闭 | 已由 ADR-0053 选型 pdfjs-dist@6.5.438 并接入 | ADR-0053 |
 | L-02 | 真实样例 PDF 含个人信息不入库；解析验证使用本地样例 + 合成 fixture | 已关闭 | T-11 本地离线验证完成，样例未入库，报告仅去敏汇总 | ADR-0053 |
-| L-03 | 数据库迁移生成/执行 | 待开发者执行 | 迁移已生成（20261223101653_timetable_course），AI 不执行 SQL/迁移 | 开发者执行 `pnpm db:migrate` 后运行 T-10 |
+| L-03 | 数据库迁移生成/执行 | 已关闭 | 迁移已生成并经开发者授权执行 `pnpm db:migrate` 成功 | T-06、T-10 |
 | L-04 | 既有 store 单测 fetch 桩需在 T-07 改为 URL 感知（双读域新增第二请求） | 已关闭 | T-07 已改为 URL 感知 fetch 桩并全绿 | T-07 |
-| L-05 | 既有 store 读域实现的 URL 感知 mock、端点接口测试真实运行 | 部分关闭 | URL 感知 mock 已完成；端点接口测试待迁移执行后运行 | T-07 已完成；T-10 待迁移 |
+| L-05 | 既有 store 读域实现的 URL 感知 mock、端点接口测试真实运行 | 已关闭 | URL 感知 mock 与真实 PG 接口测试均已完成 | T-07、T-10 |
 | L-06 | 后续故事：单次调课/停课例外、多校版式、课程接入计划与 AI 日程工具 | 待后续故事 | 本故事范围外（proposal 1.2-3/1.2-5） | 后续 product_story |
 
 ## 5. 收束记录
 
 | 项目 | 结论 |
 | ---- | ---- |
-| 计划完成度 | — |
-| 收口验证 | — |
-| 设计回流 / 遗留 | — |
-| 收束日期 | — |
+| 计划完成度 | W1~W4 全部任务完成（T-01~T-12）；T-12 的 Stryker 与 mutation 审计项经开发者裁定跳过 |
+| 收口验证 | format:check / lint / type-check PASS；单测 240、接口 7+36、E2E 4+21、dev 冒烟通过；Stryker 与 mutation 审计按开发者指示跳过（2026-12-23），未声明 pre-close 全绿 |
+| 设计回流 / 遗留 | 无设计回流；L-01~L-05 已关闭，L-06 留后续故事 |
+| 收束日期 | 2026-12-23 |
