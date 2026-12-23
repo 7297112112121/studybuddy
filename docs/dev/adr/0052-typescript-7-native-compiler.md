@@ -26,6 +26,7 @@ description: 根应用与 studybuddyui 升级 TypeScript 7.1.2；website 文档�
 2. **工具链**：不安装 TS 6 兼容别名；Biome 不依赖 TypeScript 编译器 API，继续承担 lint 与格式化。
 3. **构建与类型检查**：沿用 `next typegen && tsc --noEmit` 与 Next 默认 CLI 类型检查，不修改 `next.config.ts` 与根 `tsconfig.json`。
 4. **验证**：升级后通过 `pnpm type-check`、`pnpm format:check`、`pnpm lint`、`pnpm build`、`pnpm --filter @studybuddy/ui-draft build`、`pnpm lint:unused`、`pnpm lint:circular` 与 CI 门禁。
+5. **编辑器**：工作区推荐扩展 `TypeScriptTeam.native-preview`（TypeScript 7），并通过 `.vscode/settings.json` 启用 `js/ts.experimental.useTsgo` 与本地 `js/ts.tsdk.path`，协作者打开工作区即复用 TS 7 语言服务。
 
 ## 备选方案
 
@@ -46,6 +47,7 @@ description: 根应用与 studybuddyui 升级 TypeScript 7.1.2；website 文档�
 
 ### 负面
 - Next 构建期类型检查输出改为原生 `tsc` 诊断，不再提供 Next 专属错误改写与代码框。
+- TS 7 原生语言服务不加载 JS `tsserver` 插件，`tsconfig.json` 的 `next` 插件仅在编辑器内提示上失效，构建期类型检查与 Biome lint 兜底。
 - `website` 与根工作区存在 TypeScript 版本分叉，文档站升级需单独排期。
 
 ### 风险
