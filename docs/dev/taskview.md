@@ -67,4 +67,4 @@ node scripts/taskview/self-check.mjs
 
 ## 历史归档
 
-旧 `ai-state` 孤儿分支冻结为只读归档，新流程不再写入。为兼容旧主树 `worktree-pr` 自合并，三个旧 workflow 与 `scripts/ai-state/` 在 CHORE-15 合并前暂留、不再被新流程调用，CHORE-15 合并后由清理任务删除；`numbering-baseline.json` 保存切换时各类型历史最大编号。
+旧 `ai-state` 孤儿分支冻结为只读归档，新流程不再写入；旧 workflows、`scripts/ai-state/` 与 `docs/dev/ai-state.md` 已由 CHORE-16 移除。`numbering-baseline.json` 保存切换时各类型历史最大编号。
