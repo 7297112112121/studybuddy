@@ -11,7 +11,7 @@ sidebar_position: 66
 
 > 编号 AXY-65 由 ai-state 事件流顺延分配，2026-12-23；分支 docs/DOC-30-story-axy65-preset-agent-editable 已建树登记。
 
-**状态**：草案
+**状态**：已批准（2026-12-23，DOR 自检通过）
 
 **依赖**：[AXY-50](./../AXY-50-preset-agents/story)——沿用其预定义 agent 的添加、分组、发布与删除机制；本故事取代其 AC3「除模型绑定外均不可编辑」的只读裁决。系统更新时的覆盖确认归 AXY-66（依赖本故事）。
 
