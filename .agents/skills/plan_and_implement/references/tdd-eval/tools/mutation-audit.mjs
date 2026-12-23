@@ -48,6 +48,44 @@ function splitList(v) {
     .filter(Boolean);
 }
 
+const VITEST_CONFIG_CANDIDATES = [
+  "vitest.config.ts",
+  "vitest.config.mts",
+  "vitest.config.cts",
+  "vitest.config.js",
+  "vitest.config.mjs",
+  "vitest.config.cjs",
+];
+
+function resolveVitestConfig(workdir, override) {
+  if (override !== undefined && override !== true) return String(override);
+  for (const name of VITEST_CONFIG_CANDIDATES) {
+    if (fs.existsSync(path.join(workdir, name))) return name;
+  }
+  return "vitest.config.ts";
+}
+
+function resolveIgnoreStatic(workdir, override) {
+  if (override !== undefined) {
+    if (typeof override === "boolean") return override;
+    const normalized = String(override).toLowerCase();
+    if (normalized === "true" || normalized === "1") return true;
+    if (normalized === "false" || normalized === "0") return false;
+  }
+  const projectConfigPath = path.join(workdir, "stryker.config.json");
+  if (fs.existsSync(projectConfigPath)) {
+    try {
+      const projectConfig = readJson(projectConfigPath);
+      if (typeof projectConfig?.ignoreStatic === "boolean") {
+        return projectConfig.ignoreStatic;
+      }
+    } catch {
+      // 根配置不可读时回退 Stryker 默认值
+    }
+  }
+  return false;
+}
+
 function buildKillSet(report, sampleId, mutateScope, testFiles) {
   const tests = new Map();
   for (const [tf, obj] of Object.entries(report.testFiles || {})) {
@@ -130,15 +168,23 @@ function buildKillSet(report, sampleId, mutateScope, testFiles) {
   for (const t of perTest)
     for (const m of t.unique_kills) uniqueKillMutants.add(m);
 
+  const ignored = statusCounts.Ignored || 0;
+  const killed = statusCounts.Killed || 0;
+  const effectiveMutants = totalMutants - ignored;
   const summary = {
     total_mutants: totalMutants,
-    killed: statusCounts.Killed || 0,
+    effective_mutants: effectiveMutants,
+    mutation_score:
+      effectiveMutants > 0
+        ? Number(((killed / effectiveMutants) * 100).toFixed(2))
+        : 0,
+    killed,
     survived: statusCounts.Survived || 0,
     no_coverage: statusCounts.NoCoverage || 0,
     timeout: statusCounts.Timeout || 0,
     runtime_error: statusCounts.RuntimeError || 0,
     compile_error: statusCounts.CompileError || 0,
-    ignored: statusCounts.Ignored || 0,
+    ignored,
     pending: statusCounts.Pending || 0,
     kill_set_size: killSet.size,
     unique_kill_mutants: uniqueKillMutants.size,
@@ -213,6 +259,8 @@ function main() {
     coverageAnalysis: "perTest",
     // 关闭首杀即停：killedBy 记录全部能杀死该变异体的测试，unique_kills 才是真独家贡献
     disableBail: true,
+    // 与项目根 stryker.config.json 对齐；静态变异体在 Vitest runner 下不可激活
+    ignoreStatic: resolveIgnoreStatic(workdir, args["ignore-static"]),
     // S3 等大测试套件单次运行接近 Stryker 默认超时边界，固定 30s 余量避免
     // Killed/Timeout 分类随机器负载抖动（不改变 kill-set 定义）。
     timeoutMS: Number(args["timeout-ms"] || 30000),
@@ -222,7 +270,10 @@ function main() {
     inPlace: true,
     mutate: mutateScope,
     testFiles,
-    vitest: { configFile: "vitest.config.ts", related: false },
+    vitest: {
+      configFile: resolveVitestConfig(workdir, args["vitest-config"]),
+      related: false,
+    },
     ignorePatterns: [
       ".agents",
       ".claude",
