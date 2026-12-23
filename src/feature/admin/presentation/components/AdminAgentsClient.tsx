@@ -44,6 +44,12 @@ export default function AdminAgentsClient() {
     requestDelete,
     confirmDelete,
     cancelDelete,
+    pendingPresetUpdate,
+    presetUpdating,
+    presetUpdateError,
+    requestPresetUpdate,
+    confirmPresetUpdate,
+    cancelPresetUpdate,
     dispatchRules,
     dispatchLoadError,
     dispatchCreateOpen,
@@ -106,6 +112,12 @@ export default function AdminAgentsClient() {
       onDeleteAgent={requestDelete}
       onConfirmDelete={() => void confirmDelete()}
       onCancelDelete={cancelDelete}
+      pendingPresetUpdate={pendingPresetUpdate}
+      presetUpdating={presetUpdating}
+      presetUpdateError={presetUpdateError}
+      onRequestPresetUpdate={requestPresetUpdate}
+      onConfirmPresetUpdate={() => void confirmPresetUpdate()}
+      onCancelPresetUpdate={cancelPresetUpdate}
       dispatchRules={dispatchRules}
       dispatchLoadError={dispatchLoadError}
       dispatchCreateOpen={dispatchCreateOpen}

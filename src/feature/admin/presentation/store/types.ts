@@ -43,6 +43,22 @@ export interface AgentSlice {
   > | null>;
   /** 放弃草稿(还原选中项全量原值)。 */
   discardDraft: () => void;
+  /** 覆盖确认弹窗开合态(true=弹窗开)。 */
+  pendingPresetUpdate: boolean;
+  /** 覆盖请求在途:确认钮禁用防双发。 */
+  presetUpdating: boolean;
+  /** 覆盖失败类型:modelMissing=保存门模型绑定拦截,failed=其他失败;null=无。 */
+  presetUpdateError: "modelMissing" | "failed" | null;
+  /** 发起更新为系统预定义配置(仅开确认弹窗,不提交)。 */
+  requestPresetUpdate: () => void;
+  /** 确认覆盖:取当前定义显式提供字段整表单更新并写回清单/草稿;
+      失败留弹窗;定义缺失时关闭弹窗并刷新清单不报错。 */
+  confirmPresetUpdate: () => Promise<ApiResult<
+    AdminAgentView,
+    ApiErrorCode | PresetErrorCode
+  > | null>;
+  /** 取消覆盖:关闭弹窗并清失败态,配置不变。 */
+  cancelPresetUpdate: () => void;
 }
 
 /** agent 工具集绑定切片:复选草稿与整组替换提交。 */

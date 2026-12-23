@@ -77,6 +77,12 @@ function baseProps(overrides: Partial<PanelProps> = {}): PanelProps {
     onDeleteAgent: vi.fn(),
     onConfirmDelete: vi.fn(),
     onCancelDelete: vi.fn(),
+    pendingPresetUpdate: false,
+    presetUpdating: false,
+    presetUpdateError: null,
+    onRequestPresetUpdate: vi.fn(),
+    onConfirmPresetUpdate: vi.fn(),
+    onCancelPresetUpdate: vi.fn(),
     dispatchRules: [],
     dispatchLoadError: false,
     dispatchCreateOpen: false,
@@ -752,5 +758,114 @@ describe("面板加固(变异加固)", () => {
       "disabled",
       true,
     );
+  });
+});
+
+describe("系统预定义更新提示与确认弹窗(AXY-66)", () => {
+  const PRESET_UPDATE_AGENT: AdminAgentView = {
+    ...AGENT,
+    isPreset: true,
+    presetUpdateAvailable: true,
+    modelConfigId: "cfg-1",
+    memoryEnabled: true,
+  };
+
+  it("不一致的属主预定义实例呈现更新标识与按钮,点击开确认弹窗", () => {
+    const props = baseProps({
+      agents: [PRESET_UPDATE_AGENT],
+      draft: PRESET_UPDATE_AGENT,
+    });
+    renderPanel(props);
+
+    expect(screen.getByText("系统定义有更新")).toBeDefined();
+    const updateButton = screen.getByRole("button", {
+      name: "更新为系统预定义配置",
+    });
+    fireEvent.click(updateButton);
+
+    expect(props.onRequestPresetUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it("配置一致的预定义实例不呈现更新标识与按钮", () => {
+    renderPanel(
+      baseProps({
+        agents: [PRESET_UPDATE_AGENT],
+        draft: PRESET_UPDATE_AGENT,
+      }),
+    );
+    expect(screen.getByText("系统定义有更新")).toBeDefined();
+    cleanup();
+
+    const consistent: AdminAgentView = {
+      ...PRESET_UPDATE_AGENT,
+      presetUpdateAvailable: false,
+    };
+    renderPanel(baseProps({ agents: [consistent], draft: consistent }));
+
+    expect(screen.queryByText("系统定义有更新")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "更新为系统预定义配置" }),
+    ).toBeNull();
+  });
+
+  it("非属主只读项不呈现更新标识与按钮", () => {
+    renderPanel(
+      baseProps({
+        agents: [PRESET_UPDATE_AGENT],
+        draft: PRESET_UPDATE_AGENT,
+      }),
+    );
+    expect(screen.getByText("系统定义有更新")).toBeDefined();
+    cleanup();
+
+    const readonly: AdminAgentView = {
+      ...PRESET_UPDATE_AGENT,
+      editable: false,
+    };
+    renderPanel(baseProps({ agents: [readonly], draft: readonly }));
+
+    expect(screen.queryByText("系统定义有更新")).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "更新为系统预定义配置" }),
+    ).toBeNull();
+  });
+
+  it("普通 agent 即使带更新标记也不呈现更新入口", () => {
+    renderPanel(
+      baseProps({
+        agents: [PRESET_UPDATE_AGENT],
+        draft: PRESET_UPDATE_AGENT,
+      }),
+    );
+    expect(screen.getByText("系统定义有更新")).toBeDefined();
+    cleanup();
+
+    const normal: AdminAgentView = {
+      ...AGENT,
+      presetUpdateAvailable: true,
+    };
+    renderPanel(baseProps({ agents: [normal], draft: normal }));
+
+    expect(screen.queryByText("系统定义有更新")).toBeNull();
+  });
+
+  it("确认弹窗打开时呈现固定警示文案并直转确定/取消回调", () => {
+    const props = baseProps({
+      agents: [PRESET_UPDATE_AGENT],
+      draft: PRESET_UPDATE_AGENT,
+      pendingPresetUpdate: true,
+    });
+    renderPanel(props);
+
+    expect(
+      screen.getByText(
+        "更新为系统预定义配置将覆盖你的配置且无法恢复，确定吗？",
+      ),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "确定" }));
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+
+    expect(props.onConfirmPresetUpdate).toHaveBeenCalledTimes(1);
+    expect(props.onCancelPresetUpdate).toHaveBeenCalledTimes(1);
   });
 });

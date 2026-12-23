@@ -19,6 +19,7 @@ import type { AgentManagerPanelProps } from "./AgentManagerPanel.types";
 import DispatchDeleteConfirmDialog from "./DispatchDeleteConfirmDialog";
 import DispatchDialog from "./DispatchDialog";
 import DispatchToggleConfirmDialog from "./DispatchToggleConfirmDialog";
+import PresetUpdateConfirmDialog from "./PresetUpdateConfirmDialog";
 import { useAgentManagerPanel } from "./useAgentManagerPanel";
 
 export type { AdminAgentItem } from "./AgentManagerPanel.types";
@@ -96,6 +97,12 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
           onDeleteDispatchRequest={props.onDeleteDispatchRequest}
           onConfirmDispatchDelete={props.onConfirmDispatchDelete}
           onCancelDispatchDelete={props.onCancelDispatchDelete}
+          pendingPresetUpdate={props.pendingPresetUpdate}
+          presetUpdating={props.presetUpdating}
+          presetUpdateError={props.presetUpdateError}
+          onRequestPresetUpdate={props.onRequestPresetUpdate}
+          onConfirmPresetUpdate={props.onConfirmPresetUpdate}
+          onCancelPresetUpdate={props.onCancelPresetUpdate}
         />
       )}
       <AgentCreateDialog
@@ -137,6 +144,13 @@ export default function AgentManagerPanel(props: AgentManagerPanelProps) {
         error={props.deleteError}
         onConfirm={props.onConfirmDelete}
         onCancel={props.onCancelDelete}
+      />
+      <PresetUpdateConfirmDialog
+        open={props.pendingPresetUpdate}
+        updating={props.presetUpdating}
+        error={props.presetUpdateError}
+        onConfirm={props.onConfirmPresetUpdate}
+        onCancel={props.onCancelPresetUpdate}
       />
     </div>
   );

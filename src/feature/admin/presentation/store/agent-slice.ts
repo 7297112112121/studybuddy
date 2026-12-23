@@ -1,10 +1,12 @@
 import type { StateCreator } from "zustand";
 
+import { API_ERROR } from "@/config/error";
 import { invalidAgentDraftKeys } from "@/feature/admin/domain/agent-config";
 import {
   fetchAdminAgents,
   fetchAdminUpdateAgent,
 } from "@/feature/admin/requests";
+import { fetchPresetAgents } from "@/feature/preset-agent";
 import type { AdminAgentsState, AgentSlice } from "./types";
 
 /** 清单/选中/草稿切片:清单装载(竞态丢弃)、选中还原与草稿保存/放弃编排。 */
@@ -25,6 +27,9 @@ export const createAgentSlice: StateCreator<
     fieldErrors: [],
     loadError: false,
     loaded: false,
+    pendingPresetUpdate: false,
+    presetUpdating: false,
+    presetUpdateError: null,
 
     loadAgents: async () => {
       const seq = ++agentsLoadSeq;
@@ -101,5 +106,66 @@ export const createAgentSlice: StateCreator<
         fieldErrors: [],
       });
     },
+
+    requestPresetUpdate: () =>
+      set({ pendingPresetUpdate: true, presetUpdateError: null }),
+
+    confirmPresetUpdate: async () => {
+      const { agents, selectedId } = get();
+      const selected = agents.find((agent) => agent.id === selectedId);
+      if (!selected) return null;
+      set({ presetUpdating: true, presetUpdateError: null });
+      const presetsResult = await fetchPresetAgents();
+      if (!presetsResult.ok) {
+        set({ presetUpdating: false, presetUpdateError: "failed" });
+        return null;
+      }
+      const preset = presetsResult.data.presets.find(
+        (entry) => entry.agentId === selected.id,
+      );
+      if (!preset) {
+        await get().loadAgents();
+        set({
+          pendingPresetUpdate: false,
+          presetUpdating: false,
+          presetUpdateError: null,
+        });
+        return null;
+      }
+      const result = await fetchAdminUpdateAgent(selected.id, {
+        name: preset.name,
+        ...(preset.systemPrompt !== undefined
+          ? { systemPrompt: preset.systemPrompt }
+          : {}),
+        ...(preset.chatConfig !== undefined
+          ? { chatConfig: preset.chatConfig }
+          : {}),
+        modelConfigId: selected.modelConfigId ?? "",
+        memoryEnabled: selected.memoryEnabled ?? false,
+      });
+      if (!result.ok) {
+        const modelMissing =
+          result.error === API_ERROR.INVALID_INPUT &&
+          "modelConfigId" in result.fieldErrors;
+        set({
+          presetUpdating: false,
+          presetUpdateError: modelMissing ? "modelMissing" : "failed",
+        });
+        return result;
+      }
+      set((state) => ({
+        agents: state.agents.map((agent) =>
+          agent.id === selected.id ? result.data : agent,
+        ),
+        draft: result.data,
+        pendingPresetUpdate: false,
+        presetUpdating: false,
+        presetUpdateError: null,
+      }));
+      return result;
+    },
+
+    cancelPresetUpdate: () =>
+      set({ pendingPresetUpdate: false, presetUpdateError: null }),
   };
 };

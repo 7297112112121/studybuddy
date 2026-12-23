@@ -77,6 +77,18 @@ export type AgentManagerPanelProps = {
   onConfirmDelete: () => void;
   /** 取消删除:状态不变。 */
   onCancelDelete: () => void;
+  /** 覆盖确认弹窗开合态(true=弹窗开)。 */
+  pendingPresetUpdate: boolean;
+  /** 覆盖请求在途:确认钮禁用防双发。 */
+  presetUpdating: boolean;
+  /** 覆盖失败类型:modelMissing / failed / null。 */
+  presetUpdateError: "modelMissing" | "failed" | null;
+  /** 发起更新为系统预定义配置(仅开确认弹窗,不提交)。 */
+  onRequestPresetUpdate: () => void;
+  /** 确认覆盖(弹窗确认钮直转,store 落定)。 */
+  onConfirmPresetUpdate: () => void;
+  /** 取消覆盖(弹窗取消:状态不变)。 */
+  onCancelPresetUpdate: () => void;
   /** 投送区段(AXY-32):规则清单与开合态。 */
   dispatchRules: DispatchRuleView[];
   dispatchLoadError: boolean;

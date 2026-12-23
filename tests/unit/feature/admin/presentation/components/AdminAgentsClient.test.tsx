@@ -94,6 +94,13 @@ const adminStore = vi.hoisted(() => ({
   requestDelete: vi.fn(),
   confirmDelete: vi.fn(),
   cancelDelete: vi.fn(),
+  // 预定义更新域桩(AXY-66;开合态必须显式 false/null)
+  pendingPresetUpdate: false,
+  presetUpdating: false,
+  presetUpdateError: null as "modelMissing" | "failed" | null,
+  requestPresetUpdate: vi.fn(),
+  confirmPresetUpdate: vi.fn(),
+  cancelPresetUpdate: vi.fn(),
 }));
 
 const contractAspect = vi.hoisted(() => ({

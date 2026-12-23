@@ -12,7 +12,9 @@ import { listAgentPublishStates } from "@/feature/agent-publish/application/usec
 import { upsertAgentModelBinding } from "@/feature/model-config/application/usecases/service";
 import { listAgentModelBindings } from "@/feature/model-config/application/usecases/queries";
 import { deleteAdminAgent } from "@/feature/admin/application/usecases/service";
-import { listPresetRegistryAgentIds } from "@/feature/preset-agent/application/usecases/queries";
+import { listPresetRegistryEntries } from "@/feature/preset-agent/application/usecases/queries";
+import { parsePresetRegistry } from "@/feature/preset-agent/domain/preset-registry";
+import { isPresetDefinitionInSync } from "@/feature/preset-agent/domain/preset-update";
 import { logger } from "@/config/logger";
 import { adminAgentUpdateSchema } from "@/feature/admin/validation";
 
@@ -43,10 +45,10 @@ export async function PATCH(
       if (input.memoryEnabled !== undefined) {
         await setAgentMemoryEnabled(id, input.memoryEnabled, userId);
       }
-      const [bindings, publishStates, presetAgentIds] = await Promise.all([
+      const [bindings, publishStates, presetEntries] = await Promise.all([
         listAgentModelBindings(),
         listAgentPublishStates(),
-        listPresetRegistryAgentIds(),
+        listPresetRegistryEntries(),
       ]);
       const bindingMap = new Map(
         bindings.map((binding) => [binding.agentId, binding.modelConfigId]),
@@ -60,10 +62,17 @@ export async function PATCH(
           state.memoryEnabled ?? false,
         ]),
       );
+      const presetEntry = presetEntries.find((entry) => entry.agentId === id);
+      const definition = presetEntry
+        ? parsePresetRegistry().presets.find(
+            (preset) => preset.presetId === presetEntry.presetId,
+          )
+        : undefined;
       logger.info(
         {
           agentId: id,
           operatorId: userId,
+          ...(presetEntry ? { presetId: presetEntry.presetId } : {}),
           changedFields: Object.keys(input),
         },
         "管理员更新 agent 配置",
@@ -72,8 +81,15 @@ export async function PATCH(
         ...view,
         modelConfigId: bindingMap.get(id) ?? input.modelConfigId,
         published: publishMap.get(id) ?? false,
-        isPreset: new Set(presetAgentIds).has(id),
+        isPreset: presetEntry !== undefined,
         memoryEnabled: input.memoryEnabled ?? memoryMap.get(id) ?? false,
+        presetUpdateAvailable:
+          definition !== undefined &&
+          !isPresetDefinitionInSync(definition, {
+            name: view.name,
+            systemPrompt: view.systemPrompt,
+            chatConfig: view.chatConfig,
+          }),
       };
     },
   );

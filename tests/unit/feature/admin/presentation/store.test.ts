@@ -1429,3 +1429,247 @@ describe("清单合并与发布选中项(变异加固)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("预定义配置更新确认编排(AXY-66)", () => {
+  const PRESET_AGENT = {
+    ...AGENT_VIEW,
+    isPreset: true,
+    presetUpdateAvailable: true,
+    modelConfigId: "cfg-1",
+    memoryEnabled: true,
+  };
+  const PRESET_VIEW = {
+    presetId: "helper-agent",
+    name: "作业批改助手",
+    description: "系统预定义作业批改助手",
+    systemPrompt: "新提示词",
+    added: true,
+    agentId: "agt-1",
+  };
+  const UPDATED_VIEW = {
+    ...PRESET_AGENT,
+    name: "作业批改助手",
+    systemPrompt: "新提示词",
+    presetUpdateAvailable: false,
+  };
+
+  /** 取某方法某 URL 的请求 init(未命中回 undefined)。 */
+  function requestInit(
+    fetchMock: ReturnType<typeof stubContractFetch>,
+    method: string,
+    url: string,
+  ): RequestInit | undefined {
+    const call = fetchMock.mock.calls.find(([calledUrl, init]) => {
+      const href =
+        typeof calledUrl === "string" ? calledUrl : String(calledUrl);
+      return href === url && (init?.method ?? "GET") === method;
+    });
+    return call?.[1];
+  }
+
+  it("requestPresetUpdate 仅开确认弹窗并清失败态", () => {
+    useAdminAgentsStore.setState({
+      agents: [PRESET_AGENT],
+      selectedId: "agt-1",
+      draft: PRESET_AGENT,
+      presetUpdateError: "failed",
+    });
+
+    useAdminAgentsStore.getState().requestPresetUpdate();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.pendingPresetUpdate).toBe(true);
+    expect(state.presetUpdateError).toBeNull();
+  });
+
+  it("cancelPresetUpdate 关闭弹窗清失败态且配置不变", () => {
+    useAdminAgentsStore.setState({
+      agents: [PRESET_AGENT],
+      selectedId: "agt-1",
+      draft: PRESET_AGENT,
+      pendingPresetUpdate: true,
+      presetUpdateError: "failed",
+    });
+
+    useAdminAgentsStore.getState().cancelPresetUpdate();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.pendingPresetUpdate).toBe(false);
+    expect(state.presetUpdateError).toBeNull();
+    expect(state.agents).toEqual([PRESET_AGENT]);
+    expect(state.draft).toEqual(PRESET_AGENT);
+  });
+
+  it("confirmPresetUpdate 成功:定义提供字段 + 当前绑定/记忆走整表单 PATCH,写回清单与草稿并清标识", async () => {
+    const fetchMock = stubContractFetch({
+      "/api/admin/preset-agents": {
+        ok: true,
+        data: { presets: [PRESET_VIEW] },
+      },
+      "PATCH /api/admin/agents/agt-1": { ok: true, data: UPDATED_VIEW },
+    });
+    useAdminAgentsStore.setState({
+      agents: [PRESET_AGENT],
+      selectedId: "agt-1",
+      draft: { ...PRESET_AGENT, name: "草稿未保存名" },
+      pendingPresetUpdate: true,
+    });
+
+    const result = await useAdminAgentsStore.getState().confirmPresetUpdate();
+
+    expect(result).toEqual({ ok: true, data: UPDATED_VIEW });
+    const state = useAdminAgentsStore.getState();
+    expect(state.agents).toEqual([UPDATED_VIEW]);
+    expect(state.draft).toEqual(UPDATED_VIEW);
+    expect(state.pendingPresetUpdate).toBe(false);
+    expect(state.presetUpdating).toBe(false);
+    expect(state.presetUpdateError).toBeNull();
+    const patchInit = requestInit(
+      fetchMock,
+      "PATCH",
+      "/api/admin/agents/agt-1",
+    );
+    expect(JSON.parse(String(patchInit?.body))).toEqual({
+      name: "作业批改助手",
+      systemPrompt: "新提示词",
+      modelConfigId: "cfg-1",
+      memoryEnabled: true,
+    });
+    // 覆盖不触碰工具集与发布状态(无 /tools、/publish 提交)
+    const urls = fetchMock.mock.calls.map(([calledUrl]) => String(calledUrl));
+    expect(urls.some((url) => url.includes("/tools"))).toBe(false);
+    expect(urls.some((url) => url.includes("/publish"))).toBe(false);
+  });
+
+  it("confirmPresetUpdate 定义省略字段不进入提交载荷(不比对不覆盖)", async () => {
+    const fetchMock = stubContractFetch({
+      "/api/admin/preset-agents": {
+        ok: true,
+        data: {
+          presets: [
+            {
+              presetId: "helper-agent",
+              name: "作业批改助手",
+              description: "说明",
+              added: true,
+              agentId: "agt-1",
+            },
+          ],
+        },
+      },
+      "PATCH /api/admin/agents/agt-1": {
+        ok: true,
+        data: {
+          ...UPDATED_VIEW,
+          systemPrompt: AGENT_VIEW.systemPrompt,
+        },
+      },
+    });
+    useAdminAgentsStore.setState({
+      agents: [PRESET_AGENT],
+      selectedId: "agt-1",
+      draft: PRESET_AGENT,
+      pendingPresetUpdate: true,
+    });
+
+    await useAdminAgentsStore.getState().confirmPresetUpdate();
+
+    const patchInit = requestInit(
+      fetchMock,
+      "PATCH",
+      "/api/admin/agents/agt-1",
+    );
+    expect(JSON.parse(String(patchInit?.body))).toEqual({
+      name: "作业批改助手",
+      modelConfigId: "cfg-1",
+      memoryEnabled: true,
+    });
+  });
+
+  it("confirmPresetUpdate 未绑模型被保存门拦截:留弹窗呈模型绑定提示,配置不变", async () => {
+    stubContractFetch({
+      "/api/admin/preset-agents": {
+        ok: true,
+        data: { presets: [PRESET_VIEW] },
+      },
+      "PATCH /api/admin/agents/agt-1": {
+        ok: false,
+        error: API_ERROR.INVALID_INPUT,
+        fieldErrors: { modelConfigId: "admin.error.modelConfigRequired" },
+      },
+    });
+    const unbound = { ...PRESET_AGENT, modelConfigId: undefined };
+    useAdminAgentsStore.setState({
+      agents: [unbound],
+      selectedId: "agt-1",
+      draft: unbound,
+      pendingPresetUpdate: true,
+    });
+
+    await useAdminAgentsStore.getState().confirmPresetUpdate();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.presetUpdating).toBe(false);
+    expect(state.presetUpdateError).toBe("modelMissing");
+    expect(state.pendingPresetUpdate).toBe(true);
+    expect(state.agents).toEqual([unbound]);
+    expect(state.draft).toEqual(unbound);
+  });
+
+  it("confirmPresetUpdate 下游失败:留弹窗呈失败态,清单与草稿不写回", async () => {
+    stubContractFetch({
+      "/api/admin/preset-agents": {
+        ok: true,
+        data: { presets: [PRESET_VIEW] },
+      },
+      "PATCH /api/admin/agents/agt-1": {
+        ok: false,
+        error: API_ERROR.SAVE_FAILED,
+      },
+    });
+    useAdminAgentsStore.setState({
+      agents: [PRESET_AGENT],
+      selectedId: "agt-1",
+      draft: PRESET_AGENT,
+      pendingPresetUpdate: true,
+    });
+
+    await useAdminAgentsStore.getState().confirmPresetUpdate();
+
+    const state = useAdminAgentsStore.getState();
+    expect(state.presetUpdating).toBe(false);
+    expect(state.presetUpdateError).toBe("failed");
+    expect(state.pendingPresetUpdate).toBe(true);
+    expect(state.agents).toEqual([PRESET_AGENT]);
+    expect(state.draft).toEqual(PRESET_AGENT);
+  });
+
+  it("confirmPresetUpdate 定义条目缺失:不报错、关闭弹窗并刷新清单(不提交)", async () => {
+    const refreshed = { ...PRESET_AGENT, presetUpdateAvailable: false };
+    const fetchMock = stubContractFetch({
+      "/api/admin/preset-agents": {
+        ok: true,
+        data: { presets: [] },
+      },
+      "/api/admin/agents": { ok: true, data: [refreshed] },
+    });
+    useAdminAgentsStore.setState({
+      agents: [PRESET_AGENT],
+      selectedId: "agt-1",
+      draft: PRESET_AGENT,
+      pendingPresetUpdate: true,
+    });
+
+    const result = await useAdminAgentsStore.getState().confirmPresetUpdate();
+
+    expect(result).toBeNull();
+    const state = useAdminAgentsStore.getState();
+    expect(state.pendingPresetUpdate).toBe(false);
+    expect(state.presetUpdateError).toBeNull();
+    expect(state.agents).toEqual([refreshed]);
+    const patchCalls = fetchMock.mock.calls.filter(
+      ([, init]) => init?.method === "PATCH",
+    );
+    expect(patchCalls).toHaveLength(0);
+  });
+});
