@@ -40,6 +40,7 @@ async def _fetch_json(
     """传输+解析通用形：Cookie 头透传（服务级调用 cookie 为空串不发会话头），
     可选附加头；写通道经 method/json_body 扩展（GET 先例保持默认形）；
     method 分发至对应 httpx 谓词（写请求带 json 载荷），未知方法 ValueError；
+    内网数据面显式关闭环境代理（trust_env=False），不受本机环境/系统代理影响；
     传输异常与响应体不可解析均归一 InternalApiError。"""
     if method not in ("GET", "POST", "PUT", "DELETE"):
         raise ValueError(f"不支持的 HTTP 方法：{method}")
@@ -50,7 +51,7 @@ async def _fetch_json(
         headers.update(extra_headers)
     try:
         async with httpx.AsyncClient(
-            base_url=BASE_URL, timeout=TIMEOUT_SECONDS
+            base_url=BASE_URL, timeout=TIMEOUT_SECONDS, trust_env=False
         ) as client:
             if method == "GET":
                 response = await client.get(path, params=params, headers=headers)
