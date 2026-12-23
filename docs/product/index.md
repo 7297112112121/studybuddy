@@ -47,3 +47,4 @@ sidebar_position: 10
 | AXY-63 | 已批准 | P1 | 2026-12-23 | [story](./AXY-63-calendar-timetable/story) | — | — |
 | AXY-64 | 已批准 | P1 | 2026-12-23 | [story](./AXY-64-ask-user-card/story) | — | — |
 | AXY-65 | 已批准 | P1 | 2026-12-23 | [story](./AXY-65-preset-agent-editable/story) | — | — |
+| AXY-66 | 草案 | P1 | — | [story](./AXY-66-preset-agent-update-confirm/story) | — | — |
