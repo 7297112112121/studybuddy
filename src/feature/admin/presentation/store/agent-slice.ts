@@ -5,8 +5,6 @@ import {
   fetchAdminAgents,
   fetchAdminUpdateAgent,
 } from "@/feature/admin/requests";
-import { fetchAdminAgentModelBinding } from "@/feature/preset-agent/requests";
-import type { AdminAgentView } from "@/feature/admin/validation";
 import type { AdminAgentsState, AgentSlice } from "./types";
 
 /** 清单/选中/草稿切片:清单装载(竞态丢弃)、选中还原与草稿保存/放弃编排。 */
@@ -69,30 +67,8 @@ export const createAgentSlice: StateCreator<
         set({ fieldErrors: invalidKeys });
         return null;
       }
-      if (selected.isPreset === true) {
-        // AXY-50 白名单换绑分支:预定义实例唯一可变更项是模型绑定(BR-03),
-        // 整表单 PATCH 与工具集整组替换均不适用;成功就地合并绑定值,
-        // 失败码透传(含预定义域码)
-        const bindingResult = await fetchAdminAgentModelBinding(selected.id, {
-          modelConfigId: draft.modelConfigId ?? "",
-        });
-        if (!bindingResult.ok) {
-          set({ saveError: true });
-          return bindingResult;
-        }
-        const merged: AdminAgentView = {
-          ...selected,
-          modelConfigId: draft.modelConfigId ?? "",
-        };
-        set((state) => ({
-          agents: state.agents.map((agent) =>
-            agent.id === selectedId ? merged : agent,
-          ),
-          draft: merged,
-          saveError: false,
-        }));
-        return { ok: true, data: merged };
-      }
+      // AXY-65:预定义实例与普通实例同走整表单更新 + 工具集整组替换,
+      // 不再走模型换绑白名单分支
       const result = await fetchAdminUpdateAgent(selected.id, {
         name: draft.name,
         systemPrompt: draft.systemPrompt,

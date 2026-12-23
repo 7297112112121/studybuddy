@@ -8,16 +8,19 @@ import {
 } from "@/app/api/contract";
 import { adminUpdateAgent } from "@/share/ai/agent-client";
 import { setAgentMemoryEnabled } from "@/feature/agent-publish/application/usecases/service";
+import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
 import { upsertAgentModelBinding } from "@/feature/model-config/application/usecases/service";
+import { listAgentModelBindings } from "@/feature/model-config/application/usecases/queries";
 import { deleteAdminAgent } from "@/feature/admin/application/usecases/service";
-import { isPresetInstance } from "@/feature/preset-agent/application/usecases/queries";
-import { PRESET_ERROR } from "@/feature/preset-agent/error";
-import { ApiError } from "@/config/error";
+import { listPresetRegistryAgentIds } from "@/feature/preset-agent/application/usecases/queries";
+import { logger } from "@/config/logger";
 import { adminAgentUpdateSchema } from "@/feature/admin/validation";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** 更新指定 agent;agent 不存在按 AI 域缺失码归一(AGENT_MISSING)。 */
+/** 更新指定 agent;agent 不存在按 AI 域缺失码归一(AGENT_MISSING)。
+ *  AXY-65:预定义实例与普通实例同走整表单更新,回执合并来源身份、
+ *  模型绑定、发布与记忆开关状态以保持分组与回显一致。 */
 export async function PATCH(
   request: Request,
   context: RouteContext,
@@ -35,19 +38,43 @@ export async function PATCH(
     body,
     adminAgentUpdateSchema,
     async (userId, input) => {
-      // AXY-50 防御臂(BR-03 双保险前半):预定义实例不可整表单修改,
-      // 白名单唯一变更通道是 model-binding 端点;拦截先行框架未动
-      if (await isPresetInstance(id)) {
-        throw new ApiError(PRESET_ERROR.PRESET_IMMUTABLE);
-      }
       const view = await adminUpdateAgent(id, input, cookie);
       await upsertAgentModelBinding(id, input.modelConfigId);
       if (input.memoryEnabled !== undefined) {
         await setAgentMemoryEnabled(id, input.memoryEnabled, userId);
       }
-      return input.memoryEnabled === undefined
-        ? view
-        : { ...view, memoryEnabled: input.memoryEnabled };
+      const [bindings, publishStates, presetAgentIds] = await Promise.all([
+        listAgentModelBindings(),
+        listAgentPublishStates(),
+        listPresetRegistryAgentIds(),
+      ]);
+      const bindingMap = new Map(
+        bindings.map((binding) => [binding.agentId, binding.modelConfigId]),
+      );
+      const publishMap = new Map(
+        publishStates.map((state) => [state.agentId, state.published]),
+      );
+      const memoryMap = new Map(
+        publishStates.map((state) => [
+          state.agentId,
+          state.memoryEnabled ?? false,
+        ]),
+      );
+      logger.info(
+        {
+          agentId: id,
+          operatorId: userId,
+          changedFields: Object.keys(input),
+        },
+        "管理员更新 agent 配置",
+      );
+      return {
+        ...view,
+        modelConfigId: bindingMap.get(id) ?? input.modelConfigId,
+        published: publishMap.get(id) ?? false,
+        isPreset: new Set(presetAgentIds).has(id),
+        memoryEnabled: input.memoryEnabled ?? memoryMap.get(id) ?? false,
+      };
     },
   );
   return respondWith(result);

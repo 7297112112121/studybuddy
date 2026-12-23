@@ -302,8 +302,7 @@
     "confirmAdd": "确认添加",
     "chatConfigCustom": "对话配置:自定义",
     "chatConfigDefault": "对话配置:出厂默认",
-    "close": "关闭",
-    "presetReadonlyHint": "预定义 agent 仅可更换模型配置,其余配置不可修改。"
+    "close": "关闭"
   },
   "gradingBinding": {
     "businessList": "业务列表",

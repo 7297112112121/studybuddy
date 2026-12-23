@@ -1,8 +1,7 @@
 /**
  * 预定义域读用例:定义文件清单 × 来源登记表(当前管理员在册行)合并
- * 出 added/agentId 视图(BR-02 已添加判定真源);登记表 agentId 索引与
- * 预定义身份判定供 admin 侧清单合并与 PATCH 防御臂复用。读失败语义交
- * 契约切面。
+ * 出 added/agentId 视图(BR-02 已添加判定真源);登记表 agentId 索引
+ * 供 admin 侧清单合并复用。读失败语义交契约切面。
  */
 import { eq } from "drizzle-orm";
 
@@ -47,14 +46,4 @@ export async function listPresetRegistryAgentIds(): Promise<string[]> {
     .select({ agentId: presetAgentRegistry.agentId })
     .from(presetAgentRegistry);
   return rows.map((row) => row.agentId);
-}
-
-/** 防御臂判定(T6):agentId 在来源登记表即预定义实例
- *  (BR-03 双保险前半,整表单 PATCH 通道据此拒绝)。 */
-export async function isPresetInstance(agentId: string): Promise<boolean> {
-  const rows = await db
-    .select({ id: presetAgentRegistry.id })
-    .from(presetAgentRegistry)
-    .where(eq(presetAgentRegistry.agentId, agentId));
-  return rows.length > 0;
 }

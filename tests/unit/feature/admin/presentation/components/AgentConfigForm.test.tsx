@@ -683,15 +683,34 @@ describe("AXY-57 长期记忆开关（前端骨架红靶）", () => {
     });
   });
 
-  it("预定义实例锁定关闭：开关禁用且切换不触发上抛", () => {
+  it("预定义实例不锁定：开关可切换且经 onDraftChange 上抛(AXY-65)", () => {
     const onDraftChange = renderForm({
       draft: { ...DRAFT, memoryEnabled: false },
       isPreset: true,
     });
 
     const toggle = screen.getByRole("switch", { name: "长期记忆" });
-    expect((toggle as HTMLButtonElement).disabled).toBe(true);
+    expect((toggle as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(toggle);
-    expect(onDraftChange).not.toHaveBeenCalled();
+    expect(onDraftChange).toHaveBeenCalledWith({
+      ...DRAFT,
+      memoryEnabled: true,
+    });
+  });
+});
+
+describe("AXY-65 预定义实例全部配置可编辑", () => {
+  it("预定义实例名称与系统提示词可编辑且不再呈现只读提示", () => {
+    renderForm({ isPreset: true });
+
+    expect((screen.getByLabelText("名称") as HTMLInputElement).disabled).toBe(
+      false,
+    );
+    expect(
+      (screen.getByLabelText("系统提示词") as HTMLTextAreaElement).disabled,
+    ).toBe(false);
+    expect(
+      screen.queryByText("预定义 agent 仅可更换模型配置,其余配置不可修改。"),
+    ).toBeNull();
   });
 });

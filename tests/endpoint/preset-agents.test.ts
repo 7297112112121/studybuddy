@@ -267,8 +267,8 @@ describe("PUT /api/admin/agents/[id]/model-binding 白名单换绑", () => {
   });
 });
 
-describe("PATCH /api/admin/agents/[id] 整表单防御臂", () => {
-  it("整表单修改预定义实例归一 409 且框架未动(S-06)", async () => {
+describe("PATCH /api/admin/agents/[id] 预定义实例整表单更新", () => {
+  it("整表单修改预定义实例放行并回传预定义身份与模型绑定(AXY-65)", async () => {
     signInAs(ADMIN_ROLE);
     await seedRegistry("agt-pre-1", "helper-agent", "admin-1");
     adminClientMocks.adminUpdateAgent.mockResolvedValue({
@@ -277,7 +277,7 @@ describe("PATCH /api/admin/agents/[id] 整表单防御臂", () => {
       systemPrompt: "",
       createdAt: "2026-12-18T00:00:00",
       editable: true,
-      // 本组断言目标为防御臂拦截,chatConfig 形状与拦截判定无关,空壳占位
+      // 本组断言目标为放行与回执合并,chatConfig 形状与判定无关,空壳占位
       chatConfig: {} as never,
     });
 
@@ -285,7 +285,25 @@ describe("PATCH /api/admin/agents/[id] 整表单防御臂", () => {
       patchAgent("agt-pre-1", { name: "新名", modelConfigId: "mc-1" }),
       idContext("agt-pre-1"),
     );
-    expect(response.status).toBe(409);
-    expect(adminClientMocks.adminUpdateAgent).not.toHaveBeenCalled();
+    const body = await response.json();
+    const registryRows = await db
+      .select()
+      .from(presetAgentRegistry)
+      .where(eq(presetAgentRegistry.agentId, "agt-pre-1"));
+
+    expect(response.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(adminClientMocks.adminUpdateAgent).toHaveBeenCalledWith(
+      "agt-pre-1",
+      { name: "新名", modelConfigId: "mc-1" },
+      expect.anything(),
+    );
+    expect(bindingMocks.upsertAgentModelBinding).toHaveBeenCalledWith(
+      "agt-pre-1",
+      "mc-1",
+    );
+    expect(body.data.isPreset).toBe(true);
+    expect(body.data.modelConfigId).toBe("mc-1");
+    expect(registryRows).toHaveLength(1);
   });
 });

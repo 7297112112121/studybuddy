@@ -14,7 +14,6 @@ type AgentInviteConfigFieldsProps = {
   chat: AgentChatConfigView;
   fieldErrors: ReadonlySet<string>;
   disabled: boolean;
-  presetLock: boolean;
   onDraftChange: (draft: AdminAgentView) => void;
 };
 
@@ -23,7 +22,6 @@ export default function AgentInviteConfigFields({
   chat,
   fieldErrors,
   disabled,
-  presetLock,
   onDraftChange,
 }: AgentInviteConfigFieldsProps) {
   const t = useTranslations("admin");
@@ -37,7 +35,7 @@ export default function AgentInviteConfigFields({
         <Switch
           id="invitable"
           checked={chat.inviteConfig.invitable}
-          disabled={disabled || presetLock}
+          disabled={disabled}
           onCheckedChange={(checked) =>
             onDraftChange({
               ...draft,
@@ -56,7 +54,7 @@ export default function AgentInviteConfigFields({
         id="invite-description"
         rows={3}
         value={chat.inviteConfig.inviteDescription ?? ""}
-        disabled={disabled || presetLock}
+        disabled={disabled}
         placeholder={t("config.inviteDescriptionPlaceholder")}
         aria-invalid={fieldErrors.has("inviteDescription") ? true : undefined}
         onChange={(event) =>

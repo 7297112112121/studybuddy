@@ -358,10 +358,24 @@ describe("saveDraft 更新分支", () => {
   });
 });
 
-describe("saveDraft 预定义分支", () => {
-  it("预定义实例保存走白名单换绑:仅 PUT model-binding,不 PATCH 不 persistAgentTools", async () => {
-    const fetchMock = stubContractFetch({
-      "PUT /api/admin/agents/agt-1/model-binding": { ok: true },
+describe("saveDraft 预定义实例整表单分支(AXY-65)", () => {
+  it("预定义实例保存走整表单 PATCH 并提交工具集,不调用模型换绑端点", async () => {
+    const calls: string[] = [];
+    const fetchMock = stubContractFetch({}, (url, init) => {
+      const method = init?.method ?? "GET";
+      calls.push(`${method} ${url}`);
+      if (method === "PATCH" && url === "/api/admin/agents/agt-1") {
+        return {
+          ok: true,
+          data: {
+            ...AGENT_VIEW,
+            name: "预定义新名",
+            isPreset: true,
+            modelConfigId: "cfg-9",
+          },
+        };
+      }
+      return { ok: true };
     });
     const presetAgent = { ...AGENT_VIEW, isPreset: true };
     useAdminAgentsStore.setState({
@@ -369,6 +383,7 @@ describe("saveDraft 预定义分支", () => {
       selectedId: "agt-1",
       draft: {
         ...presetAgent,
+        name: "预定义新名",
         modelConfigId: "cfg-9",
         chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
       },
@@ -377,21 +392,27 @@ describe("saveDraft 预定义分支", () => {
     const result = await useAdminAgentsStore.getState().saveDraft();
 
     expect(result?.ok).toBe(true);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "/api/admin/agents/agt-1/model-binding",
-    );
+    expect(calls).toEqual([
+      "PATCH /api/admin/agents/agt-1",
+      "PUT /api/admin/agents/agt-1/tools",
+    ]);
+    expect(
+      fetchMock.mock.calls.some(([url]) =>
+        String(url).includes("model-binding"),
+      ),
+    ).toBe(false);
     const state = useAdminAgentsStore.getState();
-    expect(state.agents[0]?.modelConfigId).toBe("cfg-9");
+    expect(state.agents[0]?.name).toBe("预定义新名");
+    expect(state.agents[0]?.isPreset).toBe(true);
     expect(state.saveError).toBe(false);
   });
 
-  it("预定义实例换绑失败置 saveError 且契约结果透传,清单不写回", async () => {
-    const fetchMock = stubContractFetch({
-      "PUT /api/admin/agents/agt-1/model-binding": {
-        ok: false,
-        error: API_ERROR.SAVE_FAILED,
-      },
+  it("预定义实例保存失败置 saveError 且契约结果透传,清单不写回", async () => {
+    const fetchMock = stubContractFetch({}, (url, init) => {
+      if ((init?.method ?? "GET") === "PATCH") {
+        return { ok: false, error: API_ERROR.SAVE_FAILED };
+      }
+      return { ok: true };
     });
     const presetAgent = { ...AGENT_VIEW, isPreset: true };
     useAdminAgentsStore.setState({
@@ -399,6 +420,7 @@ describe("saveDraft 预定义分支", () => {
       selectedId: "agt-1",
       draft: {
         ...presetAgent,
+        name: "预定义新名",
         modelConfigId: "cfg-9",
         chatConfig: AGENT_CHAT_CONFIG_DEFAULTS,
       },
@@ -408,9 +430,14 @@ describe("saveDraft 预定义分支", () => {
 
     expect(result).toEqual({ ok: false, error: API_ERROR.SAVE_FAILED });
     expect(useAdminAgentsStore.getState().saveError).toBe(true);
-    expect(useAdminAgentsStore.getState().agents[0]?.modelConfigId).toBe(
-      "cfg-1",
+    expect(useAdminAgentsStore.getState().agents[0]?.name).toBe(
+      AGENT_VIEW.name,
     );
+    expect(
+      fetchMock.mock.calls.some(([url]) =>
+        String(url).includes("model-binding"),
+      ),
+    ).toBe(false);
   });
 });
 

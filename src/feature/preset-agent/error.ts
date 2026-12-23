@@ -9,9 +9,6 @@ export const PRESET_ERROR = {
   PRESET_ALREADY_ADDED: "PRESET_ALREADY_ADDED",
   // 换绑目标不是预定义实例(普通实例走既有 PATCH 端点)
   PRESET_NOT_INSTANCE: "PRESET_NOT_INSTANCE",
-  // 预定义实例不可修改:整表单 PATCH 命中预定义实例即拒绝
-  // (BR-03 双保险,白名单唯一通道是 model-binding 端点)
-  PRESET_IMMUTABLE: "PRESET_IMMUTABLE",
 } as const;
 
 export type PresetErrorCode = (typeof PRESET_ERROR)[keyof typeof PRESET_ERROR];
@@ -21,5 +18,4 @@ export const PRESET_ERROR_STATUS: Record<PresetErrorCode, number> = {
   [PRESET_ERROR.PRESET_MISSING]: 404,
   [PRESET_ERROR.PRESET_ALREADY_ADDED]: 409,
   [PRESET_ERROR.PRESET_NOT_INSTANCE]: 409,
-  [PRESET_ERROR.PRESET_IMMUTABLE]: 409,
 };
