@@ -7,7 +7,7 @@ bash .agents/skills/worktree-pr/scripts/close-worktree.sh <树名>
 # 可选:--pr-title <标题> --pr-body <正文> --base <基分支>
 ```
 
-脚本自动完成(前置检查 → 本地预检 → PR → 等 CI):
+脚本自动完成(前置检查 → 本地预检 → PR → 等 CI,不含合并/回收):
 - 前置检查:树存在、树内干净、gh auth 可用、基分支回读(`.worktree-ports` 第 6 列;docs 树记录行同;无记录行默认 master)、事件流任务在册且未 exited(无编号分支跳过);
 - 本地预检:调 `pre-pr-check.sh --base <基分支>` 按 diff 分类触发(biome 格式 / routes.ts 双锁定测试 / tsc / Stryker 预跑 / 覆盖率分母清单 / pnpm build / 判绿口径),任一失败即中止;
 - 推送分支并复用既有 PR 或创建 PR(`--base` 取基分支;标题默认取最新提交 subject,正文默认含改动范围+测试情况);

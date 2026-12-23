@@ -1,6 +1,6 @@
 # worktree-pr 删除自检清单
 
-## 脚本自动项(close-worktree.sh 删除自检输出 PASS)
+## 脚本自动项(merge-worktree.sh 删除自检输出 PASS)
 
 - [ ] PR 已 squash merge,`gh pr view` state=MERGED
 - [ ] 独立树:工作树已回收(remove-worktree.sh)
@@ -14,5 +14,5 @@
 ## 人工核对项
 
 - [ ] 流程走到结束标志(按研发流程纪律映射表核对,如 feat proposal/design 批准、chore ADR 落盘、skill 技能CRUD 完成),无未完工衔接
-- [ ] 合并授权经开发者单独确认(`--yes-merge`)
+- [ ] 合并授权经开发者单独确认后执行 merge-worktree.sh
 - [ ] 交接块经落盘门确认(落盘 `handoff/<TASK-ID>.md` 或声明「无交接,未落盘」)
