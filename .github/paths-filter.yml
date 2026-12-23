@@ -15,6 +15,7 @@ docs:
   - ".github/paths-filter.yml"
   - ".github/dependabot.yml"
   - "scripts/ai-state/**"
+  - "scripts/taskview/**"
   - "scripts/pre-close-check.sh"
 code:
   - "**"
@@ -34,4 +35,5 @@ code:
   - "!.github/paths-filter.yml"
   - "!.github/dependabot.yml"
   - "!scripts/ai-state/**"
+  - "!scripts/taskview/**"
   - "!scripts/pre-close-check.sh"

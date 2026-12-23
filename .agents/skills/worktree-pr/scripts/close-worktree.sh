@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # close-worktree.sh — worktree-pr 收束门禁前动作链(仅主树执行):
-# 前置检查 → 本地预检(pre-pr-check.sh) → 推送/创建或复用 PR → watch-pr.sh 等 CI → 停在合并授权门。
+# 前置检查 → 本地预检(pre-pr-check.sh) → 推送/创建或复用 PR → watch-pr.sh 等 CI → TaskView 准入登记 → 停在合并授权门。
 # 不含合并/回收动作;开发者单独确认合并授权后,执行门禁后脚本 merge-worktree.sh <树名>。
 # 用法:
 #   bash .agents/skills/worktree-pr/scripts/close-worktree.sh <树名> [选项]
@@ -59,17 +59,18 @@ fi
 
 echo "收束对象:$name(分支 $branch,基分支 $base,任务 ${task_id:-无编号})"
 
+task_state=""
 if [[ -n "$task_id" ]]; then
-  trace_out=$(node scripts/ai-state/replay.mjs trace "$task_id" 2>&1 || true)
-  if ! grep -q '"task_id"' <<<"$trace_out"; then
-    fail "事件流无 $task_id 在册记录(先按 worktree-create 补登记)"
-  fi
-  if grep -q '"type":"exited"' <<<"$trace_out"; then
-    fail "任务 $task_id 已 exited,无需收束"
-  fi
-  echo "  [PASS] 事件流任务在册($task_id 且未准出)"
+  task_state=$(node scripts/taskview/query.mjs status "$task_id" 2>/dev/null | tail -1) \
+    || fail "TaskView 状态查询失败(确认 SSH 隧道与 token 配置):$task_id"
+  case "$task_state" in
+    missing) fail "TaskView 无 $task_id 在册记录(先按 worktree-create 登记)" ;;
+    exited) fail "任务 $task_id 已 exited,无需收束" ;;
+    pending|admitted) echo "  [PASS] TaskView 任务在册($task_id,状态 $task_state)" ;;
+    *) fail "TaskView 状态异常:$task_state" ;;
+  esac
 else
-  echo "  [SKIP] 事件流核对(无编号分支)"
+  echo "  [SKIP] TaskView 核对(无编号分支)"
 fi
 
 # 步骤 2 本地预检
@@ -111,6 +112,21 @@ if [[ "$watch_result" != "WATCH_RESULT=green" ]]; then
   fail "CI 未通过(PR #$pr):按 worktree-pr 步骤 4 错误对照表处置"
 fi
 echo "  [PASS] CI 全绿(PR #$pr)"
+
+if [[ -n "$task_id" ]]; then
+  if [[ "$task_state" == "pending" ]]; then
+    head_sha=$(gh pr view "$pr" --json headRefOid -q .headRefOid 2>/dev/null || true)
+    admit_args=(admit "$task_id" --evidence "PR #$pr CI green")
+    [[ -n "$head_sha" ]] && admit_args+=(--commit-sha "$head_sha")
+    if admit_out=$(node scripts/taskview/transition.mjs "${admit_args[@]}" 2>&1); then
+      echo "  [PASS] TaskView 准入登记($task_id admitted)"
+    else
+      fail "TaskView 准入登记失败($task_id):$(tail -n 1 <<<"$admit_out")"
+    fi
+  else
+    echo "  [PASS] TaskView 已准入($task_id admitted)"
+  fi
+fi
 
 # 步骤 5 合并授权门(外发动作,必须开发者单独确认,不并入其他确认)
 echo "PR #$pr CI 全绿;合并授权门:等待开发者单独确认合并后,执行 merge-worktree.sh $name"

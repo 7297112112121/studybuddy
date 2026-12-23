@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # merge-worktree.sh — worktree-pr 收束门禁后动作链(仅主树执行;须开发者单独确认合并授权后调用):
 # PR 状态/CI 复核 → squash merge + MERGED 校验 → remove-worktree.sh -y(树回收/记录释放/双库删除/本地与远程分支删除)
-# → 基分支拉齐(master fast-forward) → exited 准出轮询 → 删除自检清单 PASS/FAIL 与收尾报告。
+# → 基分支拉齐(master fast-forward) → TaskView exited 登记 → 删除自检清单 PASS/FAIL 与收尾报告。
 # 用法:
 #   bash .agents/skills/worktree-pr/scripts/merge-worktree.sh <树名> [选项]
 #   bash .agents/skills/worktree-pr/scripts/merge-worktree.sh studybuddy-wt-AXY-33
@@ -56,16 +56,17 @@ fi
 echo "合并对象:$name(分支 $branch,基分支 $base,任务 ${task_id:-无编号})"
 
 if [[ -n "$task_id" ]]; then
-  trace_out=$(node scripts/ai-state/replay.mjs trace "$task_id" 2>&1 || true)
-  if ! grep -q '"task_id"' <<<"$trace_out"; then
-    fail "事件流无 $task_id 在册记录(先按 worktree-create 补登记)"
-  fi
-  if grep -q '"type":"exited"' <<<"$trace_out"; then
-    fail "任务 $task_id 已 exited,无需收束"
-  fi
-  echo "  [PASS] 事件流任务在册($task_id 且未准出)"
+  task_state=$(node scripts/taskview/query.mjs status "$task_id" 2>/dev/null | tail -1) \
+    || fail "TaskView 状态查询失败(确认 SSH 隧道与 token 配置):$task_id"
+  case "$task_state" in
+    missing) fail "TaskView 无 $task_id 在册记录(先按 worktree-create 登记)" ;;
+    pending) fail "任务 $task_id 尚未准入:先执行 close-worktree.sh 或手动 node scripts/taskview/transition.mjs admit $task_id" ;;
+    admitted) echo "  [PASS] TaskView 任务在册($task_id admitted)" ;;
+    exited) fail "任务 $task_id 已 exited,无需收束" ;;
+    *) fail "TaskView 状态异常:$task_state" ;;
+  esac
 else
-  echo "  [SKIP] 事件流核对(无编号分支)"
+  echo "  [SKIP] TaskView 核对(无编号分支)"
 fi
 
 pr=$(gh pr list --head "$branch" --json number -q '.[0].number' 2>/dev/null | head -1)
@@ -113,17 +114,18 @@ if [[ "$base" == "master" ]]; then
   if [[ "$(git rev-parse master)" != "$(git rev-parse origin/master)" ]]; then base_synced=0; fi
 fi
 
-# 步骤 8 准出核对(ai-state-exit 自动追加 exited,轮询至多 180s)
+# 步骤 8 TaskView 准出登记(本地脚本调用,不依赖 GitHub Actions)
 exited_ok=0
 if [[ -n "$task_id" ]]; then
-  deadline=$(( $(date +%s) + 180 ))
-  while (( $(date +%s) < deadline )); do
-    if node scripts/ai-state/replay.mjs trace "$task_id" 2>/dev/null | grep -q '"type":"exited"'; then
-      exited_ok=1
-      break
-    fi
-    sleep 5
-  done
+  merge_sha=$(git rev-parse "origin/$base" 2>/dev/null || git rev-parse "$base" 2>/dev/null || true)
+  exit_args=(exit "$task_id" --evidence "PR #$pr squash merge")
+  [[ -n "$merge_sha" ]] && exit_args+=(--commit-sha "$merge_sha")
+  if exit_out=$(node scripts/taskview/transition.mjs "${exit_args[@]}" 2>&1); then
+    exit_state=$(node scripts/taskview/query.mjs status "$task_id" 2>/dev/null | tail -1 || true)
+    [[ "$exit_state" == "exited" ]] && exited_ok=1
+  else
+    echo "  警告:TaskView 准出登记失败:$(tail -n 1 <<<"$exit_out")" >&2
+  fi
 fi
 
 # 步骤 9 删除自检清单逐项校验与收尾报告
@@ -162,9 +164,9 @@ else
 fi
 if git log -1 --format=%s | grep -qE "\(#$pr\)$"; then check_pass "主树 HEAD 为 squash 提交且带 (#$pr) 后缀"; else check_fail "主树 HEAD 非 (#$pr) 提交"; fi
 if [[ -n "$task_id" ]]; then
-  if [[ $exited_ok -eq 1 ]]; then check_pass "事件流 exited($task_id)"; else check_fail "事件流 exited($task_id) 未追加:排查 gh run list --workflow=ai-state-exit.yml 并重跑,禁手改事件文件"; fi
+  if [[ $exited_ok -eq 1 ]]; then check_pass "TaskView exited($task_id)"; else check_fail "TaskView exited($task_id) 未登记:手动执行 node scripts/taskview/transition.mjs exit $task_id --commit-sha <sha>"; fi
 else
-  echo "  [SKIP] 事件流 exited(无编号分支)"
+  echo "  [SKIP] TaskView exited(无编号分支)"
 fi
 
 echo "收尾报告:"
@@ -177,9 +179,9 @@ if [[ "$base" == "master" ]]; then
 else
   echo "  基分支 $base 远端 HEAD:$(git rev-parse --short "origin/$base" 2>/dev/null || echo unknown)"
 fi
-echo "  事件流准出:$([[ -n "$task_id" ]] && { [[ $exited_ok -eq 1 ]] && echo "$task_id exited" || echo "$task_id exited 缺失"; } || echo "无编号不适用")"
-echo "  可准入队列(replay.mjs ready):"
-node scripts/ai-state/replay.mjs ready 2>/dev/null | sed 's/^/    /' || true
+echo "  TaskView 准出:$([[ -n "$task_id" ]] && { [[ $exited_ok -eq 1 ]] && echo "$task_id exited" || echo "$task_id exited 缺失"; } || echo "无编号不适用")"
+echo "  可准入队列(query.mjs ready):"
+node scripts/taskview/query.mjs ready 2>/dev/null | sed 's/^/    /' || true
 
 if [[ $sc_fail -gt 0 ]]; then
   echo "自检结果:$sc_fail 项失败"

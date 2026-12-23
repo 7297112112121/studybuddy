@@ -14,6 +14,7 @@
     ".gitattributes",
     ".github/**",
     "scripts/ai-state/**",
+    "scripts/taskview/**",
     "scripts/pre-close-check.sh",
     "scripts/ci/**"
   ],

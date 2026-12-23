@@ -20,7 +20,7 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 5. **不越界。** 第 1 步不出可行性结论；第 3 步只做范围决策；第 5 步只做技术可行性；安全（注入/越权/审计）统一放第 6 步；历史基线/事故只在第 2 步查一次。
 6. **禁止复制模板空章节。** 无内容写「不适用/无」+ 理由；禁止对「不做/延后」项做可行性或质量分析。
 7. **单 proposal 迭代。** 一次只处理一个故事的一个 proposal，禁止批量产出。
-8. **依赖门控。** deps_declared 上游未准出（exited）时不得启动第 2 步复查与第 4 步建模——真源 ai-state 事件流（`replay.mjs ready` 核对；story「依赖」仅复述），上游不可见即输入缺失（同门禁 1）；第 1 步可先行。
+8. **依赖门控。** 上游未准出（exited）时不得启动第 2 步复查与第 4 步建模——真源 TaskView 任务依赖图（`node scripts/taskview/query.mjs ready` 核对；story「依赖」仅复述），上游不可见即输入缺失（同门禁 1）；第 1 步可先行。
 
 ## 工作流（9 步，按顺序执行，按步加载）
 
@@ -42,7 +42,7 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 
 - 上下游：product_story → product_design。
 - 随故事树 `feat/AXY-<N>-<slug>`（目录 `docs/product/AXY-<N>-<slug>/`）编写、评审、批准；不单独收束，随故事分支经 worktree-pr 合并。
-- 依赖门控：上游未准出时第 2、4 步不得启动（`replay.mjs ready`，硬门禁 8）；兄弟分支可并行，合并顺序按 ai-state 登记。
+- 依赖门控：上游未准出时第 2、4 步不得启动（`node scripts/taskview/query.mjs ready`，硬门禁 8）；兄弟分支可并行，合并顺序按 TaskView 登记。
 
 ## 输出物
 

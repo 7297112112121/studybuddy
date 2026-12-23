@@ -1,0 +1,14 @@
+{
+  "source": "origin/ai-state (frozen at CHORE-15 cutover, 2026-12-24)",
+  "max": {
+    "AXY": 67,
+    "FIX": 20,
+    "REF": 7,
+    "PERF": 0,
+    "CHORE": 15,
+    "DOC": 32,
+    "SKILL": 36,
+    "CI": 12,
+    "UI": 4
+  }
+}
