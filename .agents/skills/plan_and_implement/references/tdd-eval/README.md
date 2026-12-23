@@ -15,8 +15,8 @@
 
 ## 工具选型
 
-- 语言/测试/变异：TypeScript + Vitest `5.1.0`（经 `scripts/run-vitest.mjs` 调用）+ Stryker `10.1.1` / `@stryker-mutator/vitest-runner` `10.1.1`（项目已有 devDependencies）。
-- 安装命令（仅新环境需要）：`pnpm install`；若缺失变异依赖：`pnpm add -D @stryker-mutator/core@10.1.1 @stryker-mutator/vitest-runner@10.1.1`。
+- 语言/测试/变异：TypeScript + Vitest `5.1.0`（经 `scripts/run-vitest.mjs` 调用）+ Stryker `10.2.0` / `@stryker-mutator/vitest-runner` `10.2.0`（项目已有 devDependencies）。
+- 安装命令（仅新环境需要）：`pnpm install`；若缺失变异依赖：`pnpm add -D @stryker-mutator/core@10.2.0 @stryker-mutator/vitest-runner@10.2.0`。
 - 度量脚本：Node.js 内置模块（`node:child_process`、`node:fs`），不引入新框架。
 - 父提交快照：`git archive <base_commit>` 解包到 `.agents/skills/plan_and_implement/references/tdd-eval/out/work/<id>`（无 `.git` 目录）。
 - 平台适配：Windows 下 `workdir/node_modules` 用 junction 链接仓库依赖；Stryker 在临时 workdir 上使用 `inPlace` 规避 sandbox 不识别 junction 的问题。
