@@ -3,12 +3,13 @@
 /**
  * 聊天消息列表(纯展示):历史装载三态(装载中/失败重试/空态迎接)与
  * 双气泡消息列——assistant 经 markdown 渲染,流式末条光标、失败重试行、
- * 用户消息附件与失败附件移除重试、三类删除确认卡片(日程/计划/课堂,
- * 同形态复用);确认动作经回调上抛,本件不持业务状态。
+ * 用户消息附件与失败附件移除重试、AskUser 提问卡片;作答动作经回调
+ * 上抛,本件不持业务状态。
  */
 import { useTranslations } from "next-intl";
 import type { UIMessage } from "ai";
 
+import type { AskUserAnswers } from "@/share/ai/ask-user";
 import ChatMessageItem from "./ChatMessageItem";
 
 export type ChatHistoryState = "loading" | "ready" | "failed";
@@ -24,10 +25,13 @@ type ChatMessageListProps = {
   onRegenerate: () => void;
   /** 失败附件移除重试:按消息 id 上抛(预填装配归线程层)。 */
   onRemoveRetry: (messageId: string) => void;
-  confirmSubmitting: boolean;
-  confirmActionError: string | null;
-  onConfirmDelete: (requestId: string, confirmedNotice: string) => void;
-  onCancelDelete: (requestId: string, cancelNotice: string) => void;
+  askUserSubmitting: boolean;
+  askUserActionError: string | null;
+  onAnswerAskUser: (input: {
+    replyId: string;
+    toolCallId: string;
+    answers: AskUserAnswers;
+  }) => void;
 };
 
 export default function ChatMessageList({
@@ -38,10 +42,9 @@ export default function ChatMessageList({
   onRetryHistory,
   onRegenerate,
   onRemoveRetry,
-  confirmSubmitting,
-  confirmActionError,
-  onConfirmDelete,
-  onCancelDelete,
+  askUserSubmitting,
+  askUserActionError,
+  onAnswerAskUser,
 }: ChatMessageListProps) {
   const t = useTranslations("chat");
   const lastMessageId = messages.at(-1)?.id;
@@ -84,10 +87,9 @@ export default function ChatMessageList({
             hasError={hasError}
             onRegenerate={onRegenerate}
             onRemoveRetry={onRemoveRetry}
-            confirmSubmitting={confirmSubmitting}
-            confirmActionError={confirmActionError}
-            onConfirmDelete={onConfirmDelete}
-            onCancelDelete={onCancelDelete}
+            askUserSubmitting={askUserSubmitting}
+            askUserActionError={askUserActionError}
+            onAnswerAskUser={onAnswerAskUser}
           />
         ))
       )}

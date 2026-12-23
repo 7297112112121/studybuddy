@@ -11,7 +11,6 @@ from datetime import date
 from typing import Any
 
 from adapters.next_client import (
-    SERVICE_TOKEN,
     InternalApiError,
     _ok_data,
     delete_json,
@@ -76,37 +75,18 @@ async def update_calendar_entry(
     )
 
 
-async def delete_calendar_entry(
-    entry_id: str, confirm_request_id: str | None, cookie: str
-) -> None:
-    """DELETE /api/calendar/entries/{id}?confirmRequestId=：删除条目;AI
-    通道携确认请求 id（未经确认不删除），确认 id 缺失抛 ValueError；成功
-    无载荷。"""
-    if not confirm_request_id:
-        raise ValueError("删除须携确认请求 id（BR-3 未经确认不删除）")
-    ensure_ok(
-        await delete_json(
-            f"/api/calendar/entries/{entry_id}",
-            cookie,
-            {"confirmRequestId": confirm_request_id},
-        )
+async def get_calendar_entry(entry_id: str, cookie: str) -> dict[str, Any]:
+    """GET /api/calendar/entries/{id}：读单条日程视图（属主校验由端点
+    承担，未命中/非本人抛 NOT_FOUND）；形状非对象归一 LOAD_FAILED。"""
+    data = await fetch_ok_data(
+        f"/api/calendar/entries/{entry_id}", cookie, {}
     )
-
-
-async def request_delete_confirm(
-    entry_id: str, user_id: str
-) -> dict[str, Any]:
-    """POST /api/internal/calendar/confirm-requests：创建删除确认请求
-    （service-token,userId 显式透传），成功回执含 requestId。"""
-    data = _ok_data(
-        await post_json(
-            "/api/internal/calendar/confirm-requests",
-            "",
-            {},
-            {"entryId": entry_id, "userId": user_id},
-            {"x-service-token": SERVICE_TOKEN},
-        )
-    )
-    if not isinstance(data, dict) or "requestId" not in data:
+    if not isinstance(data, dict):
         raise InternalApiError("LOAD_FAILED")
     return data
+
+
+async def delete_calendar_entry(entry_id: str, cookie: str) -> None:
+    """DELETE /api/calendar/entries/{id}：删除条目；成功无载荷。确认
+    证据由 agent-service 删除工具在调用本函数前校验。"""
+    ensure_ok(await delete_json(f"/api/calendar/entries/{entry_id}", cookie, {}))

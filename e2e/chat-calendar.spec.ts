@@ -2,15 +2,22 @@
  * AI 日程增删改同屏三旅程 e2e(S-01/02/03/04):聊天与日历同屏((app) 壳
  * AI 侧栏 + 日历视图),python 会话链路(LLM 与 agent-service)经 route
  * 拦截模拟——模拟端只做「python 本来会做的事」:经统一接口真端点写日程
- * /创建确认请求,再以 UI message 流回放文本与 CUSTOM 事件帧;日历读域、
- * Redis 确认标记与删除断言全走真依赖。周一锚取固定字面深链,跨周分支
- * 确定性执行。会话模拟基座自 helpers/chat(多消费者共享)。
+ * /删除(AskUser 确认证据由真实 agent-service 删除工具承担,模拟端按
+ * 服务端确认题回放 AskUser 卡片部件并在用户提交答案后续流),再以 UI
+ * message 流回放文本与 CUSTOM 事件帧;日历读域与删除断言全走真依赖。
+ * 周一锚取固定字面深链,跨周分支确定性执行。会话模拟基座自 helpers/chat
+ * (多消费者共享)。
  */
 import { expect, test, type Page } from "@playwright/test";
 
 import { E2E_PASSWORD, registerViaUI, uniqueUsername } from "./helpers/auth";
 import { createViaSlot, weekBlock } from "./helpers/calendar";
-import { stubChatBackend } from "./helpers/chat";
+import {
+  askUserAnswered,
+  askUserPending,
+  deleteConfirmQuestions,
+  stubChatBackend,
+} from "./helpers/chat";
 
 const WEEK_MONDAY = "2026-12-07";
 const WEDNESDAY = "2026-12-09";
@@ -122,11 +129,13 @@ test.describe("AI 日程增删改同屏三旅程", () => {
     await expect(weekBlock(page, ENTRY_TITLE)).toHaveCount(0);
   });
 
-  test("AI 删除:确认卡出现,确认后同屏色块消失", async ({ page }) => {
+  test("AI 删除:AskUser 卡片出现,确认后同屏色块消失", async ({ page }) => {
     let entryId = "";
-    let requestId = "";
-    await stubChatBackend(page, async (userText, call) => {
-      if (userText.includes("帮我删除")) {
+    let questions = deleteConfirmQuestions("日程", "", ENTRY_TITLE);
+    await stubChatBackend(
+      page,
+      async (userText, call) => {
+        expect(userText).toContain("帮我删除");
         const entries = await call(`/api/calendar/entries?week=${WEEK_MONDAY}`);
         const found = (
           entries.body as {
@@ -135,47 +144,33 @@ test.describe("AI 日程增删改同屏三旅程", () => {
           }
         ).data.find((entry) => entry.title === ENTRY_TITLE);
         expect(found, "周读域命中目标条目").toBeDefined();
-        const session = await call("/api/auth/get-session");
-        const userId = (session.body as { user: { id: string } }).user.id;
-        const confirm = await call("/api/internal/calendar/confirm-requests", {
-          method: "POST",
-          body: JSON.stringify({ entryId: found!.id, userId }),
-        });
-        const payload = confirm.body as {
-          ok: boolean;
-          data: { requestId: string; entryId: string; title: string };
-        };
-        expect(confirm.status, `确认请求回执 ${JSON.stringify(payload)}`).toBe(
-          200,
-        );
-        entryId = payload.data.entryId;
-        requestId = payload.data.requestId;
+        entryId = found!.id;
+        questions = deleteConfirmQuestions("日程", entryId, ENTRY_TITLE);
         return {
           text: "确认后我才会删除这条日程",
-          chunks: [
-            {
-              type: "data-calendar-delete-confirm",
-              id: payload.data.requestId,
-              data: payload.data,
-            },
-          ],
+          chunks: [askUserPending("call-1", "r-1", questions)],
         };
-      }
-      // 确认通知轮(用户点击确认卡):经真端点携确认请求 id 删除
-      // (BR-3 断言在服务端)
-      expect(requestId, "前轮确认请求已捕获").not.toBe("");
-      const deleted = await call(
-        `/api/calendar/entries/${entryId}?confirmRequestId=${requestId}`,
-        { method: "DELETE" },
-      );
-      expect(deleted.status, `删除回执 ${JSON.stringify(deleted.body)}`).toBe(
-        200,
-      );
-      return {
-        text: "已删除这条日程",
-        chunks: [changedChunk("deleted", entryId)],
-      };
-    });
+      },
+      {
+        onAskUser: async (body, call) => {
+          expect(body.answers[0]?.selected).toEqual(["确认删除"]);
+          const deleted = await call(`/api/calendar/entries/${entryId}`, {
+            method: "DELETE",
+          });
+          expect(
+            deleted.status,
+            `删除回执 ${JSON.stringify(deleted.body)}`,
+          ).toBe(200);
+          return {
+            text: "已删除这条日程",
+            chunks: [
+              askUserAnswered(body, questions),
+              changedChunk("deleted", entryId),
+            ],
+          };
+        },
+      },
+    );
     await openChatOnFixedWeek(page);
     await createViaSlot(
       page,
@@ -185,38 +180,51 @@ test.describe("AI 日程增删改同屏三旅程", () => {
 
     await send(page, "帮我删除复习计划");
 
-    // 确认卡留存对话流:目标标题只读呈现,未经确认不删除
+    // AskUser 确认卡片留存对话流:题干写明目标名称,未经确认不删除
     await expect(page.getByText("确认后我才会删除这条日程")).toBeVisible();
-    await expect(page.getByLabel("日程标题")).toHaveValue(ENTRY_TITLE);
+    await expect(page.getByText(questions[0]!.question)).toBeVisible();
     await expect(weekBlock(page, ENTRY_TITLE)).toBeVisible();
 
-    await page.getByRole("button", { name: "删除" }).click();
+    await page.getByLabel("确认删除").check();
+    await page.getByRole("button", { name: "提交答案" }).click();
 
     await expect(page.getByText("已删除这条日程")).toBeVisible();
     await expect(weekBlock(page, ENTRY_TITLE)).toHaveCount(0);
   });
 
-  test("AI 删除:取消后条目保留(仅通知未删除)", async ({ page }) => {
-    await stubChatBackend(page, async (userText) => {
-      if (userText.includes("帮我删除")) {
+  test("AI 删除:选择取消后条目保留(零删除)", async ({ page }) => {
+    const questions = deleteConfirmQuestions(
+      "日程",
+      "entry-e2e-1",
+      ENTRY_TITLE,
+    );
+    await stubChatBackend(
+      page,
+      async () => {
         return {
           text: "确认后我才会删除这条日程",
-          chunks: [
-            {
-              type: "data-calendar-delete-confirm",
-              id: "req-e2e-1",
-              data: {
-                requestId: "req-e2e-1",
-                entryId: "entry-e2e-1",
-                title: ENTRY_TITLE,
-              },
-            },
-          ],
+          chunks: [askUserPending("call-1", "r-1", questions)],
         };
-      }
-      // 取消通知轮(用户点击取消卡):不调任何写端点,仅文本回执
-      return { text: "好的,已保留这条日程", chunks: [] };
-    });
+      },
+      {
+        onAskUser: async (body, call) => {
+          expect(body.answers[0]?.selected).toEqual(["取消"]);
+          // 取消不得调用删除端点:先真读确认条目仍在
+          const entries = await call(
+            `/api/calendar/entries?week=${WEEK_MONDAY}`,
+          );
+          expect(
+            (entries.body as { data: Array<{ title: string }> }).data.some(
+              (entry) => entry.title === ENTRY_TITLE,
+            ),
+          ).toBe(true);
+          return {
+            text: "好的,已保留这条日程",
+            chunks: [askUserAnswered(body, questions)],
+          };
+        },
+      },
+    );
     await openChatOnFixedWeek(page);
     await createViaSlot(
       page,
@@ -225,9 +233,10 @@ test.describe("AI 日程增删改同屏三旅程", () => {
     );
 
     await send(page, "帮我删除复习计划");
-    await expect(page.getByLabel("日程标题")).toHaveValue(ENTRY_TITLE);
+    await expect(page.getByText(questions[0]!.question)).toBeVisible();
 
-    await page.getByRole("button", { name: "取消" }).click();
+    await page.getByLabel("取消").check();
+    await page.getByRole("button", { name: "提交答案" }).click();
 
     await expect(page.getByText("好的,已保留这条日程")).toBeVisible();
     await expect(weekBlock(page, ENTRY_TITLE)).toBeVisible();

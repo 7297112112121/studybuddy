@@ -8,6 +8,16 @@ import { z } from "zod";
 
 import { AI_ERROR, type AiErrorCode } from "@/share/ai/error";
 import {
+  ASK_USER_PART,
+  ASK_USER_TOOL_NAME,
+  askUserMetadataSchema,
+  askUserParamsSchema,
+  formatAskUserOutput,
+  validateAskUserAnswers,
+  type AskUserAnswers,
+  type AskUserQuestion,
+} from "@/share/ai/ask-user";
+import {
   DISPATCH_ERROR,
   type DispatchErrorCode,
 } from "@/feature/dispatch/error";
@@ -20,6 +30,7 @@ import type {
 import {
   CHAT_ATTACHMENT_MSG_NAME,
   CHAT_HISTORY_DEFAULT,
+  CHAT_HISTORY_MAX,
   chatMsgAttachmentMetasSchema,
   type ChatMessageView,
   type ChatResolvedAttachment,
@@ -66,8 +77,9 @@ const sessionCursorSchema = z.object({
 });
 
 /** 会话历史消息消费面(python Msg 的裁剪形):标识、角色、消息名与内容
-    块(只需 text 块,其余块放行后滤除),元数据仅承载附件元,时间与用量
-    等其余元数据不进消费面。 */
+    块(text 与 AskUser 重建所需的 tool_call/tool_result 块),元数据保留
+    附件元与稍后作答答案(askUserLaterAnswer);时间与用量的其余元数据
+    不进消费面。 */
 const sessionMessagesSchema = z.object({
   messages: z.array(
     z.object({
@@ -77,12 +89,159 @@ const sessionMessagesSchema = z.object({
       // 框架 Msg.created_at(AXY-30 补投核对的时间锚,老载荷无此字段容缺)
       created_at: z.string().optional(),
       content: z.array(
-        z.object({ type: z.string(), text: z.string().optional() }),
+        z.object({
+          type: z.string(),
+          text: z.string().optional(),
+          id: z.string().optional(),
+          name: z.string().optional(),
+          input: z.string().optional(),
+          state: z.string().optional(),
+          output: z.unknown().optional(),
+          metadata: z.unknown().optional(),
+        }),
       ),
       metadata: z.unknown().optional(),
     }),
   ),
 });
+
+type SessionMessage = z.infer<typeof sessionMessagesSchema>["messages"][number];
+
+/** 稍后作答写入主 user 消息 metadata 的键。 */
+const ASK_USER_LATER_KEY = "askUserLaterAnswer";
+
+const askUserLaterAnswerSchema = z.object({
+  replyId: z.string().min(1),
+  toolCallId: z.string().min(1),
+  answers: z.array(
+    z.object({
+      question: z.string(),
+      selected: z.array(z.string()),
+      other: z.string().nullable(),
+    }),
+  ),
+});
+
+/** SessionAskUserState 的内部可写形(重建过程中按消息顺序更新)。 */
+type MutableAskUserState = {
+  toolCallId: string;
+  replyId: string;
+  questions: AskUserQuestion[];
+  status: "pending" | "answered" | "deferred";
+  answers: AskUserAnswers | null;
+};
+
+/** 由持久化消息重建会话内 AskUser 状态(D-06):assistant 消息的 AskUser
+ *  tool_call/tool_result 判 pending/answered/deferred;后续 user 消息
+ *  metadata.askUserLaterAnswer 覆盖为 answered。 */
+function deriveAskUserStates(
+  messages: SessionMessage[],
+): MutableAskUserState[] {
+  const states: MutableAskUserState[] = [];
+  for (const message of messages) {
+    if (message.role === "assistant") {
+      const toolCalls = message.content.filter(
+        (block) =>
+          block.type === "tool_call" &&
+          block.name === ASK_USER_TOOL_NAME &&
+          block.id !== undefined &&
+          block.input !== undefined,
+      );
+      for (const call of toolCalls) {
+        let input: unknown;
+        try {
+          input = JSON.parse(call.input ?? "");
+        } catch {
+          continue;
+        }
+        const params = askUserParamsSchema.safeParse(input);
+        if (!params.success || call.id === undefined) continue;
+        const result = message.content.find(
+          (block) =>
+            block.type === "tool_result" &&
+            block.name === ASK_USER_TOOL_NAME &&
+            block.id === call.id,
+        );
+        if (result === undefined) {
+          states.push({
+            toolCallId: call.id,
+            replyId: message.id,
+            questions: params.data.questions,
+            status: "pending",
+            answers: null,
+          });
+          continue;
+        }
+        if (result.state === "success") {
+          const metadata = askUserMetadataSchema.safeParse(result.metadata);
+          if (!metadata.success) continue;
+          const validated = validateAskUserAnswers(
+            params.data.questions,
+            metadata.data.answers,
+          );
+          if (!validated.ok) continue;
+          states.push({
+            toolCallId: call.id,
+            replyId: message.id,
+            questions: params.data.questions,
+            status: "answered",
+            answers: validated.answers,
+          });
+          continue;
+        }
+        if (result.state === "interrupted") {
+          states.push({
+            toolCallId: call.id,
+            replyId: message.id,
+            questions: params.data.questions,
+            status: "deferred",
+            answers: null,
+          });
+        }
+      }
+    }
+    if (message.role === "user") {
+      const later = askUserLaterAnswerSchema.safeParse(
+        (message.metadata as Record<string, unknown> | undefined)?.[
+          ASK_USER_LATER_KEY
+        ],
+      );
+      if (!later.success) continue;
+      const target = states.find(
+        (state) =>
+          state.toolCallId === later.data.toolCallId &&
+          state.replyId === later.data.replyId &&
+          state.status === "deferred",
+      );
+      if (target === undefined) continue;
+      const validated = validateAskUserAnswers(
+        target.questions,
+        later.data.answers,
+      );
+      if (!validated.ok) continue;
+      target.status = "answered";
+      target.answers = validated.answers;
+    }
+  }
+  return states;
+}
+
+/** 读会话完整消息页(AskUser 重建/端点校验共用)。 */
+async function fetchSessionMessages(
+  agentId: string,
+  sessionId: string,
+  cookie: string,
+  limit: number,
+): Promise<SessionMessage[]> {
+  const payload = sessionMessagesSchema.parse(
+    await agentFetchJson(
+      `/sessions/${encodeURIComponent(sessionId)}/messages?agent_id=${encodeURIComponent(agentId)}&limit=${limit}`,
+      cookie,
+      AI_ERROR.SESSION_MISSING,
+    ),
+  );
+  return payload.messages;
+}
 
 /** 框架配置载荷的消费面(GET /agent/ 的 data.chat_config,snake_case
     wire 现状,零镜像):复验后经 chatConfigFromWire 映射为 camelCase 视图。 */
@@ -271,6 +430,12 @@ export async function triggerChat(
     text: string;
     senderName: string;
     attachments: ChatResolvedAttachment[];
+    /** 稍后作答的 AskUser 答案(AXY-67):随主 user 消息 metadata 持久化。 */
+    deferredAskUserAnswer?: {
+      replyId: string;
+      toolCallId: string;
+      answers: AskUserAnswers;
+    };
   },
   cookie: string,
 ): Promise<ChatTrigger> {
@@ -281,8 +446,10 @@ export async function triggerChat(
       body: JSON.stringify({
         agent_id: input.agentId,
         session_id: input.sessionId,
+        client_builtin_tools: [ASK_USER_TOOL_NAME],
         // 主消息在前,附件消息随后逐条排列(框架逐条保序入 memory 与
-        // 持久化);附件元数据随主消息元数据落库,供历史重放还原
+        // 持久化);附件元数据随主消息元数据落库,供历史重放还原,
+        // 稍后作答答案随 metadata 持久化供刷新重建已作答
         input: [
           {
             name: input.senderName,
@@ -296,6 +463,11 @@ export async function triggerChat(
                   status,
                 }),
               ),
+              ...(input.deferredAskUserAnswer === undefined
+                ? {}
+                : {
+                    [ASK_USER_LATER_KEY]: input.deferredAskUserAnswer,
+                  }),
             },
           },
           ...input.attachments.map((attachment) => ({
@@ -323,6 +495,126 @@ function attachmentMsgText(attachment: ChatResolvedAttachment): string {
   return `【附件·无法读取】${attachment.filename}`;
 }
 
+/** 会话内 AskUser 提问状态(历史重建/端点校验共用视图)。 */
+export type SessionAskUserState = {
+  toolCallId: string;
+  replyId: string;
+  questions: AskUserQuestion[];
+  status: "pending" | "answered" | "deferred";
+  answers: AskUserAnswers | null;
+};
+
+/** 框架会话运行状态(GET /sessions/{id}/status)。 */
+export const SESSION_STATUSES = [
+  "running",
+  "idle",
+  "awaiting_permission",
+  "awaiting_external_result",
+] as const;
+export type SessionStatus = (typeof SESSION_STATUSES)[number];
+
+/**
+ * AskUser 活跃答案回传(D-03):POST /chat/ 提交 ExternalExecutionResultEvent
+ * (ToolResultBlock name=AskUser、state=success、metadata=AskUserMetadata、
+ * output=formatAskUserOutput)。骨架占位,实现归实现波次。
+ */
+export async function resumeChatWithAskUserAnswer(
+  input: {
+    agentId: string;
+    sessionId: string;
+    replyId: string;
+    toolCallId: string;
+    answers: AskUserAnswers;
+  },
+  cookie: string,
+): Promise<void> {
+  chatTriggerSchema.parse(
+    await agentFetchJson("/chat/", cookie, AI_ERROR.SESSION_MISSING, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        agent_id: input.agentId,
+        session_id: input.sessionId,
+        client_builtin_tools: [ASK_USER_TOOL_NAME],
+        input: {
+          type: "EXTERNAL_EXECUTION_RESULT",
+          reply_id: input.replyId,
+          execution_results: [
+            {
+              type: "tool_result",
+              id: input.toolCallId,
+              name: ASK_USER_TOOL_NAME,
+              output: formatAskUserOutput(input.answers),
+              state: "success",
+              metadata: { answers: input.answers },
+            },
+          ],
+        },
+      }),
+    }),
+  );
+}
+
+/**
+ * 中断挂起会话(D-04):POST /sessions/{id}/interrupt,202 受理;404 归
+ * SESSION_MISSING。
+ */
+export async function interruptSession(
+  agentId: string,
+  sessionId: string,
+  cookie: string,
+): Promise<void> {
+  const response = await fetch(
+    `${AGENT_SERVICE_URL}/sessions/${encodeURIComponent(sessionId)}/interrupt?agent_id=${encodeURIComponent(agentId)}`,
+    { method: "POST", headers: { cookie } },
+  );
+  if (response.status === 404) {
+    throw new ApiError(AI_ERROR.SESSION_MISSING);
+  }
+  if (!response.ok) {
+    throw new Error(`agent-service 中断响应状态 ${response.status}`);
+  }
+}
+
+const sessionStatusSchema = z.object({
+  session_id: z.string(),
+  status: z.enum(SESSION_STATUSES),
+});
+
+/** 读取会话运行状态(GET /sessions/{id}/status)。 */
+export async function getSessionStatus(
+  agentId: string,
+  sessionId: string,
+  cookie: string,
+): Promise<SessionStatus> {
+  const payload = sessionStatusSchema.parse(
+    await agentFetchJson(
+      `/sessions/${encodeURIComponent(sessionId)}/status?agent_id=${encodeURIComponent(agentId)}`,
+      cookie,
+      AI_ERROR.SESSION_MISSING,
+    ),
+  );
+  return payload.status;
+}
+
+/**
+ * 读取会话内 AskUser 提问状态(D-06):从持久化消息的 tool_call/tool_result
+ * 与 user metadata askUserLaterAnswer 重建。
+ */
+export async function readSessionAskUserState(
+  agentId: string,
+  sessionId: string,
+  cookie: string,
+): Promise<SessionAskUserState[]> {
+  const messages = await fetchSessionMessages(
+    agentId,
+    sessionId,
+    cookie,
+    CHAT_HISTORY_MAX,
+  );
+  return deriveAskUserStates(messages).map((state) => ({ ...state }));
+}
+
 /** 取会话事件重放位点(GET /sessions/{id}/messages 的 event_cursor):
     事件流订阅的 after 起点——run 结束 checkpoint 写入,上一轮残帧全部
     位于位点之前,订阅只重放本轮事件。 */
@@ -342,9 +634,10 @@ export async function getSessionEventCursor(
 }
 
 /** 取会话历史消息最新一页(GET /sessions/{id}/messages):python Msg
-    裁剪为 UI message 视图——只留 user/assistant 的 text 块,附件消息
-    整条滤除、其元数据还原为主消息的 file 部件;system 与无部件消息
-    (错误空回复)不进视图;chronological 正序直出。 */
+    裁剪为 UI message 视图——user/assistant 的 text 块、附件消息整条滤除
+    且其元数据还原为主消息的 file 部件、assistant 消息的 AskUser 提问
+    重建为 data-ask-user 部件;system 与无部件消息(错误空回复)不进视图;
+    chronological 正序直出。 */
 export async function listSessionMessages(
   agentId: string,
   sessionId: string,
@@ -352,15 +645,15 @@ export async function listSessionMessages(
   options?: { limit?: number },
 ): Promise<ChatMessageView[]> {
   const limit = options?.limit ?? CHAT_HISTORY_DEFAULT;
-  const payload = sessionMessagesSchema.parse(
-    await agentFetchJson(
-      `/sessions/${encodeURIComponent(sessionId)}/messages?agent_id=${encodeURIComponent(agentId)}&limit=${limit}`,
-      cookie,
-      AI_ERROR.SESSION_MISSING,
-    ),
+  const messages = await fetchSessionMessages(
+    agentId,
+    sessionId,
+    cookie,
+    limit,
   );
+  const askUserStates = deriveAskUserStates(messages);
   const views: ChatMessageView[] = [];
-  for (const message of payload.messages) {
+  for (const message of messages) {
     if (message.role === "system") continue;
     if (message.name === CHAT_ATTACHMENT_MSG_NAME) continue;
     const textParts = message.content
@@ -380,7 +673,23 @@ export async function listSessionMessages(
           status: meta.status,
         }))
       : [];
-    const parts = [...fileParts, ...textParts];
+    const askUserParts =
+      message.role === "assistant"
+        ? askUserStates
+            .filter((state) => state.replyId === message.id)
+            .map((state) => ({
+              type: ASK_USER_PART,
+              id: state.toolCallId,
+              data: {
+                toolCallId: state.toolCallId,
+                replyId: state.replyId,
+                status: state.status,
+                questions: state.questions,
+                answers: state.answers,
+              },
+            }))
+        : [];
+    const parts = [...fileParts, ...textParts, ...askUserParts];
     if (parts.length === 0) continue;
     views.push({
       id: message.id,

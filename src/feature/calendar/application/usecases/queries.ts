@@ -18,6 +18,7 @@ import {
 } from "drizzle-orm";
 
 import { db } from "@/config/db";
+import { API_ERROR, ApiError } from "@/config/error";
 import { calendarEntry } from "@/db/schema";
 import { formatUtcDate, MS_PER_DAY } from "@/util/date";
 import {
@@ -59,6 +60,21 @@ export async function listUnplannedEntries(
   return listEntryViews(
     and(eq(calendarEntry.userId, userId), isNull(calendarEntry.planId)),
   );
+}
+
+/** 作用:读本人单条日程(删除工具目标规范名称取数);不存在或非本人
+ *  归一未找到(NOT_FOUND)。 */
+export async function getCalendarEntry(
+  userId: string,
+  entryId: string,
+): Promise<CalendarEntryView> {
+  const rows = await listEntryViews(
+    and(eq(calendarEntry.userId, userId), eq(calendarEntry.id, entryId)),
+  );
+  if (rows.length === 0) {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  return rows[0]!;
 }
 
 /** 作用:按账号读与日期闭区间有交集的条目(覆盖日期重叠查询);

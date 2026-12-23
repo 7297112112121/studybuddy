@@ -1,12 +1,10 @@
-"""服务端计划工具：查询与写（创建/计划内新建/收纳/重命名/移出/删除
-两段式，AXY-41）。形态逐字对齐 tool/server_calendar.py（日程CRUD 同构）：
+"""服务端计划工具：查询与写（创建/计划内新建/收纳/重命名/移出/删除，
+AXY-41）。形态逐字对齐 tool/server_calendar.py（日程CRUD 同构）：
 凭据经会话闭包注入；写成功回执变更摘要 JSON 入 ToolChunk.content（文本）
 + 事件载荷入 ToolChunk.metadata（events.plan.PLAN_CHANGED_EVENT 键）交
-事件桥中间件发布；删除两段式永不裸删（BR-5）。
+事件桥中间件发布；删除经 AskUser 确认证据校验（BR-5）。
 
-删除确认卡片载荷经 metadata（PLAN_DELETE_CONFIRM_EVENT 键）发布，值形
-对齐 Next 侧 src/share/ai/plan-events.ts 契约（{requestId, planId,
-planName}）；变更载荷 {action, planId, entryId(可空)}。
+变更载荷 {action, planId, entryId(可空)}。
 """
 
 import json
@@ -14,26 +12,33 @@ import logging
 
 from agentscope.message import TextBlock, ToolResultState
 from agentscope.permission import PermissionBehavior, PermissionDecision
+from agentscope.state import AgentState
 from agentscope.tool import FunctionTool, ToolChunk
 
-from events.plan import (
-    PLAN_CHANGED_EVENT,
-    PLAN_DELETE_CONFIRM_EVENT,
-)
+from events.plan import PLAN_CHANGED_EVENT
 
 from adapters.plan import (
     collect_plan_entry,
     create_plan,
     create_plan_entry,
     delete_plan,
+    get_plan,
     get_plan_entries,
     list_plans,
     list_unplanned_entries,
     remove_plan_entry,
     rename_plan,
-    request_delete_confirm,
 )
 from adapters.next_client import InternalApiError
+from tool.delete_guard import (
+    PENDING_INTENT_KEY,
+    DeleteTarget,
+    build_delete_confirmation_questions,
+    build_pending_intent,
+    check_delete_evidence,
+    record_delete_audit,
+    resolve_reply_agent_name,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -494,92 +499,154 @@ def create_plan_remove_tool(credential: dict[str, str]) -> FunctionTool:
 
 
 def create_plan_delete_tool(credential: dict[str, str]) -> FunctionTool:
-    """工厂：删除计划工具（计划CRUD工具组成员；两段式:发起段建确认
-    请求,执行段携确认 id 删除,永不裸删；删除计划不清日程）。"""
+    """工厂：删除计划工具（计划CRUD工具组成员；状态注入：首次调用生成
+    确认题要求模型经 AskUser 提问，同回复内用户选择「确认删除」的卡片
+    答案作为唯一删除证据，证据不足零删除并写审计；删除计划不清日程）。"""
 
     async def plan_delete_tool(
         planId: str,
-        confirmRequestId: str | None = None,
+        _agent_state: AgentState,
     ) -> ToolChunk:
-        """删除用户指定的计划；删除前必须经用户确认；成员日程不被删除。
+        """删除用户指定的计划;必须先经用户确认(工具会返回需逐字提交给
+        AskUser 的确认题);成员日程不被删除。
 
         Args:
             planId: 目标计划 id。
-            confirmRequestId: 确认请求 id（发起段返回；未经用户确认不得
-                携带执行段语义）。
         """
-        if not confirmRequestId:
-            # 发起段：建确认请求等待用户确认,不调删除端点（BR-5 永不裸删）。
-            try:
-                receipt = await request_delete_confirm(
-                    planId, credential.get("user_id", "")
-                )
-            except ValueError:
-                return ToolChunk(
-                    content=[TextBlock(text="计划删除失败：入参非法。")],
-                    state=ToolResultState.ERROR,
-                    is_last=True,
-                )
-            except InternalApiError as error:
-                logger.error(
-                    "删除确认请求创建失败 planId=%s user_id=%s code=%s",
-                    planId,
-                    credential.get("user_id", ""),
-                    error.code,
-                )
-                return ToolChunk(
-                    content=[TextBlock(text=f"计划删除失败：{error.code}")],
-                    state=ToolResultState.ERROR,
-                    is_last=True,
-                )
-            if isinstance(receipt, list):
-                receipt = receipt[0] if receipt else {}
-            request_id = str(receipt.get("requestId", ""))
-            plan_name = str(receipt.get("planName", ""))
-            logger.info(
-                "删除确认请求已创建 requestId=%s planId=%s user_id=%s",
-                request_id,
+        cookie = credential.get("cookie", "")
+        user_id = credential.get("user_id", "")
+        session_id = credential.get("session_id", "")
+        try:
+            plan_view = await get_plan(planId, cookie)
+        except InternalApiError as error:
+            logger.error(
+                "计划删除目标取数失败 planId=%s user_id=%s code=%s",
                 planId,
-                credential.get("user_id", ""),
+                user_id,
+                error.code,
+            )
+            record_delete_audit(
+                logger,
+                user_id=user_id,
+                session_id=session_id,
+                target_type="plan",
+                target_id=planId,
+                result="rejected",
+                reason="target_load_failed",
+            )
+            return ToolChunk(
+                content=[TextBlock(text=f"计划删除失败：{error.code}")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        name = plan_view.get("name")
+        if not isinstance(name, str) or not name.strip():
+            record_delete_audit(
+                logger,
+                user_id=user_id,
+                session_id=session_id,
+                target_type="plan",
+                target_id=planId,
+                result="rejected",
+                reason="target_load_failed",
+            )
+            return ToolChunk(
+                content=[TextBlock(text="计划删除失败：LOAD_FAILED")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        target = DeleteTarget(target_type="plan", target_id=planId, name=name)
+        state = _agent_state
+        intent = state.middle_context.get(PENDING_INTENT_KEY)
+        expected_questions = (
+            intent.get("questions") if isinstance(intent, dict) else None
+        )
+        same_intent = (
+            isinstance(intent, dict)
+            and intent.get("reply_id") == state.reply_id
+            and intent.get("target_type") == target.target_type
+            and intent.get("target_id") == target.target_id
+            and isinstance(expected_questions, dict)
+        )
+        if not same_intent:
+            target_changed = isinstance(intent, dict) and (
+                intent.get("target_type") != target.target_type
+                or intent.get("target_id") != target.target_id
+            )
+            questions = build_delete_confirmation_questions(target)
+            state.middle_context[PENDING_INTENT_KEY] = build_pending_intent(
+                state.reply_id, target, questions
+            )
+            record_delete_audit(
+                logger,
+                user_id=user_id,
+                session_id=session_id,
+                target_type="plan",
+                target_id=planId,
+                result="rejected",
+                reason="target_changed" if target_changed else "confirmation_required",
             )
             return ToolChunk(
                 content=[
                     TextBlock(
                         text=(
-                            f"删除确认请求已创建（requestId：{request_id}），"
-                            "等待用户确认；用户确认后请携 confirmRequestId "
-                            "再次调用以执行删除。"
+                            "删除前必须经用户确认。请立即调用 AskUser 工具，"
+                            "questions 参数逐字使用以下 JSON（不得改写题干或选项）：\n"
+                            f"{json.dumps(questions, ensure_ascii=False)}\n"
+                            "用户作答后再次调用本工具（相同 planId）继续；"
+                            "仅当用户选择「确认删除」时才会执行删除。"
                         )
                     ),
                 ],
-                # 确认卡片载荷经 metadata 交由计划事件桥中间件发布
-                metadata={
-                    PLAN_DELETE_CONFIRM_EVENT: {
-                        "requestId": request_id,
-                        "planId": planId,
-                        "planName": plan_name,
-                    },
-                },
                 state=ToolResultState.RUNNING,
                 is_last=True,
             )
-        # 执行段：携确认请求 id 调删除端点。
-        try:
-            await delete_plan(
-                planId, confirmRequestId, credential.get("cookie", "")
+        evidence = check_delete_evidence(
+            state=state,
+            agent_name=resolve_reply_agent_name(state),
+            reply_id=state.reply_id,
+            target=target,
+            expected_questions=expected_questions,
+        )
+        state.middle_context.pop(PENDING_INTENT_KEY, None)
+        if evidence.decision != "confirmed":
+            record_delete_audit(
+                logger,
+                user_id=user_id,
+                session_id=session_id,
+                target_type="plan",
+                target_id=planId,
+                result="rejected",
+                reason=evidence.reason,
             )
-        except ValueError:
+            if evidence.decision == "cancelled":
+                text = "用户已取消删除，未执行任何删除操作；除非用户再次明确要求，不要再发起删除。"
+            elif evidence.decision == "other":
+                text = "用户未选择确认删除（填写了其他答复），未执行任何删除操作；请按用户答复继续对话，不要删除。"
+            else:
+                text = "尚未获得有效确认，未执行任何删除操作；请先按删除确认流程向用户发起 AskUser 确认并等待作答后再重试。"
             return ToolChunk(
-                content=[TextBlock(text="计划删除失败：入参非法。")],
-                state=ToolResultState.ERROR,
+                content=[TextBlock(text=text)],
+                state=ToolResultState.RUNNING,
                 is_last=True,
             )
+        try:
+            await delete_plan(planId, cookie)
         except InternalApiError as error:
             logger.error(
                 "计划删除失败 planId=%s user_id=%s code=%s",
                 planId,
-                credential.get("user_id", ""),
+                user_id,
                 error.code,
+            )
+            record_delete_audit(
+                logger,
+                user_id=user_id,
+                session_id=session_id,
+                target_type="plan",
+                target_id=planId,
+                result="rejected",
+                reason="delete_failed",
             )
             return ToolChunk(
                 content=[TextBlock(text=f"计划删除失败：{error.code}")],
@@ -589,8 +656,17 @@ def create_plan_delete_tool(credential: dict[str, str]) -> FunctionTool:
         logger.info(
             "计划已删除 planId=%s user_id=%s session_id=%s",
             planId,
-            credential.get("user_id", ""),
-            credential.get("session_id", ""),
+            user_id,
+            session_id,
+        )
+        record_delete_audit(
+            logger,
+            user_id=user_id,
+            session_id=session_id,
+            target_type="plan",
+            target_id=planId,
+            result="deleted",
+            reason=evidence.reason,
         )
         return ToolChunk(
             content=[
@@ -615,8 +691,9 @@ def create_plan_delete_tool(credential: dict[str, str]) -> FunctionTool:
 
     return FunctionTool(
         plan_delete_tool,
+        is_state_injected=True,
         permission=PermissionDecision(
             behavior=PermissionBehavior.ALLOW,
-            message="内部计划删除工具：删除确认由工具两段式流程守护，无需额外确认。",
+            message="内部计划删除工具：删除确认由 AskUser 证据校验守护，无需额外确认。",
         ),
     )

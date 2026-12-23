@@ -31,10 +31,9 @@ logger = logging.getLogger(__name__)
 
 # 会话事件流 CUSTOM 事件名（与 Next 侧 calendar-events.ts 契约逐字对齐）
 CALENDAR_CHANGED_EVENT = "calendar_changed"
-CALENDAR_DELETE_CONFIRM_EVENT = "calendar_delete_confirm_requested"
 
 # 中间件消费的日历事件键全集
-_CALENDAR_EVENT_KEYS = (CALENDAR_CHANGED_EVENT, CALENDAR_DELETE_CONFIRM_EVENT)
+_CALENDAR_EVENT_KEYS = (CALENDAR_CHANGED_EVENT,)
 
 
 def _calendar_events_of(metadata: dict[str, Any]) -> list[tuple[str, dict]]:

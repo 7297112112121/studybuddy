@@ -6,10 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  CALENDAR_CHANGED_EVENT,
-  CALENDAR_DELETE_CONFIRM_EVENT,
-} from "@/share/ai/calendar-events";
+import { CALENDAR_CHANGED_EVENT } from "@/share/ai/calendar-events";
 import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 
 function agentStream(frames: string[]): ReadableStream<Uint8Array> {
@@ -82,26 +79,18 @@ describe("createChatUiMessageStream 日程事件映射", () => {
     },
   );
 
-  it("calendar_delete_confirm_requested → 映射为非 transient 确认卡片块", async () => {
+  it("旧 calendar_delete_confirm_requested 事件不再映射(静默跳过,S-21 下线)", async () => {
     const chunks = await collectChunks(
       createChatUiMessageStream(
         agentStream([
-          customFrame(CALENDAR_DELETE_CONFIRM_EVENT, {
+          customFrame("calendar_delete_confirm_requested", {
             requestId: "req-1",
-            entryId: "entry-3",
-            title: "周会",
           }),
         ]),
       ),
     );
 
-    expect(chunks).toEqual([
-      {
-        type: "data-calendar-delete-confirm",
-        id: "req-1",
-        data: { requestId: "req-1", entryId: "entry-3", title: "周会" },
-      },
-    ]);
+    expect(chunks).toEqual([]);
   });
 
   it("未知 CUSTOM 名仍静默跳过(既有口径不被日程映射收窄)", async () => {

@@ -28,13 +28,9 @@ logger = logging.getLogger(__name__)
 
 # 会话事件流 CUSTOM 事件名（与 Next 侧 classroom-events.ts 契约逐字对齐）
 CLASSROOM_CHANGED_EVENT = "classroom_changed"
-CLASSROOM_DELETE_CONFIRM_EVENT = "classroom_delete_confirm_requested"
 
 # 中间件消费的课堂代码事件键全集
-_CLASSROOM_EVENT_KEYS = (
-    CLASSROOM_CHANGED_EVENT,
-    CLASSROOM_DELETE_CONFIRM_EVENT,
-)
+_CLASSROOM_EVENT_KEYS = (CLASSROOM_CHANGED_EVENT,)
 
 
 def _classroom_events_of(metadata: dict[str, Any]) -> list[tuple[str, dict]]:

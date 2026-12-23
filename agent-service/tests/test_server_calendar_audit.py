@@ -7,8 +7,15 @@
 import logging
 
 import pytest
+from agentscope.state import AgentState
 
 from adapters.next_client import InternalApiError
+from tool.delete_guard import (
+    PENDING_INTENT_KEY,
+    DeleteTarget,
+    build_delete_confirmation_questions,
+    build_pending_intent,
+)
 from tool.server_calendar import (
     create_calendar_create_tool,
     create_calendar_delete_tool,
@@ -78,19 +85,32 @@ class TestAuditTrail:
         assert "user_id=user-1" in message
         assert "session_id=sess-9" in message
 
-    async def test_ev03_delete_confirmed_logs_entry_user_session(self, caplog):
+    async def test_ev03_delete_confirmed_logs_entry_user_session(
+        self, caplog, delete_evidence_state
+    ):
         """EV-03:确认后删除成功留痕含条目 ID、归属账号与会话标识。"""
         import tool.server_calendar as server_calendar
 
-        async def fake_delete(entry_id, confirm_request_id, cookie):
-            return {"deleted": True}
+        target = DeleteTarget("calendar", "entry-3", "周会")
+        questions = build_delete_confirmation_questions(target)
+        state = delete_evidence_state(questions)
+        state.middle_context[PENDING_INTENT_KEY] = build_pending_intent(
+            state.reply_id, target, questions
+        )
+
+        async def fake_get(entry_id, cookie):
+            return {"id": entry_id, "title": "周会"}
+
+        async def fake_delete(entry_id, cookie):
+            return None
 
         monkey = pytest.MonkeyPatch()
+        monkey.setattr(server_calendar, "get_calendar_entry", fake_get)
         monkey.setattr(server_calendar, "delete_calendar_entry", fake_delete)
         try:
             with caplog.at_level(logging.INFO, logger="tool.server_calendar"):
                 await closure_of(create_calendar_delete_tool(CREDENTIAL))(
-                    entryId="entry-3", confirmRequestId="req-3"
+                    entryId="entry-3", _agent_state=state
                 )
         finally:
             monkey.undo()
@@ -102,28 +122,30 @@ class TestAuditTrail:
         assert "user_id=user-1" in message
         assert "session_id=sess-9" in message
 
-    async def test_ev04_05_no_audit_for_confirm_round_and_receipt(self, caplog):
-        """EV-04/05:发起段确认回执与执行段回执均不留成功写痕(留痕在
-        对话记录),发起段仅记确认请求创建事实。"""
+    async def test_ev04_05_no_delete_audit_on_confirm_round(self, caplog):
+        """EV-04/05:确认发起回执不留成功写痕,仅写结构化拒绝审计
+        (confirmation_required),不调用删除端点。"""
         import tool.server_calendar as server_calendar
 
-        async def fake_request_delete_confirm(entry_id, user_id):
-            return {"requestId": "req-4", "entryId": entry_id, "title": "周会"}
+        async def fake_get(entry_id, cookie):
+            return {"id": entry_id, "title": "周会"}
 
         monkey = pytest.MonkeyPatch()
-        monkey.setattr(
-            server_calendar, "request_delete_confirm", fake_request_delete_confirm
-        )
+        monkey.setattr(server_calendar, "get_calendar_entry", fake_get)
         try:
             with caplog.at_level(logging.INFO, logger="tool.server_calendar"):
                 await closure_of(create_calendar_delete_tool(CREDENTIAL))(
-                    entryId="entry-4"
+                    entryId="entry-4",
+                    _agent_state=AgentState(session_id="sess-4"),
                 )
         finally:
             monkey.undo()
 
         assert audit_records(caplog, "日历条目已删除") == []
-        assert len(audit_records(caplog, "删除确认请求已创建")) == 1
+        guard_records = audit_records(caplog, "delete_guard_audit")
+        assert len(guard_records) == 1
+        assert guard_records[0].reason == "confirmation_required"
+        assert guard_records[0].result == "rejected"
 
     async def test_failure_path_logs_error_with_entry_user(self, caplog):
         """失败臂留痕:错误日志含条目 ID 与归属账号(错误码入载荷)。"""

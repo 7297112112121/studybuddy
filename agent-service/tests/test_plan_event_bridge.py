@@ -13,14 +13,12 @@ from agentscope.tool import ToolChunk
 
 from events.plan import (
     PLAN_CHANGED_EVENT,
-    PLAN_DELETE_CONFIRM_EVENT,
     PlanEventBridgeMiddleware,
 )
 
 # 与 Next 侧契约逐字对齐(硬约束,改动须两侧同步)
 NEXT_CONTRACT_EVENT_NAMES = (
     "plan_changed",
-    "plan_delete_confirm_requested",
 )
 
 SESSION_ID = "session-1"
@@ -44,7 +42,6 @@ class _RecordingBus:
 def test_b01_event_names_match_next_contract():
     """B-01 契约对齐:python 侧事件名常量与 Next 侧逐字一致。"""
     assert PLAN_CHANGED_EVENT == NEXT_CONTRACT_EVENT_NAMES[0]
-    assert PLAN_DELETE_CONFIRM_EVENT == NEXT_CONTRACT_EVENT_NAMES[1]
 
 
 @pytest.fixture
@@ -106,19 +103,17 @@ async def test_b02_changed_metadata_published(published):
     assert fan_payload["name"] == "plan_changed"
 
 
-async def test_b03_delete_confirm_metadata_published(published):
-    """B-03 确认事件:metadata 含 plan_delete_confirm_requested 键 →
-    以契约 name/value(requestId/planId/planName)发出。"""
-    value = {"requestId": "req-1", "planId": "plan-1", "planName": "三周复习计划"}
-    chunk = _chunk({PLAN_DELETE_CONFIRM_EVENT: value})
+async def test_b03_legacy_delete_confirm_key_not_published(published):
+    """B-03 旧删除确认键下线:metadata 含 plan_delete_confirm_requested
+    键 → 不再识别发布(零发布),透传不变形。"""
+    chunk = _chunk({"plan_delete_confirm_requested": {"requestId": "req-1"}})
     bus = published["bus"]
 
-    await _run_bridge([chunk], bus)
+    out = await _run_bridge([chunk], bus)
 
-    assert len(bus.appends) == 1
-    event = bus.appends[0][1]
-    assert event["name"] == "plan_delete_confirm_requested"
-    assert event["value"] == value
+    assert out == [chunk]
+    assert bus.appends == []
+    assert bus.publishes == []
 
 
 async def test_b04_empty_metadata_zero_publish(published):

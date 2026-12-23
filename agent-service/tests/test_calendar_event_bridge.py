@@ -16,14 +16,12 @@ from agentscope.tool import ToolChunk
 
 from events.calendar import (
     CALENDAR_CHANGED_EVENT,
-    CALENDAR_DELETE_CONFIRM_EVENT,
     CalendarEventBridgeMiddleware,
 )
 
 # 与 Next 侧契约逐字对齐(硬约束,改动须两侧同步)
 NEXT_CONTRACT_EVENT_NAMES = (
     "calendar_changed",
-    "calendar_delete_confirm_requested",
 )
 
 SESSION_ID = "session-1"
@@ -47,7 +45,6 @@ class _RecordingBus:
 def test_b01_event_names_match_next_contract():
     """B-01 契约对齐:python 侧事件名常量与 Next 侧逐字一致。"""
     assert CALENDAR_CHANGED_EVENT == NEXT_CONTRACT_EVENT_NAMES[0]
-    assert CALENDAR_DELETE_CONFIRM_EVENT == NEXT_CONTRACT_EVENT_NAMES[1]
 
 
 @pytest.fixture
@@ -107,19 +104,17 @@ async def test_b02_changed_metadata_published(published):
     assert fan_payload["name"] == "calendar_changed"
 
 
-async def test_b03_delete_confirm_metadata_published(published):
-    """B-03 确认事件:metadata 含 calendar_delete_confirm_requested 键 →
-    以契约 name/value(requestId/entryId/title)发出。"""
-    value = {"requestId": "req-1", "entryId": "e-1", "title": "周会"}
-    chunk = _chunk({CALENDAR_DELETE_CONFIRM_EVENT: value})
+async def test_b03_legacy_delete_confirm_key_not_published(published):
+    """B-03 旧删除确认键下线:metadata 含 calendar_delete_confirm_requested
+    键 → 不再识别发布(零发布),透传不变形。"""
+    chunk = _chunk({"calendar_delete_confirm_requested": {"requestId": "req-1"}})
     bus = published["bus"]
 
-    await _run_bridge([chunk], bus)
+    out = await _run_bridge([chunk], bus)
 
-    assert len(bus.appends) == 1
-    event = bus.appends[0][1]
-    assert event["name"] == "calendar_delete_confirm_requested"
-    assert event["value"] == value
+    assert out == [chunk]
+    assert bus.appends == []
+    assert bus.publishes == []
 
 
 async def test_b04_empty_metadata_zero_publish(published):

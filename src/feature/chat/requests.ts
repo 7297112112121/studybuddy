@@ -9,11 +9,13 @@ import type { ApiErrorCode, ApiResult } from "@/config/error";
 import {
   chatAgentPreviewViewsSchema,
   chatAgentViewsSchema,
+  chatInterruptResultSchema,
   chatMessageViewsSchema,
   chatSessionCreatedViewSchema,
   chatSessionViewsSchema,
   type ChatAgentPreviewView,
   type ChatAgentView,
+  type ChatInterruptResult,
   type ChatMessageView,
   type ChatSessionView,
 } from "@/feature/chat/validation";
@@ -76,5 +78,22 @@ export function fetchChatMessages(
     `${API_ROUTES.chatMessages}?agentId=${encodeURIComponent(agentId)}&sessionId=${encodeURIComponent(sessionId)}`,
     undefined,
     chatMessageViewsSchema,
+  );
+}
+
+/** 写端点:中断挂起的 AskUser 回合(AXY-67),回执为被置为待稍后作答
+    的提问 tool_call 标识。 */
+export function fetchChatInterrupt(
+  agentId: string,
+  sessionId: string,
+): Promise<ApiResult<ChatInterruptResult, ApiErrorCode>> {
+  return requestContractResult<ChatInterruptResult>(
+    API_ROUTES.chatInterrupt,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ agentId, sessionId }),
+    },
+    chatInterruptResultSchema,
   );
 }

@@ -50,12 +50,3 @@ export function deleteCalendarEntry(entryId: string): Promise<ApiResult> {
     method: "DELETE",
   });
 }
-
-/** 确认标记端点:用户点击确认卡片后标记确认(当轮有效,过期归一
- *  AI_CALENDAR_CONFIRM_MISSING;未经确认的删除由服务端防线拒绝)。 */
-export function confirmCalendarDelete(requestId: string): Promise<ApiResult> {
-  return requestContractResult(API_ROUTES.calendarConfirmDelete, {
-    method: "POST",
-    body: JSON.stringify({ requestId }),
-  });
-}

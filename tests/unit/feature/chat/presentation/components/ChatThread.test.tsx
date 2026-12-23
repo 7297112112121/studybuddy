@@ -262,6 +262,7 @@ describe("ChatThread 聊天线程", () => {
 
     expect(chatTransport.DefaultChatTransport).toHaveBeenCalledWith({
       api: "/api/chat",
+      prepareSendMessagesRequest: expect.any(Function),
     });
   });
 
