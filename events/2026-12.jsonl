@@ -398,3 +398,4 @@
 {"seq":398,"task_id":"AXY-65","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-23T09:44:34.870Z","actor":"7297112112121"}
 {"seq":399,"task_id":"AXY-65","type":"deps_declared","from_state":null,"to_state":null,"stage":"AXY-64","commit_sha":"","evidence_hash":"","ts":"2026-12-23T09:45:05.608Z","actor":"7297112112121"}
 {"seq":400,"task_id":"DOC-29","type":"admitted","from_state":"pending","to_state":"admitted","stage":"","commit_sha":"c2835e17661bb94d386e01d7ade7ff5c15b8af42","evidence_hash":"7bf8e612c25be116b2bfdbd5f0617545f2e97bc5815c8a7f7a087f67a064131c","ts":"2026-12-23T09:45:21.737Z","actor":"ci"}
+{"seq":401,"task_id":"AXY-66","type":"task_registered","from_state":null,"to_state":"pending","stage":"","commit_sha":"","evidence_hash":"","ts":"2026-12-23T09:47:26.178Z","actor":"7297112112121"}
