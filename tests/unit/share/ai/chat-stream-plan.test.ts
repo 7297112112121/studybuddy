@@ -7,10 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import {
-  PLAN_CHANGED_EVENT,
-  PLAN_DELETE_CONFIRM_EVENT,
-} from "@/share/ai/plan-events";
+import { PLAN_CHANGED_EVENT } from "@/share/ai/plan-events";
 import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 
 function agentStream(frames: string[]): ReadableStream<Uint8Array> {
@@ -85,30 +82,18 @@ describe("createChatUiMessageStream 计划事件映射", () => {
     },
   );
 
-  it("plan_delete_confirm_requested → 映射为非 transient 确认卡片块", async () => {
+  it("旧 plan_delete_confirm_requested 事件不再映射(静默跳过,S-21 下线)", async () => {
     const chunks = await collectChunks(
       createChatUiMessageStream(
         agentStream([
-          customFrame(PLAN_DELETE_CONFIRM_EVENT, {
+          customFrame("plan_delete_confirm_requested", {
             requestId: "req-1",
-            planId: "plan-1",
-            planName: "三周复习计划",
           }),
         ]),
       ),
     );
 
-    expect(chunks).toEqual([
-      {
-        type: "data-plan-delete-confirm",
-        id: "req-1",
-        data: {
-          requestId: "req-1",
-          planId: "plan-1",
-          planName: "三周复习计划",
-        },
-      },
-    ]);
+    expect(chunks).toEqual([]);
   });
 
   it("未知 CUSTOM 名仍静默跳过(既有口径不被计划映射收窄)", async () => {

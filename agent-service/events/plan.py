@@ -29,10 +29,9 @@ logger = logging.getLogger(__name__)
 
 # 会话事件流 CUSTOM 事件名（与 Next 侧 plan-events.ts 契约逐字对齐）
 PLAN_CHANGED_EVENT = "plan_changed"
-PLAN_DELETE_CONFIRM_EVENT = "plan_delete_confirm_requested"
 
 # 中间件消费的计划事件键全集
-_PLAN_EVENT_KEYS = (PLAN_CHANGED_EVENT, PLAN_DELETE_CONFIRM_EVENT)
+_PLAN_EVENT_KEYS = (PLAN_CHANGED_EVENT,)
 
 
 def _plan_events_of(metadata: dict[str, Any]) -> list[tuple[str, dict]]:

@@ -5,6 +5,12 @@
  */
 import { z } from "zod";
 
+import {
+  ASK_USER_PART,
+  askUserAnswersSchema,
+  askUserDataSchema,
+} from "@/share/ai/ask-user";
+
 export const CHAT_TEXT_MAX = 2000;
 
 /** 历史消息默认拉取条数(页面载入的最新一页)。 */
@@ -119,6 +125,15 @@ export const chatTriggerSchema = z
     agentId: z.string().min(1),
     sessionId: z.string().min(1),
     messages: z.array(chatUiMessageSchema).min(1),
+    // 稍后作答答案(AXY-67,BR-10):随触发请求携带,由路由校验 invocation
+    // 状态后落入主 user 消息 metadata
+    deferredAskUserAnswer: z
+      .object({
+        replyId: z.string().min(1),
+        toolCallId: z.string().min(1),
+        answers: askUserAnswersSchema,
+      })
+      .optional(),
   })
   .transform((value) => {
     const lastUser = [...value.messages]
@@ -140,6 +155,9 @@ export const chatTriggerSchema = z
             mediaType: part.mediaType ?? "",
             dataUrl: part.url ?? "",
           })) ?? [],
+      ...(value.deferredAskUserAnswer === undefined
+        ? {}
+        : { deferredAskUserAnswer: value.deferredAskUserAnswer }),
     };
   })
   .refine((value) => value.text.length >= 1, {
@@ -256,15 +274,26 @@ export const chatMessageFilePartSchema = z.object({
 });
 export type ChatMessageFilePart = z.infer<typeof chatMessageFilePartSchema>;
 
-/** 聊天消息视图:会话历史读端点成功载荷(UI message 的 text/file 部件
-    子形,客户端 setMessages 直用)。 */
+/** 聊天消息视图的 AskUser 卡片部件(历史重建还原,非 transient)。 */
+export const chatMessageAskUserPartSchema = z.object({
+  type: z.literal(ASK_USER_PART),
+  id: z.string().min(1),
+  data: askUserDataSchema,
+});
+
+/** 聊天消息视图:会话历史读端点成功载荷(UI message 的 text/file/ask-user
+    部件子形,客户端 setMessages 直用)。 */
 export const chatMessageViewSchema = z.object({
   id: z.string(),
   role: z.enum(["user", "assistant"]),
   // 框架消息创建时间(AXY-30 补投核对的时间锚,老载荷容缺)
   createdAt: z.string().optional(),
   parts: z.array(
-    z.union([chatMessageTextPartSchema, chatMessageFilePartSchema]),
+    z.union([
+      chatMessageTextPartSchema,
+      chatMessageFilePartSchema,
+      chatMessageAskUserPartSchema,
+    ]),
   ),
 });
 
@@ -277,3 +306,27 @@ export const chatMessageViewsSchema = z.array(chatMessageViewSchema);
 
 /** 会话创建回执契约:新会话资源 id。 */
 export const chatSessionCreatedViewSchema = z.object({ id: z.string() });
+
+/** AskUser 活跃答案回传入参(AXY-67,D-03):目标会话 + 待作答提问身份 + 答案。 */
+export const askUserAnswerRequestSchema = z.object({
+  agentId: z.string().min(1),
+  sessionId: z.string().min(1),
+  replyId: z.string().min(1),
+  toolCallId: z.string().min(1),
+  answers: askUserAnswersSchema,
+});
+export type AskUserAnswerRequest = z.infer<typeof askUserAnswerRequestSchema>;
+
+/** 挂起回合中断入参(AXY-67,D-04)。 */
+export const chatInterruptRequestSchema = z.object({
+  agentId: z.string().min(1),
+  sessionId: z.string().min(1),
+});
+export type ChatInterruptRequest = z.infer<typeof chatInterruptRequestSchema>;
+
+/** 挂起回合中断回执:是否发生中断 + 被置为待稍后作答的 AskUser tool_call。 */
+export const chatInterruptResultSchema = z.object({
+  interrupted: z.boolean(),
+  toolCallIds: z.array(z.string()),
+});
+export type ChatInterruptResult = z.infer<typeof chatInterruptResultSchema>;

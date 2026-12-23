@@ -20,17 +20,18 @@ export function toUiMessages(views: ChatMessageView[]): UIMessage[] {
   return views.map((view) => ({
     id: view.id,
     role: view.role,
-    parts: view.parts.map((part) =>
-      part.type === "text"
-        ? part
-        : {
-            type: "file" as const,
-            mediaType: part.mediaType,
-            filename: part.filename,
-            url: "",
-            status: part.status,
-          },
-    ),
+    parts: view.parts.map((part) => {
+      if (part.type === "text" || part.type === "data-ask-user") {
+        return part;
+      }
+      return {
+        type: "file" as const,
+        mediaType: part.mediaType,
+        filename: part.filename,
+        url: "",
+        status: part.status,
+      };
+    }),
   })) as unknown as UIMessage[];
 }
 

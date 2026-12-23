@@ -40,9 +40,10 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       bankQuestions: "/api/bank/questions",
       bankRecommended: "/api/bank/recommended",
       bankTree: "/api/bank/tree",
-      calendarConfirmDelete: "/api/calendar/confirm-delete",
       calendarEntries: "/api/calendar/entries",
       chatAgents: "/api/chat/agents",
+      chatAskUser: "/api/chat/ask-user",
+      chatInterrupt: "/api/chat/interrupt",
       classroomCodes: "/api/classroom/codes",
       classroomCodeLastOpened: "/api/classroom/codes/last-opened",
       classroomRun: "/api/classroom/run",
@@ -54,11 +55,6 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       chatSessions: "/api/chat/sessions",
       internalAgentOwners: "/api/internal/agent-owners",
       internalAgentMemory: "/api/internal/agent-memory",
-      internalCalendarConfirmRequests:
-        "/api/internal/calendar/confirm-requests",
-      internalClassroomConfirmRequests:
-        "/api/internal/classroom/confirm-requests",
-      internalPlanConfirmRequests: "/api/internal/plan/confirm-requests",
       internalPlatformCredentials: "/api/internal/platform-credentials",
       internalToolAssembly: "/api/internal/tool-assembly",
       plans: "/api/plans",
@@ -72,6 +68,17 @@ describe("API_ROUTES 静态端点路径锁定", () => {
       workbenchLayout: "/api/workbench/layout",
       presetAgents: "/api/admin/preset-agents",
     });
+  });
+
+  it("旧删除确认链路路由词汇已下线(AXY-67 S-21)", () => {
+    const keys = Object.keys(API_ROUTES);
+    expect(keys).not.toContain("calendarConfirmDelete");
+    expect(keys).not.toContain("internalCalendarConfirmRequests");
+    expect(keys).not.toContain("internalPlanConfirmRequests");
+    expect(keys).not.toContain("internalClassroomConfirmRequests");
+    expect(Object.values(API_ROUTES)).not.toContain(
+      "/api/calendar/confirm-delete",
+    );
   });
 });
 

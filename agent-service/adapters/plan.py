@@ -9,8 +9,8 @@
 - collect_plan_entry    POST /api/plans/{planId}/entries
 - rename_plan           PUT  /api/plans/{planId}
 - remove_plan_entry     DELETE /api/plans/{planId}/entries/{entryId}
-- delete_plan           DELETE /api/plans/{planId}?confirmRequestId=…
-- request_delete_confirm POST /api/internal/plan/confirm-requests（service-token）
+- get_plan              GET    /api/plans/{planId}
+- delete_plan           DELETE /api/plans/{planId}
 
 形态对齐 adapters/calendar.py（资源半边只认 next_client 通用形，本文件
 不发 HTTP）；入参非法抛 ValueError（与取数失败 InternalApiError 分臂）。
@@ -19,7 +19,6 @@
 from typing import Any
 
 from adapters.next_client import (
-    SERVICE_TOKEN,
     InternalApiError,
     _ok_data,
     delete_json,
@@ -39,8 +38,8 @@ __all__ = [
     "collect_plan_entry",
     "rename_plan",
     "remove_plan_entry",
+    "get_plan",
     "delete_plan",
-    "request_delete_confirm",
 ]
 
 
@@ -118,35 +117,16 @@ async def remove_plan_entry(plan_id: str, entry_id: str, cookie: str) -> None:
     )
 
 
-async def delete_plan(
-    plan_id: str, confirm_request_id: str | None, cookie: str
-) -> None:
-    """删除计划（DELETE /api/plans/{planId}?confirmRequestId=…）；AI 通道
-    携确认请求 id（未经确认不删除，BR-5），确认 id 缺失抛 ValueError；成功
-    无载荷。"""
-    if not confirm_request_id:
-        raise ValueError("删除须携确认请求 id（BR-5 未经确认不删除）")
-    ensure_ok(
-        await delete_json(
-            f"/api/plans/{plan_id}",
-            cookie,
-            {"confirmRequestId": confirm_request_id},
-        )
-    )
-
-
-async def request_delete_confirm(plan_id: str, user_id: str):
-    """发起段：内网端点建删除确认请求（service-token 守卫,userId 显式
-    透传），成功回执含 requestId。"""
-    data = _ok_data(
-        await post_json(
-            "/api/internal/plan/confirm-requests",
-            "",
-            {},
-            {"planId": plan_id, "userId": user_id},
-            {"x-service-token": SERVICE_TOKEN},
-        )
-    )
-    if not isinstance(data, dict) or "requestId" not in data:
+async def get_plan(plan_id: str, cookie: str) -> dict[str, Any]:
+    """读指定计划视图（GET /api/plans/{planId}，删除目标规范名称与
+    存在性校验）；形状非对象归一 LOAD_FAILED。"""
+    data = await fetch_ok_data(f"/api/plans/{plan_id}", cookie, {})
+    if not isinstance(data, dict):
         raise InternalApiError("LOAD_FAILED")
     return data
+
+
+async def delete_plan(plan_id: str, cookie: str) -> None:
+    """删除计划（DELETE /api/plans/{planId}）；成功无载荷。确认证据由
+    agent-service 删除工具在调用本函数前校验。"""
+    ensure_ok(await delete_json(f"/api/plans/{plan_id}", cookie, {}))

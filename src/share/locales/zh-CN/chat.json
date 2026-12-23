@@ -43,26 +43,18 @@
     "loading": "正在载入会话消息…",
     "loadFailed": "历史消息加载失败"
   },
-  "confirmCard": {
-    "title": "删除这条日程?",
-    "nameLabel": "日程标题",
-    "contentLabel": "备注",
-    "confirm": "删除",
-    "cancel": "取消",
-    "confirmedNotice": "我确认删除这条日程",
-    "cancelNotice": "先不删除这条日程",
-    "expired": "该确认请求已失效,请重新发起删除"
-  },
-  "confirmCardPlan": {
-    "title": "删除这个计划?",
-    "nameLabel": "计划名称",
-    "confirmedNotice": "我确认删除这个计划",
-    "cancelNotice": "先不删除这个计划"
-  },
-  "confirmCardClassroom": {
-    "title": "删除这份代码?",
-    "nameLabel": "代码名称",
-    "confirmedNotice": "我确认删除这份代码",
-    "cancelNotice": "先不删除这份代码"
+  "askUser": {
+    "submit": "提交答案",
+    "unanswered": "请完成所有题目再提交",
+    "otherExclusive": "选了选项就不能再填「其他」,请二选一",
+    "otherTooLong": "「其他」内容太长,精简一点再提交",
+    "otherPlaceholder": "其他(请输入)",
+    "answered": "已作答",
+    "deferred": "这题还没回答,可以先发新消息继续聊,稍后再来作答",
+    "deferredAnswerPrefix": "补充回答之前的问题:",
+    "submitFailed": "答案提交失败,请重试",
+    "interruptFailed": "上一个提问还在等待回答,暂时无法发送新消息,请重试",
+    "invalid": "该提问已失效,请让 AI 重新发起",
+    "pendingHint": "AI 正在等待你回答上面的问题"
   }
 }

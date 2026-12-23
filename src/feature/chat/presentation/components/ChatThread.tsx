@@ -27,10 +27,9 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
     regenerate,
     historyState,
     retryHistory,
-    confirmSubmitting,
-    confirmActionError,
-    handleConfirmDelete,
-    handleCancelDelete,
+    askUserSubmitting,
+    askUserActionError,
+    handleAnswerAskUser,
     handleRemoveRetry,
     quizNotice,
     attachments,
@@ -57,10 +56,9 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
           onRetryHistory={retryHistory}
           onRegenerate={regenerate}
           onRemoveRetry={handleRemoveRetry}
-          confirmSubmitting={confirmSubmitting}
-          confirmActionError={confirmActionError}
-          onConfirmDelete={handleConfirmDelete}
-          onCancelDelete={handleCancelDelete}
+          askUserSubmitting={askUserSubmitting}
+          askUserActionError={askUserActionError}
+          onAnswerAskUser={handleAnswerAskUser}
         />
       </div>
       <div className="border-t border-border p-3">

@@ -19,24 +19,14 @@ export const AI_ERROR = {
   // agent 工具配置写入时工具组成员只出现一部分(组级整体启停,整组
   // 出现或整组缺席,不可单勾——BR-5 入口校验防线)
   TOOL_GROUP_PARTIAL: "AI_TOOL_GROUP_PARTIAL",
-  // AI 删除日程携带确认请求 id 但确认标记不存在或已过期(当轮有效,
-  // 刷新后卡片呈失效态——BR-4 防线)
-  CALENDAR_CONFIRM_MISSING: "AI_CALENDAR_CONFIRM_MISSING",
-  // AI 删除日程携带确认请求 id 但该请求尚未经用户确认(未经确认不删除
-  // ——BR-3 防线)
-  CALENDAR_CONFIRM_REQUIRED: "AI_CALENDAR_CONFIRM_REQUIRED",
-  // AI 删除计划携带确认请求 id 但确认标记不存在或已过期(当轮有效,
-  // 刷新后卡片呈失效态——BR-6 防线,词汇对齐日历域)
-  PLAN_CONFIRM_MISSING: "AI_PLAN_CONFIRM_MISSING",
-  // AI 删除计划携带确认请求 id 但该请求尚未经用户确认(未经确认不删除
-  // ——BR-5 防线)
-  PLAN_CONFIRM_REQUIRED: "AI_PLAN_CONFIRM_REQUIRED",
-  // AI 删除课堂代码携带确认请求 id 但确认标记不存在或已过期(当轮有效,
-  // 刷新后卡片呈失效态——AXY-39 BR-6 防线,词汇对齐计划域)
-  CLASSROOM_CONFIRM_MISSING: "AI_CLASSROOM_CONFIRM_MISSING",
-  // AI 删除课堂代码携带确认请求 id 但该请求尚未经用户确认(未经确认不
-  // 删除——AXY-39 BR-5 防线,词汇对齐计划域)
-  CLASSROOM_CONFIRM_REQUIRED: "AI_CLASSROOM_CONFIRM_REQUIRED",
+  // 待作答 AskUser 提问不存在/不属于当前用户会话或回复(AXY-67)
+  ASK_USER_NOT_FOUND: "AI_ASK_USER_NOT_FOUND",
+  // AskUser 提问当前状态不允许该动作(非挂起态作答/非待稍后作答)
+  ASK_USER_NOT_PENDING: "AI_ASK_USER_NOT_PENDING",
+  // AskUser 答案未通过逐题校验
+  ASK_USER_INVALID: "AI_ASK_USER_INVALID",
+  // 挂起回合中断失败或等待落定超时
+  ASK_USER_INTERRUPT_FAILED: "AI_ASK_USER_INTERRUPT_FAILED",
 } as const;
 
 export type AiErrorCode = (typeof AI_ERROR)[keyof typeof AI_ERROR];
@@ -51,10 +41,8 @@ export const AI_ERROR_STATUS: Record<AiErrorCode, number> = {
   [AI_ERROR.TOOL_DISABLED]: 409,
   [AI_ERROR.TOOL_KICK_REQUIRED]: 409,
   [AI_ERROR.TOOL_GROUP_PARTIAL]: 409,
-  [AI_ERROR.CALENDAR_CONFIRM_MISSING]: 404,
-  [AI_ERROR.CALENDAR_CONFIRM_REQUIRED]: 409,
-  [AI_ERROR.PLAN_CONFIRM_MISSING]: 404,
-  [AI_ERROR.PLAN_CONFIRM_REQUIRED]: 409,
-  [AI_ERROR.CLASSROOM_CONFIRM_MISSING]: 404,
-  [AI_ERROR.CLASSROOM_CONFIRM_REQUIRED]: 409,
+  [AI_ERROR.ASK_USER_NOT_FOUND]: 404,
+  [AI_ERROR.ASK_USER_NOT_PENDING]: 409,
+  [AI_ERROR.ASK_USER_INVALID]: 400,
+  [AI_ERROR.ASK_USER_INTERRUPT_FAILED]: 503,
 };

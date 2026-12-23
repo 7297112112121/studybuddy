@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 import {
   CLASSROOM_CHANGED_ACTIONS,
   CLASSROOM_CHANGED_EVENT,
-  CLASSROOM_DELETE_CONFIRM_EVENT,
 } from "@/share/ai/classroom-events";
 import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 
@@ -63,30 +62,18 @@ describe("createChatUiMessageStream 课堂代码事件映射", () => {
     },
   );
 
-  it("classroom_delete_confirm_requested → 映射为非 transient 确认卡片块", async () => {
+  it("旧 classroom_delete_confirm_requested 事件不再映射(静默跳过,S-21 下线)", async () => {
     const chunks = await collectChunks(
       createChatUiMessageStream(
         agentStream([
-          customFrame(CLASSROOM_DELETE_CONFIRM_EVENT, {
+          customFrame("classroom_delete_confirm_requested", {
             requestId: "req-1",
-            codeId: "code-1",
-            codeName: "冒泡排序",
           }),
         ]),
       ),
     );
 
-    expect(chunks).toEqual([
-      {
-        type: "data-classroom-delete-confirm",
-        id: "req-1",
-        data: {
-          requestId: "req-1",
-          codeId: "code-1",
-          codeName: "冒泡排序",
-        },
-      },
-    ]);
+    expect(chunks).toEqual([]);
   });
 
   it("未知 CUSTOM 名仍静默跳过(既有口径不被课堂映射收窄)", async () => {

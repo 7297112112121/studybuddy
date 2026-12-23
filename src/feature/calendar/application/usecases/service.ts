@@ -8,7 +8,6 @@ import { API_ERROR, ApiError } from "@/config/error";
 import { db } from "@/config/db";
 import { calendarEntry } from "@/db/schema";
 
-import { assertDeleteConfirmed } from "@/feature/calendar/application/usecases/confirm";
 import {
   dateOfDateTime,
   dateTimeToTimestamp,
@@ -98,18 +97,13 @@ function entryDateOf(input: {
 
 /**
  * 单行 DELETE,条件同更新;条目不存在或不属于该用户时抛未找到(NOT_FOUND)。
- * AI 通道(携 confirmRequestId)先经确认断言(BR-3 未经确认不删除、
- * BR-4 当轮有效),断言不过不产生任何写副作用;页面通道不携带,走既有
- * AlertDialog 二次确认口径。
+ * AI 删除确认证据由 agent-service 删除工具经 AskUser 校验(AXY-67);
+ * 页面通道走既有 AlertDialog 二次确认口径。
  */
 export async function deleteEntry(
   userId: string,
   entryId: string,
-  opts?: { confirmRequestId?: string },
 ): Promise<void> {
-  if (opts?.confirmRequestId !== undefined) {
-    await assertDeleteConfirmed(userId, opts.confirmRequestId);
-  }
   const rows = await db
     .delete(calendarEntry)
     .where(and(eq(calendarEntry.id, entryId), eq(calendarEntry.userId, userId)))

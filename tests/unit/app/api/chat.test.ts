@@ -16,6 +16,7 @@ import {
   listAgents,
   listSessionMessages,
   listSessions,
+  readSessionAskUserState,
   subscribeSessionStream,
   triggerChat,
 } from "@/share/ai/agent-client";
@@ -41,6 +42,7 @@ vi.mock("@/share/ai/agent-client", () => ({
   listAgents: vi.fn(),
   listSessionMessages: vi.fn(),
   listSessions: vi.fn(),
+  readSessionAskUserState: vi.fn(),
   subscribeSessionStream: vi.fn(),
   triggerChat: vi.fn(),
 }));
@@ -96,6 +98,7 @@ beforeEach(() => {
   vi.mocked(getSessionEventCursor).mockReset();
   vi.mocked(listSessionMessages).mockReset();
   vi.mocked(subscribeSessionStream).mockReset();
+  vi.mocked(readSessionAskUserState).mockReset();
   vi.mocked(triggerChat).mockReset();
   vi.mocked(createChatUiMessageStream).mockReset();
   // AXY-62 发送前收敛接线随路由进入本测试 mock 面:默认已一致跳过,
@@ -478,5 +481,142 @@ describe("POST /api/chat 触发流式端点", () => {
       ok: false,
       error: API_ERROR.UNAUTHORIZED,
     });
+  });
+});
+
+describe("POST /api/chat 稍后作答(S10/S11)", () => {
+  const questions = [
+    {
+      question: "今天先学哪一块?",
+      header: "学习内容",
+      options: [
+        { label: "日历", description: "日程与计划" },
+        { label: "题库", description: "刷题与错题" },
+      ],
+      multi_select: false,
+    },
+  ];
+  const answers = [
+    { question: questions[0]!.question, selected: ["日历"], other: null },
+  ];
+  const deferredInvocation = {
+    toolCallId: "call-1",
+    replyId: "reply-1",
+    questions,
+    status: "deferred" as const,
+    answers: null,
+  };
+  const deferredRequest = (overrides: Record<string, unknown> = {}) =>
+    new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: { cookie: "c=1", "content-type": "application/json" },
+      body: JSON.stringify({
+        agentId: "agt-1",
+        sessionId: "s-1",
+        messages: [
+          {
+            id: "m-1",
+            role: "user",
+            parts: [{ type: "text", text: "补充回答之前的问题:\n日历" }],
+          },
+        ],
+        deferredAskUserAnswer: {
+          replyId: "reply-1",
+          toolCallId: "call-1",
+          answers,
+        },
+        ...overrides,
+      }),
+    });
+
+  function primeSuccess(): void {
+    vi.mocked(getSessionEventCursor).mockResolvedValue("evt-9");
+    vi.mocked(triggerChat).mockResolvedValue({
+      status: "queued",
+      sessionId: "s-1",
+      queueItemId: "q-1",
+    });
+    vi.mocked(subscribeSessionStream).mockResolvedValue(
+      new ReadableStream<Uint8Array>(),
+    );
+    vi.mocked(createChatUiMessageStream).mockReturnValue(
+      new ReadableStream({
+        start(controller) {
+          controller.close();
+        },
+      }),
+    );
+  }
+
+  it("S10 处于 deferred 且答案有效 → triggerChat 携带规范化答案 metadata 载荷", async () => {
+    primeSuccess();
+    vi.mocked(readSessionAskUserState).mockResolvedValue([deferredInvocation]);
+
+    const response = await postChat(deferredRequest());
+
+    expect(response.status).toBe(200);
+    expect(triggerChat).toHaveBeenCalledWith(
+      expect.objectContaining({
+        agentId: "agt-1",
+        sessionId: "s-1",
+        deferredAskUserAnswer: {
+          replyId: "reply-1",
+          toolCallId: "call-1",
+          answers,
+        },
+      }),
+      "c=1",
+    );
+  });
+
+  it("S11 提问不存在 → 404 ASK_USER_NOT_FOUND 且不触发发送", async () => {
+    vi.mocked(readSessionAskUserState).mockResolvedValue([]);
+
+    const response = await postChat(deferredRequest());
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: AI_ERROR.ASK_USER_NOT_FOUND,
+    });
+    expect(triggerChat).not.toHaveBeenCalled();
+  });
+
+  it("S11 提问非 deferred 状态 → 409 ASK_USER_NOT_PENDING", async () => {
+    vi.mocked(readSessionAskUserState).mockResolvedValue([
+      { ...deferredInvocation, status: "pending" as const },
+    ]);
+
+    const response = await postChat(deferredRequest());
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: AI_ERROR.ASK_USER_NOT_PENDING,
+    });
+    expect(triggerChat).not.toHaveBeenCalled();
+  });
+
+  it("S11 答案未通过逐题校验 → 400 ASK_USER_INVALID", async () => {
+    vi.mocked(readSessionAskUserState).mockResolvedValue([deferredInvocation]);
+
+    const response = await postChat(
+      deferredRequest({
+        deferredAskUserAnswer: {
+          replyId: "reply-1",
+          toolCallId: "call-1",
+          answers: [
+            { question: questions[0]!.question, selected: [], other: null },
+          ],
+        },
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: AI_ERROR.ASK_USER_INVALID,
+    });
+    expect(triggerChat).not.toHaveBeenCalled();
   });
 });

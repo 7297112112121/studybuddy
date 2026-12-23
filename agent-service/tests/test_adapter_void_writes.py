@@ -21,7 +21,7 @@ VOID_WRITE_CASES = [
     pytest.param(
         calendar,
         "delete_json",
-        lambda: calendar.delete_calendar_entry("entry-1", "req-1", "cookie-1"),
+        lambda: calendar.delete_calendar_entry("entry-1", "cookie-1"),
         id="calendar-delete",
     ),
     pytest.param(
@@ -45,7 +45,7 @@ VOID_WRITE_CASES = [
     pytest.param(
         plan,
         "delete_json",
-        lambda: plan.delete_plan("plan-1", "req-1", "cookie-1"),
+        lambda: plan.delete_plan("plan-1", "cookie-1"),
         id="plan-delete",
     ),
     pytest.param(

@@ -12,7 +12,6 @@ import {
   CLASSROOM_CODE_NAME_DUPLICATE,
   PG_UNIQUE_VIOLATION_CODE,
 } from "@/feature/classroom/error";
-import { assertClassroomDeleteConfirmed } from "@/feature/classroom/application/usecases/confirm";
 
 import type {
   ClassroomCodeListItem,
@@ -198,19 +197,15 @@ export async function renameClassroomCode(
 }
 
 /**
- * 作用:删除课堂代码(AI 通道执行段,AXY-39):永不裸删(BR-5,确认标记
- * 未确认 CLASSROOM_CONFIRM_REQUIRED/缺失过期 CLASSROOM_CONFIRM_MISSING);
- * 事务内清上次打开指针+删运行记录+删代码(restrict FK 由本事务承载,
- * D-15 级联同事务无双态);未命中或非本人归一未找到(NOT_FOUND)且零写
- * 副作用(事务回滚)。
+ * 作用:删除课堂代码(AI 通道执行段,AXY-39):删除确认证据由 agent-service
+ * 删除工具经 AskUser 校验(AXY-67,BR-5);事务内清上次打开指针+删运行
+ * 记录+删代码(restrict FK 由本事务承载,D-15 级联同事务无双态);未命中
+ * 或非本人归一未找到(NOT_FOUND)且零写副作用(事务回滚)。
  */
 export async function deleteClassroomCode(
   userId: string,
   codeId: string,
-  confirmRequestId: string,
 ): Promise<null> {
-  // 永不裸删:执行段必须携经确认的确认请求 id(BR-5/BR-6)
-  await assertClassroomDeleteConfirmed(userId, confirmRequestId);
   await db.transaction(async (tx) => {
     await tx
       .delete(classroomRunRecord)

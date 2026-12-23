@@ -148,6 +148,7 @@ describe("triggerChat 触发聊天", () => {
     ).toEqual({
       agent_id: "agt-1",
       session_id: "s-1",
+      client_builtin_tools: ["AskUser"],
       input: [
         {
           name: "小张",

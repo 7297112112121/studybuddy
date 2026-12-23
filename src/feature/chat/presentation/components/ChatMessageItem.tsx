@@ -3,20 +3,13 @@
 import type { UIMessage } from "ai";
 
 import {
-  CALENDAR_DELETE_CONFIRM_PART,
-  type CalendarDeleteConfirmData,
-} from "@/share/ai/calendar-events";
-import {
-  PLAN_DELETE_CONFIRM_PART,
-  type PlanDeleteConfirmData,
-} from "@/share/ai/plan-events";
-import {
-  CLASSROOM_DELETE_CONFIRM_PART,
-  type ClassroomDeleteConfirmData,
-} from "@/share/ai/classroom-events";
+  ASK_USER_PART,
+  askUserDataSchema,
+  type AskUserAnswers,
+} from "@/share/ai/ask-user";
 import { attachmentPartsOf } from "@/feature/chat/domain/chat-messages";
 
-import ChatDeleteConfirmCard from "./ChatDeleteConfirmCard";
+import ChatAskUserCard from "./ChatAskUserCard";
 import ChatMessageBubble from "./ChatMessageBubble";
 
 type ChatMessageItemProps = {
@@ -26,23 +19,14 @@ type ChatMessageItemProps = {
   hasError: boolean;
   onRegenerate: () => void;
   onRemoveRetry: (messageId: string) => void;
-  confirmSubmitting: boolean;
-  confirmActionError: string | null;
-  onConfirmDelete: (requestId: string, confirmedNotice: string) => void;
-  onCancelDelete: (requestId: string, cancelNotice: string) => void;
+  askUserSubmitting: boolean;
+  askUserActionError: string | null;
+  onAnswerAskUser: (input: {
+    replyId: string;
+    toolCallId: string;
+    answers: AskUserAnswers;
+  }) => void;
 };
-
-/** 确认卡片部件载荷提取(part.data 最小集,三类同形态)。 */
-function confirmDataOf(
-  message: UIMessage,
-  partType: string,
-): Record<string, string> | undefined {
-  return (
-    message.parts.find((part) => part.type === partType) as
-      | { data?: Record<string, string> }
-      | undefined
-  )?.data;
-}
 
 export default function ChatMessageItem({
   message,
@@ -51,26 +35,21 @@ export default function ChatMessageItem({
   hasError,
   onRegenerate,
   onRemoveRetry,
-  confirmSubmitting,
-  confirmActionError,
-  onConfirmDelete,
-  onCancelDelete,
+  askUserSubmitting,
+  askUserActionError,
+  onAnswerAskUser,
 }: ChatMessageItemProps) {
   const isUser = message.role === "user";
   const text = message.parts
     .map((part) => (part.type === "text" ? part.text : ""))
     .join("");
-  // 三类删除确认卡片部件(非 transient,留存对话流)
-  const confirmData = confirmDataOf(message, CALENDAR_DELETE_CONFIRM_PART) as
-    | (CalendarDeleteConfirmData & Record<string, string>)
-    | undefined;
-  const planConfirmData = confirmDataOf(message, PLAN_DELETE_CONFIRM_PART) as
-    | (PlanDeleteConfirmData & Record<string, string>)
-    | undefined;
-  const classroomConfirmData = confirmDataOf(
-    message,
-    CLASSROOM_DELETE_CONFIRM_PART,
-  ) as (ClassroomDeleteConfirmData & Record<string, string>) | undefined;
+  const askUserParts = message.parts.flatMap((part) => {
+    if (part.type !== ASK_USER_PART) return [];
+    const parsed = askUserDataSchema.safeParse(
+      (part as { data?: unknown }).data,
+    );
+    return parsed.success ? [parsed.data] : [];
+  });
   const isFailed = !isUser && hasError && isLast;
   const isStreamingLast = !isUser && !isFailed && busy && isLast;
   const attachments = attachmentPartsOf(message);
@@ -92,44 +71,17 @@ export default function ChatMessageItem({
         onRegenerate={onRegenerate}
         onRemoveRetry={() => onRemoveRetry(message.id)}
       />
-      {/* 删除确认卡片(AC-3):目标标题只读呈现,未经确认不删除 */}
-      {!isFailed && confirmData !== undefined && (
-        <ChatDeleteConfirmCard
-          kind="calendar"
-          requestId={confirmData.requestId}
-          nameValue={confirmData.title}
-          actionError={confirmActionError}
-          submitting={confirmSubmitting}
-          onConfirmDelete={onConfirmDelete}
-          onCancelDelete={onCancelDelete}
-        />
-      )}
-      {/* 计划删除确认卡片(AC-4,同形态复用):计划名只读呈现,
-          确认标记复用 confirm-delete 域无关端点 */}
-      {!isFailed && planConfirmData !== undefined && (
-        <ChatDeleteConfirmCard
-          kind="plan"
-          requestId={planConfirmData.requestId}
-          nameValue={planConfirmData.planName}
-          actionError={confirmActionError}
-          submitting={confirmSubmitting}
-          onConfirmDelete={onConfirmDelete}
-          onCancelDelete={onCancelDelete}
-        />
-      )}
-      {/* 课堂代码删除确认卡片(AXY-39,同形态复用):代码名只读呈现,
-          确认标记复用 confirm-delete 域无关端点 */}
-      {!isFailed && classroomConfirmData !== undefined && (
-        <ChatDeleteConfirmCard
-          kind="classroom"
-          requestId={classroomConfirmData.requestId}
-          nameValue={classroomConfirmData.codeName}
-          actionError={confirmActionError}
-          submitting={confirmSubmitting}
-          onConfirmDelete={onConfirmDelete}
-          onCancelDelete={onCancelDelete}
-        />
-      )}
+      {/* 通用 AskUser 提问卡片(AXY-67):非 transient 部件留存对话流 */}
+      {!isFailed &&
+        askUserParts.map((data) => (
+          <ChatAskUserCard
+            key={data.toolCallId}
+            data={data}
+            submitting={askUserSubmitting}
+            errorMessage={askUserActionError}
+            onAnswer={onAnswerAskUser}
+          />
+        ))}
     </div>
   );
 }

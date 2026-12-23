@@ -2,16 +2,23 @@
  * AI 计划增删改同屏旅程 e2e(S-01/02/04,S-06/07/08):聊天与计划视图同屏
  * ((app) 壳 AI 侧栏 + /calendar 计划视图),python 会话链路(LLM 与
  * agent-service)经 route 拦截模拟——模拟端只做「python 本来会做的事」:
- * 经统一接口真端点写计划/日程/创建确认请求,再以 UI message 流回放文本
- * 与 CUSTOM 事件帧;计划读域、Redis 确认标记与删除断言全走真依赖。
- * 周一锚取固定字面深链,确定性执行;删除计划不清日程(BR-10)以日历视图
- * 色块保留直证。会话模拟基座自 helpers/chat(多消费者共享)。
+ * 经统一接口真端点写计划/日程/删除(AskUser 确认证据由真实 agent-service
+ * 删除工具承担,模拟端按服务端确认题回放 AskUser 卡片部件并在用户提交
+ * 答案后续流),再以 UI message 流回放文本与 CUSTOM 事件帧;计划读域与
+ * 删除断言全走真依赖。周一锚取固定字面深链,确定性执行;删除计划不清
+ * 日程(BR-10)以日历视图色块保留直证。会话模拟基座自 helpers/chat(多
+ * 消费者共享)。
  */
 import { expect, test, type Page } from "@playwright/test";
 
 import { E2E_PASSWORD, registerViaUI, uniqueUsername } from "./helpers/auth";
 import { weekBlock } from "./helpers/calendar";
-import { stubChatBackend } from "./helpers/chat";
+import {
+  askUserAnswered,
+  askUserPending,
+  deleteConfirmQuestions,
+  stubChatBackend,
+} from "./helpers/chat";
 import { attachIssueCollector } from "./helpers/console";
 
 const WEEK_MONDAY = "2026-12-07";
@@ -140,88 +147,75 @@ test.describe("AI 计划增删改同屏旅程", () => {
     collector.expectClean();
   });
 
-  test("AI 删除计划:确认卡出现,确认后计划消失且成员日程保留(S-06/07,BR-10)", async ({
+  test("AI 删除计划:AskUser 卡片出现,确认后计划消失且成员日程保留(S-06/07,BR-10)", async ({
     page,
   }) => {
     const collector = attachIssueCollector(page);
     let planId = "";
     let entryId = "";
-    let requestId = "";
-    await stubChatBackend(page, async (userText, call) => {
-      if (userText.includes("帮我删除")) {
-        const session = await call("/api/auth/get-session");
-        const userId = (session.body as { user: { id: string } }).user.id;
-        const confirm = await call("/api/internal/plan/confirm-requests", {
+    let questions = deleteConfirmQuestions("计划", "", PLAN_NAME);
+    await stubChatBackend(
+      page,
+      async (userText, call) => {
+        if (userText.includes("帮我删除")) {
+          questions = deleteConfirmQuestions("计划", planId, PLAN_NAME);
+          return {
+            text: "确认后我才会删除这个计划",
+            chunks: [askUserPending("call-1", "r-1", questions)],
+          };
+        }
+        if (userText.includes("英语晨读")) {
+          const created = await call("/api/calendar/entries", {
+            method: "POST",
+            body: JSON.stringify({
+              planId,
+              date: WEDNESDAY,
+              title: ENTRY_TITLE,
+              content: null,
+              startTime: `${WEDNESDAY}T07:00`,
+              endTime: `${WEDNESDAY}T08:00`,
+            }),
+          });
+          const payload = created.body as { ok: boolean; data: { id: string } };
+          expect(created.status).toBe(200);
+          entryId = payload.data.id;
+          return {
+            text: `已在计划内安排${ENTRY_TITLE}`,
+            chunks: [planChangedChunk("collected", planId, entryId)],
+          };
+        }
+        const created = await call("/api/plans", {
           method: "POST",
-          body: JSON.stringify({ planId, userId }),
-        });
-        const payload = confirm.body as {
-          ok: boolean;
-          data: { requestId: string; planId: string; planName: string };
-        };
-        expect(confirm.status, `确认请求回执 ${JSON.stringify(payload)}`).toBe(
-          200,
-        );
-        requestId = payload.data.requestId;
-        return {
-          text: "确认后我才会删除这个计划",
-          chunks: [
-            {
-              type: "data-plan-delete-confirm",
-              id: payload.data.requestId,
-              data: payload.data,
-            },
-          ],
-        };
-      }
-      if (userText.includes("我确认删除这个计划")) {
-        // 确认通知轮(用户点击确认卡):经真端点携确认请求 id 删除
-        // (BR-5 断言在服务端)
-        expect(requestId, "前轮确认请求已捕获").not.toBe("");
-        const deleted = await call(
-          `/api/plans/${planId}?confirmRequestId=${requestId}`,
-          { method: "DELETE" },
-        );
-        expect(deleted.status, `删除回执 ${JSON.stringify(deleted.body)}`).toBe(
-          200,
-        );
-        return {
-          text: "已删除这个计划,日程已保留",
-          chunks: [planChangedChunk("deleted", planId, entryId)],
-        };
-      }
-      if (userText.includes("英语晨读")) {
-        const created = await call("/api/calendar/entries", {
-          method: "POST",
-          body: JSON.stringify({
-            planId,
-            date: WEDNESDAY,
-            title: ENTRY_TITLE,
-            content: null,
-            startTime: `${WEDNESDAY}T07:00`,
-            endTime: `${WEDNESDAY}T08:00`,
-          }),
+          body: JSON.stringify({ name: PLAN_NAME }),
         });
         const payload = created.body as { ok: boolean; data: { id: string } };
         expect(created.status).toBe(200);
-        entryId = payload.data.id;
+        planId = payload.data.id;
         return {
-          text: `已在计划内安排${ENTRY_TITLE}`,
-          chunks: [planChangedChunk("collected", planId, entryId)],
+          text: `已创建计划「${PLAN_NAME}」`,
+          chunks: [planChangedChunk("created", planId)],
         };
-      }
-      const created = await call("/api/plans", {
-        method: "POST",
-        body: JSON.stringify({ name: PLAN_NAME }),
-      });
-      const payload = created.body as { ok: boolean; data: { id: string } };
-      expect(created.status).toBe(200);
-      planId = payload.data.id;
-      return {
-        text: `已创建计划「${PLAN_NAME}」`,
-        chunks: [planChangedChunk("created", planId)],
-      };
-    });
+      },
+      {
+        onAskUser: async (body, call) => {
+          expect(body.answers[0]?.selected).toEqual(["确认删除"]);
+          const deleted = await call(`/api/plans/${planId}`, {
+            method: "DELETE",
+          });
+          expect(
+            deleted.status,
+            `删除回执 ${JSON.stringify(deleted.body)}`,
+          ).toBe(200);
+          return {
+            text: "已删除这个计划,日程已保留",
+            chunks: [
+              askUserAnswered(body, questions),
+              planChangedChunk("deleted", planId, entryId),
+            ],
+          };
+        },
+      },
+    );
     await openChatOnFixedWeek(page);
     await openPlanView(page);
 
@@ -232,17 +226,13 @@ test.describe("AI 计划增删改同屏旅程", () => {
 
     await send(page, `帮我删除${PLAN_NAME}`);
 
-    // 确认卡留存对话流:计划名只读呈现,未经确认不删除
+    // AskUser 确认卡片留存对话流:题干写明计划名,未经确认不删除
     await expect(page.getByText("确认后我才会删除这个计划")).toBeVisible();
-    await expect(page.getByLabel("计划名称")).toHaveValue(PLAN_NAME);
+    await expect(page.getByText(questions[0]!.question)).toBeVisible();
     await expect(page.getByRole("tab", { name: PLAN_NAME })).toBeVisible();
 
-    // 卡片删除按钮收窄到 AI 侧栏:计划切换器的删除{name} 图标按钮同名
-    // (降级根因:重名 aria-label,根因注释留痕)
-    await page
-      .getByTestId("ai-rail")
-      .getByRole("button", { name: "删除" })
-      .click();
+    await page.getByLabel("确认删除").check();
+    await page.getByRole("button", { name: "提交答案" }).click();
 
     await expect(page.getByText("已删除这个计划,日程已保留")).toBeVisible();
     await expect(page.getByRole("tab", { name: PLAN_NAME })).toHaveCount(0);
@@ -253,49 +243,42 @@ test.describe("AI 计划增删改同屏旅程", () => {
     collector.expectClean();
   });
 
-  test("AI 删除计划:取消后计划保留(S-08)", async ({ page }) => {
+  test("AI 删除计划:选择取消后计划保留(S-08)", async ({ page }) => {
     const collector = attachIssueCollector(page);
     let planId = "";
-    await stubChatBackend(page, async (userText, call) => {
-      if (userText.includes("帮我删除")) {
-        const session = await call("/api/auth/get-session");
-        const userId = (session.body as { user: { id: string } }).user.id;
-        const confirm = await call("/api/internal/plan/confirm-requests", {
+    let questions = deleteConfirmQuestions("计划", "", PLAN_NAME);
+    await stubChatBackend(
+      page,
+      async (userText, call) => {
+        if (userText.includes("帮我删除")) {
+          questions = deleteConfirmQuestions("计划", planId, PLAN_NAME);
+          return {
+            text: "确认后我才会删除这个计划",
+            chunks: [askUserPending("call-1", "r-1", questions)],
+          };
+        }
+        const created = await call("/api/plans", {
           method: "POST",
-          body: JSON.stringify({ planId, userId }),
+          body: JSON.stringify({ name: PLAN_NAME }),
         });
-        const payload = confirm.body as {
-          ok: boolean;
-          data: { requestId: string; planId: string; planName: string };
-        };
-        expect(confirm.status).toBe(200);
+        const payload = created.body as { ok: boolean; data: { id: string } };
+        expect(created.status).toBe(200);
+        planId = payload.data.id;
         return {
-          text: "确认后我才会删除这个计划",
-          chunks: [
-            {
-              type: "data-plan-delete-confirm",
-              id: payload.data.requestId,
-              data: payload.data,
-            },
-          ],
+          text: `已创建计划「${PLAN_NAME}」`,
+          chunks: [planChangedChunk("created", planId)],
         };
-      }
-      // 取消通知轮(用户点击取消卡):不调任何写端点,仅文本回执
-      if (userText.includes("先不删除这个计划")) {
-        return { text: "好的,已保留这个计划", chunks: [] };
-      }
-      const created = await call("/api/plans", {
-        method: "POST",
-        body: JSON.stringify({ name: PLAN_NAME }),
-      });
-      const payload = created.body as { ok: boolean; data: { id: string } };
-      expect(created.status).toBe(200);
-      planId = payload.data.id;
-      return {
-        text: `已创建计划「${PLAN_NAME}」`,
-        chunks: [planChangedChunk("created", planId)],
-      };
-    });
+      },
+      {
+        onAskUser: async (body) => {
+          expect(body.answers[0]?.selected).toEqual(["取消"]);
+          return {
+            text: "好的,已保留这个计划",
+            chunks: [askUserAnswered(body, questions)],
+          };
+        },
+      },
+    );
     await openChatOnFixedWeek(page);
     await openPlanView(page);
 
@@ -303,9 +286,10 @@ test.describe("AI 计划增删改同屏旅程", () => {
     await page.getByRole("tab", { name: PLAN_NAME }).click();
 
     await send(page, `帮我删除${PLAN_NAME}`);
-    await expect(page.getByLabel("计划名称")).toHaveValue(PLAN_NAME);
+    await expect(page.getByText(questions[0]!.question)).toBeVisible();
 
-    await page.getByRole("button", { name: "取消" }).click();
+    await page.getByLabel("取消").check();
+    await page.getByRole("button", { name: "提交答案" }).click();
 
     await expect(page.getByText("好的,已保留这个计划")).toBeVisible();
     await expect(page.getByRole("tab", { name: PLAN_NAME })).toBeVisible();

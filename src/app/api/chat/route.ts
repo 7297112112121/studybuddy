@@ -7,9 +7,13 @@ import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 
 import {
   getSessionEventCursor,
+  readSessionAskUserState,
   subscribeSessionStream,
   triggerChat,
 } from "@/share/ai/agent-client";
+import { ApiError } from "@/config/error";
+import { AI_ERROR } from "@/share/ai/error";
+import { validateAskUserAnswers } from "@/share/ai/ask-user";
 import { CHAT_ATTACHMENT_STATUS_PART } from "@/share/ai/chat-attachment-events";
 import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
@@ -36,6 +40,47 @@ export async function POST(request: Request): Promise<Response> {
     chatTriggerSchema,
     async (_userId, input) => {
       resolvedAttachments = await resolveAttachments(input.attachments);
+      let deferredAskUserAnswer:
+        | {
+            replyId: string;
+            toolCallId: string;
+            answers: {
+              question: string;
+              selected: string[];
+              other: string | null;
+            }[];
+          }
+        | undefined;
+      if (input.deferredAskUserAnswer !== undefined) {
+        const states = await readSessionAskUserState(
+          input.agentId,
+          input.sessionId,
+          cookie,
+        );
+        const invocation = states.find(
+          (state) =>
+            state.toolCallId === input.deferredAskUserAnswer?.toolCallId &&
+            state.replyId === input.deferredAskUserAnswer?.replyId,
+        );
+        if (invocation === undefined) {
+          throw new ApiError(AI_ERROR.ASK_USER_NOT_FOUND);
+        }
+        if (invocation.status !== "deferred") {
+          throw new ApiError(AI_ERROR.ASK_USER_NOT_PENDING);
+        }
+        const validated = validateAskUserAnswers(
+          invocation.questions,
+          input.deferredAskUserAnswer.answers,
+        );
+        if (!validated.ok) {
+          throw new ApiError(AI_ERROR.ASK_USER_INVALID);
+        }
+        deferredAskUserAnswer = {
+          replyId: input.deferredAskUserAnswer.replyId,
+          toolCallId: input.deferredAskUserAnswer.toolCallId,
+          answers: validated.answers,
+        };
+      }
       // AXY-62 发送前收敛:会话配置快照对齐 agent 当前绑定(一致零写入,
       // 运行中跳过本轮),详见 session-config-sync
       await ensureSessionModelConfig(input.agentId, input.sessionId, cookie);
@@ -48,7 +93,16 @@ export async function POST(request: Request): Promise<Response> {
         cookie,
       );
       await triggerChat(
-        { ...input, attachments: resolvedAttachments, senderName: "user" },
+        {
+          agentId: input.agentId,
+          sessionId: input.sessionId,
+          text: input.text,
+          attachments: resolvedAttachments,
+          senderName: "user",
+          ...(deferredAskUserAnswer === undefined
+            ? {}
+            : { deferredAskUserAnswer }),
+        },
         cookie,
       );
       return subscribeSessionStream(input.agentId, input.sessionId, cookie, {

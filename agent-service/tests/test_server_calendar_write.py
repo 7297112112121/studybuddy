@@ -8,9 +8,16 @@ monkeypatch 逐例隔离自动还原。断言预留,预期红,等待工厂实现
 import json
 
 import pytest
+from agentscope.state import AgentState
 
 from adapters.calendar import InternalApiError
 from tool import server_calendar
+from tool.delete_guard import (
+    PENDING_INTENT_KEY,
+    DeleteTarget,
+    build_delete_confirmation_questions,
+    build_pending_intent,
+)
 from tool.registry import INTERNAL_TOOL_REGISTRY
 
 CALENDAR_WRITE_KEYS = ("calendar_create", "calendar_update", "calendar_delete")
@@ -43,9 +50,7 @@ def calendar_adapter(monkeypatch):
         server_calendar, "delete_calendar_entry", lambda *a: fake_call("delete", *a)
     )
     monkeypatch.setattr(
-        server_calendar,
-        "request_delete_confirm",
-        lambda *a: fake_call("confirm", *a),
+        server_calendar, "get_calendar_entry", lambda *a: fake_call("get", *a)
     )
     return state
 
@@ -107,29 +112,97 @@ async def test_c04_write_failure_reports_error_without_write(calendar_adapter):
     assert chunk.state.value == "error"
 
 
-async def test_c05_delete_tool_two_phase_without_confirm(calendar_adapter):
-    """C-05 删除工具发起段:不带确认 → 创建确认请求并回执等待说明,
-    不调删除端点(S-03①,BR-3 未经确认不删除)。"""
-    calendar_adapter["result"] = [{"requestId": "req-1", "entryId": "e-1", "title": "周会"}]
+def _target() -> DeleteTarget:
+    return DeleteTarget(target_type="calendar", target_id="e-1", name="周会")
+
+
+def _pending_state(delete_evidence_state, *, questions, **kwargs):
+    state = delete_evidence_state(questions, **kwargs)
+    state.middle_context[PENDING_INTENT_KEY] = build_pending_intent(
+        state.reply_id, _target(), questions
+    )
+    return state
+
+
+async def test_c05_delete_tool_first_call_requires_ask_user_confirmation(
+    calendar_adapter, delete_evidence_state
+):
+    """C-05 删除工具首次调用:取目标规范名称并写待确认意图,回执要求
+    逐字调用 AskUser 的确认题,不调删除端点(BR-3 未经确认不删除)。"""
+    calendar_adapter["result"] = {"id": "e-1", "title": "周会"}
+    tool = server_calendar.create_calendar_delete_tool({"cookie": "c-1"})
+    invoke = tool._func if hasattr(tool, "_func") else tool
+    state = AgentState(session_id="session-1")
+    state.reply_id = "reply-1"
+
+    chunk = await invoke(entryId="e-1", _agent_state=state)
+
+    kinds = [call[0] for call in calendar_adapter["calls"]]
+    assert kinds == ["get"]
+    assert "delete" not in kinds
+    text = _last_block(chunk)
+    assert "AskUser" in text
+    assert "周会" in text
+    assert "确认删除" in text
+    intent = state.middle_context[PENDING_INTENT_KEY]
+    assert intent["reply_id"] == "reply-1"
+    assert intent["target_id"] == "e-1"
+    assert intent["questions"] == build_delete_confirmation_questions(_target())
+
+
+async def test_c06_delete_tool_executes_only_with_confirmed_evidence(
+    calendar_adapter, delete_evidence_state
+):
+    """C-06 删除工具同回复内 AskUser 选择「确认删除」→ 调删除端点,
+    回执 deleted 且清除待确认意图。"""
+    calendar_adapter["result"] = {"id": "e-1", "title": "周会"}
+    questions = build_delete_confirmation_questions(_target())
+    state = _pending_state(delete_evidence_state, questions=questions)
     tool = server_calendar.create_calendar_delete_tool({"cookie": "c-1"})
     invoke = tool._func if hasattr(tool, "_func") else tool
 
-    chunk = await invoke(entryId="e-1")
+    chunk = await invoke(entryId="e-1", _agent_state=state)
 
-    assert calendar_adapter["calls"][0][0] == "confirm"
-    assert calendar_adapter["calls"][-1][0] == "confirm"  # 未出现 delete 调用
-    assert "req-1" in _last_block(chunk)
-
-
-async def test_c06_delete_tool_execute_phase_with_confirm(calendar_adapter):
-    """C-06 删除工具执行段:带确认请求 id → 调删除端点,回执 deleted(S-03③)。"""
-    calendar_adapter["result"] = [{"id": "e-1"}]
-    tool = server_calendar.create_calendar_delete_tool({"cookie": "c-1"})
-    invoke = tool._func if hasattr(tool, "_func") else tool
-
-    chunk = await invoke(entryId="e-1", confirmRequestId="req-1")
-
-    assert calendar_adapter["calls"][0][0] == "delete"
+    kinds = [call[0] for call in calendar_adapter["calls"]]
+    assert kinds == ["get", "delete"]
+    assert calendar_adapter["calls"][1] == ("delete", "e-1", "c-1")
     payload = json.loads(_last_block(chunk))
     assert payload["action"] == "deleted"
     assert payload["entryId"] == "e-1"
+    assert PENDING_INTENT_KEY not in state.middle_context
+
+
+async def test_c07_delete_tool_cancelled_never_deletes(
+    calendar_adapter, delete_evidence_state
+):
+    """C-07 用户选择「取消」→ 零删除并清除待确认意图。"""
+    calendar_adapter["result"] = {"id": "e-1", "title": "周会"}
+    questions = build_delete_confirmation_questions(_target())
+    state = _pending_state(
+        delete_evidence_state, questions=questions, selected=["取消"]
+    )
+    tool = server_calendar.create_calendar_delete_tool({"cookie": "c-1"})
+    invoke = tool._func if hasattr(tool, "_func") else tool
+
+    chunk = await invoke(entryId="e-1", _agent_state=state)
+
+    kinds = [call[0] for call in calendar_adapter["calls"]]
+    assert kinds == ["get"]
+    assert "取消" in _last_block(chunk)
+    assert PENDING_INTENT_KEY not in state.middle_context
+
+
+async def test_c08_delete_tool_target_missing_reports_error(
+    calendar_adapter,
+):
+    """C-08 目标取数失败 → 错误块携带错误码且零删除。"""
+    calendar_adapter["raised"] = InternalApiError("NOT_FOUND")
+    tool = server_calendar.create_calendar_delete_tool({"cookie": "c-1"})
+    invoke = tool._func if hasattr(tool, "_func") else tool
+    state = AgentState(session_id="session-1")
+
+    chunk = await invoke(entryId="e-missing", _agent_state=state)
+
+    assert "NOT_FOUND" in _last_block(chunk)
+    assert chunk.state.value == "error"
+    assert [call[0] for call in calendar_adapter["calls"]] == ["get"]

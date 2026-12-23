@@ -9,8 +9,15 @@ monkeypatch 逐例隔离自动还原。断言预留,预期红,等待工厂实现
 import json
 
 import pytest
+from agentscope.state import AgentState
 
 from adapters.plan import InternalApiError
+from tool.delete_guard import (
+    PENDING_INTENT_KEY,
+    DeleteTarget,
+    build_delete_confirmation_questions,
+    build_pending_intent,
+)
 from tool import server_plan
 from tool.registry import INTERNAL_TOOL_REGISTRY
 
@@ -72,9 +79,7 @@ def plan_adapter(monkeypatch):
         server_plan, "delete_plan", lambda *a: fake_call("delete", *a)
     )
     monkeypatch.setattr(
-        server_plan,
-        "request_delete_confirm",
-        lambda *a: fake_call("confirm", *a),
+        server_plan, "get_plan", lambda *a: fake_call("get", *a)
     )
     return state
 
@@ -191,27 +196,80 @@ async def test_p08_write_failure_reports_error_without_write(plan_adapter):
     assert chunk.state.value == "error"
 
 
-async def test_p09_delete_tool_two_phase_without_confirm(plan_adapter):
-    """P-09 删除工具发起段:不带确认 → 创建确认请求并回执等待说明,
-    不调删除端点(S-06①,BR-5 未经确认不删除)。"""
-    plan_adapter["result"] = [{"requestId": "req-1", "planId": "plan-1", "planName": "三周复习计划"}]
+def _delete_target() -> DeleteTarget:
+    return DeleteTarget(target_type="plan", target_id="plan-1", name="三周复习计划")
+
+
+def _pending_state(delete_evidence_state, *, questions, **kwargs):
+    state = delete_evidence_state(questions, **kwargs)
+    state.middle_context[PENDING_INTENT_KEY] = build_pending_intent(
+        state.reply_id, _delete_target(), questions
+    )
+    return state
+
+
+async def test_p09_delete_tool_first_call_requires_ask_user_confirmation(
+    plan_adapter,
+):
+    """P-09 删除工具首次调用:取目标规范名称并写待确认意图,回执要求
+    逐字调用 AskUser 的确认题,不调删除端点(BR-5 未经确认不删除)。"""
+    plan_adapter["result"] = {"id": "plan-1", "name": "三周复习计划"}
+    tool = server_plan.create_plan_delete_tool({"cookie": "c-1"})
+    state = AgentState(session_id="session-1")
+    state.reply_id = "reply-1"
+
+    chunk = await _invoke(tool)(planId="plan-1", _agent_state=state)
+
+    kinds = [call[0] for call in plan_adapter["calls"]]
+    assert kinds == ["get"]
+    assert "delete" not in kinds
+    text = _last_block(chunk)
+    assert "AskUser" in text
+    assert "三周复习计划" in text
+    assert "确认删除" in text
+    intent = state.middle_context[PENDING_INTENT_KEY]
+    assert intent["reply_id"] == "reply-1"
+    assert intent["target_id"] == "plan-1"
+    assert intent["questions"] == build_delete_confirmation_questions(
+        _delete_target()
+    )
+
+
+async def test_p10_delete_tool_executes_only_with_confirmed_evidence(
+    plan_adapter, delete_evidence_state
+):
+    """P-10 删除工具同回复内 AskUser 选择「确认删除」→ 调删除端点,
+    回执 deleted 且清除待确认意图。"""
+    plan_adapter["result"] = {"id": "plan-1", "name": "三周复习计划"}
+    questions = build_delete_confirmation_questions(_delete_target())
+    state = _pending_state(delete_evidence_state, questions=questions)
     tool = server_plan.create_plan_delete_tool({"cookie": "c-1"})
 
-    chunk = await _invoke(tool)(planId="plan-1")
+    chunk = await _invoke(tool)(planId="plan-1", _agent_state=state)
 
-    assert plan_adapter["calls"][0][0] == "confirm"
-    assert plan_adapter["calls"][-1][0] == "confirm"  # 未出现 delete 调用
-    assert "req-1" in _last_block(chunk)
-
-
-async def test_p10_delete_tool_execute_phase_with_confirm(plan_adapter):
-    """P-10 删除工具执行段:带确认请求 id → 调删除端点,回执 deleted(S-07)。"""
-    plan_adapter["result"] = [{"id": "plan-1"}]
-    tool = server_plan.create_plan_delete_tool({"cookie": "c-1"})
-
-    chunk = await _invoke(tool)(planId="plan-1", confirmRequestId="req-1")
-
-    assert plan_adapter["calls"][0][0] == "delete"
+    kinds = [call[0] for call in plan_adapter["calls"]]
+    assert kinds == ["get", "delete"]
+    assert plan_adapter["calls"][1] == ("delete", "plan-1", "c-1")
     payload = json.loads(_last_block(chunk))
     assert payload["action"] == "deleted"
     assert payload["planId"] == "plan-1"
+    assert PENDING_INTENT_KEY not in state.middle_context
+
+
+async def test_p11_delete_tool_missing_result_never_deletes(
+    plan_adapter, delete_evidence_state
+):
+    """P-11 无 AskUser tool_result(未作答/仅文本) → 零删除。"""
+    plan_adapter["result"] = {"id": "plan-1", "name": "三周复习计划"}
+    questions = build_delete_confirmation_questions(_delete_target())
+    state = _pending_state(
+        delete_evidence_state, questions=questions, result_state=None
+    )
+    tool = server_plan.create_plan_delete_tool({"cookie": "c-1"})
+
+    chunk = await _invoke(tool)(planId="plan-1", _agent_state=state)
+
+    kinds = [call[0] for call in plan_adapter["calls"]]
+    assert kinds == ["get"]
+    assert "未执行任何删除操作" in _last_block(chunk)
+    assert PENDING_INTENT_KEY not in state.middle_context

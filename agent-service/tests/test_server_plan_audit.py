@@ -7,8 +7,15 @@
 import logging
 
 import pytest
+from agentscope.state import AgentState
 
 from adapters.plan import InternalApiError
+from tool.delete_guard import (
+    PENDING_INTENT_KEY,
+    DeleteTarget,
+    build_delete_confirmation_questions,
+    build_pending_intent,
+)
 from tool.server_plan import (
     create_plan_collect_tool,
     create_plan_create_entry_tool,
@@ -151,19 +158,32 @@ class TestAuditTrail:
         assert "entryId=entry-6" in message
         assert "user_id=user-1" in message
 
-    async def test_ev03_delete_confirmed_logs_plan_user_session(self, caplog):
+    async def test_ev03_delete_confirmed_logs_plan_user_session(
+        self, caplog, delete_evidence_state
+    ):
         """EV-03:确认后删除成功留痕含计划 ID、归属账号与会话标识。"""
         import tool.server_plan as server_plan
 
-        async def fake_delete(plan_id, confirm_request_id, cookie):
-            return {"deleted": True}
+        target = DeleteTarget("plan", "plan-5", "三周复习计划")
+        questions = build_delete_confirmation_questions(target)
+        state = delete_evidence_state(questions)
+        state.middle_context[PENDING_INTENT_KEY] = build_pending_intent(
+            state.reply_id, target, questions
+        )
+
+        async def fake_get(plan_id, cookie):
+            return {"id": plan_id, "name": "三周复习计划"}
+
+        async def fake_delete(plan_id, cookie):
+            return None
 
         monkey = pytest.MonkeyPatch()
+        monkey.setattr(server_plan, "get_plan", fake_get)
         monkey.setattr(server_plan, "delete_plan", fake_delete)
         try:
             with caplog.at_level(logging.INFO, logger="tool.server_plan"):
                 await closure_of(create_plan_delete_tool(CREDENTIAL))(
-                    planId="plan-5", confirmRequestId="req-5"
+                    planId="plan-5", _agent_state=state
                 )
         finally:
             monkey.undo()
@@ -175,28 +195,30 @@ class TestAuditTrail:
         assert "user_id=user-1" in message
         assert "session_id=sess-9" in message
 
-    async def test_ev06_07_no_audit_for_confirm_round_and_receipt(self, caplog):
-        """EV-06/07:发起段确认回执与执行段回执均不留成功写痕(留痕在
-        对话记录),发起段仅记确认请求创建事实。"""
+    async def test_ev06_07_no_delete_audit_on_confirm_round(self, caplog):
+        """EV-06/07:确认发起回执不留成功写痕,仅写结构化拒绝审计
+        (confirmation_required),不调用删除端点。"""
         import tool.server_plan as server_plan
 
-        async def fake_request_delete_confirm(plan_id, user_id):
-            return {"requestId": "req-6", "planId": plan_id, "planName": "三周复习计划"}
+        async def fake_get(plan_id, cookie):
+            return {"id": plan_id, "name": "三周复习计划"}
 
         monkey = pytest.MonkeyPatch()
-        monkey.setattr(
-            server_plan, "request_delete_confirm", fake_request_delete_confirm
-        )
+        monkey.setattr(server_plan, "get_plan", fake_get)
         try:
             with caplog.at_level(logging.INFO, logger="tool.server_plan"):
                 await closure_of(create_plan_delete_tool(CREDENTIAL))(
-                    planId="plan-6"
+                    planId="plan-6",
+                    _agent_state=AgentState(session_id="sess-6"),
                 )
         finally:
             monkey.undo()
 
         assert audit_records(caplog, "计划已删除") == []
-        assert len(audit_records(caplog, "删除确认请求已创建")) == 1
+        guard_records = audit_records(caplog, "delete_guard_audit")
+        assert len(guard_records) == 1
+        assert guard_records[0].reason == "confirmation_required"
+        assert guard_records[0].result == "rejected"
 
     async def test_failure_path_logs_error_with_plan_user(self, caplog):
         """失败臂留痕:错误日志含计划 ID 与归属账号(错误码入载荷)。"""

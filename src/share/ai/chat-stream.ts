@@ -20,39 +20,61 @@ import {
 import {
   CALENDAR_CHANGED_EVENT,
   CALENDAR_CHANGED_PART,
-  CALENDAR_DELETE_CONFIRM_EVENT,
-  CALENDAR_DELETE_CONFIRM_PART,
   calendarChangedDataSchema,
-  calendarDeleteConfirmDataSchema,
 } from "@/share/ai/calendar-events";
 import {
   CLASSROOM_CHANGED_EVENT,
   CLASSROOM_CHANGED_PART,
-  CLASSROOM_DELETE_CONFIRM_EVENT,
-  CLASSROOM_DELETE_CONFIRM_PART,
   classroomChangedDataSchema,
-  classroomDeleteConfirmDataSchema,
 } from "@/share/ai/classroom-events";
 import {
   PLAN_CHANGED_EVENT,
   PLAN_CHANGED_PART,
-  PLAN_DELETE_CONFIRM_EVENT,
-  PLAN_DELETE_CONFIRM_PART,
   planChangedDataSchema,
-  planDeleteConfirmDataSchema,
 } from "@/share/ai/plan-events";
+import {
+  ASK_USER_PART,
+  ASK_USER_TOOL_NAME,
+  askUserMetadataSchema,
+  askUserParamsSchema,
+  validateAskUserAnswers,
+  type AskUserQuestion,
+} from "@/share/ai/ask-user";
 
 const AI_REPLY_FAILED = "AI_REPLY_FAILED";
 
+/** 流转换器可选上下文:续流时注入已知 AskUser 提问定义(TOOL_RESULT_END
+ *  只带 metadata,需借 questions 构造完整 data-ask-user 部件)。 */
+export type ChatStreamOptions = {
+  askUserInvocations?: Array<{
+    toolCallId: string;
+    replyId: string;
+    questions: AskUserQuestion[];
+  }>;
+};
+
+type AskUserConversionState = {
+  invocations: Map<string, { replyId: string; questions: AskUserQuestion[] }>;
+};
+
 export function createChatUiMessageStream(
   agentBody: ReadableStream<Uint8Array>,
+  options?: ChatStreamOptions,
 ): ReadableStream<UIMessageChunk> {
+  const state: AskUserConversionState = {
+    invocations: new Map(
+      (options?.askUserInvocations ?? []).map((invocation) => [
+        invocation.toolCallId,
+        { replyId: invocation.replyId, questions: invocation.questions },
+      ]),
+    ),
+  };
   return createUIMessageStream({
     execute: async ({ writer }) => {
       for await (const payload of sseDataFrames(agentBody)) {
         const event = agentEventSchema.safeParse(payload);
         if (!event.success) continue;
-        const chunks = convertEvent(event.data);
+        const chunks = convertEvent(event.data, state);
         for (const chunk of chunks) {
           writer.write(chunk);
         }
@@ -67,8 +89,31 @@ export function createChatUiMessageStream(
   });
 }
 
-function convertEvent(event: AgentEvent): UIMessageChunk[] {
+function convertEvent(
+  event: AgentEvent,
+  state: AskUserConversionState,
+): UIMessageChunk[] {
   switch (event.type) {
+    case "REQUIRE_EXTERNAL_EXECUTION":
+      return convertRequireExternalExecution(event, state);
+    case "TOOL_RESULT_END":
+      return convertAskUserResult(
+        state,
+        event.tool_call_id,
+        event.state,
+        event.metadata,
+      );
+    case "EXTERNAL_EXECUTION_RESULT":
+      return event.execution_results.flatMap((result) =>
+        result.name === ASK_USER_TOOL_NAME
+          ? convertAskUserResult(
+              state,
+              result.id,
+              result.state,
+              result.metadata,
+            )
+          : [],
+      );
     case "REPLY_START":
       return [{ type: "start", messageId: event.reply_id }];
     case "TEXT_BLOCK_START":
@@ -92,8 +137,7 @@ function convertEvent(event: AgentEvent): UIMessageChunk[] {
           { type: "finish" },
         ];
       }
-      // 日程变更不入消息历史(仅 onData 现场消费);确认卡片留存对话流,
-      // 刷新后仍可呈现失效态
+      // 日程变更不入消息历史(仅 onData 现场消费)
       if (event.name === CALENDAR_CHANGED_EVENT) {
         const changed = calendarChangedDataSchema.safeParse(event.value);
         return changed.success
@@ -106,20 +150,7 @@ function convertEvent(event: AgentEvent): UIMessageChunk[] {
             ]
           : [];
       }
-      if (event.name === CALENDAR_DELETE_CONFIRM_EVENT) {
-        const confirm = calendarDeleteConfirmDataSchema.safeParse(event.value);
-        return confirm.success
-          ? [
-              {
-                type: CALENDAR_DELETE_CONFIRM_PART,
-                id: confirm.data.requestId,
-                data: confirm.data,
-              } as UIMessageChunk,
-            ]
-          : [];
-      }
-      // 计划域变更与确认卡片同日历域口径(AXY-41):变更 transient 仅
-      // onData 现场消费;确认卡片留存对话流,刷新后呈失效态
+      // 计划域变更同日历域口径(AXY-41):变更 transient 仅 onData 现场消费
       if (event.name === PLAN_CHANGED_EVENT) {
         const changed = planChangedDataSchema.safeParse(event.value);
         return changed.success
@@ -132,20 +163,7 @@ function convertEvent(event: AgentEvent): UIMessageChunk[] {
             ]
           : [];
       }
-      if (event.name === PLAN_DELETE_CONFIRM_EVENT) {
-        const confirm = planDeleteConfirmDataSchema.safeParse(event.value);
-        return confirm.success
-          ? [
-              {
-                type: PLAN_DELETE_CONFIRM_PART,
-                id: confirm.data.requestId,
-                data: confirm.data,
-              } as UIMessageChunk,
-            ]
-          : [];
-      }
-      // 课堂代码域变更与确认卡片同日历/计划域口径(AXY-39):变更
-      // transient 仅 onData 现场消费;确认卡片留存对话流,刷新后呈失效态
+      // 课堂代码域变更同日历/计划域口径(AXY-39)
       if (event.name === CLASSROOM_CHANGED_EVENT) {
         const changed = classroomChangedDataSchema.safeParse(event.value);
         return changed.success
@@ -154,18 +172,6 @@ function convertEvent(event: AgentEvent): UIMessageChunk[] {
                 type: CLASSROOM_CHANGED_PART,
                 data: changed.data,
                 transient: true,
-              } as UIMessageChunk,
-            ]
-          : [];
-      }
-      if (event.name === CLASSROOM_DELETE_CONFIRM_EVENT) {
-        const confirm = classroomDeleteConfirmDataSchema.safeParse(event.value);
-        return confirm.success
-          ? [
-              {
-                type: CLASSROOM_DELETE_CONFIRM_PART,
-                id: confirm.data.requestId,
-                data: confirm.data,
               } as UIMessageChunk,
             ]
           : [];
@@ -210,6 +216,87 @@ function convertEvent(event: AgentEvent): UIMessageChunk[] {
       }
       return [];
   }
+}
+
+/** 外部执行请求:仅 AskUser 且参数合法时产出 pending 卡片;无论是否
+ *  可渲染均以 finish 结束本次消费,避免挂起态前端永久忙碌。 */
+function convertRequireExternalExecution(
+  event: Extract<AgentEvent, { type: "REQUIRE_EXTERNAL_EXECUTION" }>,
+  state: AskUserConversionState,
+): UIMessageChunk[] {
+  for (const toolCall of event.tool_calls) {
+    if (toolCall.name !== ASK_USER_TOOL_NAME) continue;
+    let input: unknown;
+    try {
+      input = JSON.parse(toolCall.input);
+    } catch {
+      continue;
+    }
+    const parsed = askUserParamsSchema.safeParse(input);
+    if (!parsed.success) continue;
+    state.invocations.set(toolCall.id, {
+      replyId: event.reply_id,
+      questions: parsed.data.questions,
+    });
+    return [
+      {
+        type: ASK_USER_PART,
+        id: toolCall.id,
+        data: {
+          toolCallId: toolCall.id,
+          replyId: event.reply_id,
+          status: "pending",
+          questions: parsed.data.questions,
+          answers: null,
+        },
+      } as UIMessageChunk,
+      { type: "finish" },
+    ];
+  }
+  return [{ type: "finish" }];
+}
+
+/** AskUser 工具结果:success + 合法 metadata 判 answered;interrupted 判
+ *  deferred;其余状态不更新卡片。 */
+function convertAskUserResult(
+  state: AskUserConversionState,
+  toolCallId: string,
+  resultState: string,
+  metadata: unknown,
+): UIMessageChunk[] {
+  const invocation = state.invocations.get(toolCallId);
+  if (invocation === undefined) return [];
+  const base = {
+    toolCallId,
+    replyId: invocation.replyId,
+    questions: invocation.questions,
+  };
+  if (resultState === "success") {
+    const parsed = askUserMetadataSchema.safeParse(metadata);
+    if (!parsed.success) return [];
+    const validated = validateAskUserAnswers(
+      invocation.questions,
+      parsed.data.answers,
+    );
+    if (!validated.ok) return [];
+    return [
+      {
+        type: ASK_USER_PART,
+        id: toolCallId,
+        data: { ...base, status: "answered", answers: validated.answers },
+      } as UIMessageChunk,
+    ];
+  }
+  if (resultState === "interrupted") {
+    return [
+      {
+        type: ASK_USER_PART,
+        id: toolCallId,
+        data: { ...base, status: "deferred", answers: null },
+      } as UIMessageChunk,
+    ];
+  }
+  return [];
 }
 
 /** SSE 帧解析:`data:` 行取 JSON 载荷,心跳注释行与坏帧静默跳过。 */

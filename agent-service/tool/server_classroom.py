@@ -1,13 +1,11 @@
-"""服务端课堂代码工具：查询与写（创建/改写/语言切换/重命名/删除两段式，
+"""服务端课堂代码工具：查询与写（创建/改写/语言切换/重命名/删除，
 AXY-39）。形态逐字对齐 tool/server_plan.py（计划CRUD 同构）：凭据经会话
 闭包注入；写成功回执变更摘要 JSON 入 ToolChunk.content（文本）+ 事件载荷
 入 ToolChunk.metadata（events.classroom.CLASSROOM_CHANGED_EVENT 键）交
-事件桥中间件发布；删除两段式永不裸删（BR-5）。
+事件桥中间件发布；删除经 AskUser 确认证据校验（BR-5）。
 
-删除确认卡片载荷经 metadata（CLASSROOM_DELETE_CONFIRM_EVENT 键）发布，
-值形对齐 Next 侧 src/share/ai/classroom-events.ts 契约（{requestId,
-codeId, codeName}）；变更载荷 {action, codeId}，动作词汇
-created/updated/renamed/deleted（语言切换归 updated）。
+变更载荷 {action, codeId}，动作词汇 created/updated/renamed/deleted
+（语言切换归 updated）。
 """
 
 import json
@@ -15,12 +13,10 @@ import logging
 
 from agentscope.message import TextBlock, ToolResultState
 from agentscope.permission import PermissionBehavior, PermissionDecision
+from agentscope.state import AgentState
 from agentscope.tool import FunctionTool, ToolChunk
 
-from events.classroom import (
-    CLASSROOM_CHANGED_EVENT,
-    CLASSROOM_DELETE_CONFIRM_EVENT,
-)
+from events.classroom import CLASSROOM_CHANGED_EVENT
 
 from adapters.classroom import (
     create_classroom_code,
@@ -28,10 +24,18 @@ from adapters.classroom import (
     get_classroom_code,
     list_classroom_codes,
     rename_classroom_code,
-    request_delete_confirm,
     save_classroom_code,
 )
 from adapters.next_client import InternalApiError
+from tool.delete_guard import (
+    PENDING_INTENT_KEY,
+    DeleteTarget,
+    build_delete_confirmation_questions,
+    build_pending_intent,
+    check_delete_evidence,
+    record_delete_audit,
+    resolve_reply_agent_name,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -424,92 +428,157 @@ def create_classroom_rename_tool(credential: dict[str, str]) -> FunctionTool:
 
 
 def create_classroom_delete_tool(credential: dict[str, str]) -> FunctionTool:
-    """工厂：删除课堂代码工具（两段式:发起段建确认请求,执行段携确认 id
-    删除,永不裸删；运行记录级联删除由服务端事务承载——D-15）。"""
+    """工厂：删除课堂代码工具（状态注入：首次调用生成确认题要求模型经
+    AskUser 提问，同回复内用户选择「确认删除」的卡片答案作为唯一删除
+    证据，证据不足零删除并写审计；运行记录级联删除由服务端事务承载
+    ——D-15）。"""
 
     async def classroom_delete_tool(
         codeId: str,
-        confirmRequestId: str | None = None,
+        _agent_state: AgentState,
     ) -> ToolChunk:
-        """删除用户指定的代码；删除前必须经用户确认。
+        """删除用户指定的代码;必须先经用户确认(工具会返回需逐字提交给
+        AskUser 的确认题)。
 
         Args:
             codeId: 目标代码 id。
-            confirmRequestId: 确认请求 id（发起段返回；未经用户确认不得
-                携带执行段语义）。
         """
-        if not confirmRequestId:
-            # 发起段：建确认请求等待用户确认,不调删除端点（BR-5 永不裸删）。
-            try:
-                receipt = await request_delete_confirm(
-                    codeId, credential.get("user_id", "")
-                )
-            except ValueError:
-                return ToolChunk(
-                    content=[TextBlock(text="课堂代码删除失败：入参非法。")],
-                    state=ToolResultState.ERROR,
-                    is_last=True,
-                )
-            except InternalApiError as error:
-                logger.error(
-                    "删除确认请求创建失败 codeId=%s user_id=%s code=%s",
-                    codeId,
-                    credential.get("user_id", ""),
-                    error.code,
-                )
-                return ToolChunk(
-                    content=[TextBlock(text=f"课堂代码删除失败：{error.code}")],
-                    state=ToolResultState.ERROR,
-                    is_last=True,
-                )
-            if isinstance(receipt, list):
-                receipt = receipt[0] if receipt else {}
-            request_id = str(receipt.get("requestId", ""))
-            code_name = str(receipt.get("codeName", ""))
-            logger.info(
-                "删除确认请求已创建 requestId=%s codeId=%s user_id=%s",
-                request_id,
+        cookie = credential.get("cookie", "")
+        user_id = credential.get("user_id", "")
+        session_id = credential.get("session_id", "")
+        try:
+            code_view = await get_classroom_code(codeId, cookie)
+        except InternalApiError as error:
+            logger.error(
+                "课堂代码删除目标取数失败 codeId=%s user_id=%s code=%s",
                 codeId,
-                credential.get("user_id", ""),
+                user_id,
+                error.code,
+            )
+            record_delete_audit(
+                logger,
+                user_id=user_id,
+                session_id=session_id,
+                target_type="classroom",
+                target_id=codeId,
+                result="rejected",
+                reason="target_load_failed",
+            )
+            return ToolChunk(
+                content=[TextBlock(text=f"课堂代码删除失败：{error.code}")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        name = code_view.get("name") if isinstance(code_view, dict) else None
+        if not isinstance(name, str) or not name.strip():
+            record_delete_audit(
+                logger,
+                user_id=user_id,
+                session_id=session_id,
+                target_type="classroom",
+                target_id=codeId,
+                result="rejected",
+                reason="target_load_failed",
+            )
+            return ToolChunk(
+                content=[TextBlock(text="课堂代码删除失败：LOAD_FAILED")],
+                state=ToolResultState.ERROR,
+                is_last=True,
+            )
+        target = DeleteTarget(
+            target_type="classroom", target_id=codeId, name=name
+        )
+        state = _agent_state
+        intent = state.middle_context.get(PENDING_INTENT_KEY)
+        expected_questions = (
+            intent.get("questions") if isinstance(intent, dict) else None
+        )
+        same_intent = (
+            isinstance(intent, dict)
+            and intent.get("reply_id") == state.reply_id
+            and intent.get("target_type") == target.target_type
+            and intent.get("target_id") == target.target_id
+            and isinstance(expected_questions, dict)
+        )
+        if not same_intent:
+            target_changed = isinstance(intent, dict) and (
+                intent.get("target_type") != target.target_type
+                or intent.get("target_id") != target.target_id
+            )
+            questions = build_delete_confirmation_questions(target)
+            state.middle_context[PENDING_INTENT_KEY] = build_pending_intent(
+                state.reply_id, target, questions
+            )
+            record_delete_audit(
+                logger,
+                user_id=user_id,
+                session_id=session_id,
+                target_type="classroom",
+                target_id=codeId,
+                result="rejected",
+                reason="target_changed" if target_changed else "confirmation_required",
             )
             return ToolChunk(
                 content=[
                     TextBlock(
                         text=(
-                            f"删除确认请求已创建（requestId：{request_id}），"
-                            "等待用户确认；用户确认后请携 confirmRequestId "
-                            "再次调用以执行删除。"
+                            "删除前必须经用户确认。请立即调用 AskUser 工具，"
+                            "questions 参数逐字使用以下 JSON（不得改写题干或选项）：\n"
+                            f"{json.dumps(questions, ensure_ascii=False)}\n"
+                            "用户作答后再次调用本工具（相同 codeId）继续；"
+                            "仅当用户选择「确认删除」时才会执行删除。"
                         )
                     ),
                 ],
-                # 确认卡片载荷经 metadata 交由课堂代码事件桥中间件发布
-                metadata={
-                    CLASSROOM_DELETE_CONFIRM_EVENT: {
-                        "requestId": request_id,
-                        "codeId": codeId,
-                        "codeName": code_name,
-                    },
-                },
                 state=ToolResultState.RUNNING,
                 is_last=True,
             )
-        # 执行段：携确认请求 id 调删除端点。
-        try:
-            await delete_classroom_code(
-                codeId, confirmRequestId, credential.get("cookie", "")
+        evidence = check_delete_evidence(
+            state=state,
+            agent_name=resolve_reply_agent_name(state),
+            reply_id=state.reply_id,
+            target=target,
+            expected_questions=expected_questions,
+        )
+        state.middle_context.pop(PENDING_INTENT_KEY, None)
+        if evidence.decision != "confirmed":
+            record_delete_audit(
+                logger,
+                user_id=user_id,
+                session_id=session_id,
+                target_type="classroom",
+                target_id=codeId,
+                result="rejected",
+                reason=evidence.reason,
             )
-        except ValueError:
+            if evidence.decision == "cancelled":
+                text = "用户已取消删除，未执行任何删除操作；除非用户再次明确要求，不要再发起删除。"
+            elif evidence.decision == "other":
+                text = "用户未选择确认删除（填写了其他答复），未执行任何删除操作；请按用户答复继续对话，不要删除。"
+            else:
+                text = "尚未获得有效确认，未执行任何删除操作；请先按删除确认流程向用户发起 AskUser 确认并等待作答后再重试。"
             return ToolChunk(
-                content=[TextBlock(text="课堂代码删除失败：入参非法。")],
-                state=ToolResultState.ERROR,
+                content=[TextBlock(text=text)],
+                state=ToolResultState.RUNNING,
                 is_last=True,
             )
+        try:
+            await delete_classroom_code(codeId, cookie)
         except InternalApiError as error:
             logger.error(
                 "课堂代码删除失败 codeId=%s user_id=%s code=%s",
                 codeId,
-                credential.get("user_id", ""),
+                user_id,
                 error.code,
+            )
+            record_delete_audit(
+                logger,
+                user_id=user_id,
+                session_id=session_id,
+                target_type="classroom",
+                target_id=codeId,
+                result="rejected",
+                reason="delete_failed",
             )
             return ToolChunk(
                 content=[TextBlock(text=f"课堂代码删除失败：{error.code}")],
@@ -519,8 +588,17 @@ def create_classroom_delete_tool(credential: dict[str, str]) -> FunctionTool:
         logger.info(
             "课堂代码已删除 codeId=%s user_id=%s session_id=%s",
             codeId,
-            credential.get("user_id", ""),
-            credential.get("session_id", ""),
+            user_id,
+            session_id,
+        )
+        record_delete_audit(
+            logger,
+            user_id=user_id,
+            session_id=session_id,
+            target_type="classroom",
+            target_id=codeId,
+            result="deleted",
+            reason=evidence.reason,
         )
         return ToolChunk(
             content=[
@@ -544,8 +622,9 @@ def create_classroom_delete_tool(credential: dict[str, str]) -> FunctionTool:
 
     return FunctionTool(
         classroom_delete_tool,
+        is_state_injected=True,
         permission=PermissionDecision(
             behavior=PermissionBehavior.ALLOW,
-            message="内部课堂代码删除工具：删除确认由工具两段式流程守护，无需额外确认。",
+            message="内部课堂代码删除工具：删除确认由 AskUser 证据校验守护，无需额外确认。",
         ),
     )

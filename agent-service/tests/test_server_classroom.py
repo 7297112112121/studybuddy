@@ -9,9 +9,16 @@ monkeypatch 逐例隔离自动还原。断言预留,预期红,等待工厂实现
 import json
 
 import pytest
+from agentscope.state import AgentState
 
 from adapters.classroom import InternalApiError
 from tool import server_classroom
+from tool.delete_guard import (
+    PENDING_INTENT_KEY,
+    DeleteTarget,
+    build_delete_confirmation_questions,
+    build_pending_intent,
+)
 from tool.registry import INTERNAL_TOOL_REGISTRY
 
 CLASSROOM_TOOL_KEYS = (
@@ -70,11 +77,6 @@ def classroom_adapter(monkeypatch):
         server_classroom,
         "delete_classroom_code",
         lambda *a: fake_call("delete", *a),
-    )
-    monkeypatch.setattr(
-        server_classroom,
-        "request_delete_confirm",
-        lambda *a: fake_call("confirm", *a),
     )
     return state
 
@@ -205,36 +207,94 @@ async def test_c07_write_failure_reports_error_without_write(classroom_adapter):
     assert chunk.state.value == "error"
 
 
-async def test_c08_delete_tool_two_phase_without_confirm(classroom_adapter):
-    """C-08 删除工具发起段:不带确认 → 创建确认请求并回执等待说明,
-    不调删除端点(S-5 发起段,BR-5 未经确认不删除)。"""
-    classroom_adapter["result"] = {
-        "requestId": "req-1",
-        "codeId": "code-1",
-        "codeName": "冒泡排序",
-    }
+def _delete_target() -> DeleteTarget:
+    return DeleteTarget(
+        target_type="classroom", target_id="code-1", name="冒泡排序"
+    )
+
+
+def _pending_state(delete_evidence_state, *, questions, **kwargs):
+    state = delete_evidence_state(questions, **kwargs)
+    state.middle_context[PENDING_INTENT_KEY] = build_pending_intent(
+        state.reply_id, _delete_target(), questions
+    )
+    return state
+
+
+async def test_c08_delete_tool_first_call_requires_ask_user_confirmation(
+    classroom_adapter,
+):
+    """C-08 删除工具首次调用:取目标规范名称并写待确认意图,回执要求
+    逐字调用 AskUser 的确认题,不调删除端点(BR-5 未经确认不删除)。"""
+    classroom_adapter["result"] = {"id": "code-1", "name": "冒泡排序"}
     tool = server_classroom.create_classroom_delete_tool(
         {"cookie": "c-1", "user_id": "u-1"}
     )
+    state = AgentState(session_id="session-1")
+    state.reply_id = "reply-1"
 
-    chunk = await _invoke(tool)(codeId="code-1")
+    chunk = await _invoke(tool)(codeId="code-1", _agent_state=state)
 
     kinds = [call[0] for call in classroom_adapter["calls"]]
-    assert kinds == ["confirm"]  # 仅发起段,未出现 delete 调用
-    assert "req-1" in _last_block(chunk)
+    assert kinds == ["get_classroom_code"]
+    assert "delete" not in kinds
+    text = _last_block(chunk)
+    assert "AskUser" in text
+    assert "冒泡排序" in text
+    assert "确认删除" in text
+    intent = state.middle_context[PENDING_INTENT_KEY]
+    assert intent["reply_id"] == "reply-1"
+    assert intent["target_id"] == "code-1"
+    assert intent["questions"] == build_delete_confirmation_questions(
+        _delete_target()
+    )
 
 
-async def test_c09_delete_tool_execute_phase_with_confirm(classroom_adapter):
-    """C-09 删除工具执行段:带确认请求 id → 调删除端点,回执 deleted
-    (S-5 执行段)。"""
-    classroom_adapter["result"] = None
+async def test_c09_delete_tool_executes_only_with_confirmed_evidence(
+    classroom_adapter, delete_evidence_state
+):
+    """C-09 删除工具同回复内 AskUser 选择「确认删除」→ 调删除端点,
+    回执 deleted 且清除待确认意图。"""
+    classroom_adapter["result"] = {"id": "code-1", "name": "冒泡排序"}
+    questions = build_delete_confirmation_questions(_delete_target())
+    state = _pending_state(delete_evidence_state, questions=questions)
     tool = server_classroom.create_classroom_delete_tool(
         {"cookie": "c-1", "user_id": "u-1"}
     )
 
-    chunk = await _invoke(tool)(codeId="code-1", confirmRequestId="req-1")
+    chunk = await _invoke(tool)(codeId="code-1", _agent_state=state)
 
-    assert classroom_adapter["calls"][0][0] == "delete"
+    kinds = [call[0] for call in classroom_adapter["calls"]]
+    assert kinds == ["get_classroom_code", "delete"]
+    assert classroom_adapter["calls"][1] == ("delete", "code-1", "c-1")
     payload = json.loads(_last_block(chunk))
     assert payload["action"] == "deleted"
     assert payload["codeId"] == "code-1"
+    assert PENDING_INTENT_KEY not in state.middle_context
+    assert chunk.metadata == {
+        "classroom_changed": {"action": "deleted", "codeId": "code-1"}
+    }
+
+
+async def test_c10_delete_tool_other_answer_never_deletes(
+    classroom_adapter, delete_evidence_state
+):
+    """C-10 用户填写「其他」而非确认删除 → 零删除。"""
+    classroom_adapter["result"] = {"id": "code-1", "name": "冒泡排序"}
+    questions = build_delete_confirmation_questions(_delete_target())
+    state = _pending_state(
+        delete_evidence_state,
+        questions=questions,
+        selected=[],
+        other="先留着吧",
+    )
+    tool = server_classroom.create_classroom_delete_tool(
+        {"cookie": "c-1", "user_id": "u-1"}
+    )
+
+    chunk = await _invoke(tool)(codeId="code-1", _agent_state=state)
+
+    kinds = [call[0] for call in classroom_adapter["calls"]]
+    assert kinds == ["get_classroom_code"]
+    assert "未执行任何删除操作" in _last_block(chunk)
+    assert PENDING_INTENT_KEY not in state.middle_context

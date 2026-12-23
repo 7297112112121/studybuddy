@@ -1,17 +1,10 @@
 /**
- * ChatThread 日程交互部件测试(useChat 桩 + 日历 store 桩):确认卡片
- * data part 渲染(标题 + 确认/取消)、确认点击 → 标记请求 + sendMessage
- * 通知 AI 继续执行删除段、取消点击 → 仅 sendMessage 通知、变更事件经
- * onData → 日历失效入口(S-03/04,BR-3/BR-4 前端半边)。
+ * ChatThread 日程交互部件测试(useChat 桩 + 日历 store 桩):旧删除确认
+ * 卡片部件不再渲染(AXY-67 下线),变更事件经 onData → 日历失效入口
+ * (S-21 旧链路清理后日历域仍消费变更事件)。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 
 import ChatThread from "@/feature/chat/presentation/components/ChatThread";
@@ -33,10 +26,7 @@ const chatState = vi.hoisted(() => ({
 
 const chatApi = vi.hoisted(() => ({
   fetchChatMessages: vi.fn(),
-}));
-
-const calendarApi = vi.hoisted(() => ({
-  confirmCalendarDelete: vi.fn(),
+  fetchChatInterrupt: vi.fn(),
 }));
 
 const calendarStore = vi.hoisted(() => {
@@ -62,13 +52,7 @@ vi.mock("@ai-sdk/react", () => ({
 
 vi.mock("ai", () => ({ DefaultChatTransport: vi.fn() }));
 
-vi.mock("@/feature/chat/requests", () => ({
-  fetchChatMessages: chatApi.fetchChatMessages,
-}));
-
-vi.mock("@/feature/calendar/requests", () => ({
-  confirmCalendarDelete: calendarApi.confirmCalendarDelete,
-}));
+vi.mock("@/feature/chat/requests", () => chatApi);
 
 vi.mock("@/feature/calendar/presentation/store", () => calendarStore);
 
@@ -95,7 +79,7 @@ afterEach(() => {
   chatState.setMessages.mockReset();
   chatState.regenerate.mockReset();
   chatApi.fetchChatMessages.mockReset();
-  calendarApi.confirmCalendarDelete.mockReset();
+  chatApi.fetchChatInterrupt.mockReset();
   calendarStore.invalidateAll.mockReset();
   contractAspect.useApiFailureHandler.mockReset();
   contractAspect.useApiFailureHandler.mockReturnValue(handleApiFailure);
@@ -113,72 +97,29 @@ function renderThread() {
   );
 }
 
-const confirmMessage = {
-  id: "m-1",
-  role: "assistant",
-  parts: [
-    { type: "text", text: "要删除这条日程吗?" },
-    {
-      type: "data-calendar-delete-confirm",
-      id: "req-1",
-      data: { requestId: "req-1", entryId: "entry-1", title: "周会" },
-    },
-  ],
-};
-
-describe("ChatThread 确认卡片部件(S-03)", () => {
-  it("确认卡片 part → 渲染卡片:目标标题可见,确认/取消可点", async () => {
+describe("ChatThread 旧删除确认部件下线(S-21)", () => {
+  it("旧 data-calendar-delete-confirm 部件不再渲染确认卡片", async () => {
     chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
-    chatState.messages = [confirmMessage];
+    chatState.messages = [
+      {
+        id: "m-1",
+        role: "assistant",
+        parts: [
+          { type: "text", text: "要删除这条日程吗?" },
+          {
+            type: "data-calendar-delete-confirm",
+            id: "req-1",
+            data: { requestId: "req-1", entryId: "entry-1", title: "周会" },
+          },
+        ],
+      },
+    ];
 
     renderThread();
 
-    expect(await screen.findByDisplayValue("周会")).toBeDefined();
-    expect(screen.getByRole("button", { name: "删除" })).toBeDefined();
-    expect(screen.getByRole("button", { name: "取消" })).toBeDefined();
-  });
-
-  it("点击确认 → 先标记确认,成功后 sendMessage 通知 AI 继续删除段", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
-    chatState.messages = [confirmMessage];
-    calendarApi.confirmCalendarDelete.mockResolvedValue({ ok: true });
-
-    renderThread();
-    fireEvent.click(await screen.findByRole("button", { name: "删除" }));
-
-    await waitFor(() =>
-      expect(calendarApi.confirmCalendarDelete).toHaveBeenCalledWith("req-1"),
-    );
-    await waitFor(() => expect(chatState.sendMessage).toHaveBeenCalled());
-  });
-
-  it("标记失败(确认缺失/过期)→ 错误态呈现,不触发 sendMessage", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
-    chatState.messages = [confirmMessage];
-    calendarApi.confirmCalendarDelete.mockResolvedValue({
-      ok: false,
-      error: "AI_CALENDAR_CONFIRM_MISSING",
-    });
-
-    renderThread();
-    fireEvent.click(await screen.findByRole("button", { name: "删除" }));
-
-    await waitFor(() =>
-      expect(calendarApi.confirmCalendarDelete).toHaveBeenCalledWith("req-1"),
-    );
-    expect(chatState.sendMessage).not.toHaveBeenCalled();
-    expect(screen.getByText("该确认请求已失效,请重新发起删除")).toBeDefined();
-  });
-
-  it("点击取消 → 仅 sendMessage 通知 AI(不调标记接口)", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
-    chatState.messages = [confirmMessage];
-
-    renderThread();
-    fireEvent.click(await screen.findByRole("button", { name: "取消" }));
-
-    await waitFor(() => expect(chatState.sendMessage).toHaveBeenCalled());
-    expect(calendarApi.confirmCalendarDelete).not.toHaveBeenCalled();
+    expect(await screen.findByText("要删除这条日程吗?")).toBeDefined();
+    expect(screen.queryByRole("button", { name: "删除" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "取消" })).toBeNull();
   });
 });
 
