@@ -39,7 +39,8 @@ function confirmDataOf(
 ): Record<string, string> | undefined {
   return (
     message.parts.find((part) => part.type === partType) as
-      { data?: Record<string, string> } | undefined
+      | { data?: Record<string, string> }
+      | undefined
   )?.data;
 }
 
@@ -61,9 +62,11 @@ export default function ChatMessageItem({
     .join("");
   // 三类删除确认卡片部件(非 transient,留存对话流)
   const confirmData = confirmDataOf(message, CALENDAR_DELETE_CONFIRM_PART) as
-    (CalendarDeleteConfirmData & Record<string, string>) | undefined;
+    | (CalendarDeleteConfirmData & Record<string, string>)
+    | undefined;
   const planConfirmData = confirmDataOf(message, PLAN_DELETE_CONFIRM_PART) as
-    (PlanDeleteConfirmData & Record<string, string>) | undefined;
+    | (PlanDeleteConfirmData & Record<string, string>)
+    | undefined;
   const classroomConfirmData = confirmDataOf(
     message,
     CLASSROOM_DELETE_CONFIRM_PART,

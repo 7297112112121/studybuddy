@@ -6,10 +6,10 @@
     "dev": "next dev",
     "dev:infra": "docker compose -f compose.dev.yaml up -d",
     "build": "next build",
-    "start": "next start",
-    "lint": "node scripts/check-test-mocks.mjs && eslint",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
+    "start": "node scripts/start-standalone.mjs",
+    "lint": "node scripts/check-test-mocks.mjs && biome lint",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
     "type-check": "next typegen && tsc --noEmit",
     "lint:circular": "dpdm src/app/layout.tsx --circular --exit-code circular:1 --warning false --progress false",
     "lint:unused": "knip",
@@ -17,7 +17,7 @@
     "test:watch": "node scripts/run-vitest.mjs",
     "test:report": "node scripts/run-vitest.mjs run --coverage",
     "test:mutation": "node scripts/run-stryker.mjs run",
-    "test:endpoint": "node scripts/run-vitest.mjs run --config vitest.config.endpoint.ts",
+    "test:endpoint": "node scripts/run-vitest.mjs run --config vitest.config.endpoint.mts",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
@@ -28,10 +28,7 @@
     "prepare": "git config core.hooksPath .githooks"
   },
   "lint-staged": {
-    "*.{js,mjs,ts,tsx}": [
-      "eslint --fix",
-      "prettier --write"
-    ]
+    "*.{js,mjs,ts,tsx}": ["biome check --write"]
   },
   "dependencies": {
     "@ai-sdk/react": "4.0.207",
@@ -67,6 +64,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@next/playwright": "16.5.3",
     "@playwright/test": "~1.66.0",
     "@stryker-mutator/core": "10.1.1",
@@ -82,17 +80,13 @@
     "@vitest/coverage-v8": "5.1.2",
     "dpdm": "^4.3.0",
     "drizzle-kit": "^1.0.0-rc.5",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.3",
     "jsdom": "^31.3.0",
     "knip": "^6.56.2",
     "lint-staged": "^17.7.0",
-    "prettier": "^3.10.3",
     "shadcn": "^4.24.1",
     "tailwindcss": "4.3.5",
-    "typescript": "6.0.3",
+    "typescript": "7.1.2",
     "vite": "^8.4.4",
-    "vite-tsconfig-paths": "^6.1.1",
     "vitest": "5.1.2"
   },
   "packageManager": "pnpm@12.29.0"

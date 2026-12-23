@@ -45,7 +45,7 @@ export default function BankPageClient() {
       </aside>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-6">
         <div
-          className="flex h-16 flex-none items-center rounded-lg border border-border bg-muted/40 px-6"
+          className="flex h-16 flex-none items-center rounded-lg border border-border bg-card px-6"
           data-testid="bank-chapter-bar"
         >
           <span className="text-sm font-medium text-foreground">

@@ -18,6 +18,7 @@ export async function updateSiteBackgroundConfig(
       id: 1,
       candidate: input.candidate,
       animationEnabled: input.animationEnabled,
+      skin: input.skin,
       updatedAt: new Date(),
     })
     .onConflictDoUpdate({
@@ -25,6 +26,7 @@ export async function updateSiteBackgroundConfig(
       set: {
         candidate: input.candidate,
         animationEnabled: input.animationEnabled,
+        skin: input.skin,
         updatedAt: new Date(),
       },
     })

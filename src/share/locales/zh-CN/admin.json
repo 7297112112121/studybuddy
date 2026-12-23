@@ -37,6 +37,12 @@
     "confirm": "确认",
     "cancel": "取消",
     "animationLabel": "背景动画",
+    "skinLabel": "界面风格",
+    "glass": "毛玻璃",
+    "minimal-white": "极简白",
+    "skinCurrentBadge": "当前风格",
+    "skinConfirmTitle": "切换界面风格",
+    "skinConfirmDesc": "切换后下次打开页面生效;背景设置不受影响。",
     "loading": "加载中…",
     "loadError": "背景配置加载失败,请稍后重试",
     "saveError": "保存失败,已还原原配置"

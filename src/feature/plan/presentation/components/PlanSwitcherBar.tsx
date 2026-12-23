@@ -71,7 +71,7 @@ export function PlanSwitcherBar({
               onClick={() => onSelect(plan.id)}
               className={`rounded-full px-4 py-1.5 text-sm transition-colors ${
                 selected
-                  ? "bg-[#5B5BD6] text-white"
+                  ? "bg-primary text-primary-foreground"
                   : "text-foreground hover:bg-muted"
               }`}
             >
@@ -91,7 +91,7 @@ export function PlanSwitcherBar({
                   type="button"
                   aria-label={t("switcher.delete", { name: plan.name })}
                   onClick={() => setDeletingId(plan.id)}
-                  className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-[#F53F3F]"
+                  className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive"
                 >
                   <Trash2 className="size-3.5" strokeWidth={1.5} aria-hidden />
                 </button>

@@ -22,7 +22,7 @@ export default function WorkbenchCard({
   return (
     <section
       data-testid={`workbench-card-${cardType}`}
-      className="rounded-2xl border border-border bg-muted/40 p-4"
+      className="rounded-2xl border border-border bg-card p-4"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold tracking-tight">{title}</h2>

@@ -1,13 +1,12 @@
 import { defineConfig } from "vitest/config";
-import tsconfigPaths from "vite-tsconfig-paths";
 
 /**
  * Vitest 接口测试配置（端点直调 + 落库断言）。
  *
- * 与单测（vitest.config.ts）分轨：
+ * 与单测（vitest.config.mts）分轨：
  * - 真实 Postgres（compose.dev.yaml）——globalSetup 经 drizzle migrator 应用
  *   src/db/migrations，跑测试前先 `pnpm dev:infra`；
- * - environment 为 node（无 DOM 需求），复用 vite-tsconfig-paths 共享 `@/*` 别名；
+ * - environment 为 node（无 DOM 需求），复用 Vite 原生 tsconfigPaths 共享 `@/*` 别名；
  * - env 兜底值与 .env.example / compose.dev.yaml 凭据一致，CI 无 .env 上下文时
  *   仍可直连本地 compose 基础设施；`pnpm test`（单测轨）exclude 了
  *   tests/endpoint/** 与 tests/migrations/**（迁移查证同需真实 PG）。
@@ -21,7 +20,7 @@ try {
 } catch {}
 
 export default defineConfig({
-  plugins: [tsconfigPaths()],
+  resolve: { tsconfigPaths: true },
   test: {
     environment: "node",
     include: ["tests/endpoint/**/*.test.ts", "tests/migrations/**/*.test.ts"],

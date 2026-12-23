@@ -4,12 +4,14 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
-    const { bootstrapRootAdmin } =
-      await import("@/feature/auth/infrastructure/root-admin");
+    const { bootstrapRootAdmin } = await import(
+      "@/feature/auth/infrastructure/root-admin"
+    );
     await bootstrapRootAdmin();
     const { logger } = await import("@/config/logger");
-    const { cleanupExpiredObservability } =
-      await import("@/feature/observability/application/usecases/service");
+    const { cleanupExpiredObservability } = await import(
+      "@/feature/observability/application/usecases/service"
+    );
     void cleanupExpiredObservability().catch((error) => {
       logger.error({ err: error }, "观测数据过期清理失败");
     });

@@ -2,6 +2,8 @@
  * 页面背景管理面板客户端边界测试(store 桩):装载编排调持有层 action、
  * 装载/失败/就绪三态呈现、候选与开关事件直转 action;持有层编排语义归
  * store 测试,呈现细节不在此重复。
+ * AXY-61:界面风格选择呈现与当前徽标为骨架已画部分,选择→确认→提交
+ * 交互在设计期未接线,相关用例预期红(实现缺失型)。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -25,6 +27,7 @@ const backgroundStore = vi.hoisted(() => ({
   loadConfig: vi.fn(),
   updateCandidate: vi.fn(),
   updateAnimationEnabled: vi.fn(),
+  updateSkin: vi.fn(),
 }));
 
 vi.mock("@/feature/site-background/presentation/store", () => ({
@@ -52,6 +55,7 @@ beforeEach(() => {
   backgroundStore.loadConfig.mockReset();
   backgroundStore.updateCandidate.mockReset();
   backgroundStore.updateAnimationEnabled.mockReset();
+  backgroundStore.updateSkin.mockReset();
 });
 
 afterEach(cleanup);
@@ -76,7 +80,11 @@ describe("BackgroundConfigPanel 装载编排", () => {
 
 describe("BackgroundConfigPanel 就绪呈现与事件直转", () => {
   beforeEach(() => {
-    backgroundStore.config = { candidate: "stars", animationEnabled: false };
+    backgroundStore.config = {
+      candidate: "stars",
+      animationEnabled: false,
+      skin: "glass",
+    };
   });
 
   it("候选二选一呈现:当前候选按压态成立、另一候选按压态不成立", () => {
@@ -179,6 +187,7 @@ describe("BackgroundConfigPanel 就绪呈现与事件直转", () => {
     backgroundStore.config = {
       candidate: "white-art",
       animationEnabled: false,
+      skin: "glass",
     };
     renderPanel();
     expect(
@@ -191,7 +200,11 @@ describe("BackgroundConfigPanel 就绪呈现与事件直转", () => {
   });
 
   it("当前候选无动画时动画开关禁用并呈现提示", () => {
-    backgroundStore.config = { candidate: "aurora", animationEnabled: false };
+    backgroundStore.config = {
+      candidate: "aurora",
+      animationEnabled: false,
+      skin: "glass",
+    };
     renderPanel();
     const switchEl = screen.getByTestId("animation-switch");
     expect(switchEl.hasAttribute("disabled")).toBe(true);
@@ -202,5 +215,85 @@ describe("BackgroundConfigPanel 就绪呈现与事件直转", () => {
     backgroundStore.error = "SAVE_FAILED";
     renderPanel();
     expect(screen.getByTestId("background-save-error")).not.toBeNull();
+  });
+});
+
+describe("BackgroundConfigPanel 界面风格选择", () => {
+  it("界面风格二选一呈现:当前风格选中态成立、另一风格不成立,当前徽标唯一", () => {
+    backgroundStore.config = {
+      candidate: "stars",
+      animationEnabled: false,
+      skin: "glass",
+    };
+    renderPanel();
+    expect(screen.getByTestId("skin-glass").getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    expect(
+      screen.getByTestId("skin-minimal-white").getAttribute("aria-checked"),
+    ).toBe("false");
+    expect(screen.getByTestId("skin-current-glass")).not.toBeNull();
+    expect(screen.queryByTestId("skin-current-minimal-white")).toBeNull();
+    expect(screen.getByRole("radiogroup", { name: "界面风格" })).not.toBeNull();
+  });
+
+  it("当前风格为极简白时选中态与当前徽标落在极简白", () => {
+    backgroundStore.config = {
+      candidate: "white-art",
+      animationEnabled: false,
+      skin: "minimal-white",
+    };
+    renderPanel();
+    expect(
+      screen.getByTestId("skin-minimal-white").getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(screen.getByTestId("skin-current-minimal-white")).not.toBeNull();
+    expect(screen.queryByTestId("skin-current-glass")).toBeNull();
+  });
+
+  it("选择另一界面风格打开确认弹窗(界面风格文案),取消不提交", () => {
+    backgroundStore.config = {
+      candidate: "stars",
+      animationEnabled: false,
+      skin: "glass",
+    };
+    renderPanel();
+    fireEvent.click(screen.getByTestId("skin-minimal-white"));
+
+    expect(screen.getByTestId("background-confirm")).not.toBeNull();
+    expect(screen.getByText("切换界面风格")).not.toBeNull();
+    expect(backgroundStore.updateSkin).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
+    expect(screen.queryByTestId("background-confirm")).toBeNull();
+    expect(backgroundStore.updateSkin).not.toHaveBeenCalled();
+  });
+
+  it("点击当前风格不打开确认弹窗、不提交", () => {
+    backgroundStore.config = {
+      candidate: "stars",
+      animationEnabled: false,
+      skin: "glass",
+    };
+    renderPanel();
+    fireEvent.click(screen.getByTestId("skin-glass"));
+    expect(screen.queryByTestId("background-confirm")).toBeNull();
+    expect(backgroundStore.updateSkin).not.toHaveBeenCalled();
+  });
+
+  it("界面风格确认后直转持有层 updateSkin(携带风格键)", async () => {
+    backgroundStore.config = {
+      candidate: "stars",
+      animationEnabled: false,
+      skin: "glass",
+    };
+    backgroundStore.updateSkin.mockResolvedValue(undefined);
+    renderPanel();
+
+    fireEvent.click(screen.getByTestId("skin-minimal-white"));
+    fireEvent.click(screen.getByTestId("background-confirm"));
+    await vi.waitFor(() => {
+      expect(backgroundStore.updateSkin).toHaveBeenCalledWith("minimal-white");
+    });
   });
 });

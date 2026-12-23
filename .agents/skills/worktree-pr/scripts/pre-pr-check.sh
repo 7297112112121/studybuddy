@@ -4,7 +4,7 @@
 # 用法:
 #   bash .agents/skills/worktree-pr/scripts/pre-pr-check.sh [--base <基分支>] [--skip-mutation]
 # 预检项(触发依据 git diff origin/<基分支>...HEAD):
-#   1. 格式: ts/tsx 变更 → npx prettier --check(红则提示 prettier --write)
+#   1. 格式: ts/tsx 变更 → npx biome format(红则提示 biome format --write)
 #   2. 锁定测试:触碰 src/config/routes.ts → 跑 tests/unit/config/api-routes.test.ts 与 routes.test.ts 两份
 #   3. 类型检查:新增/修改测试文件 → npx tsc --noEmit
 #   4. Stryker 预跑:feat/refactor 分支且 src 新增行>=200 或变更 src 文件>=5 → pnpm test:mutation(--skip-mutation 跳过)
@@ -50,19 +50,47 @@ no_errors_in() {
   ! grep -qE 'Errors[[:space:]]+[1-9]|Unhandled (Rejection|Errors?)' <<<"$1"
 }
 
+# Stryker 失败日志窄过滤:按类别限行,保留行号与根因片段
+print_stryker_digest() {
+  local log="$1"
+  local remaining=30 shown=0
+  local shown_line_numbers=" "
+  emit_matches() {
+    local pattern="$1" limit="$2" count=0 line line_number
+    while IFS= read -r line; do
+      (( remaining > 0 && count < limit )) || break
+      line_number="${line%%:*}"
+      if [[ "$shown_line_numbers" == *" $line_number "* ]]; then continue; fi
+      shown_line_numbers+="$line_number "
+      printf '      %s\n' "$(printf '%s' "$line" | cut -c1-240)"
+      count=$((count + 1))
+      shown=$((shown + 1))
+      remaining=$((remaining - 1))
+    done < <(grep -nE "$pattern" "$log" 2>/dev/null || true)
+  }
+  emit_matches 'Config[A-Za-z]*Error|There were failed tests in the initial test run|Test timed out in [0-9]+[[:space:]]?ms' 8
+  emit_matches '^[[:space:]]*(FAIL[[:space:]]|❯|×|✕)|Failed Tests|AssertionError|TypeError|ReferenceError|SyntaxError|error TS[0-9]+|Error:' 10
+  emit_matches '[Ff]inal mutation score|[Mm]utation score|break threshold|below.*threshold' 6
+  emit_matches '\[Survived\]|\[NoCoverage\]' 8
+  emit_matches 'ELIFECYCLE' 3
+  if [[ $shown -eq 0 ]]; then
+    echo "      (未匹配到已知失败模式,请查看完整日志)"
+  fi
+}
+
 echo "pre-pr-check($(git rev-parse --abbrev-ref HEAD),基分支 $base_ref):"
 
 # 1. 格式
 ts_files=$(printf '%s\n' "$changed" | grep -E '\.(ts|tsx)$' || true)
 if [[ -z "$ts_files" ]]; then
-  skip "格式(prettier):无 ts/tsx 变更"
+  skip "格式(biome):无 ts/tsx 变更"
 else
-  out=$(printf '%s\n' "$ts_files" | xargs npx prettier --check 2>&1)
+  out=$(printf '%s\n' "$ts_files" | xargs npx biome format 2>&1)
   if [[ $? -eq 0 ]]; then
-    pass "格式(prettier --check)"
+    pass "格式(biome format)"
   else
-    fail "格式:prettier --check 未过 → npx prettier --write <文件> 后重新提交"
-    grep -E '\[warn\]' <<<"$out" | head -10 | sed 's/^/    /' || true
+    fail "格式:biome format 未过 → npx biome format --write <文件> 后重新提交"
+    head -10 <<<"$out" | sed 's/^/    /' || true
   fi
 fi
 
@@ -103,13 +131,16 @@ if [[ "$branch_type" == "feat" || "$branch_type" == "refactor" ]] \
   if [[ $skip_mutation -eq 1 ]]; then
     skip "Stryker 预跑(--skip-mutation)"
   else
-    out=$(pnpm test:mutation 2>&1)
+    mutation_log="$toplevel/reports/pre-pr-check-stryker.log"
+    mkdir -p "$(dirname "$mutation_log")"
+    pnpm test:mutation >"$mutation_log" 2>&1
     rc=$?
-    if [[ $rc -eq 0 ]] && no_errors_in "$out"; then
+    if [[ $rc -eq 0 ]] && ! grep -qE 'Errors[[:space:]]+[1-9]|Unhandled (Rejection|Errors?)' "$mutation_log"; then
       pass "Stryker 预跑(pnpm test:mutation)"
     else
       fail "Stryker 预跑未过或破线 → 补强测试后再推,本地跑不动在 PR 正文登记后跳过"
-      grep -E '\[Survived\]|\[NoCoverage\]|mutation score|ELIFECYCLE' <<<"$out" | head -15 | sed 's/^/    /' || true
+      echo "    日志:$mutation_log"
+      print_stryker_digest "$mutation_log"
     fi
   fi
 else

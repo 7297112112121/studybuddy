@@ -26,9 +26,9 @@ tests
 e2e
 test-results
 playwright.config.ts
-vitest.config.ts
+vitest.config.mts
 knip.ts
-eslint.config.mjs
+biome.json
 scripts
 # 例外：容器内迁移执行件需进镜像（runner 阶段 COPY，见 scripts/db-migrate.mjs）
 !scripts/db-migrate.mjs

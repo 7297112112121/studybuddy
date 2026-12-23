@@ -30,7 +30,7 @@ services:
       - "3000"
     healthcheck:
       # node:alpine 自带 busybox wget；首页探活即可证明 server.js 存活
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/"]
+      test: [ "CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/" ]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -59,7 +59,7 @@ services:
     expose:
       - "5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U studybuddy -d studybuddy"]
+      test: [ "CMD-SHELL", "pg_isready -U studybuddy -d studybuddy" ]
       interval: 10s
       timeout: 5s
       retries: 6
@@ -82,7 +82,7 @@ services:
     expose:
       - "6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 10s
       timeout: 5s
       retries: 6
@@ -114,10 +114,10 @@ services:
   # profile tools 使其不随 up -d 启动。镜像即 app 镜像（内含迁移件，
   # 见 Dockerfile），与本地 npm run db:migrate 同一 drizzle migrator 与记账表
   migrate:
-    profiles: ["tools"]
+    profiles: [ "tools" ]
     image: ${APP_IMAGE:-studybuddy-app:local}
     working_dir: /app
-    command: ["node", "db-migrate.mjs"]
+    command: [ "node", "db-migrate.mjs" ]
     env_file:
       - path: ./.env
         required: false
@@ -137,7 +137,7 @@ services:
     healthcheck:
       # 探容器内 80 端口：caddy 探活 = caddy 存活且上游 app 可达（502 会失败），
       # 使 compose up --wait 等到「整条链路」通才算部署完成
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/"]
+      test: [ "CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/" ]
       interval: 30s
       timeout: 5s
       retries: 3

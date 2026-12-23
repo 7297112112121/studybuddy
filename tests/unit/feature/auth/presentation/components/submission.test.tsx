@@ -60,9 +60,7 @@ beforeEach(() => {
 });
 
 function renderAuthScreen(
-  props: {
-    initialView?: "login" | "register";
-  } = {},
+  props: { initialView?: "login" | "register" } = {},
 ): ReturnType<typeof render> {
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={{ auth: authMessages }}>

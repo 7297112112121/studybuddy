@@ -14,6 +14,7 @@ import { CHAT_ATTACHMENT_STATUS_PART } from "@/share/ai/chat-attachment-events";
 import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
 import { extractAttachmentText } from "@/feature/chat/domain/chat-attachments";
+import { ensureSessionModelConfig } from "@/feature/chat/application/usecases/session-config-sync";
 import {
   chatTriggerSchema,
   type ChatAttachmentInput,
@@ -35,6 +36,9 @@ export async function POST(request: Request): Promise<Response> {
     chatTriggerSchema,
     async (_userId, input) => {
       resolvedAttachments = await resolveAttachments(input.attachments);
+      // AXY-62 发送前收敛:会话配置快照对齐 agent 当前绑定(一致零写入,
+      // 运行中跳过本轮),详见 session-config-sync
+      await ensureSessionModelConfig(input.agentId, input.sessionId, cookie);
       // Msg 发送者名试点固定为 user,个性化署名归后续轮;重放位点取自
       // 触发前的持久化 checkpoint,订阅只重放本轮事件,上一轮残帧(已
       // 结束 run 的重放缓冲)全部位于位点之前被滤除

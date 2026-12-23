@@ -184,7 +184,8 @@ describe("交互运行桥接适配器", () => {
     const dataMessage = socket
       .sentMessages()
       .find((message) => (message as { type: string }).type === "data") as
-      { stream: string; data: string } | undefined;
+      | { stream: string; data: string }
+      | undefined;
     expect(dataMessage).toMatchObject({ stream: "stdin", data: "\n" });
   });
 
