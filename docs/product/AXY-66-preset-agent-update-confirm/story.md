@@ -11,7 +11,7 @@ sidebar_position: 67
 
 > 编号 AXY-66 由 ai-state 事件流顺延分配，2026-12-23；分支 docs/DOC-31-story-axy66-preset-agent-update-confirm 已建树登记。
 
-**状态**：草案
+**状态**：已批准（2026-12-23，DOR 自检通过）
 
 **依赖**：[AXY-65](./../AXY-65-preset-agent-editable/story)——依赖其放开预定义实例全部配置可修改；预定义 agent 的添加与来源身份沿用 [AXY-50](./../AXY-50-preset-agents/story)。
 
