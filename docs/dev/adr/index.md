@@ -55,6 +55,7 @@ sidebar_position: 1
 | [0049](0049-chat-markdown-gfm) | 2026-12-20 | 聊天消息 markdown 渲染启用 GFM：remark-gfm（已合并至 ADR-0039） | 已合并至 ADR-0039 |
 | [0050](0050-ai-observability-self-built-context-snapshot) | 2026-12-21 | AI 可观测：自研模型调用上下文快照并集成管理端（不引外部平台/新容器；仅完整 token 上下文，不做成本计算） | 已接受 |
 | [0051](0051-biome-replace-eslint-prettier) | 2026-12-23 | 代码规范：Biome 替代 ESLint + Prettier（单工具 lint + 格式化，关闭 organizeImports，记录未覆盖规则） | 已接受 |
+| [0052](0052-typescript-7-native-compiler) | 2026-12-23 | TypeScript 升级至 7.1.2（原生编译器；根应用与 studybuddyui，website 保持 6.x） | 已接受 |
 
 ## 现行技术栈速查
 
@@ -66,6 +67,7 @@ sidebar_position: 1
 | [0006](drizzle-orm) | Drizzle ORM | 迁移经 drizzle-kit 生成 SQL 入库评审，禁手改 | rename 等破坏性变更需核对 SQL 时 |
 | [0010](i18n) | next-intl | 单语言无路由前缀，缓存键必须含语言维度防串语言 | 需迁 `[lang]` 前缀或升级 Next 时 |
 | [0051](0051-biome-replace-eslint-prettier) | Biome | lint 与格式化统一由 `biome.json` 承载（`preset: none` + 迁移规则）；关闭 `organizeImports`；formatter 对齐原 Prettier 选项；版本精确钉；未覆盖的 Next 专属与 React Compiler 规则见 ADR | 新增/调整 lint 规则、升级 Biome、格式化差异或补位未覆盖规则时 |
+| [0052](0052-typescript-7-native-compiler) | TypeScript 7.1 | 根应用与 `studybuddyui` 精确钉 `7.1.2`；Next 走默认 `useTypeScriptCli`；不装 TS 6 兼容别名；`website` 保持 6.x；Biome 语法基线为 TS 5.9/ES2024 | 升级 TypeScript、引入新语法、Next/工具链依赖 TS API 或改造 website 时 |
 | [0012](vitest) | Vitest + coverage-v8 + StrykerJS | 异步 Server Components 不做单测，留 E2E 补位；coverage provider 与 vitest 钉同版本、升级必须同步；变异 core 与 vitest-runner 版本互钉、只跑单测轨、报告零外发、CI 独立 job 在 mutation.yml 增量跑 | mock next/* 或测 RSC、改覆盖率配置/变异 job 或升级 vitest/Stryker 时 |
 | [0013](better-auth) | Better Auth | 会话 / 用户表落自有 PG（drizzleAdapter 同库迁移），守卫经 `auth.api.getSession` | 启新插件或改安全配置时 |
 | [0016](docker-compose) | Docker Compose 基础设施栈 | 单机 compose 编排，镜像钉版本禁 latest，应用服务保持无状态，内部只绑内网；PostgreSQL 17 + pgvector 为唯一持久化主库（不引独立向量库）；Redis 7 只存可重建/可过期数据，持久化事实以 PG 为准；SeaweedFS 只走 S3 兼容 API + 预签名直传 | 多机扩容、反向代理选型、换存储引擎、高级 S3 特性或升级 PG/Redis 时 |
