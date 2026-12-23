@@ -98,7 +98,7 @@ jobs:
             echo "无 src/feature 变更:跳过变异测试"
             exit 0
           fi
-          npm run test:mutation -- --mutate "$MUTATE" --incremental --incrementalFile reports/stryker-incremental.json
+          npm run test:mutation -- --mutate "$MUTATE" --concurrency 4 --incremental --incrementalFile reports/stryker-incremental.json
 
       - name: Generate per-test kill set (unique_kills)
         if: hashFiles('reports/mutation/mutation.json') != ''

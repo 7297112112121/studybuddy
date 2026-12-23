@@ -68,7 +68,7 @@ CI/CD 采用 GitHub Actions：
 3. 三档门控：file-only（无影响清单）、light（提示词、文案、样式、脚本、agent-service）、medium（业务代码，兜底）；清单真源 `.github/ci-tiers.json`，判定脚本 `scripts/ci/classify-changes.mjs` 在门闸与 Docker 作业经 GitHub API 判定（不 checkout），阶段作业 checkout 后经本地 git diff 判定。
 4. 必需检查名保持不变：`Lint & Type-check & Test & Build` 为门闸作业，轮询阶段作业结论并在门闸内完成单测 blob 合并、增量覆盖率阈值与摘要；`Docker build` 仅 medium 实际构建。
 5. 阶段作业并行：Static checks（格式/lint/type-check 与接口测试并行，docker run 懒启动 PG/Redis，仅 light/medium）、Unit tests 5 分片、E2E 6 分片（仅 medium，`E2E_SKIP_BUILD=1` 复用预构建产物、workers 4）；Discipline bindings 并入门闸。
-6. 变异测试迁出 PR 默认轨至 `mutation.yml`（夜间、手动、PR `run-mutation` 标签触发）；Stryker 增加 `concurrency: 4` 与 `--incremental` 缓存复用，阈值不变（修订 ADR-0012 变异测试条款的 job 位置与触发）。
+6. 变异测试迁出 PR 默认轨至 `mutation.yml`（夜间、手动、PR `run-mutation` 标签触发）；Stryker 增加并发（config 按 CPU 百分比 `50%`，CI 显式 `--concurrency 4`）与 `--incremental` 缓存复用，阈值不变（修订 ADR-0012 变异测试条款的 job 位置与触发）。
 
 ### AI 开发状态事件流：ai-state 孤儿分支（原 ADR-0045）
 
