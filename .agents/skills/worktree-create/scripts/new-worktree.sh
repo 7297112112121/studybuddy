@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # worktree 一站式创建:前置占用双查/自动取号/基分支拉齐 → 建分支建树 → 端口与库名分配(.env 五项/.worktree-ports)
-# → 依赖安装 → 推送分支与事件流登记等待 → 自检 PASS/FAIL 输出。
+# → 依赖安装 → 数据库迁移与种子账户 → 推送分支与事件流登记等待 → 自检 PASS/FAIL 输出。
 # 端口逻辑:自建端口池(Next 3100-3109,agent-service 8100-8109)→ 剔除记录文件中已被
 # 其他工作树登记的端口 → netstat 实测本机占用再剔除 → 取首个空闲;全占用报「端口列表耗尽」。
 # 用法(仅主树可调用,其他树调用报错退出):
@@ -13,7 +13,7 @@
 #   未带编号的 <prefix>:<slug> 经 node scripts/ai-state/replay.mjs next-id <TYPE> 自动取号;<prefix>:<TYPE>-N-<slug> 直接使用(兼容旧用法)。
 # 选项:
 #   --no-push     跳过分支推送与事件流登记等待
-#   --no-install  跳过 pnpm install --frozen-lockfile 与 agent-service 内 uv sync --system-certs
+#   --no-install  跳过 pnpm install --frozen-lockfile、agent-service 内 uv sync --system-certs 与数据库迁移/种子
 # 末位可选位置参数 <基分支>:新分支的基分支,默认 master;非 master 基分支属特殊必要,须经开发者确认后传入。
 # 基分支拉齐由脚本自动完成(git fetch origin <基分支> + 主树位于基分支时 merge --ff-only),以 origin/<基分支> 为起点。
 # 前置:仅允许在主工作树执行;业务树需 compose.dev.yaml infra 已启动(pnpm dev:infra)。
@@ -299,6 +299,27 @@ else
     else
       fail "uv sync --system-certs(agent-service;确认 uv 可用后进 agent-service 目录执行)"
     fi
+  fi
+fi
+
+if [[ "$is_docs" -eq 1 ]]; then
+  skip "数据库迁移与种子(docs 树不分端口/库)"
+elif [[ $no_install -eq 1 ]]; then
+  skip "数据库迁移与种子(--no-install;安装依赖后按 worktree-create 步骤 2 补跑)"
+else
+  if (cd "$wt_path" && set -a && . ./.env && set +a && pnpm db:migrate >/dev/null 2>&1); then
+    pass "数据库迁移(pnpm db:migrate)"
+    if [[ -f "$wt_path/scripts/seeds/dev-user.sql" ]]; then
+      if docker exec -i studybuddy-postgres psql -U studybuddy -d "studybuddy_w$w" -v ON_ERROR_STOP=1 < "$wt_path/scripts/seeds/dev-user.sql" >/dev/null 2>&1; then
+        pass "种子账户已写入(海渝;scripts/seeds/dev-user.sql)"
+      else
+        fail "种子账户写入失败(scripts/seeds/dev-user.sql)"
+      fi
+    else
+      fail "缺少种子文件:scripts/seeds/dev-user.sql"
+    fi
+  else
+    fail "数据库迁移失败(pnpm db:migrate;进树查看,确认 .env 的 DATABASE_URL 指向 studybuddy_w$w)"
   fi
 fi
 
