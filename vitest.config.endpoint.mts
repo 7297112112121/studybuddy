@@ -23,6 +23,9 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     environment: "node",
+    // 接口测试共享真实 PG 表（如 preset_agent_registry）且部分用例按表级清理，
+    // 文件间并行会互相清数导致偶发失败；按文件串行保障落库隔离（AXY-66 CI 修复）。
+    fileParallelism: false,
     include: ["tests/endpoint/**/*.test.ts", "tests/migrations/**/*.test.ts"],
     globalSetup: ["tests/endpoint/global-setup.ts"],
     env: {

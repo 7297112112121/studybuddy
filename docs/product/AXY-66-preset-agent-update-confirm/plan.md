@@ -89,6 +89,7 @@ normative_language: zh-CN
 | ---- | ----------- | ---- | ---------- | ---- |
 | 2026-12-23 | 波次 2 / T-02 | 测试夹具小修正（开发者已确认） | GET 用例两条 `helper-agent` 登记行同属 `ADMIN_ID`，触发 `preset_agent_registry_preset_user_unique` 唯一约束；`seedRegistryRow` 增可选 `userId`，`inconsistentId` 归属 `OTHER_ADMIN_ID`，断言未改 | D-01、契约无变 |
 | 2026-12-23 | 收口 | 补充单测拉分（step 3 允许） | `queries.ts` 单文件变异分 54.55 低于 70：`queries.test.ts` 新增 2 例（清单透出定义配置、登记投影列读取），既有断言未改；复跑 86.36 | D-05 |
+| 2026-12-23 | 收口 | CI 接口测试隔离修复 | 新增 endpoint 用例与既有 `preset-agents.test.ts` 并发共享真实 PG 时，既有用例 `db.delete(presetAgentRegistry)` 清掉本测试登记行（并读到本测试残留行）；`vitest.config.endpoint.mts` 增 `fileParallelism: false`，非测试断言变更 | D-01、既有 endpoint 用例 |
 
 ## 4. 遗留项
 
