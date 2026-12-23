@@ -54,3 +54,8 @@ discipline:
 
 - `docs/product/AXY-<N>-<slug>/plan.md`（更新回填：波次编排与编排依据、计划批准记录、执行记录、遗留项、收束记录；随分支收束提交，不删除）
 - 各任务实现代码(红→绿记录)、收口验证证据(集成测试/E2E/lint/类型检查)、汇报与遗留项清单(含待对齐项、设计缺陷裁定记录)
+
+## 关联技能
+
+- 前置:`product_design`(设计产出与 plan.md 初稿)。
+- 后置:`product_acceptance`(按 story 验收标准黑盒真实验收);验收完成后可选 `product_retro` 复盘;分支收束统一走 `worktree-pr`。
