@@ -1,13 +1,14 @@
 # 步骤 2:合并授权门与收束动作
 
 - 合并授权(squash merge)是外发动作,**必须单独向开发者确认**,不并入其他确认;
-- 开发者确认后重跑(跳过已过的预检):
+- 开发者确认后执行门禁后脚本(直接单命令调用,勿用管道/复合命令包裹):
 
 ```bash
-bash .agents/skills/worktree-pr/scripts/close-worktree.sh <树名> --yes-merge --skip-precheck
+bash .agents/skills/worktree-pr/scripts/merge-worktree.sh <树名>
 ```
 
 脚本自动完成:
+- 复核 PR 状态与 CI 全绿(OPEN 时调 `watch-pr.sh`,已 MERGED 时跳过合并继续回收);
 - `gh pr merge --squash --subject "<PR标题> (#<PR编号>)" --body <PR正文>`,并以 `gh pr view --json state` 校验 `MERGED`(非 MERGED 不得继续);squash 后本地分支对 git 为「未合并」,删分支用 `-D` 属预期(硬门禁 4);
 - `remove-worktree.sh <树名> -y`:工作树移除 → 分配记录释放 → 双库删除(studybuddy_w<N>/studybuddy_agent_w<N>,业务树)→ 本地分支删除 → 远程分支删除(远端无则跳过);docs 树记录行无库编号,跳过删库;
 - 基分支拉齐:基分支为 master 时主树在 master 且 `git merge --ff-only origin/master` 拉齐;非 master 时仅拉齐远端引用;
