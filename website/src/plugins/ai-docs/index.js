@@ -28,6 +28,8 @@ const SECTION_BY_DIR = {
   product: '产品文档',
   other: '其他',
   test: '测试文档',
+  bugfix: '缺陷修复',
+  refactor: '重构文档',
 };
 
 const SECTION_ORDER = ['概览', ...Object.values(SECTION_BY_DIR)];
