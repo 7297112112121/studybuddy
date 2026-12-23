@@ -53,12 +53,15 @@ const COURSE_META_RE =
 type PeriodTime = { start: string; end: string };
 
 const require = createRequire(import.meta.url);
+// 字面量 require.resolve 会被打包器静态改写为 external 标记串,导致 pdfjs
+// 资源目录落空、中文 PDF 提取空文本;别名调用保持运行时解析。
+const resolveModule = require.resolve.bind(require);
 
 /** pdfjs-dist 包内资源目录(cmaps/standard_fonts)的本地文件路径;Node 侧
  *  pdfjs 用 fs 读取,URL 必须保留正斜杠且以斜杠结尾。 */
 function pdfjsAssetUrl(assetDir: string): string {
   const packageDir = path
-    .dirname(require.resolve("pdfjs-dist/package.json"))
+    .dirname(resolveModule("pdfjs-dist/package.json"))
     .replaceAll("\\", "/");
   return `${packageDir}/${assetDir}/`;
 }
