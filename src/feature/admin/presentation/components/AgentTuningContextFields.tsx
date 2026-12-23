@@ -14,7 +14,6 @@ type AgentTuningContextFieldsProps = {
   draft: AdminAgentView;
   chat: AgentChatConfigView;
   disabled: boolean;
-  presetLock: boolean;
   onDraftChange: (draft: AdminAgentView) => void;
 };
 
@@ -31,7 +30,6 @@ export default function AgentTuningContextFields({
   draft,
   chat,
   disabled,
-  presetLock,
   onDraftChange,
 }: AgentTuningContextFieldsProps) {
   const t = useTranslations("admin");
@@ -57,7 +55,7 @@ export default function AgentTuningContextFields({
           <Switch
             id={field.id}
             checked={chat.contextConfig[field.key]}
-            disabled={disabled || presetLock}
+            disabled={disabled}
             onCheckedChange={(checked) =>
               patchContext({
                 [field.key]: checked,
@@ -76,7 +74,7 @@ export default function AgentTuningContextFields({
         <input
           id="interruption-message"
           value={chat.reactConfig.interruptionMessage}
-          disabled={disabled || presetLock}
+          disabled={disabled}
           onChange={(event) =>
             onDraftChange({
               ...draft,

@@ -20,7 +20,6 @@ vi.mock("@/feature/preset-agent/domain/preset-registry", () => ({
 }));
 
 import {
-  isPresetInstance,
   listPresetAgents,
   listPresetRegistryAgentIds,
 } from "@/feature/preset-agent/application/usecases/queries";
@@ -99,17 +98,5 @@ describe("listPresetRegistryAgentIds 登记索引", () => {
       "agt-1",
       "agt-2",
     ]);
-  });
-});
-
-describe("isPresetInstance 防御臂判定", () => {
-  it("登记表命中回 true(预定义实例)", async () => {
-    stubSelectRows([{ id: "reg-1" }]);
-    await expect(isPresetInstance("agt-1")).resolves.toBe(true);
-  });
-
-  it("登记表未命中回 false(普通实例)", async () => {
-    stubSelectRows([]);
-    await expect(isPresetInstance("agt-x")).resolves.toBe(false);
   });
 });

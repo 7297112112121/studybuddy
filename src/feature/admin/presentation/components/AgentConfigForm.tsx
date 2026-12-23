@@ -31,7 +31,7 @@ type AgentConfigFormProps = {
   /** 校验失败字段键集合(保存拦截就地呈现)。 */
   fieldErrors: ReadonlySet<string>;
   disabled: boolean;
-  /** 预定义实例只读白名单:除模型绑定外全字段禁改(BR-03,AXY-50)。 */
+  /** 预定义实例标识:展示预定义徽标,全部字段可编辑(AXY-65)。 */
   isPreset?: boolean;
   onDraftChange: (draft: AdminAgentView) => void;
   /** 工具复选勾选/取消(草稿写回)。 */
@@ -42,8 +42,6 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
   const t = useTranslations("admin");
   const { draft } = props;
   const chat = draft.chatConfig;
-  // 预定义实例只读白名单:模型绑定下拉保持可选,其余字段一律禁改
-  const presetLock = props.isPreset === true;
   if (chat === null || chat === undefined) {
     return null;
   }
@@ -56,14 +54,14 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
         modifiedFields={props.modifiedFields}
         fieldErrors={props.fieldErrors}
         disabled={props.disabled}
-        presetLock={presetLock}
+        isPreset={props.isPreset === true}
         onDraftChange={props.onDraftChange}
       />
 
       <AgentToolsField
         tools={props.tools}
         agentToolIds={props.agentToolIds}
-        disabled={props.disabled || presetLock}
+        disabled={props.disabled}
         onToggleTool={props.onToggleTool}
       />
 
@@ -78,14 +76,12 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
             modifiedFields={props.modifiedFields}
             fieldErrors={props.fieldErrors}
             disabled={props.disabled}
-            presetLock={presetLock}
             onDraftChange={props.onDraftChange}
           />
           <AgentTuningContextFields
             draft={draft}
             chat={chat}
             disabled={props.disabled}
-            presetLock={presetLock}
             onDraftChange={props.onDraftChange}
           />
           <AgentInviteConfigFields
@@ -93,7 +89,6 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
             chat={chat}
             fieldErrors={props.fieldErrors}
             disabled={props.disabled}
-            presetLock={presetLock}
             onDraftChange={props.onDraftChange}
           />
         </div>
@@ -105,7 +100,7 @@ export default function AgentConfigForm(props: AgentConfigFormProps) {
           chat={chat}
           modifiedFields={props.modifiedFields}
           fieldErrors={props.fieldErrors}
-          disabled={props.disabled || presetLock}
+          disabled={props.disabled}
           onDraftChange={props.onDraftChange}
         />
       </section>

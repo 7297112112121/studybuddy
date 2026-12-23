@@ -13,7 +13,7 @@ type AgentBasicFieldsProps = {
   modifiedFields: ReadonlySet<string>;
   fieldErrors: ReadonlySet<string>;
   disabled: boolean;
-  presetLock: boolean;
+  isPreset: boolean;
   onDraftChange: (draft: AdminAgentView) => void;
 };
 
@@ -23,7 +23,7 @@ export default function AgentBasicFields({
   modifiedFields,
   fieldErrors,
   disabled,
-  presetLock,
+  isPreset,
   onDraftChange,
 }: AgentBasicFieldsProps) {
   const t = useTranslations("admin");
@@ -32,9 +32,9 @@ export default function AgentBasicFields({
 
   return (
     <>
-      {presetLock && (
+      {isPreset && (
         <p className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-xs text-primary">
-          {t("preset.presetBadge")} · {t("preset.presetReadonlyHint")}
+          {t("preset.presetBadge")}
         </p>
       )}
       <section className="flex flex-col gap-1">
@@ -44,7 +44,7 @@ export default function AgentBasicFields({
         <input
           id="agent-name"
           value={draft.name}
-          disabled={disabled || presetLock}
+          disabled={disabled}
           aria-invalid={fieldErrors.has("name") ? true : undefined}
           onChange={(event) =>
             onDraftChange({ ...draft, name: event.target.value })
@@ -96,7 +96,7 @@ export default function AgentBasicFields({
           <Switch
             id="agent-memory"
             checked={draft.memoryEnabled ?? false}
-            disabled={disabled || presetLock}
+            disabled={disabled}
             onCheckedChange={(checked) =>
               onDraftChange({ ...draft, memoryEnabled: checked })
             }
@@ -111,7 +111,7 @@ export default function AgentBasicFields({
           id="agent-prompt"
           rows={6}
           value={draft.systemPrompt}
-          disabled={disabled || presetLock}
+          disabled={disabled}
           onChange={(event) =>
             onDraftChange({ ...draft, systemPrompt: event.target.value })
           }

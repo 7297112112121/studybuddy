@@ -48,12 +48,10 @@ export async function GET(request: Request): Promise<Response> {
         modelConfigId: bindingMap.get(agent.id),
         // 缺行一律按未发布处理(AXY-31 语义反转,默认不可见)
         published: publishMap.get(agent.id) ?? false,
-        // AXY-50 来源登记合并:在册即预定义实例(前端锁只读态,白名单换绑)
+        // AXY-50 来源登记合并:在册即预定义实例(前端展示徽标与分组)
         isPreset: presetIds.has(agent.id),
-        // AXY-57 记忆开关在 Next 侧合并;缺行与预定义实例一律 false
-        memoryEnabled: presetIds.has(agent.id)
-          ? false
-          : (memoryMap.get(agent.id) ?? false),
+        // AXY-57 记忆开关在 Next 侧合并;AXY-65 预定义实例同回持久值,缺行 false
+        memoryEnabled: memoryMap.get(agent.id) ?? false,
       }));
     },
   );

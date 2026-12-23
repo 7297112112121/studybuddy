@@ -36,7 +36,6 @@ import { PATCH } from "@/app/api/admin/agents/[id]/route";
 import { API_ROUTES, apiAdminAgent } from "@/config/routes";
 import type { AuthSession } from "@/feature/auth/application/usecases/queries";
 import type { AdminAgentSummary } from "@/share/ai/agent-client";
-import { PRESET_ERROR } from "@/feature/preset-agent/error";
 import { db } from "@/config/db";
 import { agentPublishState, presetAgentRegistry } from "@/db/schema";
 import { ADMIN_ROLE } from "@/feature/auth/validation";
@@ -196,9 +195,10 @@ describe("PATCH /api/admin/agents/[id] 记忆开关落库", () => {
     expect(await readMemoryEnabled(agentId)).toBe(true);
   });
 
-  it("预定义实例拒绝更新且记忆开关保持关闭", async () => {
+  it("预定义实例整表单更新放行且记忆开关落库(AXY-65)", async () => {
     const agentId = uniqueAgentId("preset");
     await seedPublishState(agentId, false);
+    agentClientMocks.adminUpdateAgent.mockResolvedValue(agentSummary(agentId));
     await db.insert(presetAgentRegistry).values({
       id: `${PRESET_PREFIX}${crypto.randomUUID().slice(0, 8)}`,
       presetId: `${PRESET_PREFIX}${crypto.randomUUID().slice(0, 8)}`,
@@ -216,14 +216,15 @@ describe("PATCH /api/admin/agents/[id] 记忆开关落库", () => {
     );
     const body = await response.json();
 
-    expect(body).toEqual({ ok: false, error: PRESET_ERROR.PRESET_IMMUTABLE });
-    expect(agentClientMocks.adminUpdateAgent).not.toHaveBeenCalled();
-    expect(await readMemoryEnabled(agentId)).toBe(false);
+    expect(body.ok).toBe(true);
+    expect(body.data.memoryEnabled).toBe(true);
+    expect(agentClientMocks.adminUpdateAgent).toHaveBeenCalled();
+    expect(await readMemoryEnabled(agentId)).toBe(true);
   });
 });
 
 describe("GET /api/admin/agents 记忆开关合并回显", () => {
-  it("普通 agent 回显持久值，缺行与预定义实例一律 false", async () => {
+  it("普通 agent 与预定义实例均回显持久值，缺行 false(AXY-65)", async () => {
     const enabledId = uniqueAgentId("get-on");
     const disabledId = uniqueAgentId("get-off");
     const missingId = uniqueAgentId("get-missing");
@@ -259,6 +260,6 @@ describe("GET /api/admin/agents 记忆开关合并回显", () => {
     expect(byId.get(enabledId)).toBe(true);
     expect(byId.get(disabledId)).toBe(false);
     expect(byId.get(missingId)).toBe(false);
-    expect(byId.get(presetId)).toBe(false);
+    expect(byId.get(presetId)).toBe(true);
   });
 });

@@ -15,7 +15,6 @@ type AgentTuningNumberFieldsProps = {
   modifiedFields: ReadonlySet<string>;
   fieldErrors: ReadonlySet<string>;
   disabled: boolean;
-  presetLock: boolean;
   onDraftChange: (draft: AdminAgentView) => void;
 };
 
@@ -34,7 +33,6 @@ export default function AgentTuningNumberFields({
   modifiedFields,
   fieldErrors,
   disabled,
-  presetLock,
   onDraftChange,
 }: AgentTuningNumberFieldsProps) {
   const t = useTranslations("admin");
@@ -63,7 +61,7 @@ export default function AgentTuningNumberFields({
                 ? chat.reactConfig[field.key]
                 : chat.contextConfig[field.key]
             }
-            disabled={disabled || presetLock}
+            disabled={disabled}
             aria-invalid={fieldErrors.has(field.key) ? true : undefined}
             onChange={(event) => {
               const value = Number(event.target.value);
