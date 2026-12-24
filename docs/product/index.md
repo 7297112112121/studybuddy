@@ -48,3 +48,4 @@ sidebar_position: 10
 | AXY-65 | 已批准 | P1 | 2026-12-23 | [story](./AXY-65-preset-agent-editable/story) | — | — |
 | AXY-66 | 已批准 | P1 | 2026-12-23 | [story](./AXY-66-preset-agent-update-confirm/story) | — | — |
 | AXY-67 | 已批准 | P1 | 2026-12-23 | [story](./AXY-67-ask-user-card/story) | — | — |
+| AXY-68 | 已批准 | P1 | 2026-12-24 | [story](./AXY-68-user-profile/story) | — | — |
