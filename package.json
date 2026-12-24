@@ -7,7 +7,7 @@
     "dev:infra": "docker compose -f compose.dev.yaml up -d",
     "build": "pnpm --filter studybuddy build",
     "start": "pnpm --filter studybuddy start",
-    "lint": "pnpm --filter studybuddy lint",
+    "lint": "pnpm --filter studybuddy lint && biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "type-check": "pnpm --filter studybuddy type-check",
