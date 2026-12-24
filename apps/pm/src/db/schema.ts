@@ -4,3 +4,4 @@
  */
 export * from "../feature/auth/infrastructure/db/auth-schema";
 export * from "../feature/content/infrastructure/db/content-schema";
+export * from "../feature/numbering/infrastructure/db/numbering-schema";

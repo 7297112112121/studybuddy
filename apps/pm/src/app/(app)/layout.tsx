@@ -17,5 +17,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       })
       .catch(() => {});
   }, []);
-  return <div>{children}</div>;
+  return (
+    <div>
+      <nav>
+        <a href="/">内容纳管</a>
+        <a href="/numbering">编号管理</a>
+      </nav>
+      {children}
+    </div>
+  );
 }
