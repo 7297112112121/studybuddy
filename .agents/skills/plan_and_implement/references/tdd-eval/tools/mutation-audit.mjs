@@ -298,7 +298,6 @@ function main() {
       "reports",
       "studybuddyui",
       "test-results",
-      "website",
     ],
     reporters: ["json"],
     jsonReporter: { fileName: reportName },

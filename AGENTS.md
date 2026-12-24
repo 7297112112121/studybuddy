@@ -5,7 +5,7 @@
 
 ## 项目概览
 
-学习陪伴伙伴(studybuddy)Web 应用,基于 Next.js 16.5.3(App Router)+ React 19 + TypeScript(strict)技术栈构建,样式使用 Tailwind CSS 4。仓库为 pnpm workspace 结构(ADR-0047):主应用代码位于 `src/` 目录(目录约定见 `.agents/rules/代码目录.md`),文档站点位于 `website/`(Docusaurus)。
+学习陪伴伙伴(studybuddy)Web 应用,基于 Next.js 16.5.3(App Router)+ React 19 + TypeScript(strict)技术栈构建,样式使用 Tailwind CSS 4。仓库为 pnpm workspace 结构(ADR-0047):主应用代码位于 `src/` 目录(目录约定见 `.agents/rules/代码目录.md`)。
 
 ## 现实痛点
 

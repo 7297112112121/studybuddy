@@ -1,6 +1,5 @@
 docs:
   - "docs/**"
-  - "website/**"
   - "studybuddyui/**"
   - "*.md"
   - ".agents/**"
@@ -19,7 +18,6 @@ docs:
 code:
   - "**"
   - "!docs/**"
-  - "!website/**"
   - "!studybuddyui/**"
   - "!*.md"
   - "!.agents/**"

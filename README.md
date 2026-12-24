@@ -10,7 +10,7 @@
 
 > 本期不对接企业 HR 招聘系统与高校教务系统,不提供真人老师一对一辅导服务,保障核心能力聚焦。
 
-技术上基于 [Next.js](https://nextjs.org) 构建,仓库采用 npm workspaces 结构:主应用位于 `app/`,文档站点位于 `website/`(Docusaurus,通过 GitHub Actions 自动发布到 GitHub Pages)。
+技术上基于 [Next.js](https://nextjs.org) 构建,仓库采用 pnpm workspace 结构:主应用位于 `src/`。
 
 ## 快速开始
 
@@ -69,7 +69,6 @@ npm run lint
   npm run build
   npm run start
   ```
-- **文档站点**:推送到 `master` 且改动涉及 `website/**`、`package.json`、`pnpm-lock.yaml` 或工作流文件时,`.github/workflows/docs.yml` 会自动构建并发布到 GitHub Pages:<https://7297112112121.github.io/studybuddy/>(需在仓库 Settings → Pages 中将 Source 设为 "GitHub Actions")。
 
 ## 技术栈
 
