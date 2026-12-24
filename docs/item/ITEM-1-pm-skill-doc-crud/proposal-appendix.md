@@ -1,8 +1,8 @@
 ---
 title: "Proposal 附录: ITEM-1 内容纳管"
 description: 事实、建模与理由展开
-version: 0.1
-status: pending_review
+version: 1.0
+status: approved
 related:
   - ./proposal
 normative_language: zh-CN
