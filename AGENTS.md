@@ -5,7 +5,7 @@
 
 ## 项目概览
 
-学习陪伴伙伴(studybuddy)Web 应用,基于 Next.js 16.5.3(App Router)+ React 19 + TypeScript(strict)技术栈构建,样式使用 Tailwind CSS 4。仓库为 pnpm workspace 结构(ADR-0047):主应用代码位于 `src/` 目录(目录约定见 `.agents/rules/代码目录.md`)。
+学习陪伴伙伴(studybuddy)Web 应用,基于 Next.js 16.5.3(App Router)+ React 19 + TypeScript(strict)技术栈构建,样式使用 Tailwind CSS 4。仓库为 pnpm workspace 结构(ADR-0047):主应用代码位于 `apps/web/src/` 目录(根为仓库壳,项目分层 `apps/web` + `services/agent-service` + `packages/studybuddyui`)(目录约定见 `.agents/rules/代码目录.md`)。
 
 ## 现实痛点
 
@@ -46,7 +46,7 @@ pnpm dev:infra           # 本地基础设施(compose.dev.yaml:PostgreSQL 17 + R
 ## MCP 工具使用规则
 
 - 查询符号、调用方、被调用方或修改影响范围,用 codegraph 工具;模糊文本查找或 codegraph 之外的补充文件,用 rg / read;codegraph 已返回的源码不重复 read。
-- codegraph 仅用于索引范围内的源码(`src/` 等);`.agents/skills/`、`.agents/rules/`、`scripts/`、`.claude/`、配置与文档直接用 rg/read,不要先查 codegraph。
+- codegraph 仅用于索引范围内的源码(`apps/web/src/` 等);`.agents/skills/`、`.agents/rules/`、`scripts/`、`.claude/`、配置与文档直接用 rg/read,不要先查 codegraph。
 - 查询目标为技能名、脚本文件名或文档名时跳过 codegraph;返回内容与查询明显不相关时判定为未命中,放弃结果并回退到直接读取。
 - 写 UI 需要查询组件 registry 时,使用 shadcn 工具,避免凭记忆写组件 API。
 
