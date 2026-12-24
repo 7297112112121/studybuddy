@@ -90,3 +90,10 @@ export async function requestEntryDelete(entryId: string): Promise<void> {
 export async function requestExport(): Promise<ExportResult> {
   return unwrap<ExportResult>(await fetch("/api/exports", { method: "POST" }));
 }
+
+/** CLI 令牌签发写:POST /api/auth/token(会话认证);明文仅本次响应返回(D-03) */
+export async function requestIssueCliToken(): Promise<{ token: string }> {
+  return unwrap<{ token: string }>(
+    await fetch("/api/auth/token", { method: "POST" }),
+  );
+}

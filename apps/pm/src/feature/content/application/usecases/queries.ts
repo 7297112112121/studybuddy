@@ -2,7 +2,7 @@
  * 内容域读用例(D-02):直调 db,数据流不变。
  * 列表排除 deleted(BR-02);详情含全部组成文件;deleted 详情按不存在处理。
  */
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { db } from "@/config/db";
 import { file, entry } from "@/db/schema";
@@ -12,6 +12,7 @@ import type {
   EntryDetail,
   EntryDir,
   EntryView,
+  SyncPullSnapshot,
 } from "@/feature/content/validation";
 
 /** 列出纳管内容项(active 过滤,C-04/BR-02),可按目录过滤 */
@@ -72,6 +73,47 @@ export async function getEntry(
       path: f.path,
       content: f.content,
       updatedAt: f.updatedAt.toISOString(),
+    })),
+  };
+}
+
+/**
+ * CLI 全量拉取读用例(ITEM-3,D-01/BR-04):全部 active 聚合及组成文件,
+ * 供 sync/pull 端点组装投影快照;deleted 不出现,响应体积基线记录(BR-09)。
+ */
+export async function listAllActive(): Promise<SyncPullSnapshot> {
+  const entryRows = await db
+    .select()
+    .from(entry)
+    .where(eq(entry.status, "active"));
+  if (entryRows.length === 0) {
+    return { entries: [] };
+  }
+  const fileRows = await db
+    .select({
+      entryId: file.entryId,
+      path: file.path,
+      content: file.content,
+    })
+    .from(file)
+    .where(
+      inArray(
+        file.entryId,
+        entryRows.map((row) => row.id),
+      ),
+    );
+  const filesByEntry = new Map<string, { path: string; content: string }[]>();
+  for (const row of fileRows) {
+    const bucket = filesByEntry.get(row.entryId) ?? [];
+    bucket.push({ path: row.path, content: row.content });
+    filesByEntry.set(row.entryId, bucket);
+  }
+  return {
+    entries: entryRows.map((row) => ({
+      dir: row.dir as EntryDir,
+      name: row.name,
+      version: row.version,
+      files: filesByEntry.get(row.id) ?? [],
     })),
   };
 }

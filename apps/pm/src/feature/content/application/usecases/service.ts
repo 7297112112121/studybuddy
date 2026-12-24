@@ -21,6 +21,7 @@ import {
   type EntryDetail,
   type EntryView,
   type ExportResult,
+  type SyncCommitInput,
 } from "@/feature/content/validation";
 
 /** 审计动作词汇(EV-01~03) */
@@ -265,4 +266,28 @@ async function removeOrphans(
       await rm(full);
     }
   }
+}
+
+/**
+ * CLI 逐文件提交(ITEM-3,D-02/BR-02/BR-07):按 (dir,name) 定位 active 聚合
+ * 后走既有 saveEntry 写链(版本戳并发+审计零重建);聚合不存在按 NOT_FOUND
+ * 归一(引导管理端先建 entry),冲突与校验错误沿 saveEntry 语义向上。
+ */
+export async function commitFile(
+  userId: string,
+  input: SyncCommitInput,
+): Promise<EntryView> {
+  const rows = await db
+    .select()
+    .from(entry)
+    .where(and(eq(entry.dir, input.dir), eq(entry.name, input.name)));
+  const current = rows[0];
+  if (!current || current.status === "deleted") {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  return saveEntry(userId, current.id, {
+    path: input.path,
+    content: input.content,
+    version: input.version,
+  });
 }

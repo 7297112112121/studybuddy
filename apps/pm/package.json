@@ -4,12 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "cli": "node cli/pm.mjs",
     "build": "next build",
     "type-check": "next typegen && tsc --noEmit",
     "lint": "biome lint",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "test": "vitest run",
+    "test:endpoint": "vitest run -c vitest.config.endpoint.mts",
     "test:watch": "vitest",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"

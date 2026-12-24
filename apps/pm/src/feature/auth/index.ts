@@ -2,6 +2,8 @@
 export {
   getCurrentSession,
   registerAccount,
+  issueToken,
+  verifyToken,
   type PmAuthSession,
 } from "./application/usecases/service";
 export {
