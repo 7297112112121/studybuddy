@@ -22,3 +22,13 @@ export function jsonRequest(
 export function uniqueSuffix(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
+
+/** 编号类型前缀唯一造号:BR-03 限定大写字母 2-10,取 6 随机大写字母。 */
+export function uniqueTypeKey(): string {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  let key = "";
+  for (let i = 0; i < 6; i += 1) {
+    key += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return key;
+}
