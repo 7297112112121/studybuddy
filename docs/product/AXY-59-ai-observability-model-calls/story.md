@@ -2,6 +2,11 @@
 title: AXY-59 AI 可观测：模型调用上下文查看
 description: 管理员在管理端按会话查看全部模型调用的完整上下文与输出，为上下文工程提供判断依据
 sidebar_position: 61
+status: approved
+depends: []
+epic: observability
+priority: P1
+points: 8
 ---
 
 # 用户故事

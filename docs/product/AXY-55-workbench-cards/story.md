@@ -2,6 +2,11 @@
 title: AXY-55 可定制工作台卡片
 description: 工作台按需要摆放功能卡片，新账号自带今日安排、最近课堂、推荐练习三张默认卡片，摆放随账号保存
 sidebar_position: 57
+status: approved
+depends: []
+epic: workbench
+priority: P1
+points: 5
 ---
 
 # 用户故事

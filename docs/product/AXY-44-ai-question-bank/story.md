@@ -2,6 +2,11 @@
 title: AXY-44 AI 出题入库
 description: AI 贴资料或凭科目章节出期末复习题，自动存进学生题库
 sidebar_position: 46
+status: approved
+depends: [AXY-43, AXY-8]
+epic: quiz
+priority: P1
+points: 5
 ---
 
 # 用户故事

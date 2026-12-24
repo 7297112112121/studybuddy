@@ -2,6 +2,11 @@
 title: AXY-56 工作台课堂代码阅读
 description: 在工作台加一张课堂代码卡片，只读查看上次打开的代码，要运行就一键回到我的课堂
 sidebar_position: 58
+status: approved
+depends: [AXY-55]
+epic: workbench
+priority: P2
+points: 3
 ---
 
 # 用户故事

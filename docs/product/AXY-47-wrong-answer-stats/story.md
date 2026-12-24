@@ -2,6 +2,11 @@
 title: AXY-47 错题统计
 description: 学生回看错题清单与各章节薄弱点分布
 sidebar_position: 49
+status: approved
+depends: [AXY-45, AXY-46]
+epic: quiz
+priority: P1
+points: 3
 ---
 
 # 用户故事

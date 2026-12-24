@@ -2,6 +2,11 @@
 title: AXY-49 管理员配置全站默认背景与动画开关
 description: 管理员在管理中心切换全站默认背景并控制背景动画默认是否播放
 sidebar_position: 51
+status: approved
+depends: [AXY-48]
+epic: background
+priority: P1
+points: 2
 ---
 
 # 用户故事

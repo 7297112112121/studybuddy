@@ -2,6 +2,11 @@
 title: AXY-43 对话传文档
 description: 学生在 AI 对话里上传课程文档，AI 读了内容参与讨论
 sidebar_position: 45
+status: approved
+depends: [AXY-8]
+epic: chat
+priority: P1
+points: 3
 ---
 
 # 用户故事

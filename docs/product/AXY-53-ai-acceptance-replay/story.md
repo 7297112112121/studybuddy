@@ -2,6 +2,11 @@
 title: AXY-53 AI 功能验收录制回放与诊断闭环
 description: 一次真实调用录制、离线确定复现与自检、凭本机诊断材料定位 AI 功能问题
 sidebar_position: 55
+status: approved
+depends: []
+epic: devtools
+priority: P1
+points: 8
 ---
 
 # 用户故事

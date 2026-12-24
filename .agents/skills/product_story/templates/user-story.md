@@ -2,14 +2,17 @@
 title: <AXY-编号> <特性名>
 description: <一句话功能概述>
 sidebar_position: <序号，十位递增>
+status: draft
+depends: []
+epic: <主题域 kebab-case，如 auth/calendar/agent>
+priority: <P0/P1/P2>
+points: <故事点>
 ---
 
 # 用户故事
 
 | 编号 | AXY-<N> | 优先级 | <P0/P1/P2> | 故事点 | <估值> |
 | ---- | ------- | ------ | ---------- | ------ | ------ |
-
-> 编号顺延取号（数据来源 TaskView 任务管理，`node scripts/taskview/numbering.mjs next-id AXY` 取 max+1），技能与 AI 不得复用编号；落盘路径 `docs/product/AXY-<N>-<slug>/story.md`。
 
 **状态**：草案 → 已批准（YYYY-MM-DD，DOR 自检通过）
 
@@ -27,8 +30,6 @@ sidebar_position: <序号，十位递增>
 
 1. **给定** <前置状态，含具体数据>；**当** <用户动作>；**则** <界面可观察的结果，含文案与数值>
 2. **给定** <边界情形：空态 / 异常 / 并发修改等>；**当** <用户动作>；**则** <可观察的结果>
-
-> 语言纪律：故事陈述与验收标准禁用实现层技术词汇（路由、API、接口、数据库、缓存、组件等），一律改写为用户可感知的界面结果；判定方法见 product_story 技能 SKILL.md 3.5。
 
 ## 完成定义（DoD）
 

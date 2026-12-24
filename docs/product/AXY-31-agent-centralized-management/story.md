@@ -2,6 +2,11 @@
 title: AXY-31 agent 集中管理
 description: 管理员在管理面板集中完成 agent 的创建、配置、发布与删除,用户只使用已发布的 agent
 sidebar_position: 70
+status: approved
+depends: []
+epic: agent
+priority: P1
+points: 8
 ---
 
 # 用户故事

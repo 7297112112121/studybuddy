@@ -2,6 +2,11 @@
 title: AXY-66 系统预定义 agent 更新确认覆盖
 description: 系统预定义配置与已添加实例不一致时显示更新标识，管理员经确认弹窗后以系统配置覆盖当前配置
 sidebar_position: 67
+status: approved
+depends: [AXY-65]
+epic: agent
+priority: P1
+points: 5
 ---
 
 # 用户故事

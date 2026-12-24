@@ -2,6 +2,11 @@
 title: AXY-36 我的课堂编辑器
 description: 顶部菜单进入的代码编辑区，多语言高亮/自动缩进，单一草稿保存于账号
 sidebar_position: 93
+status: approved
+depends: []
+epic: classroom
+priority: P2
+points: 3
 ---
 
 # 用户故事
