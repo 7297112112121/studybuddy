@@ -35,7 +35,7 @@ fi
 git rev-parse --verify --quiet "$base_ref^{commit}" >/dev/null || base_ref="$base"
 git rev-parse --verify --quiet "$base_ref^{commit}" >/dev/null || die "基分支引用不存在:$base_ref"
 
-changed=$(git diff --name-only "$base_ref...HEAD" || true)
+changed=$(git diff --name-only --diff-filter=d "$base_ref...HEAD" || true)
 added=$(git diff --name-only --diff-filter=A "$base_ref...HEAD" || true)
 modified_tests=$(git diff --name-only --diff-filter=AM "$base_ref...HEAD" -- tests/ || true)
 
