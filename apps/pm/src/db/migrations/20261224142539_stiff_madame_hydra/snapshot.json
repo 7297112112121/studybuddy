@@ -3,45 +3,27 @@
   "version": "9",
   "dialect": "postgres",
   "id": "5605e69f-8791-4be3-934d-337541a092c2",
-  "prevIds": [
-    "fc304c0c-b700-4a8f-bf23-bb490de5b9c4"
-  ],
+  "prevIds": ["fc304c0c-b700-4a8f-bf23-bb490de5b9c4"],
   "footprints": [
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "session",
-        "ip_address"
-      ],
+      "statementTarget": ["column", "public", "session", "ip_address"],
       "writes": [
         "s|col|public.session.ip_address",
         "n|col|public.session.ip_address",
         "e|col|public.session.ip_address"
       ],
-      "reads": [
-        "n|tbl|public.session",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.session", "n|sch|public"]
     },
     {
       "statementType": "add_column",
-      "statementTarget": [
-        "column",
-        "public",
-        "session",
-        "user_agent"
-      ],
+      "statementTarget": ["column", "public", "session", "user_agent"],
       "writes": [
         "s|col|public.session.user_agent",
         "n|col|public.session.user_agent",
         "e|col|public.session.user_agent"
       ],
-      "reads": [
-        "n|tbl|public.session",
-        "n|sch|public"
-      ]
+      "reads": ["n|tbl|public.session", "n|sch|public"]
     }
   ],
   "deltas": [

@@ -21,8 +21,7 @@ export default defineConfig({
       // better-auth 1.7 无 secret 时 betterAuth() 直接抛错;单测导入图
       // 经 barrel 触达 auth 实例,此处注入测试值兜底(对齐接口轨兜底形态)
       BETTER_AUTH_SECRET:
-        process.env.BETTER_AUTH_SECRET ??
-        "unit-test-secret-0123456789abcdef",
+        process.env.BETTER_AUTH_SECRET ?? "unit-test-secret-0123456789abcdef",
       BETTER_AUTH_URL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
     },
   },

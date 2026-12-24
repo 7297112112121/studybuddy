@@ -18,9 +18,11 @@ export default defineConfig({
     globalSetup: ["tests/endpoint/global-setup.ts"],
     env: {
       DATABASE_URL:
-        process.env.DATABASE_URL ?? "postgresql://studybuddy:studybuddy@localhost:5432/pm",
+        process.env.DATABASE_URL ??
+        "postgresql://studybuddy:studybuddy@localhost:5432/pm",
       BETTER_AUTH_SECRET:
-        process.env.BETTER_AUTH_SECRET ?? "integration-test-secret-0123456789abcdef",
+        process.env.BETTER_AUTH_SECRET ??
+        "integration-test-secret-0123456789abcdef",
       BETTER_AUTH_URL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
     },
   },

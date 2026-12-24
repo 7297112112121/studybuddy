@@ -3,51 +3,33 @@
   "version": "9",
   "dialect": "postgres",
   "id": "fc304c0c-b700-4a8f-bf23-bb490de5b9c4",
-  "prevIds": [
-    "00000000-0000-0000-0000-000000000000"
-  ],
+  "prevIds": ["00000000-0000-0000-0000-000000000000"],
   "footprints": [
     {
       "statementType": "create_enum",
-      "statementTarget": [
-        "enum",
-        "public",
-        "entry_status"
-      ],
+      "statementTarget": ["enum", "public", "entry_status"],
       "writes": [
         "s|enum|public.entry_status",
         "n|enum|public.entry_status",
         "e|enum|public.entry_status",
         "n|type|public.entry_status"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_enum",
-      "statementTarget": [
-        "enum",
-        "public",
-        "entry_type"
-      ],
+      "statementTarget": ["enum", "public", "entry_type"],
       "writes": [
         "s|enum|public.entry_type",
         "n|enum|public.entry_type",
         "e|enum|public.entry_type",
         "n|type|public.entry_type"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "account"
-      ],
+      "statementTarget": ["table", "public", "account"],
       "writes": [
         "s|tbl|public.account",
         "n|tbl|public.account",
@@ -56,17 +38,11 @@
         "n|type|public.account",
         "n|rel|public.account_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "session"
-      ],
+      "statementTarget": ["table", "public", "session"],
       "writes": [
         "s|tbl|public.session",
         "n|tbl|public.session",
@@ -75,17 +51,11 @@
         "n|type|public.session",
         "n|rel|public.session_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "user"
-      ],
+      "statementTarget": ["table", "public", "user"],
       "writes": [
         "s|tbl|public.user",
         "n|tbl|public.user",
@@ -94,17 +64,11 @@
         "n|type|public.user",
         "n|rel|public.user_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "verification"
-      ],
+      "statementTarget": ["table", "public", "verification"],
       "writes": [
         "s|tbl|public.verification",
         "n|tbl|public.verification",
@@ -113,17 +77,11 @@
         "n|type|public.verification",
         "n|rel|public.verification_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "audit_log"
-      ],
+      "statementTarget": ["table", "public", "audit_log"],
       "writes": [
         "s|tbl|public.audit_log",
         "n|tbl|public.audit_log",
@@ -132,17 +90,11 @@
         "n|type|public.audit_log",
         "n|rel|public.audit_log_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "entry"
-      ],
+      "statementTarget": ["table", "public", "entry"],
       "writes": [
         "s|tbl|public.entry",
         "n|tbl|public.entry",
@@ -159,11 +111,7 @@
     },
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "file"
-      ],
+      "statementTarget": ["table", "public", "file"],
       "writes": [
         "s|tbl|public.file",
         "n|tbl|public.file",
@@ -172,18 +120,11 @@
         "n|type|public.file",
         "n|rel|public.file_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "account",
-        "account_user_id"
-      ],
+      "statementTarget": ["index", "public", "account", "account_user_id"],
       "writes": [
         "s|idx|public.account_user_id",
         "n|idx|public.account_user_id",
@@ -198,12 +139,7 @@
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "session",
-        "session_token"
-      ],
+      "statementTarget": ["index", "public", "session", "session_token"],
       "writes": [
         "s|idx|public.session_token",
         "n|idx|public.session_token",
@@ -218,12 +154,7 @@
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "user",
-        "user_username"
-      ],
+      "statementTarget": ["index", "public", "user", "user_username"],
       "writes": [
         "s|idx|public.user_username",
         "n|idx|public.user_username",
@@ -238,12 +169,7 @@
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "entry",
-        "entry_dir_name"
-      ],
+      "statementTarget": ["index", "public", "entry", "entry_dir_name"],
       "writes": [
         "s|idx|public.entry_dir_name",
         "n|idx|public.entry_dir_name",
@@ -259,12 +185,7 @@
     },
     {
       "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "file",
-        "file_entry_path"
-      ],
+      "statementTarget": ["index", "public", "file", "file_entry_path"],
       "writes": [
         "s|idx|public.file_entry_path",
         "n|idx|public.file_entry_path",
@@ -280,11 +201,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "account"
-      ],
+      "statementTarget": ["table", "public", "account"],
       "writes": [
         "s|fk|public.account.account_user_id_user_id_fkey",
         "n|fk|public.account.account_user_id_user_id_fkey",
@@ -303,11 +220,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "session"
-      ],
+      "statementTarget": ["table", "public", "session"],
       "writes": [
         "s|fk|public.session.session_user_id_user_id_fkey",
         "n|fk|public.session.session_user_id_user_id_fkey",
@@ -326,11 +239,7 @@
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "file"
-      ],
+      "statementTarget": ["table", "public", "file"],
       "writes": [
         "s|fk|public.file.file_entry_id_entry_id_fkey",
         "n|fk|public.file.file_entry_id_entry_id_fkey",
@@ -394,19 +303,13 @@
     {
       "schema": "public",
       "name": "entry_status",
-      "values": [
-        "active",
-        "deleted"
-      ],
+      "values": ["active", "deleted"],
       "entityType": "enums"
     },
     {
       "schema": "public",
       "name": "entry_type",
-      "values": [
-        "doc",
-        "package"
-      ],
+      "values": ["doc", "package"],
       "entityType": "enums"
     },
     {
@@ -1105,14 +1008,10 @@
       "table": "account",
       "name": "account_user_id_user_id_fkey",
       "nameExplicit": false,
-      "columns": [
-        "user_id"
-      ],
+      "columns": ["user_id"],
       "schemaTo": "public",
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -1122,14 +1021,10 @@
       "table": "session",
       "name": "session_user_id_user_id_fkey",
       "nameExplicit": false,
-      "columns": [
-        "user_id"
-      ],
+      "columns": ["user_id"],
       "schemaTo": "public",
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -1139,14 +1034,10 @@
       "table": "file",
       "name": "file_entry_id_entry_id_fkey",
       "nameExplicit": false,
-      "columns": [
-        "entry_id"
-      ],
+      "columns": ["entry_id"],
       "schemaTo": "public",
       "tableTo": "entry",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "entityType": "fks"
@@ -1155,9 +1046,7 @@
       "schema": "public",
       "table": "account",
       "name": "account_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "entityType": "pks"
     },
@@ -1165,9 +1054,7 @@
       "schema": "public",
       "table": "session",
       "name": "session_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "entityType": "pks"
     },
@@ -1175,9 +1062,7 @@
       "schema": "public",
       "table": "user",
       "name": "user_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "entityType": "pks"
     },
@@ -1185,9 +1070,7 @@
       "schema": "public",
       "table": "verification",
       "name": "verification_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "entityType": "pks"
     },
@@ -1195,9 +1078,7 @@
       "schema": "public",
       "table": "audit_log",
       "name": "audit_log_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "entityType": "pks"
     },
@@ -1205,9 +1086,7 @@
       "schema": "public",
       "table": "entry",
       "name": "entry_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "entityType": "pks"
     },
@@ -1215,9 +1094,7 @@
       "schema": "public",
       "table": "file",
       "name": "file_pkey",
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "entityType": "pks"
     }
