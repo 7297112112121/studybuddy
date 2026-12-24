@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 4500",
     "cli": "node cli/pm.mjs",
     "build": "next build",
+    "start": "next start -p 4500",
     "type-check": "next typegen && tsc --noEmit",
     "lint": "biome lint",
     "format": "biome format --write .",
