@@ -30,7 +30,7 @@ pnpm db:migrate          # Drizzle 应用迁移
 pnpm dev:infra           # 本地基础设施(compose.dev.yaml:PostgreSQL 17 + Redis 7,凭据 studybuddy/studybuddy)
 ```
 
-本地前置:`.env` 从 `.env.example` 复制并填入 `BETTER_AUTH_SECRET`;CI(`.github/workflows/ci.yml`)以 services 容器提供同款 PG/Redis。
+本地前置:`.env` 从 `apps/web/.env.example` 复制至 `apps/web/`并填入 `BETTER_AUTH_SECRET`;CI(`.github/workflows/ci.yml`)以 services 容器提供同款 PG/Redis。
 
 ## Git 与版本约定
 
