@@ -1,12 +1,12 @@
 {
-  "source": "origin/ai-state (frozen at CHORE-15 cutover, 2026-12-24)",
+  "source": "origin/ai-state (frozen at CHORE-15 cutover, 2026-12-24); post-cutover maxes absorbed at CHORE-22 work-item prune (2026-12-24): CHORE 20, DOC 34, FIX 21",
   "max": {
-    "AXY": 67,
-    "FIX": 20,
+    "AXY": 69,
+    "FIX": 21,
     "REF": 7,
     "PERF": 0,
-    "CHORE": 15,
-    "DOC": 32,
+    "CHORE": 20,
+    "DOC": 34,
     "SKILL": 36,
     "CI": 12,
     "UI": 4
