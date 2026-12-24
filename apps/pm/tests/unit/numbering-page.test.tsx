@@ -10,6 +10,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -127,7 +128,7 @@ describe("编号管理页", () => {
       okResponse({ ok: true, data: { baselineMax: 42 } }),
     );
     render(<NumberingPageClient />);
-    const inputs = screen.getAllByLabelText("基线");
+    const inputs = screen.getAllByLabelText("基线数值");
     fireEvent.change(inputs[0], { target: { value: "42" } });
     fireEvent.click(screen.getAllByRole("button", { name: "保存基线" })[0]);
     await waitFor(() => expect(fetchStub).toHaveBeenCalled());
@@ -138,15 +139,16 @@ describe("编号管理页", () => {
   });
 
   it("N-05c 删除:确认弹窗后 DELETE 软删端点", async () => {
-    const confirmStub = vi.fn(() => true);
-    vi.stubGlobal("confirm", confirmStub);
     fetchStub.mockResolvedValue(okResponse({ ok: true }));
     render(<NumberingPageClient />);
     fireEvent.click(screen.getAllByRole("button", { name: "删除" })[0]);
+    // UI-5 改版:确认弹窗为 AlertDialog,弹窗内确认按钮同名「删除」,取弹窗内那颗
+    const confirmButton = await screen
+      .findByRole("alertdialog")
+      .then((dialog) => within(dialog).getByRole("button", { name: "删除" }));
+    fireEvent.click(confirmButton);
     await waitFor(() => expect(fetchStub).toHaveBeenCalled());
-    expect(confirmStub).toHaveBeenCalled();
     expect(fetchStub.mock.calls[0][0]).toBe("/api/numbering/types/t-user");
     expect(fetchStub.mock.calls[0][1].method).toBe("DELETE");
-    vi.unstubAllGlobals();
   });
 });
