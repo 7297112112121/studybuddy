@@ -2,6 +2,11 @@
 title: AXY-63 日程课表
 description: 新建日程弹窗新增「课表」分类，可上传教务 PDF 课表或逐门手动输入课程，一次生成整学期重复课程日程
 sidebar_position: 65
+status: approved
+depends: [AXY-22, AXY-23, AXY-34, AXY-52]
+epic: calendar
+priority: P1
+points: 8
 ---
 
 # 用户故事

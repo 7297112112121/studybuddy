@@ -2,6 +2,11 @@
 title: AXY-42 交互式运行
 description: 程序运行中给程序输入内容并继续看到输出，像刷题平台那样练交互程序
 sidebar_position: 99
+status: approved
+depends: [AXY-38]
+epic: classroom
+priority: P2
+points: 2
 ---
 
 # 用户故事

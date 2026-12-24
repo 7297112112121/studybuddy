@@ -2,6 +2,11 @@
 title: AXY-41 计划 AI 助手
 description: 对话中让 AI 创建/修改/删除计划并收纳日程，页面即时可见更新
 sidebar_position: 96
+status: approved
+depends: [AXY-40]
+epic: calendar
+priority: P1
+points: 2
 ---
 
 # 用户故事

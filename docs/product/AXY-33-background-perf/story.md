@@ -2,6 +2,11 @@
 title: AXY-33 背景动画性能修复
 description: 消除全站背景动画造成的页面与输入卡顿
 sidebar_position: 90
+status: approved
+depends: []
+epic: background
+priority: P0
+points: 1
 ---
 
 # 用户故事

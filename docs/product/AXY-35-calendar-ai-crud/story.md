@@ -2,6 +2,11 @@
 title: AXY-35 日程 AI 助手增删改
 description: 对话中让 AI 创建/修改/删除日程，页面即时可见更新，工具组整体启停
 sidebar_position: 92
+status: approved
+depends: []
+epic: calendar
+priority: P1
+points: 3
 ---
 
 # 用户故事

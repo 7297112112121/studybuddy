@@ -2,6 +2,11 @@
 title: AXY-58 产品 agent 联网搜索
 description: 管理员按 agent 开启联网搜索，学生请教技术问题时 agent 自动搜索教程、读取文章并附来源作答
 sidebar_position: 60
+status: approved
+depends: [AXY-31]
+epic: agent
+priority: P1
+points: 8
 ---
 
 # 用户故事

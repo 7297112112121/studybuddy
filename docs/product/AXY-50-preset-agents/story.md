@@ -2,6 +2,11 @@
 title: AXY-50 系统预定义 agent
 description: 管理员将随部署自带的预定义 agent 一键添加进自己的列表,发布后与普通 agent 无差别
 sidebar_position: 52
+status: approved
+depends: [AXY-31]
+epic: agent
+priority: P1
+points: 5
 ---
 
 # 用户故事

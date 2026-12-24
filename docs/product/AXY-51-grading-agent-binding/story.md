@@ -2,6 +2,11 @@
 title: AXY-51 批改业务绑定
 description: 管理员为批改业务绑定一个已发布 agent 并可随时切换,批改一律按绑定的 agent 执行
 sidebar_position: 53
+status: approved
+depends: []
+epic: agent
+priority: P1
+points: 8
 ---
 
 # 用户故事

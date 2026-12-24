@@ -2,6 +2,11 @@
 title: AXY-40 日程与计划
 description: 把互相关联的日程串成线性计划并收纳散落日程，一屏纵览全程
 sidebar_position: 95
+status: approved
+depends: []
+epic: calendar
+priority: P1
+points: 3
 ---
 
 # 用户故事

@@ -2,6 +2,11 @@
 title: AXY-34 日程表单与入口调整
 description: 日程支持不带时间，新建/编辑入口收敛到标题按钮与周视图色块
 sidebar_position: 91
+status: approved
+depends: []
+epic: calendar
+priority: P1
+points: 2
 ---
 
 # 用户故事

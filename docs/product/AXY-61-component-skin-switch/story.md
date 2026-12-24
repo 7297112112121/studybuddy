@@ -2,6 +2,11 @@
 title: AXY-61 全站界面风格独立切换（极简白）
 description: 管理员在管理中心单独切换全站界面风格（毛玻璃 / 极简白），与背景互不影响
 sidebar_position: 63
+status: approved
+depends: []
+epic: theming
+priority: P1
+points: 3
 ---
 
 # 用户故事

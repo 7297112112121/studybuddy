@@ -2,6 +2,11 @@
 title: AXY-57 产品 agent 长期记忆
 description: 管理员按 agent 开关长期记忆，开启的 agent 记得学生聊过的细节并在之后自然接上
 sidebar_position: 59
+status: approved
+depends: [AXY-31]
+epic: agent
+priority: P1
+points: 8
 ---
 
 # 用户故事

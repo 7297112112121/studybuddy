@@ -2,6 +2,11 @@
 title: AXY-38 课堂代码运行
 description: 在"我的课堂"一键运行正在写的代码，看到输出与报错
 sidebar_position: 97
+status: approved
+depends: [AXY-37]
+epic: classroom
+priority: P2
+points: 3
 ---
 
 # 用户故事
