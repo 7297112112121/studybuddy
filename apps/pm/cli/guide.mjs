@@ -15,7 +15,7 @@ export function missingConfigGuide(command) {
     "获取步骤:",
     "  1. 打开管理端并登录;",
     "  2. 在内容列表页「CLI 令牌」区块生成令牌(明文仅显示一次);",
-    "  3. 运行:pnpm --filter pm cli -- config --server-url <服务地址> --token <令牌>",
+    "  3. 运行:pnpm --filter pm cli config --server-url <服务地址> --token <令牌>",
     "     之后重新运行本命令。",
   ].join("\n");
 }

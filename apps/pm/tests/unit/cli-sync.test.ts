@@ -19,7 +19,26 @@ import { link } from "../../cli/link.mjs";
 
 describe("CLI 配置与引导(BR-03/AC-5)", () => {
   it("配置缺失返回 null 而不抛(引导归 guide)", async () => {
-    await expect(loadConfig()).resolves.toBeNull();
+    // 环境隔离:本机真实配置(验收走查会写入)临时移开,断言语义不变
+    const { access, rename } = await import("node:fs/promises");
+    const { homedir } = await import("node:os");
+    const realConfig = join(homedir(), ".studybuddy", ".pm", "config.json");
+    const exists = await access(realConfig).then(
+      () => true,
+      () => false,
+    );
+    let moved: string | null = null;
+    if (exists) {
+      moved = `${realConfig}.test-bak`;
+      await rename(realConfig, moved);
+    }
+    try {
+      await expect(loadConfig()).resolves.toBeNull();
+    } finally {
+      if (moved) {
+        await rename(moved, realConfig);
+      }
+    }
   });
 
   it("缺失引导含子命令名、配置路径、字段与获取步骤", () => {

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * PM CLI 入口(ITEM-3,D-06):`pnpm --filter pm cli -- <command>`。
+ * PM CLI 入口(ITEM-3,D-06):`pnpm --filter pm cli <command>`。
  * 子命令:pull / commit / link / config;配置缺失或令牌无效一律走引导
  * (BR-03/BR-05),不输出堆栈。
  */
 import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { resolve } from "node:path";
 
 import { loadConfig, saveConfig } from "./config.mjs";
 import { invalidTokenGuide, missingConfigGuide } from "./guide.mjs";
@@ -13,20 +13,21 @@ import { commit } from "./sync-commit.mjs";
 import { pull } from "./sync-pull.mjs";
 
 const USAGE = [
-  "用法:pnpm --filter pm cli -- <command>",
+  "用法:pnpm --filter pm cli <command>",
   "  config --server-url <地址> --token <令牌>  写入配置",
   "  pull                                       拉取全部纳管文件",
   "  commit                                     提交本地改动",
   "  link                                       工作树软链主树投影",
 ].join("\n");
 
-/** git 仓库公共目录(工作树反查主树根)。 */
+/** git 仓库公共目录(工作树反查主树根);resolve 而非 join——
+ * common-dir 可能返回绝对路径(如 C:/...),join 不重置盘符会拼出 <wt>\C:\...(AC-4 验收缺陷)。 */
 function mainTreeRoot(cwd) {
   const common = execFileSync("git", ["rev-parse", "--git-common-dir"], {
     cwd,
     encoding: "utf8",
   }).trim();
-  return join(cwd, common, "..");
+  return resolve(cwd, common, "..");
 }
 
 /** 结果摘要输出:逐文件一行,收尾汇总。 */
