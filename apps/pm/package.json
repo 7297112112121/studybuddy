@@ -6,6 +6,7 @@
     "dev": "next dev",
     "cli": "node cli/pm.mjs",
     "build": "next build",
+    "start": "next start",
     "type-check": "next typegen && tsc --noEmit",
     "lint": "biome lint",
     "format": "biome format --write .",
