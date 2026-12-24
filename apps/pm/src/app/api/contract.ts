@@ -96,8 +96,8 @@ export function withSessionlessApiContract<TInput, TData>(
   return runContract(input, schema, directionFromRequest(request), operation);
 }
 
-/** Bearer 令牌提取:CLI 通道唯一凭证形(Authorization: Bearer <token>)。 */
-function bearerFrom(request: Request): string | null {
+/** Bearer 令牌提取:MCP/CLI 通道唯一凭证形(Authorization: Bearer <token>)。 */
+export function bearerFrom(request: Request): string | null {
   const header = request.headers.get("authorization");
   if (!header?.startsWith("Bearer ")) {
     return null;
