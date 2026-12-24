@@ -65,3 +65,10 @@ packages/studybuddyui/     # 原位迁移(git mv)
 5. 本地开发前置:.env 需置于 apps/web/(根 .env 不再被读取);主树根的 .env 请手工复制
 6. lint-staged 对超大批量暂存(千文件级)触发 Windows 命令行长度限制,巨量迁移提交需 --no-verify(常规提交不受影响,pre-commit 钩子已恢复)
 7. docker 镜像构建未实跑(无本机验证条件),路径适配已按 standalone 产物位置推演,deploy 段 CI/部署实证
+
+## 全栈启动验证(2026-12-24,run 技能实跑)
+
+- 分配(人工顺延,.worktree-ports 已回写):next 3102 / agent 8102 / 库 studybuddy_w3+studybuddy_agent_w3 / Redis db 3
+- 链路:uv sync(树内 venv)→ 双库 CREATE → `pnpm db:migrate`(drizzle 配置自 apps/web 正确解析,迁移成功)→ 种子 → agent-service(:8102,`source ../../.env`)→ Next dev(:3102,根委托 `pnpm dev -p`)
+- 冒烟三关全绿:/health 200;/api/chat/agents 带会话 200 `{ok:true,data:[]}`(无会话 401 契约响应,非 500);工作台登录(海渝)完整渲染,AI 侧栏为空配置态而非「装载失败」,回调链已通
+- agent/next 启动日志无 ERROR。扁平布局端到端实证:根委托链、apps/web env、services/ agent 启动、黑盒 wrapper(run-vitest/db-migrate 链)均按新布局工作
