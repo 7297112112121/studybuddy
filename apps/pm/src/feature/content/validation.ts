@@ -116,3 +116,25 @@ export type ExportResult = {
   exportedAt: string;
   count: number;
 };
+
+// —— CLI 同步 wire 契约(ITEM-3,D-10) ——
+
+/** POST /api/sync/commit 请求体:按 (dir,name) 定位聚合,携读取时版本戳(BR-02) */
+export const syncCommitInputSchema = z.object({
+  dir: z.enum(ENTRY_DIRS),
+  name: z.string().min(1).max(ENTRY_NAME_MAX).regex(NAME_SAFE_RE),
+  path: z.string().max(PACKAGE_PATH_MAX).refine(isPackageRelativePath),
+  content: z.string(),
+  version: z.number().int().positive(),
+});
+export type SyncCommitInput = z.infer<typeof syncCommitInputSchema>;
+
+/** GET /api/sync/pull 响应:全量 active 聚合投影(BR-04,deleted 不出现) */
+export type SyncPullFile = { path: string; content: string };
+export type SyncPullEntry = {
+  dir: EntryDir;
+  name: string;
+  version: number;
+  files: SyncPullFile[];
+};
+export type SyncPullSnapshot = { entries: SyncPullEntry[] };

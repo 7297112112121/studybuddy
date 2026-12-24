@@ -73,3 +73,15 @@ export const verification = pgTable("verification", {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * CLI 访问令牌(ITEM-3):一用户一行(userId 主键),生成即覆盖旧值
+ * (proposal D-06);仅存 SHA-256 摘要,明文只在签发响应出现一次(C-02)。
+ */
+export const cliToken = pgTable("cli_token", {
+  userId: text()
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  tokenHash: text().notNull(),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});

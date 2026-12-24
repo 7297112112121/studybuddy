@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "cli": "node cli/pm.mjs",
     "build": "next build",
     "type-check": "next typegen && tsc --noEmit",
     "lint": "biome lint",

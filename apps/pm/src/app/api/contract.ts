@@ -7,7 +7,11 @@ import { NextResponse } from "next/server";
 
 import { z } from "zod";
 
-import { getCurrentSession, type PmAuthSession } from "@/feature/auth";
+import {
+  getCurrentSession,
+  verifyToken,
+  type PmAuthSession,
+} from "@/feature/auth";
 import { AUTH_ERROR_STATUS } from "@/feature/auth/error";
 import { logger } from "@/config/logger";
 import {
@@ -87,6 +91,38 @@ export function withSessionlessApiContract<TInput, TData>(
   operation: (input: TInput) => Promise<TData>,
 ): Promise<ApiResult<TData, ContractErrorCode>> {
   return runContract(input, schema, directionFromRequest(request), operation);
+}
+
+/** Bearer 令牌提取:CLI 通道唯一凭证形(Authorization: Bearer <token>)。 */
+function bearerFrom(request: Request): string | null {
+  const header = request.headers.get("authorization");
+  if (!header?.startsWith("Bearer ")) {
+    return null;
+  }
+  const token = header.slice("Bearer ".length).trim();
+  return token.length > 0 ? token : null;
+}
+
+/**
+ * token 认证变体(ITEM-3,BR-05):CLI 端点用,与 cookie 会话并列第三变体。
+ * Bearer 令牌经 verifyToken 换 userId,无效/缺失归一未授权;复验与错误翻译
+ * 走同一契约内核,禁端点各自认证(A-2/C-01)。
+ */
+export async function withTokenApiContract<TInput, TData>(
+  request: Request,
+  input: unknown,
+  schema: z.ZodType<TInput>,
+  operation: (userId: string, input: TInput) => Promise<TData>,
+): Promise<ApiResult<TData, ContractErrorCode>> {
+  const direction = directionFromRequest(request);
+  const bearer = bearerFrom(request);
+  const userId = bearer ? await verifyToken(bearer) : null;
+  if (!userId) {
+    return { ok: false, error: API_ERROR.UNAUTHORIZED };
+  }
+  return runContract(input, schema, direction, (data) =>
+    operation(userId, data),
+  );
 }
 
 /** 契约内核:入参复验、执行与错误翻译,两变体共用。 */
