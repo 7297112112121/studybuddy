@@ -52,6 +52,6 @@ description: 当出现未经结构化的产品想法时使用,将其澄清为用
 
 ## 产出物
 
-- `docs/product/AXY-<N>-<slug>/story.md` — 用户故事（编号顺延取号，数据来源 TaskView 任务管理）
-- `docs/product/index.md` — 用户故事总览表新增一行
+- `docs/<user-story|admin-story>/AXY-<N>-<slug>/story.md` — 用户故事（按 frontmatter role 定侧：student→user-story、admin→admin-story；编号顺延取号，数据来源 TaskView 任务管理）
+- TaskView 任务管理 — 故事总览唯一事实源（mirror-stories.mjs 投影），无独立总览表文件
 - （临时）spike 一次性 HTML — 不入库，看完即弃
