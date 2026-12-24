@@ -37,7 +37,7 @@
     "cn": "^0.5.2",
     "codemirror": "^6.0.2",
     "drizzle-orm": "^1.0.0-rc.5",
-    "ioredis": "^5.11.1",
+    "ioredis": "^6.2.0",
     "lucide-react": "^1.94.0",
     "mammoth": "^1.13.1",
     "next": "16.5.3",
