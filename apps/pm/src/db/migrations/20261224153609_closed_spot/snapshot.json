@@ -3,17 +3,11 @@
   "version": "9",
   "dialect": "postgres",
   "id": "0707f5f3-d52c-4c90-be5e-98d9d47e38cb",
-  "prevIds": [
-    "5605e69f-8791-4be3-934d-337541a092c2"
-  ],
+  "prevIds": ["5605e69f-8791-4be3-934d-337541a092c2"],
   "footprints": [
     {
       "statementType": "create_table",
-      "statementTarget": [
-        "table",
-        "public",
-        "cli_token"
-      ],
+      "statementTarget": ["table", "public", "cli_token"],
       "writes": [
         "s|tbl|public.cli_token",
         "n|tbl|public.cli_token",
@@ -22,17 +16,11 @@
         "n|type|public.cli_token",
         "n|rel|public.cli_token_pkey"
       ],
-      "reads": [
-        "n|sch|public"
-      ]
+      "reads": ["n|sch|public"]
     },
     {
       "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "cli_token"
-      ],
+      "statementTarget": ["table", "public", "cli_token"],
       "writes": [
         "s|fk|public.cli_token.cli_token_user_id_user_id_fkey",
         "n|fk|public.cli_token.cli_token_user_id_user_id_fkey",
@@ -115,14 +103,10 @@
         "table": "cli_token",
         "name": "cli_token_user_id_user_id_fkey",
         "nameExplicit": false,
-        "columns": [
-          "user_id"
-        ],
+        "columns": ["user_id"],
         "schemaTo": "public",
         "tableTo": "user",
-        "columnsTo": [
-          "id"
-        ],
+        "columnsTo": ["id"],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
         "entityType": "fks"
@@ -134,9 +118,7 @@
         "schema": "public",
         "table": "cli_token",
         "name": "cli_token_pkey",
-        "columns": [
-          "user_id"
-        ],
+        "columns": ["user_id"],
         "nameExplicit": false,
         "entityType": "pks"
       }

@@ -30,3 +30,4 @@ export {
 } from "./validation";
 export { ContentListPageClient } from "./presentation/components/ContentListPageClient";
 export { EntryEditorClient } from "./presentation/components/EntryEditorClient";
+export { CliTokenSection } from "./presentation/components/CliTokenSection";
