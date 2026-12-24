@@ -40,12 +40,14 @@ export async function registerAccount(input: {
       password: await hashPassword(input.password),
     });
   } catch (error) {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === PG_UNIQUE_VIOLATION
-    ) {
+    // drizzle 将驱动错误包装在 cause 链上:顶层与 cause 均查 PG 唯一冲突码
+    // (ITEM-3 执行记录:接口轨真库首验暴露,顶层判定漏读包装层)
+    const pgCode = (
+      error as { code?: string; cause?: { code?: string } } | undefined
+    )?.code;
+    const causeCode = (error as { cause?: { code?: string } } | undefined)
+      ?.cause?.code;
+    if (pgCode === PG_UNIQUE_VIOLATION || causeCode === PG_UNIQUE_VIOLATION) {
       throw new ApiError("INVALID_INPUT", {
         username: "auth.error.usernameTaken",
       });
@@ -59,9 +61,17 @@ export type PmAuthSession = {
   user: { id: string; username: string };
 };
 
-/** 会话查询:无有效会话返回 null;查询异常向上抛,由契约切面归一。 */
-export async function getCurrentSession(): Promise<PmAuthSession | null> {
-  const raw = await auth.api.getSession({ headers: await headers() });
+/**
+ * 会话查询:无有效会话返回 null;查询异常向上抛,由契约切面归一。
+ * headers 来源优先取调用方 request(接口轨直调无 next/headers request
+ * scope,ITEM-3 执行记录);无 request 时回退 next/headers(页面侧调用)。
+ */
+export async function getCurrentSession(
+  request?: Request,
+): Promise<PmAuthSession | null> {
+  const raw = await auth.api.getSession({
+    headers: request?.headers ?? (await headers()),
+  });
   if (!raw) {
     return null;
   }

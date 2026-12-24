@@ -69,7 +69,7 @@ export async function withSessionApiContract<TInput, TData>(
   const direction = directionFromRequest(request);
   let session: PmAuthSession | null;
   try {
-    session = await getCurrentSession();
+    session = await getCurrentSession(request);
   } catch (error) {
     logUnexpectedError(error, direction, "session");
     return { ok: false, error: fallbackCode(direction) };

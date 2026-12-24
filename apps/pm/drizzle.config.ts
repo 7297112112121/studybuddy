@@ -7,7 +7,14 @@ export default defineConfig({
   dialect: "postgresql",
   schema: "./src/db/schema.ts",
   out: "./src/db/migrations",
+  // 迁移日志独立 schema(ITEM-3 执行记录:与 apps/web 的 drizzle 日志隔离,
+  // 避免共用 worktree 库时 web 日志被 PM 重放误判)
+  migrations: {
+    schema: "drizzle_pm",
+  },
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgresql://localhost:5432/pm",
+    // PM 独立库(独立数据库裁决):只认 PM_DATABASE_URL;不读 DATABASE_URL
+    // (本机 shell 全局同名变量指向他库,污染回退链——执行记录)
+    url: process.env.PM_DATABASE_URL ?? "postgresql://localhost:5432/pm",
   },
 });

@@ -65,7 +65,7 @@ describe("POST /api/sync/commit", () => {
     const name = `commit_ok_${suffix}`;
     await db.insert(entry).values({
       id: entryId,
-      dir: "docs",
+      dir: "docs/root",
       name,
       type: "doc",
       status: "active",
@@ -81,7 +81,7 @@ describe("POST /api/sync/commit", () => {
     });
 
     const body = await commit(token, {
-      dir: "docs",
+      dir: "docs/root",
       name,
       path: "content.md",
       content: "CLI 提交正文",
@@ -102,7 +102,7 @@ describe("POST /api/sync/commit", () => {
     const suffix = uniqueSuffix();
     await db.insert(entry).values({
       id: `e_cc_${suffix}`,
-      dir: "docs",
+      dir: "docs/root",
       name: `commit_conflict_${suffix}`,
       type: "doc",
       status: "active",
@@ -111,7 +111,7 @@ describe("POST /api/sync/commit", () => {
       updatedBy: "u1",
     });
     const body = await commit(token, {
-      dir: "docs",
+      dir: "docs/root",
       name: `commit_conflict_${suffix}`,
       path: "content.md",
       content: "旧版本",
@@ -124,7 +124,7 @@ describe("POST /api/sync/commit", () => {
   it("(dir,name) 不存在→NOT_FOUND(Boundary-3 引导管理端先建)", async () => {
     const token = await seedTokenUser();
     const body = await commit(token, {
-      dir: "docs",
+      dir: "docs/root",
       name: `commit_missing_${uniqueSuffix()}`,
       path: "content.md",
       content: "x",
