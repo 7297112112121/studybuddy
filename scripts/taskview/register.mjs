@@ -21,6 +21,10 @@ const ALLOWED_VALUE_KEYS = [
 ];
 const ALLOWED_FLAG_KEYS = ["json", "update-note"];
 
+function isTaskViewUnreachable(error) {
+  return String(error?.message ?? "").includes("无法连接 TaskView");
+}
+
 async function main() {
   const { options, positionals } = parseOptions(
     process.argv.slice(2),
@@ -43,47 +47,55 @@ async function main() {
     story = storyToHtml(fs.readFileSync(options.story, "utf8"));
     if (!story.trim()) throw new Error(`故事内容为空:${options.story}`);
   }
-  const ctx = await createContext();
-  const result = await registerTask(ctx, {
-    taskId,
-    slug,
-    dependsOn,
-    branch: options.branch,
-    story,
-    updateNote: options["update-note"] === true,
-    actor,
-  });
-  const task = result.item.task;
-  if (options.json) {
+  // CHORE-23 批准的降级:TaskView 不可达时警告跳过,不阻断建树/收束流程。
+  try {
+    const ctx = await createContext();
+    const result = await registerTask(ctx, {
+      taskId,
+      slug,
+      dependsOn,
+      branch: options.branch,
+      story,
+      updateNote: options["update-note"] === true,
+      actor,
+    });
+    const task = result.item.task;
+    if (options.json) {
+      process.stdout.write(
+        `${JSON.stringify(
+          {
+            action: result.action,
+            task_id: result.item.taskId,
+            taskview_id: Number(task.id),
+            state: result.state,
+            title: result.title,
+            depends_on: result.deps?.deps ?? null,
+          },
+          null,
+          2,
+        )}\n`,
+      );
+      return;
+    }
+    const label =
+      result.action === "created"
+        ? "任务已登记"
+        : result.action === "note-updated"
+          ? "任务描述已更新"
+          : "任务已在册(幂等)";
     process.stdout.write(
-      `${JSON.stringify(
-        {
-          action: result.action,
-          task_id: result.item.taskId,
-          taskview_id: Number(task.id),
-          state: result.state,
-          title: result.title,
-          depends_on: result.deps?.deps ?? null,
-        },
-        null,
-        2,
-      )}\n`,
+      `${label}: ${result.item.taskId} (TaskView #${task.id}, ${result.state})\n`,
     );
-    return;
-  }
-  const label =
-    result.action === "created"
-      ? "任务已登记"
-      : result.action === "note-updated"
-        ? "任务描述已更新"
-        : "任务已在册(幂等)";
-  process.stdout.write(
-    `${label}: ${result.item.taskId} (TaskView #${task.id}, ${result.state})\n`,
-  );
-  process.stdout.write(`标题: ${result.title}\n`);
-  if (result.deps) {
-    process.stdout.write(
-      `依赖: ${result.deps.deps.length > 0 ? result.deps.deps.join(",") : "无"}\n`,
+    process.stdout.write(`标题: ${result.title}\n`);
+    if (result.deps) {
+      process.stdout.write(
+        `依赖: ${result.deps.deps.length > 0 ? result.deps.deps.join(",") : "无"}\n`,
+      );
+    }
+  } catch (error) {
+    if (!isTaskViewUnreachable(error)) throw error;
+    process.stderr.write(
+      `警告:TaskView 不可达,登记降级跳过:${taskId}(pending 未登记,分支占用靠 git worktree list 核对)\n`,
     );
   }
 }
