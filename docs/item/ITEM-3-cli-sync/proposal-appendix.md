@@ -1,8 +1,8 @@
 ---
 title: "Proposal 附录: ITEM-3 CLI 接入"
 description: CLI 拉取/提交/软链/引导的事实、建模与技术可行性
-version: 0.1
-status: draft
+version: 1.0
+status: approved
 related:
   - ./proposal
 normative_language: zh-CN
@@ -16,10 +16,10 @@ normative_language: zh-CN
 
 | # | 内容 | 状态 |
 | - | ---- | ---- |
-| A-1(假设) | CLI 为 node 脚本位,与 apps/pm 同仓同栈(具体落位 design 呈报) | 待确认 |
-| A-2(假设) | 服务端新端点均走统一接口契约切面(同一错误码/会话语义),不开旁路 | 待确认 |
-| A-3(假设) | 拉取投影范围=纳管范围(docs/ 全部 + .agents/rules/ + .agents/skills/),结构与 ITEM-1 导出快照同构(`dir/name.md` 单文件 / `dir/name/包内相对路径` 多文件) | 待确认 |
-| A-4(假设) | AC-2 改动判定基于拉取时记录的本地基线指纹,不读写 git | 待确认 |
+| A-1(假设) | CLI 为 node 脚本位,与 apps/pm 同仓同栈(具体落位 design 呈报) | 已确认(2026-12-24) |
+| A-2(假设) | 服务端新端点均走统一接口契约切面(同一错误码/会话语义),不开旁路 | 已确认(2026-12-24) |
+| A-3(假设) | 拉取投影范围=纳管范围(docs/ 全部 + .agents/rules/ + .agents/skills/),结构与 ITEM-1 导出快照同构(`dir/name.md` 单文件 / `dir/name/包内相对路径` 多文件) | 已确认(2026-12-24) |
+| A-4(假设) | AC-2 改动判定基于拉取时记录的本地基线指纹,不读写 git | 已确认(2026-12-24) |
 | C-1(待澄清) | 拉取通道:直读 API vs 复用导出快照 vs 打包下载 | 已回复(2026-12-24):直读 API → D-01 |
 | C-2(待澄清) | CLI 凭证形态 | 已回复(2026-12-24):服务端签发长期 token,本机配置免重复登录 → D-02 |
 | C-3(待澄清) | 配置文件位置 | 已回复(2026-12-24):`~/.studybuddy/.pm/` → D-03 |
