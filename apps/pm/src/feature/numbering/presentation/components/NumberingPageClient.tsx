@@ -1,11 +1,35 @@
 "use client";
 
 /**
- * 编号管理页客户端组合层:订阅 store + 纯展示与写编排。
- * 类型列表含内置(AC-1)、新增自定义类型(BR-03)、取号(BR-04/AC-3)、
- * 基线录入(BR-06/AC-6)、软删确认(BR-05)、占用列表(AC-4)。
+ * 编号管理页客户端组合层(UI-5):订阅 store + 纯展示与写编排。
+ * 类型列表行卡化含内置徽标(AC-1)、新增自定义类型(Dialog,BR-03)、
+ * 取号(BR-04/AC-3)、基线录入(BR-06/AC-6)、软删确认(AlertDialog,BR-05)、
+ * 占用列表(AC-4)。业务编排与 UI-5 前一致。
  */
 import { useEffect, useState } from "react";
+
+import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 import {
   requestBaselineUpdate,
@@ -77,17 +101,10 @@ export function NumberingPageClient() {
     }
   }
 
-  async function handleDelete(type: NumberingTypeView): Promise<void> {
+  async function handleDelete(typeId: string): Promise<void> {
     setNotice(null);
-    if (
-      !window.confirm(
-        `确认删除类型「${type.typeKey}」?已发编号记录保留,类型不再可用。`,
-      )
-    ) {
-      return;
-    }
     try {
-      await requestNumberingTypeDelete(type.id);
+      await requestNumberingTypeDelete(typeId);
       await loadTypes();
     } catch (error) {
       setNotice(failureMessage(error));
@@ -112,57 +129,73 @@ export function NumberingPageClient() {
   const selected = types.find((t) => t.id === selectedTypeId) ?? null;
 
   return (
-    <main>
-      <h1>编号管理</h1>
-      {notice ? <p role="status">{notice}</p> : null}
-      {errorMessage ? (
-        <p role="alert">
-          {errorMessage}{" "}
-          <button type="button" onClick={clearError}>
-            关闭
-          </button>
-        </p>
-      ) : null}
-      <p>
-        <button type="button" onClick={() => setCreating(!creating)}>
+    <div className="mx-auto w-full max-w-4xl p-8">
+      <header className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">编号管理</h1>
+        <Button type="button" onClick={() => setCreating(true)}>
           新增类型
-        </button>
-      </p>
-      {creating ? (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handleCreate();
-          }}
-        >
-          <label>
-            前缀(大写字母 2-10)
-            <input value={newKey} onChange={(e) => setNewKey(e.target.value)} />
-          </label>
-          <button type="submit">创建</button>
-          <button type="button" onClick={() => setCreating(false)}>
-            取消
-          </button>
-        </form>
+        </Button>
+      </header>
+      {notice ? (
+        <Alert role="status" className="mt-4">
+          <AlertDescription>{notice}</AlertDescription>
+        </Alert>
       ) : null}
-      {loading ? <p>加载中…</p> : null}
-      <section>
-        <h2>编号类型</h2>
-        <ul>
+      {errorMessage ? (
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{errorMessage}</AlertDescription>
+          <AlertAction>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={clearError}
+            >
+              关闭
+            </Button>
+          </AlertAction>
+        </Alert>
+      ) : null}
+      {loading ? (
+        <p className="mt-4 text-sm text-muted-foreground">加载中…</p>
+      ) : null}
+      <section className="mt-6">
+        <h2 className="mb-2 text-sm font-medium text-muted-foreground">
+          编号类型
+        </h2>
+        <div className="flex flex-col gap-3">
           {types.map((type) => (
-            <li key={type.id}>
-              <button type="button" onClick={() => void selectType(type.id)}>
+            <div
+              key={type.id}
+              className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-border bg-card px-4 py-3"
+            >
+              <button
+                type="button"
+                onClick={() => void selectType(type.id)}
+                title="查看占用列表"
+                className="font-mono text-sm font-semibold transition-colors hover:text-primary"
+              >
                 {type.typeKey}
               </button>
-              {type.isBuiltin ? <span>内置</span> : null}
-              <span>{` 基线 ${type.baselineMax}`}</span>
-              <span>{` 已发 ${type.issuedCount}`}</span>
-              <button type="button" onClick={() => void handleIssue(type)}>
-                取号
-              </button>
-              <label>
-                基线
-                <input
+              {type.isBuiltin ? (
+                <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                  内置
+                </span>
+              ) : null}
+              <span className="text-sm text-muted-foreground">{`基线 ${type.baselineMax}`}</span>
+              <span className="text-sm text-muted-foreground">{`已发 ${type.issuedCount}`}</span>
+              <div className="ml-auto flex items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void handleIssue(type)}
+                >
+                  取号
+                </Button>
+                <Input
+                  className="h-8 w-24"
+                  aria-label="基线数值"
+                  placeholder="基线"
                   value={baselineDraft[type.id] ?? ""}
                   onChange={(e) =>
                     setBaselineDraft({
@@ -171,32 +204,109 @@ export function NumberingPageClient() {
                     })
                   }
                 />
-              </label>
-              <button type="button" onClick={() => void handleBaseline(type)}>
-                保存基线
-              </button>
-              <button type="button" onClick={() => void handleDelete(type)}>
-                删除
-              </button>
-            </li>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleBaseline(type)}
+                >
+                  保存基线
+                </Button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-muted-foreground hover:text-destructive"
+                    >
+                      删除
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>{`确认删除类型「${type.typeKey}」?`}</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        已发编号记录保留,类型不再可用。
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>取消</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => void handleDelete(type.id)}
+                      >
+                        删除
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </div>
           ))}
-        </ul>
+          {!loading && types.length === 0 ? (
+            <p className="text-sm text-muted-foreground">暂无编号类型。</p>
+          ) : null}
+        </div>
       </section>
       {selected ? (
-        <section>
-          <h2>{`${selected.typeKey} 占用列表`}</h2>
-          <ul>
-            {issued.map((item) => (
-              <li key={item.id}>
-                <span>{`${selected.typeKey}-${item.number}`}</span>
-                <span>{` ${item.issuedAt} 已占用`}</span>
-              </li>
-            ))}
-          </ul>
+        <section className="mt-8">
+          <h2 className="mb-2 text-sm font-medium text-muted-foreground">
+            {`${selected.typeKey} 占用列表`}
+          </h2>
+          {issued.length === 0 ? (
+            <p className="text-sm text-muted-foreground">尚无已发编号。</p>
+          ) : (
+            <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+              {issued.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex items-center justify-between px-4 py-3 text-sm"
+                >
+                  <span className="font-mono font-medium">{`${selected.typeKey}-${item.number}`}</span>
+                  <span className="text-muted-foreground">{`${item.issuedAt} 已占用`}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       ) : (
-        <p>点击类型前缀查看占用列表</p>
+        <p className="mt-8 text-sm text-muted-foreground">
+          点击类型前缀查看占用列表
+        </p>
       )}
-    </main>
+      <Dialog open={creating} onOpenChange={setCreating}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>新增编号类型</DialogTitle>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void handleCreate();
+            }}
+            className="flex flex-col gap-4"
+          >
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="type-key">前缀(大写字母 2-10)</Label>
+              <Input
+                id="type-key"
+                value={newKey}
+                onChange={(e) => setNewKey(e.target.value)}
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCreating(false)}
+              >
+                取消
+              </Button>
+              <Button type="submit">创建</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
