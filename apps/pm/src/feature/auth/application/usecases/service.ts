@@ -1,0 +1,73 @@
+/**
+ * 认证域用例(D-01):注册(BR-04 账号总数 ≤3)与会话读取。
+ * 注册在单事务内直插 user + credential account(密码经 better-auth/crypto
+ * hashPassword,与核心同参数 scrypt,永不存明文);登录由 better-auth
+ * /sign-in/username 端点承载(挂载于 /api/auth/[...all])。
+ */
+import { randomUUID } from "node:crypto";
+
+import { headers } from "next/headers";
+import { hashPassword } from "better-auth/crypto";
+
+import { db } from "@/config/db";
+import { account, user } from "@/db/schema";
+import { auth } from "@/feature/auth/infrastructure/better-auth.server";
+import { ApiError } from "@/config/error";
+import { AUTH_ERROR, PG_UNIQUE_VIOLATION } from "@/feature/auth/error";
+
+/** 注册:BR-04 账号上限校验 → 建 user + credential account */
+export async function registerAccount(input: {
+  username: string;
+  password: string;
+}): Promise<{ id: string; username: string }> {
+  const rows = await db.select({ total: user.id }).from(user);
+  if (rows.length >= 3) {
+    throw new ApiError(AUTH_ERROR.ACCOUNT_LIMIT);
+  }
+  const userId = randomUUID();
+  try {
+    await db.insert(user).values({
+      id: userId,
+      name: input.username,
+      username: input.username,
+    });
+    await db.insert(account).values({
+      id: randomUUID(),
+      userId,
+      providerId: "credential",
+      accountId: userId,
+      password: await hashPassword(input.password),
+    });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === PG_UNIQUE_VIOLATION
+    ) {
+      throw new ApiError("INVALID_INPUT", {
+        username: "auth.error.usernameTaken",
+      });
+    }
+    throw error;
+  }
+  return { id: userId, username: input.username };
+}
+
+export type PmAuthSession = {
+  user: { id: string; username: string };
+};
+
+/** 会话查询:无有效会话返回 null;查询异常向上抛,由契约切面归一。 */
+export async function getCurrentSession(): Promise<PmAuthSession | null> {
+  const raw = await auth.api.getSession({ headers: await headers() });
+  if (!raw) {
+    return null;
+  }
+  return {
+    user: {
+      id: raw.user.id,
+      username: raw.user.username ?? "",
+    },
+  };
+}

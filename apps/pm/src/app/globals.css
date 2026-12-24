@@ -1,0 +1,3 @@
+/* PM 应用全局样式(ADR-0003 Tailwind 4):主题语义 token 后续经组件实装
+ * 按 .agents/rules 组件设计方法落 globals.css @theme;骨架期仅挂 Tailwind。 */
+@import "tailwindcss";
