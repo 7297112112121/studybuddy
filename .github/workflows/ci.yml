@@ -72,7 +72,7 @@ jobs:
           node-version: 26
 
       - name: Setup pnpm
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        if: steps.tier.outputs.tier != 'file-only'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install dependencies
@@ -211,7 +211,7 @@ jobs:
           node-version: 26
 
       - name: Setup pnpm
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        if: steps.tier.outputs.tier != 'file-only'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install dependencies
@@ -294,7 +294,7 @@ jobs:
           node-version: 26
 
       - name: Setup pnpm
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
+        if: steps.tier.outputs.tier != 'file-only'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install dependencies
@@ -381,7 +381,7 @@ jobs:
           node-version: 26
 
       - name: Setup pnpm
-        if: steps.tier.outputs.tier == 'medium' && steps.node-modules.outputs.cache-hit != 'true'
+        if: steps.tier.outputs.tier == 'medium'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install dependencies
