@@ -5,7 +5,7 @@
 ## 2.1 agent-service 依赖
 
 ```bash
-cd agent-service && uv sync --system-certs
+cd services/agent-service && uv sync --system-certs
 ```
 
 `uv sync --system-certs` 会按 lockfile 建齐自身目录内 `.venv`(步骤 3 的启动 venv 即此处产物,禁止在树根另建)。

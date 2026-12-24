@@ -72,3 +72,9 @@ packages/studybuddyui/     # 原位迁移(git mv)
 - 链路:uv sync(树内 venv)→ 双库 CREATE → `pnpm db:migrate`(drizzle 配置自 apps/web 正确解析,迁移成功)→ 种子 → agent-service(:8102,`source ../../.env`)→ Next dev(:3102,根委托 `pnpm dev -p`)
 - 冒烟三关全绿:/health 200;/api/chat/agents 带会话 200 `{ok:true,data:[]}`(无会话 401 契约响应,非 500);工作台登录(海渝)完整渲染,AI 侧栏为空配置态而非「装载失败」,回调链已通
 - agent/next 启动日志无 ERROR。扁平布局端到端实证:根委托链、apps/web env、services/ agent 启动、黑盒 wrapper(run-vitest/db-migrate 链)均按新布局工作
+
+## 遗留勾销(收束段,2026-12-24)
+
+- 遗留 1/3/7 已由 CI 四轮实证与黑盒适配解除:standalone 嵌套布局(start-standalone/Dockerfile)、classify-changes/tiers/render/pre-close-check/mutation killset 路径、Setup pnpm 缓存门控解除;PR #378 全部 14 项作业绿(WATCH_RESULT=green)
+- 遗留 2(Stryker 基线):预期位置 apps/web/reports/stryker-incremental.json,首次变异跑重建(借位逻辑已随 pre-close-check.sh 适配)
+- 遗留 4/5/6 不变(CodeGraph 重建、apps/web/.env、千文件级暂存 --no-verify 均开发者本地处置项)
