@@ -22,5 +22,6 @@
     "**/*.css",
     "scripts/**",
     "services/agent-service/**"
-  ]
+  ],
+  "pm": ["apps/pm/**"]
 }

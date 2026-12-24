@@ -37,6 +37,7 @@ function writeFallback() {
   writeOutput("changed_src", "");
   writeOutput("changed_feature", "");
   writeOutput("agents_changed", "true");
+  writeOutput("pm_changed", "true");
 }
 
 function globToRegExp(glob) {
@@ -161,13 +162,17 @@ async function main() {
         path.startsWith(".agents/") ||
         path === "scripts/check-discipline-bindings.mjs",
     );
+    const pmChanged = existing.some((path) =>
+      matchesAny(path, config.pm ?? []),
+    );
 
     writeOutput("tier", tier);
     writeOutput("changed_src", changedSrc.join("\n"));
     writeOutput("changed_feature", changedFeature.join("\n"));
     writeOutput("agents_changed", agentsChanged ? "true" : "false");
+    writeOutput("pm_changed", pmChanged ? "true" : "false");
     console.log(
-      `变更分级: tier=${tier} files=${files.length} src=${changedSrc.length} feature=${changedFeature.length}`,
+      `变更分级: tier=${tier} files=${files.length} src=${changedSrc.length} feature=${changedFeature.length} pm=${pmChanged}`,
     );
   } catch (error) {
     console.log(`分级失败，兜底 medium: ${error.message}`);
