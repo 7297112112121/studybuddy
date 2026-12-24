@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 故事 graph 镜像:以 docs/product/*/story.md frontmatter 为真源,向 TaskView 同步
+// 故事 graph 镜像:以 docs/user-story/*/story.md 与 docs/admin-story/*/story.md frontmatter 为真源,向 TaskView 同步
 // 缺失任务补建、依赖边回写、story:*/epic:* 标签同步。幂等;--dry-run 只读预检。
-// 真源契约见 docs/dev/taskview.md「故事 graph 镜像」节。
+// 真源契约见 docs/adr/taskview.md「故事 graph 镜像」节。
 
 import fs from "node:fs";
 import path from "node:path";
@@ -29,12 +29,8 @@ const STATUS_TAGS = {
   deferred: "story:deferred",
   "wont-do": "story:wont-do",
 };
-const PRODUCT_ROOT = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "..",
-  "docs",
-  "product",
+const STORY_ROOTS = ["docs/user-story", "docs/admin-story"].map((rel) =>
+  path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", rel),
 );
 
 // 解析 story.md frontmatter 的镜像字段;缺字段/非法值即报错,镜像不做静默猜测。
@@ -71,19 +67,20 @@ function parseStoryMeta(raw, label) {
 }
 
 function listStoryFiles() {
-  const dirs = fs
-    .readdirSync(PRODUCT_ROOT, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && /^AXY-\d+-/.test(e.name))
-    .map((e) => e.name)
-    .sort((a, b) => {
-      const na = Number(a.match(/^AXY-(\d+)/)[1]);
-      const nb = Number(b.match(/^AXY-(\d+)/)[1]);
-      return na - nb;
-    });
-  return dirs.map((dir) => {
+  const dirs = STORY_ROOTS.flatMap((root) =>
+    fs
+      .readdirSync(root, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && /^AXY-\d+-/.test(e.name))
+      .map((e) => ({ name: e.name, root })),
+  ).sort((a, b) => {
+    const na = Number(a.name.match(/^AXY-(\d+)/)[1]);
+    const nb = Number(b.name.match(/^AXY-(\d+)/)[1]);
+    return na - nb;
+  });
+  return dirs.map(({ name: dir, root }) => {
     const taskId = dir.match(/^(AXY-\d+)/)[1];
     const slug = dir.slice(taskId.length + 1);
-    const filePath = path.join(PRODUCT_ROOT, dir, "story.md");
+    const filePath = path.join(root, dir, "story.md");
     const raw = fs.readFileSync(filePath, "utf8");
     const meta = parseStoryMeta(raw, taskId);
     return { taskId, slug, dir, filePath, raw, meta };

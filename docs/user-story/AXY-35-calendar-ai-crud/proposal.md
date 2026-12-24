@@ -16,8 +16,8 @@ related:
   - ./story
   - ../AXY-22-study-calendar/proposal
   - ../AXY-23-week-view/proposal
-  - ../AXY-31-agent-centralized-management/proposal
-  - ../AXY-32-admin-dispatch/proposal
+  - ../../admin-story/AXY-31-agent-centralized-management/proposal
+  - ../../admin-story/AXY-32-admin-dispatch/proposal
   - ../../dev/adr/0029-agentscope
   - ../../dev/adr/0030-sse-streaming
   - ../../dev/adr/0031-ai-sdk-ui

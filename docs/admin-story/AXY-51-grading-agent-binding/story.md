@@ -19,7 +19,7 @@ points: 8
 
 **状态**:已批准(2026-12-18,DOR 自检通过;验收标准经提出者同日裁决确认)
 
-**依赖**:无——与 [AXY-50](./../AXY-50-preset-agents/story)(系统预定义 agent)互不依赖,绑定对象为任意已发布 agent;批改结果形态沿用 [AXY-46](./../AXY-46-subjective-practice/story) 建立的三值判定与逐点点评。
+**依赖**:无——与 [AXY-50](./../AXY-50-preset-agents/story)(系统预定义 agent)互不依赖,绑定对象为任意已发布 agent;批改结果形态沿用 [AXY-46](./../../user-story/AXY-46-subjective-practice/story) 建立的三值判定与逐点点评。
 
 ## 故事陈述
 

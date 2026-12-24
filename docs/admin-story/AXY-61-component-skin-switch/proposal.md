@@ -16,7 +16,7 @@ related:
   - ./story
   - ./proposal-appendix
   - ../AXY-49-admin-background-config/proposal
-  - ../AXY-48-background-visual-unify/proposal
+  - ../../user-story/AXY-48-background-visual-unify/proposal
   - ../../dev/adr/0027-deep-space-theme-background
   - ../../dev/adr/0003-tailwindcss-4
 normative_language: zh-CN

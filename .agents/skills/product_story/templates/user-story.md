@@ -3,6 +3,7 @@ title: <AXY-编号> <特性名>
 description: <一句话功能概述>
 sidebar_position: <序号，十位递增>
 status: draft
+role: <student|admin>
 depends: []
 epic: <主题域 kebab-case，如 auth/calendar/agent>
 priority: <P0/P1/P2>
@@ -22,7 +23,7 @@ points: <故事点>
 
 **作为** <角色：具体到处境的用户画像>，**我想要** <动作：打开即可完成的事>，**以便** <价值：省掉什么 / 得到什么>。
 
-一句话装不下即两个用户目标，必须拆分（范例见 docs/product/AXY-8-auth/story.md）。
+一句话装不下即两个用户目标，必须拆分（范例见 docs/user-story/AXY-8-auth/story.md）。
 
 ## 验收标准（AC）
 
@@ -33,7 +34,7 @@ points: <故事点>
 
 ## 完成定义（DoD）
 
-通用 DoD（团队级，单一真源）为 product_story 技能 `references/dod.md`（故事落盘在 docs/product/AXY 子目录，无法相对指向技能区，文字提及即可不加链接），此处不复制；本节只登记本故事特有的工作项，无则写「无」。
+通用 DoD（团队级，单一真源）为 product_story 技能 `references/dod.md`（故事落盘在 docs/user-story 或 docs/admin-story 的 AXY 子目录，无法相对指向技能区，文字提及即可不加链接），此处不复制；本节只登记本故事特有的工作项，无则写「无」。
 
 | 阶段                      | 完成状态               | 验证方式   | 状态      |
 | ------------------------- | ---------------------- | ---------- | --------- |

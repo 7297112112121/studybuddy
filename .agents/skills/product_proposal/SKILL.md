@@ -41,12 +41,12 @@ description: 将已批准的用户故事转化为经评审批准的 SDD proposal
 ## 分支衔接
 
 - 上下游：product_story → product_design。
-- 随故事树 `feat/AXY-<N>-<slug>`（目录 `docs/product/AXY-<N>-<slug>/`）编写、评审、批准；不单独收束，随故事分支经 worktree-pr 合并。
+- 随故事树 `feat/AXY-<N>-<slug>`（目录 `docs/<user-story|admin-story>/AXY-<N>-<slug>/`）编写、评审、批准；不单独收束，随故事分支经 worktree-pr 合并。
 - 依赖门控：上游未准出时第 2、4 步不得启动（`node scripts/taskview/query.mjs ready`，硬门禁 8）；兄弟分支可并行，合并顺序按 TaskView 登记。
 
 ## 输出物
 
-- `docs/product/AXY-<N>-<slug>/proposal.md` + `proposal-appendix.md`（模板 [proposal.md](templates/proposal.md) / [proposal-appendix.md](templates/proposal-appendix.md)）
+- `docs/<user-story|admin-story>/AXY-<N>-<slug>/proposal.md` + `proposal-appendix.md`（模板 [proposal.md](templates/proposal.md) / [proposal-appendix.md](templates/proposal-appendix.md)）
 - 交接清单：业务约束/质量目标/风险清单/未决项
 
 ## 衔接技能

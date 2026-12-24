@@ -14,8 +14,8 @@ approvers:
   - 海渝
 related:
   - ./story
-  - ../AXY-33-background-perf/proposal
-  - ../AXY-49-admin-background-config/story
+  - AXY-33-background-perf（故事已删除）/proposal
+  - ../../admin-story/AXY-49-admin-background-config/story
   - ../../dev/adr/0003-tailwindcss-4
 normative_language: zh-CN
 ---

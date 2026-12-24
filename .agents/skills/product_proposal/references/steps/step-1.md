@@ -1,6 +1,6 @@
 # 第 1 步：输入校验与故事复述澄清
 
-- **输入**：story 文档（已批准）、验收标准、约束、相关 ADR/架构文档/已有 proposal（ADR 索引 `docs/dev/adr/index.md`、`docs/dev/`、`docs/product/` 相邻条目）、历史质量基线与事故记录。
+- **输入**：story 文档（已批准）、验收标准、约束、相关 ADR/架构文档/已有 proposal（ADR 索引 `docs/adr/index.md`、`docs/user-story/`、`docs/admin-story/` 相邻条目）、历史质量基线与事故记录。
 - **动作**：
   1. 校验输入齐备性——story 必须已批准；缺任何输入即列待澄清问题（C-x 编号）向提出者求证，禁止臆造、禁止凭推测补齐；
   2. 复述角色 / 目标 / 价值，回放给提出者确认；

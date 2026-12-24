@@ -19,7 +19,7 @@ points: 2
 
 **状态**：已批准（2026-12-24，DOR 自检通过）
 
-**依赖**：无。下游 [AXY-69](./../AXY-69-profile-personalization/story)（画像个性化生效）依赖本故事产出的画像数据。
+**依赖**：无。下游 [AXY-69](./../../admin-story/AXY-69-profile-personalization/story)（画像个性化生效）依赖本故事产出的画像数据。
 
 ## 故事陈述
 

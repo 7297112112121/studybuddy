@@ -16,7 +16,7 @@ related:
   - ./story
   - ../AXY-40-schedule-and-plan/proposal
   - ../AXY-35-calendar-ai-crud/proposal
-  - ../AXY-31-agent-centralized-management/proposal
+  - ../../admin-story/AXY-31-agent-centralized-management/proposal
   - ../../dev/adr/0029-agentscope
   - ../../dev/adr/0030-sse-streaming
   - ../../dev/adr/0031-ai-sdk-ui

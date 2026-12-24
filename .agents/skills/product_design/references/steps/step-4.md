@@ -5,7 +5,7 @@
   1. 汇总任务拆解：前后端全部待补项（后端补逻辑让测试全绿、前端完善细节对接契约），任务粒度以「让一组测试靶由红变绿」为单位；
   2. 汇总场景与契约 / 测试映射：场景编号、场景描述（基本流 / 备选流 / 异常流）、后端签名 / 文件路径、前端组件 / 函数路径、对应测试用例路径；
   3. 汇总契约与数据模型变更摘要（新建 / 修改、增改的表 / 索引 / DTO / 签名、迁移未执行）；列出遗留 / 待确认项（业务语义项确认记录、纯技术默认值「建议，待确认」）；
-  4. 写入 `docs/product/AXY-<N>-<slug>/plan.md`（模板 [templates/plan.md](../../templates/plan.md)，version 0.1、status draft）：第 1 节任务池、第 4 节遗留项；第 2 节波次编排由 plan_and_implement 填写。对话同步呈报，交 plan_and_implement 承接；不提交、不推送。
+  4. 写入 `docs/<user-story|admin-story>/AXY-<N>-<slug>/plan.md`（模板 [templates/plan.md](../../templates/plan.md)，version 0.1、status draft）：第 1 节任务池、第 4 节遗留项；第 2 节波次编排由 plan_and_implement 填写。对话同步呈报，交 plan_and_implement 承接；不提交、不推送。
 - **输出**：【实现计划】对话呈报 + plan.md 初稿落盘（未提交）。
 - **DoD**：任务拆解覆盖前后端全部待补项；场景映射覆盖全部场景行，反查无孤儿场景 / 孤儿测试；plan.md 初稿已落盘（status draft）；工作区设计产出保持未提交。
 - **流程结束**：交接 plan_and_implement（波次编排与计划批准门归 plan_and_implement）。

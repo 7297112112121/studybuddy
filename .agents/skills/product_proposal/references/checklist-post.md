@@ -11,5 +11,5 @@
 | F-05 | 版本规则合规：草稿 0.x + draft/pending_review；批准后 1.0 + approved | 修版本 |
 | F-06 | reviewers / approvers 已填实际人员 | 补填 |
 | F-07 | 批准后已触发衔接技能 product_design，交接四项（业务约束/质量目标/风险清单/未决项）完整传递 | 补交接 |
-| F-08 | proposal 两文件落盘于 docs/product/AXY-<N>-<slug>/（proposal.md + proposal-appendix.md），与 story.md 同目录 | 移正位置 |
+| F-08 | proposal 两文件落盘于 docs/<user-story|admin-story>/AXY-<N>-<slug>/（proposal.md + proposal-appendix.md），与 story.md 同目录 | 移正位置 |
 | F-10 | 批准时 A-x 无残留「可纠正默认/待确认」（均为「已确认(日期)」）；主文第 3 节对应行状态与 4.3 一致；AI 提案裁定方已记追认 | 修状态并补记录 |

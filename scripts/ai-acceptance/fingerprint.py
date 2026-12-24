@@ -1,6 +1,6 @@
 """请求指纹、脱敏与差异摘要纯函数（AXY-53）。
 
-契约（见 docs/dev/AXY-53-ai-acceptance-replay/implementation-design.md）：
+契约（见 .agents/skills/ai_acceptance/SKILL.md）：
 - sanitize_text: UUID 与 ISO 时间戳替换为占位符；
 - normalize_body: JSON 解析后键排序、压缩空白、字符串脱敏，非 JSON 原样脱敏；
 - request_fingerprint: sha256(method.upper() + " " + path + "\\n" + normalize_body)；

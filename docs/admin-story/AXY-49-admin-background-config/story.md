@@ -17,7 +17,7 @@ points: 2
 
 **状态**：已批准（2026-12-16，DOR 自检通过）
 
-**依赖**：[AXY-48](../AXY-48-background-visual-unify/story)——本故事读取其产出的两套共享同一视觉语言的候选背景
+**依赖**：[AXY-48](../../user-story/AXY-48-background-visual-unify/story)——本故事读取其产出的两套共享同一视觉语言的候选背景
 
 ## 故事陈述
 

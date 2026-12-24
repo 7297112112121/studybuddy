@@ -67,7 +67,7 @@ node scripts/taskview/self-check.mjs
 
 ## 故事 graph 镜像
 
-- 真源：`docs/product/AXY-*/story.md` frontmatter 的 `status/depends/epic/priority/points`（契约见 product_story 技能 `templates/user-story.md`）；TaskView 依赖图是投影，不手工维护。
+- 真源：`docs/user-story/AXY-*/story.md` 与 `docs/admin-story/AXY-*/story.md` frontmatter 的 `role/status/depends/epic/priority/points`（契约见 product_story 技能 `templates/user-story.md`；role: student/admin 决定真源所在目录）；TaskView 依赖图是投影，不手工维护。
 - 同步命令：`node scripts/taskview/mirror-stories.mjs [--dry-run] [--json]`；幂等，改故事后重跑即同步。
 - 行为：故事有文档、TaskView 无任务 → `register` 补建 pending 并写入故事正文；已有任务（任意状态，含 exited）→ 校验 slug 一致后回写依赖边、同步 `story:<status>`/`epic:<主题>` 标签（缺则打、多则摘，`draft` 不打 story 标签）；`--dry-run` 只读预检。
 - 状态语义：`status` 是产品状态（draft/approved/deferred/wont-do），与执行状态（pending/admitted/exited）正交；图上「要做」= `story:approved` 且未 exited，「不做」= `story:wont-do`/`story:deferred`。

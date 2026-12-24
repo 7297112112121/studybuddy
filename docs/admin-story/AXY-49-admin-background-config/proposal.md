@@ -14,7 +14,7 @@ approvers:
   - 海渝
 related:
   - ./story
-  - ../AXY-48-background-visual-unify/proposal
+  - ../../user-story/AXY-48-background-visual-unify/proposal
   - ../../dev/adr/0027-deep-space-theme-background
 normative_language: zh-CN
 ---

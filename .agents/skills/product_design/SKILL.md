@@ -20,7 +20,7 @@ discipline:
 
 ## 硬门禁（HARD-GATE）
 
-1. **准入门**：proposal 必须已批准（approved、1.0，`docs/product/AXY-<N>-<slug>/proposal.md`）且可读，否则拦截、不臆造；未决项原样承接不得裁决，回流提出者。
+1. **准入门**：proposal 必须已批准（approved、1.0，`docs/<user-story|admin-story>/AXY-<N>-<slug>/proposal.md`）且可读，否则拦截、不臆造；未决项原样承接不得裁决，回流提出者。
 2. **代码即设计**：可执行设计只以代码承载（契约/测试/骨架）；严禁传统设计文档（UML/设计书/规格说明）与《核心实现设计方案》《实施计划》。`design.md` 只记决策理由与确认记录，不描述代码可读出的结构，不复述 story / AC / proposal；`plan.md` 只记任务编排与执行记录，不复制契约与测试定义。
 3. **只到骨架**：函数壳留空（TODO/抛 NotImplemented 等惯例）；严禁业务逻辑；先红后绿，绿归 plan_and_implement。
 4. **不执行 SQL / 不应用迁移**：schema 增改只落盘，迁移由开发者执行。
@@ -42,7 +42,7 @@ discipline:
 ## 输出物
 
 - 契约 / DTO、schema、全红测试、空骨架、前端骨架（落盘，未提交）
-- `docs/product/AXY-<N>-<slug>/design.md`（设计决策理由记录）与 `plan.md`（实施计划初稿，status draft），模板见 [templates/design.md](templates/design.md) / [templates/plan.md](templates/plan.md)
+- `docs/<user-story|admin-story>/AXY-<N>-<slug>/design.md`（设计决策理由记录）与 `plan.md`（实施计划初稿，status draft），模板见 [templates/design.md](templates/design.md) / [templates/plan.md](templates/plan.md)
 - 对话呈报：【数据流向设计】【模块划分设计】【测试与全红确认】【实现计划】（与落盘文档同源）
 - 不落传统设计文档；不提交、不推送
 
