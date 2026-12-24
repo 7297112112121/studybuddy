@@ -1,7 +1,7 @@
 {
   "fileOnly": [
     "docs/**",
-    "studybuddyui/**",
+    "packages/studybuddyui/**",
     "*.md",
     ".agents/**",
     ".claude/**",
@@ -17,10 +17,10 @@
     "scripts/ci/**"
   ],
   "light": [
-    "src/config/preset-agents/**",
-    "src/share/locales/**",
+    "apps/web/src/config/preset-agents/**",
+    "apps/web/src/share/locales/**",
     "**/*.css",
     "scripts/**",
-    "agent-service/**"
+    "services/agent-service/**"
   ]
 }

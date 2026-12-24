@@ -41,8 +41,8 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
     PORT=3000
 COPY --from=build --chown=node:node /app/apps/web/.next/standalone ./
-COPY --from=build --chown=node:node /app/apps/web/.next/static ./.next/static
-COPY --from=build --chown=node:node /app/apps/web/public ./public
+COPY --from=build --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=node:node /app/apps/web/public ./apps/web/public
 # 迁移执行件(compose 服务 migrate,apps/web/scripts/db-migrate.mjs 说明):
 # drizzle-orm / postgres 两包从构建层整包带入——standalone 追踪只含应用
 # 实际导入的文件,不保证 migrator 子路径存在;两包均零运行时依赖,整包拷贝即自洽。
@@ -58,4 +58,4 @@ COPY --chown=node:node apps/web/scripts/db-migrate.mjs ./db-migrate.mjs
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 USER node
 EXPOSE 3000
-CMD ["node", "server.js"]
+CMD ["node", "apps/web/server.js"]

@@ -18,7 +18,7 @@ if (!summaryFile) {
   process.exit(0);
 }
 
-const REPORT_FILE = "reports/mutation/mutation.json";
+const REPORT_FILE = "apps/web/reports/mutation/mutation.json";
 const MAX_SURVIVORS_LISTED = 20;
 
 if (!existsSync(REPORT_FILE)) {

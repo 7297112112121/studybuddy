@@ -151,10 +151,10 @@ async function main() {
     const tier = classify(files, config);
     const existing = files.filter((file) => !file.removed).map((f) => f.path);
     const changedSrc = existing.filter((path) =>
-      /^src\/.*\.(ts|tsx)$/.test(path),
+      /^(?:apps\/web\/)?src\/.*\.(ts|tsx)$/.test(path),
     );
     const changedFeature = existing.filter((path) =>
-      /^src\/feature\/.*\.(ts|tsx)$/.test(path),
+      /^(?:apps\/web\/)?src\/feature\/.*\.(ts|tsx)$/.test(path),
     );
     const agentsChanged = existing.some(
       (path) =>

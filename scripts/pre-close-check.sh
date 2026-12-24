@@ -5,7 +5,7 @@
 # 用法:bash scripts/pre-close-check.sh [--force-mutation]   (--force-mutation 全量重建增量文件)
 # 可选环境变量 TDD_ECON_BASELINE=<baseline killset.json>：kill set 回退即拒绝(退出码 1)。
 # Stryker 只看 vitest 单测轨;FIX-15:默认按 CI PR 同款变更域窄口径(--mutate 变更的 src/feature 文件)+ --incremental
-# (增量文件 reports/stryker-incremental.json 仅作加速缓存,缺失/过期不阻塞,冷跑变更域即可)+ dryRun 超时 15 分钟。
+# (增量文件 apps/web/reports/stryker-incremental.json 仅作加速缓存,缺失/过期不阻塞,冷跑变更域即可)+ dryRun 超时 15 分钟。
 # FIX-3:diff 无 src/feature 变更时跳过 mutation(输出 SKIP);树内无增量基线时自主树借位(可选加速)。
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -56,7 +56,7 @@ mutate_scope=""
 if [[ "${1:-}" == "--force-mutation" ]]; then
   full_mutation=1
 elif git rev-parse -q --verify origin/master >/dev/null 2>&1; then
-  mutate_scope="$(git diff --name-only --diff-filter=d origin/master...HEAD -- src/feature/ 2>/dev/null | grep -E '\.(ts|tsx)$' | tr '\n' ',' | sed 's/,$//' || true)"
+  mutate_scope="$(git diff --name-only --diff-filter=d origin/master...HEAD -- apps/web/src/feature/ 2>/dev/null | grep -E '\.(ts|tsx)$' | tr '\n' ',' | sed 's/,$//' || true)"
   if [[ -z "$mutate_scope" ]]; then
     skip_mutation=1
   fi
@@ -69,23 +69,23 @@ if (( skip_mutation == 0 )); then
     mutation_args+=(--mutate "$mutate_scope")
   fi
   # FIX-3-B:树内无增量基线时从主树借位(本机件不入库,仅加速;缺失/过期冷跑变更域即可)。
-  if [[ ! -f reports/stryker-incremental.json && "${1:-}" != "--force-mutation" ]]; then
+  if [[ ! -f apps/web/reports/stryker-incremental.json && "${1:-}" != "--force-mutation" ]]; then
     main_root="$(dirname "$(git rev-parse --git-common-dir)")"
-    if [[ -f "$main_root/reports/stryker-incremental.json" ]]; then
-      mkdir -p reports
-      cp "$main_root/reports/stryker-incremental.json" reports/stryker-incremental.json
+    if [[ -f "$main_root/apps/web/reports/stryker-incremental.json" ]]; then
+      mkdir -p apps/web/reports
+      cp "$main_root/apps/web/reports/stryker-incremental.json" apps/web/reports/stryker-incremental.json
       emit "mutation 增量缓存自主树借位(可选加速)"
     fi
   fi
   run test:mutation "${mutation_args[@]}"
   emit "mutation 摘要:$(grep -iE 'mutation score|Ran [0-9.]+ tests per mutant' "$tmp/test:mutation.log" | tail -1 | cut -c1-120)"
-  if [[ " ${failed[*]} " != *" test:mutation "* && -f reports/mutation/mutation.json ]]; then
+  if [[ " ${failed[*]} " != *" test:mutation "* && -f apps/web/reports/mutation/mutation.json ]]; then
     baseline_args=()
     if [[ -n "${TDD_ECON_BASELINE:-}" && -f "${TDD_ECON_BASELINE}" ]]; then
       baseline_args=(--baseline "${TDD_ECON_BASELINE}")
     fi
     econ_log="$tmp/tdd-econ-killset.log"
-    node scripts/tdd-econ-killset.mjs --report reports/mutation/mutation.json --out reports/mutation/killset.json "${baseline_args[@]}" >"$econ_log" 2>&1
+    node scripts/tdd-econ-killset.mjs --report apps/web/reports/mutation/mutation.json --out apps/web/reports/mutation/killset.json "${baseline_args[@]}" >"$econ_log" 2>&1
     rc=$?
     if (( rc == 0 )); then
       emit "PASS tdd-econ-killset($(tail -1 "$econ_log" | cut -c1-120))"

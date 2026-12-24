@@ -108,7 +108,7 @@ jobs:
           CHANGED_SRC: ${{ steps.tier.outputs.changed_src }}
         run: |
           if [ -z "$CHANGED_SRC" ]; then
-            npm run test -- --merge-reports --reporter=minimal --reporter=json --outputFile.json=../../coverage/unit-results.json
+            npm run test -- --merge-reports --reporter=minimal --reporter=json --outputFile.json=coverage/unit-results.json
           else
             args=""
             while IFS= read -r f; do
@@ -116,7 +116,7 @@ jobs:
             done <<< "$CHANGED_SRC"
             npm run test:report -- --merge-reports $args \
               --reporter=minimal --reporter=json \
-              --outputFile.json=../../coverage/unit-results.json
+              --outputFile.json=coverage/unit-results.json
           fi
 
       - name: Render unit test summary
