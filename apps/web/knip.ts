@@ -2,7 +2,7 @@ import type { KnipConfig } from "knip";
 
 const config: KnipConfig = {
   // studybuddyui 为 UI 草稿工作区（独立 Vite 工具链），不纳入主应用死代码分析。
-  ignoreWorkspaces: ["studybuddyui"],
+  ignoreWorkspaces: ["packages/studybuddyui"],
 
   ignoreDependencies: ["lint-staged", "@next/playwright"],
 

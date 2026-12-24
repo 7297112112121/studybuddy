@@ -10,21 +10,24 @@ import { pathToFileURL } from "node:url";
 
 const root = process.cwd();
 const standaloneDir = path.join(root, ".next", "standalone");
-const serverFile = path.join(standaloneDir, "server.js");
+// REF-4 workspace 布局下 Next 16 standalone 产物嵌套镜像工作区结构:
+// server.js 在 standalone/apps/web/(单体布局旧路径 standalone/server.js 保底兼容)
+const appDir = path.join(standaloneDir, "apps", "web");
+const serverDir = existsSync(path.join(standaloneDir, "server.js"))
+  ? standaloneDir
+  : appDir;
+const serverFile = path.join(serverDir, "server.js");
 
 if (!existsSync(serverFile)) {
   console.error(
-    "[start-standalone] 未找到 .next/standalone/server.js，请先执行 pnpm build",
+    "[start-standalone] 未找到 .next/standalone/*/server.js，请先执行 pnpm build",
   );
   process.exit(1);
 }
 
 for (const [src, dest] of [
-  [
-    path.join(root, ".next", "static"),
-    path.join(standaloneDir, ".next", "static"),
-  ],
-  [path.join(root, "public"), path.join(standaloneDir, "public")],
+  [path.join(root, ".next", "static"), path.join(serverDir, ".next", "static")],
+  [path.join(root, "public"), path.join(serverDir, "public")],
 ]) {
   if (!existsSync(src)) continue;
   rmSync(dest, { recursive: true, force: true });
@@ -33,5 +36,5 @@ for (const [src, dest] of [
 
 process.env.NODE_ENV ??= "production";
 process.env.HOSTNAME = "0.0.0.0";
-process.chdir(standaloneDir);
+process.chdir(serverDir);
 await import(pathToFileURL(serverFile).href);

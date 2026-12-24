@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -11,20 +11,20 @@
 !.yarn/versions
 
 # testing
-/coverage
+coverage/
 # stryker 变异测试（ADR-0037）：报告目录与沙箱临时目录，均不归档
-/reports
-/.stryker-tmp
+reports/
+.stryker-tmp/
 
 # playwright（官方 CI 文档约定产物目录）
-/test-results/
-/playwright-report/
-/blob-report/
-/playwright/.cache/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
 
 # next.js
-/.next/
-/out/
+.next/
+out/
 
 # production
 /build
@@ -51,11 +51,11 @@ yarn-error.log*
 next-env.d.ts
 
 # ui-draft workspace（studybuddyui）构建产物与副产物
-/studybuddyui/dist
-/studybuddyui/dist-ssr
-/studybuddyui/.vite
-/studybuddyui/**/*.local
-/studybuddyui/node_modules
+packages/studybuddyui/dist
+packages/studybuddyui/dist-ssr
+packages/studybuddyui/.vite
+packages/studybuddyui/**/*.local
+
 
 # playwright-mcp 本地产物
 .playwright-mcp/
@@ -67,8 +67,8 @@ docs/dev/**/evidence/
 .agents/skills/dev-plan-impl-workspace/
 
 # agent-service（python 侧，uv 管理）
-agent-service/.venv
-agent-service/.workspaces
+services/agent-service/.venv
+services/agent-service/.workspaces
 __pycache__/
 *.pyc
 

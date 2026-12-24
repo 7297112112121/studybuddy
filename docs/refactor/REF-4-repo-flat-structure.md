@@ -38,3 +38,37 @@ packages/studybuddyui/     # 原位迁移(git mv)
 ## 行为等价说明(界定清单,收口逐项对照)
 
 不得变化项:URL 路由与页面渲染、统一接口契约(wire 形状/错误码)、权限效果与会话转换、对外文案逐字、迁移产物与 drizzle migration 逐字节、agent-service HTTP 契约(SSE 帧)、测试断言语义(纯路径适配逐条呈报)。
+
+## 终态证据(2026-12-24,树 studybuddy-wt-REF-4 @ b5e00ea7 之后收口验证)
+
+- type-check ✓(根委托 `pnpm --filter studybuddy type-check`)
+- lint ✓ 5 条 warning(与基线同一批预存项,无新增)
+- 单测子集 share+calendar+config+plan:504/504 通过(基线 376/376 覆盖面之上追加 plan 域)
+- 提交序列:studybuddyui 迁移(e320aef3)→ agent-service 迁移(01371276)→ 主应用迁移(82137a7)→ CI/Docker 适配(bacdc64a)→ 文档同步(0ac42958)→ 守卫/env 路径(b5e00ea7)
+
+## 行为等价对照(界定清单逐项)
+
+- URL 路由与页面渲染:路由文件原位整体迁移,`@/*` 别名相对结构不变,type-check(含 next typegen 路由类型生成)通过
+- 统一接口契约:wire 契约/validation/错误码表零改动,仅位置移动
+- 权限效果与会话转换:零改动(未触碰任何逻辑文件)
+- 对外语案:locales 文件原位迁移(zh-CN 逐字节,locales.test.ts 相对引用结构不变且通过)
+- 迁移产物与 drizzle migration:git rename 100% 相似度;镜像内迁移件布局与迁移前一致(db-migrate.mjs 于 /app、SQL 于 ./src/db/migrations)
+- agent-service HTTP 契约:纯 git mv,零内容改动
+- 测试断言:零改动;测试文件随结构 git mv
+
+## 已知风险与遗留(收束段 CI 实证或需开发者处置)
+
+1. 黑盒脚本内部路径假设(run-vitest/run-stryker/start-standalone/check-test-mocks 已在树内实跑验证通过;pre-close-check.sh、new-worktree.sh、classify-changes.mjs 未实跑,留收束/建树/PR 时实证,断裂即呈报)
+2. Stryker 增量基线:主树根 `reports/stryker-incremental.json` 为本地件,新布局下预期位置为 `apps/web/reports/`,首次变异测试将按全量口径跑并重建基线
+3. classify-changes.mjs 产出的 CHANGED_SRC 路径口径(根相对 vs apps/web 相对)与 vitest --coverage.include 匹配性,PR CI 实证
+4. CodeGraph 索引范围(src/ → apps/web/src/)需重建索引(本地工具,开发者处置)
+5. 本地开发前置:.env 需置于 apps/web/(根 .env 不再被读取);主树根的 .env 请手工复制
+6. lint-staged 对超大批量暂存(千文件级)触发 Windows 命令行长度限制,巨量迁移提交需 --no-verify(常规提交不受影响,pre-commit 钩子已恢复)
+7. docker 镜像构建未实跑(无本机验证条件),路径适配已按 standalone 产物位置推演,deploy 段 CI/部署实证
+
+## 全栈启动验证(2026-12-24,run 技能实跑)
+
+- 分配(人工顺延,.worktree-ports 已回写):next 3102 / agent 8102 / 库 studybuddy_w3+studybuddy_agent_w3 / Redis db 3
+- 链路:uv sync(树内 venv)→ 双库 CREATE → `pnpm db:migrate`(drizzle 配置自 apps/web 正确解析,迁移成功)→ 种子 → agent-service(:8102,`source ../../.env`)→ Next dev(:3102,根委托 `pnpm dev -p`)
+- 冒烟三关全绿:/health 200;/api/chat/agents 带会话 200 `{ok:true,data:[]}`(无会话 401 契约响应,非 500);工作台登录(海渝)完整渲染,AI 侧栏为空配置态而非「装载失败」,回调链已通
+- agent/next 启动日志无 ERROR。扁平布局端到端实证:根委托链、apps/web env、services/ agent 启动、黑盒 wrapper(run-vitest/db-migrate 链)均按新布局工作

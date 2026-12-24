@@ -77,16 +77,16 @@ jobs:
           INPUT_BASE: ${{ github.event.inputs.base }}
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            files="$(git diff --name-only --diff-filter=d "origin/${BASE_REF}...HEAD" -- src/feature/ | grep -E '\.(ts|tsx)$' || true)"
+            files="$(git diff --name-only --diff-filter=d "origin/${BASE_REF}...HEAD" -- apps/web/src/feature/ | grep -E '\.(ts|tsx)$' || true)"
           elif [ "$EVENT_NAME" = "schedule" ]; then
             since="$(git rev-list -1 --before='24 hours ago' origin/master)"
-            files="$(git diff --name-only --diff-filter=d "$since" origin/master -- src/feature/ | grep -E '\.(ts|tsx)$' || true)"
+            files="$(git diff --name-only --diff-filter=d "$since" origin/master -- apps/web/src/feature/ | grep -E '\.(ts|tsx)$' || true)"
           elif [ -n "$INPUT_BASE" ]; then
-            files="$(git diff --name-only --diff-filter=d "origin/${INPUT_BASE}...HEAD" -- src/feature/ | grep -E '\.(ts|tsx)$' || true)"
+            files="$(git diff --name-only --diff-filter=d "origin/${INPUT_BASE}...HEAD" -- apps/web/src/feature/ | grep -E '\.(ts|tsx)$' || true)"
           else
-            files="$(find src/feature \( -name '*.ts' -o -name '*.tsx' \) | sort)"
+            files="$(find apps/web/src/feature \( -name '*.ts' -o -name '*.tsx' \) | sort)"
           fi
-          mutate="$(echo "$files" | grep -E '^src/feature/' | tr '\n' ',' | sed 's/,$//' || true)"
+          mutate="$(echo "$files" | grep -E '^apps/web/src/feature/' | sed 's|^apps/web/||' | tr '\n' ',' | sed 's/,$//' || true)"
           echo "mutate=$mutate" >> "$GITHUB_OUTPUT"
           echo "变异范围: ${mutate:-（空）}"
 
@@ -102,7 +102,7 @@ jobs:
 
       - name: Generate per-test kill set (unique_kills)
         if: hashFiles('reports/mutation/mutation.json') != ''
-        run: node scripts/tdd-econ-killset.mjs --report reports/mutation/mutation.json --out reports/mutation/killset.json
+        run: node scripts/tdd-econ-killset.mjs --report apps/web/reports/mutation/mutation.json --out apps/web/reports/mutation/killset.json
 
       - name: Render mutation test summary
         if: always()

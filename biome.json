@@ -10,7 +10,7 @@
     "includes": [
       "**",
       "!docs",
-      "!studybuddyui",
+      "!packages/studybuddyui",
       "!.next",
       "!out",
       "!build",
@@ -24,8 +24,8 @@
       "!.codex",
       "!.dsh",
       "!.vscode",
-      "!agent-service",
-      "!src/db/migrations",
+      "!services/agent-service",
+      "!apps/web/src/db/migrations",
       "!AGENTS.md",
       "!next-env.d.ts",
       "!pnpm-lock.yaml"
@@ -192,7 +192,7 @@
       }
     },
     {
-      "includes": ["tests/**/*.{ts,tsx}"],
+      "includes": ["apps/web/tests/**/*.{ts,tsx}"],
       "linter": {
         "rules": {
           "style": {

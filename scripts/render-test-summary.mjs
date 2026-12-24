@@ -16,8 +16,8 @@ if (!summaryFile) {
   process.exit(0);
 }
 
-const COVERAGE_FILE = "coverage/coverage-summary.json";
-const RESULTS_FILE = "coverage/unit-results.json";
+const COVERAGE_FILE = "apps/web/coverage/coverage-summary.json";
+const RESULTS_FILE = "apps/web/coverage/unit-results.json";
 const MAX_FAILED_LISTED = 20;
 
 function readJson(file) {
