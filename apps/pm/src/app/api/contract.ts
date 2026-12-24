@@ -25,6 +25,8 @@ import {
 import type { AuthErrorCode } from "@/feature/auth/error";
 import type { ContentErrorCode } from "@/feature/content/error";
 import { CONTENT_ERROR_STATUS } from "@/feature/content/error";
+import type { NumberingErrorCode } from "@/feature/numbering/error";
+import { NUMBERING_ERROR_STATUS } from "@/feature/numbering/error";
 
 /** 端点方向:决定技术报错兜底码——读归加载失败,写归保存失败。 */
 type ContractDirection = "read" | "write";
@@ -37,8 +39,9 @@ function directionFromRequest(request: Request): ContractDirection {
   return request.method === "GET" ? "read" : "write";
 }
 
-/** 统一接口错误码全集:公共技术码 + PM 两域码。 */
-type ContractErrorCode = ApiErrorCode | AuthErrorCode | ContentErrorCode;
+/** 统一接口错误码全集:公共技术码 + PM 三域码。 */
+type ContractErrorCode =
+  ApiErrorCode | AuthErrorCode | ContentErrorCode | NumberingErrorCode;
 
 function fallbackCode(
   direction: ContractDirection,
@@ -174,4 +177,5 @@ const ERROR_STATUS: Record<ContractErrorCode, number> = {
   ...API_ERROR_STATUS,
   ...AUTH_ERROR_STATUS,
   ...CONTENT_ERROR_STATUS,
+  ...NUMBERING_ERROR_STATUS,
 };
