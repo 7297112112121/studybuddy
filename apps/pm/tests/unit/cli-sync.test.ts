@@ -2,6 +2,12 @@
  * CLI 纯逻辑单测(ITEM-3;AC-1/2/3/5 的 CLI 侧判定与引导)。
  * 被测载体 apps/pm/cli/*.mjs(零依赖 node 原生,tsconfig allowJs 直导)。
  */
+import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { loadConfig } from "../../cli/config.mjs";
@@ -9,6 +15,7 @@ import { missingConfigGuide } from "../../cli/guide.mjs";
 import { selectChangedFiles } from "../../cli/sync-commit.mjs";
 import { decideAction } from "../../cli/sync-pull.mjs";
 import { fingerprint, loadState } from "../../cli/state.mjs";
+import { link } from "../../cli/link.mjs";
 
 describe("CLI 配置与引导(BR-03/AC-5)", () => {
   it("配置缺失返回 null 而不抛(引导归 guide)", async () => {
@@ -115,5 +122,48 @@ describe("提交改动集选取(BR-07)", () => {
     await expect(
       selectChangedFiles({ "docs/a.md": "same" }, state),
     ).resolves.toEqual([]);
+  });
+});
+
+describe("工作树软链(S-16~S-18,BR-08/C-05)", () => {
+  const mk = (root: string, rel: string, content = "x") =>
+    mkdir(dirname(join(root, rel)), { recursive: true }).then(() =>
+      writeFile(join(root, rel), content, "utf8"),
+    );
+
+  it("主树无投影→拒绝并引导先 pull(S-17)", async () => {
+    const mainRoot = mkdtempSync(join(tmpdir(), "pm-main-"));
+    const worktreeRoot = mkdtempSync(join(tmpdir(), "pm-wt-"));
+    await expect(link({ mainRoot, worktreeRoot })).rejects.toThrow(/pull/);
+  });
+
+  it("目标含 git 跟踪文件(未壳化)→拒绝(S-18/B-01)", async () => {
+    const mainRoot = mkdtempSync(join(tmpdir(), "pm-main-"));
+    const worktreeRoot = mkdtempSync(join(tmpdir(), "pm-wt-"));
+    await mk(
+      mainRoot,
+      join(".pm", "state.json"),
+      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"content.md","version":1}}}',
+    );
+    await mk(worktreeRoot, join("docs", "a.md"));
+    execFileSync("git", ["init", "-q"], { cwd: worktreeRoot });
+    execFileSync("git", ["add", "docs/a.md"], { cwd: worktreeRoot });
+    await expect(link({ mainRoot, worktreeRoot })).rejects.toThrow(/壳化/);
+  });
+
+  it("干净目标→docs 与 .agents 建链且可读(S-16)", async () => {
+    const mainRoot = mkdtempSync(join(tmpdir(), "pm-main-"));
+    const worktreeRoot = mkdtempSync(join(tmpdir(), "pm-wt-"));
+    await mk(
+      mainRoot,
+      join(".pm", "state.json"),
+      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"content.md","version":1}}}',
+    );
+    await mk(mainRoot, join("docs", "a.md"), "投影正文");
+    const result = await link({ mainRoot, worktreeRoot });
+    expect(result.linked).toEqual(["docs", ".agents"]);
+    await expect(
+      readFile(join(worktreeRoot, "docs", "a.md"), "utf8"),
+    ).resolves.toBe("投影正文");
   });
 });
