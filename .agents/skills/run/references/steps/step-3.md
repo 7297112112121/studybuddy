@@ -14,10 +14,10 @@ NEXT_INTERNAL_URL=http://127.0.0.1:<next端口>
 
 ## 3.2 起 agent-service(坑③)
 
-CLI 直启必须先加载 `.env`(venv 在 agent-service 目录内):
+CLI 直启必须先加载 `.env`(REF-4 起位于 `../../.env`,venv 在 services/agent-service 目录内):
 
 ```bash
-cd agent-service && set -a && source ../.env && set +a && ./.venv/Scripts/python.exe -m uvicorn app:app --port <agent端口>
+cd services/agent-service && set -a && source ../../.env && set +a && ./.venv/Scripts/python.exe -m uvicorn app:app --port <agent端口>
 ```
 
 后台运行,记录日志位置。VS Code launch.json 的 envFile 配置可规避 source,但 CLI 直启必须 `set -a && source ../.env && set +a` 先加载。

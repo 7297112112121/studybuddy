@@ -18,7 +18,7 @@ description: 当需要启动/验证工作树全栈环境(Next dev + agent-servic
 1. **端口/库名禁止硬编码**:一律从主树 `.worktree-ports` 与树内 `.env` 读取,worktree-create 输出仅为参考;
 2. **启动顺序不可乱序**:未 `uv sync --system-certs` 禁止起 agent-service,未 `db:migrate` 禁止起业务(新树库必空);
 3. **`pnpm dev` 传端口不带 `--`**:带 `--` 会把 `-p` 落成目录参数报 "Invalid project directory";
-4. **agent-service 必须用自身目录内 venv**:`cd agent-service && ./.venv/Scripts/python.exe`,写 `../.venv` 会 127;
+4. **agent-service 必须用自身目录内 venv**:`cd services/agent-service && ./.venv/Scripts/python.exe`,写 `../.venv` 会 127;
 5. **冒烟三关全绿才算启动完成**:`/health` 200 + `/api/chat/agents` 200 + 工作台渲染无「装载失败」,不许跳过冒烟交付。
 
 ## 工作流
