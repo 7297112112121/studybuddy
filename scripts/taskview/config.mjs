@@ -87,8 +87,8 @@ export function loadTaskViewConfig(options = {}) {
     envFile,
     goalId,
     goalName:
-      String(values.TASKVIEW_GOAL_NAME ?? "studdy_buddy").trim() ||
-      "studdy_buddy",
+      String(values.TASKVIEW_GOAL_NAME ?? "study-buddy").trim() ||
+      "study-buddy",
     statusNames: {
       pending: String(values.TASKVIEW_STATUS_PENDING ?? "TODO").trim(),
       admitted: String(values.TASKVIEW_STATUS_ADMITTED ?? "In Progress").trim(),

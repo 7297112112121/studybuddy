@@ -5,8 +5,10 @@ import { TaskViewClient } from "./client.mjs";
 import {
   TASK_TYPES,
   appendAuditLine,
+  escapeHtml,
   formatAuditLine,
   formatTitle,
+  parseAuditLines,
   parseTaskId,
   parseTitle,
   resolveActor,
@@ -190,6 +192,8 @@ export async function registerTask(
     slug,
     dependsOn = null,
     branch,
+    story = null,
+    updateNote = false,
     actor = resolveActor(),
     timestamp,
   } = {},
@@ -206,6 +210,32 @@ export async function registerTask(
       throw new Error(
         `任务编号 ${parsed.taskId} 已被 TaskView 任务 #${existing.task.id} 占用(标题:${existing.task.description});禁止复用编号或更改 slug`,
       );
+    }
+    if (updateNote && story) {
+      const storyText = String(story).trim();
+      const currentNote = String(existing.task.note ?? "");
+      if (!currentNote.startsWith(storyText)) {
+        const auditParagraphs = parseAuditLines(currentNote)
+          .map((line) => `<p>${escapeHtml(line)}</p>`)
+          .join("\n");
+        const note = auditParagraphs
+          ? `${storyText}\n${auditParagraphs}`
+          : storyText;
+        const updated = await ctx.client.updateTask({
+          id: Number(existing.task.id),
+          note,
+        });
+        existing.task.note = note;
+        if (updated) Object.assign(existing.task, { ...updated, note });
+      }
+      const noteState = taskState(ctx, existing.task);
+      return {
+        action: "note-updated",
+        item: existing,
+        title,
+        deps: null,
+        state: noteState,
+      };
     }
     const state = taskState(ctx, existing.task);
     if (state === "exited")
@@ -232,7 +262,8 @@ export async function registerTask(
     branch,
     slug,
   });
-  const initialNote = appendAuditLine("", registeredLine);
+  const baseNote = appendAuditLine("", registeredLine);
+  const initialNote = story ? `${String(story).trim()}\n${baseNote}` : baseNote;
   const created = await ctx.client.createTask({
     goalId: Number(ctx.goal.id),
     description: title,
