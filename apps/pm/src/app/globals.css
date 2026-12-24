@@ -1,3 +1,155 @@
-/* PM 应用全局样式(ADR-0003 Tailwind 4):主题语义 token 后续经组件实装
- * 按 .agents/rules 组件设计方法落 globals.css @theme;骨架期仅挂 Tailwind。 */
+/* PM 应用全局样式(UI-5):主题语义 token 复用 apps/web 深空暗色主题
+ * (ADR-0003 Tailwind 4 / ADR-0027 固定暗色),剔除 web 专属皮肤与动效,
+ * 字体走系统栈(pm 不引入字体依赖)。 */
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* 暗色模式策略(ADR-0003 / ADR-0027):全站固定深空暗色主题,:root 即暗色
+   校准值,不声明 @custom-variant dark、无 .dark 块。shadcn 组件自带的
+   dark: 微调类走 prefers-color-scheme 媒体查询(浅色 OS 下不触发,语义
+   token 已按暗色校准,视觉可接受)。 */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-aurora-ink: var(--aurora-ink);
+  --color-aurora-aqua: var(--aurora-aqua);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  /* 品牌色板(aurora 组)与语义 token:值与 apps/web 深空暗色校准一致
+     (ADR-0027),ink 为深空底,aqua 为主色;控件纯色,禁渐变。 */
+  --aurora-ink: #0b0f14;
+  --aurora-aqua: #2dd4bf;
+  --aurora-aqua-bright: #5eead4;
+  --aurora-magenta: #e879f9;
+  --aurora-magenta-deep: #a21caf;
+  --aurora-indigo: #6366f1;
+  --aurora-indigo-deep: #312e81;
+
+  --background: var(--aurora-ink);
+  --foreground: oklch(0.968 0.006 247);
+  --card: oklch(1 0 0 / 8%);
+  --card-foreground: oklch(0.968 0.006 247);
+  --popover: oklch(0.205 0.02 250);
+  --popover-foreground: oklch(0.968 0.006 247);
+  --primary: var(--aurora-aqua);
+  --primary-foreground: var(--aurora-ink);
+  --secondary: oklch(1 0 0 / 6%);
+  --secondary-foreground: oklch(0.968 0.006 247);
+  --muted: oklch(1 0 0 / 7%);
+  --muted-foreground: oklch(0.705 0.022 261);
+  --accent: color-mix(in oklab, var(--aurora-aqua) 15%, transparent);
+  --accent-foreground: oklch(0.968 0.006 247);
+  --destructive: oklch(0.704 0.191 22.216);
+  --warning: oklch(0.666 0.179 58);
+  --warning-foreground: oklch(0.476 0.114 61);
+  --success: oklch(0.72 0.17 145);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: var(--aurora-aqua);
+  --radius: 0.625rem;
+  --sidebar: oklch(1 0 0 / 6%);
+  --sidebar-foreground: oklch(0.968 0.006 247);
+  --sidebar-primary: var(--aurora-aqua);
+  --sidebar-primary-foreground: var(--aurora-ink);
+  --sidebar-accent: oklch(1 0 0 / 7%);
+  --sidebar-accent-foreground: oklch(0.968 0.006 247);
+  --sidebar-border: oklch(1 0 0 / 12%);
+  --sidebar-ring: var(--aurora-aqua);
+}
+
+/* 玻璃卡面(登录卡等消费,沿 apps/web 同款视觉语言)。 */
+.glass-card {
+  background-image: linear-gradient(
+    155deg,
+    oklch(1 0 0 / 9%),
+    oklch(1 0 0 / 3%)
+  );
+  backdrop-filter: blur(40px);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 18%),
+    0 30px 80px -20px oklch(0 0 0 / 75%);
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: oklch(1 0 0 / 20%);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: oklch(1 0 0 / 35%);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  /* 原生 select 弹出选项层:Chromium 弹层独立渲染,声明暗色 color-scheme
+     使弹层透暗色底,选中态对齐品牌 aqua。 */
+  select {
+    color-scheme: dark;
+  }
+  select option {
+    background-color: transparent;
+    color: var(--foreground);
+  }
+  select option:hover {
+    background-color: var(--accent);
+  }
+  select option:checked,
+  select option:checked:hover {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+}

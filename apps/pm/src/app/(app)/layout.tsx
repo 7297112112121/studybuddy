@@ -1,29 +1,39 @@
-"use client";
-
 /**
- * (app) 布局组:登录态客户端守卫——探测端点归一未授权即跳登录页;
- * 探测语义对齐统一接口客户端契约切面失败分支策略(UNAUTHORIZED 统一跳登录)。
+ * (app) 布局组(UI-5):服务端权威守卫——未登录统一送登录页(对齐
+ * apps/web 管理端守卫先例,替换客户端 fetch 探测,免闪屏);布局为经典
+ * 管理后台:左侧栏(标识+菜单)+顶栏(身份/退出)+内容区。
  */
-import { useEffect } from "react";
+import { redirect } from "next/navigation";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  useEffect(() => {
-    fetch("/api/entries", { method: "GET" })
-      .then((response) => response.json())
-      .then((body: { ok: boolean; error?: string }) => {
-        if (!body.ok && body.error === "UNAUTHORIZED") {
-          window.location.href = "/login";
-        }
-      })
-      .catch(() => {});
-  }, []);
+import { AppSidebar } from "@/components/layout/AppSidebar";
+import { AppTopbar } from "@/components/layout/AppTopbar";
+import { getCurrentSession } from "@/feature/auth";
+
+// 守卫会话判定语义为阻塞:登录态未判前不流式出内容(cacheComponents
+// 预渲染豁免,与 web 管理端布局同形)。
+export const instant = false;
+
+export default async function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const session = await getCurrentSession();
+  if (!session) {
+    redirect("/login");
+  }
   return (
-    <div>
-      <nav>
-        <a href="/">内容纳管</a>
-        <a href="/numbering">编号管理</a>
-      </nav>
-      {children}
+    <div className="flex h-dvh">
+      <aside className="flex w-60 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
+        <div className="flex h-16 shrink-0 items-center px-4 text-sm font-semibold tracking-wide">
+          项目管理
+        </div>
+        <AppSidebar />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AppTopbar username={session.user.username} />
+        <main className="min-h-0 flex-1 overflow-y-auto">{children}</main>
+      </div>
     </div>
   );
 }
