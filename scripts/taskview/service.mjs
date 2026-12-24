@@ -185,6 +185,90 @@ export async function syncDependencies(
   return { deps: desired.map((dep) => dep.taskId), line };
 }
 
+// 镜像域标签前缀:仅 story:*/epic:* 归镜像同步,type:* 由登记/流转管辖。
+const MIRROR_TAG_PREFIXES = ["story:", "epic:"];
+
+// 同步镜像域标签:缺则打、多则摘(域外标签一律不动);幂等。
+export async function syncStoryTags(ctx, task, desiredNames) {
+  const all = await ctx.client.listTags(ctx.goal.id);
+  const byName = new Map(all.map((tag) => [String(tag.name), tag]));
+  const nameById = new Map(
+    all.map((tag) => [Number(tag.id), String(tag.name)]),
+  );
+  const currentIds = Array.isArray(task.tags) ? task.tags.map(Number) : [];
+  const desired = new Set(desiredNames);
+  const applied = [];
+  for (const name of desiredNames) {
+    let tag = byName.get(name);
+    if (!tag) {
+      tag = await ctx.client.ensureTag(ctx.goal.id, name);
+      byName.set(name, tag);
+      nameById.set(Number(tag.id), name);
+    }
+    if (!currentIds.includes(Number(tag.id))) {
+      await ctx.client.toggleTag(Number(tag.id), Number(task.id));
+      currentIds.push(Number(tag.id));
+    }
+    applied.push(name);
+  }
+  for (const id of [...currentIds]) {
+    const name = nameById.get(id);
+    if (!name) continue;
+    if (!MIRROR_TAG_PREFIXES.some((prefix) => name.startsWith(prefix)))
+      continue;
+    if (desired.has(name)) continue;
+    await ctx.client.toggleTag(id, Number(task.id));
+    currentIds.splice(currentIds.indexOf(id), 1);
+  }
+  task.tags = currentIds;
+  return applied;
+}
+
+// 故事镜像:对已存在任务(任意状态,含 exited)同步标签与依赖边,不改状态不改正文。
+// slug/标题校验与 registerTask 同源;任务缺失返回 missing,由调用方决定是否补建。
+export async function mirrorStoryTask(
+  ctx,
+  {
+    taskId,
+    slug,
+    dependsOn = null,
+    tags = [],
+    actor = resolveActor(),
+    timestamp,
+    managed,
+  } = {},
+) {
+  const parsed = parseTaskId(taskId);
+  const title = formatTitle(parsed.taskId, slug);
+  const items = managed ?? (await listManagedTasks(ctx));
+  const existing = items.find((item) => item.taskId === parsed.taskId);
+  if (!existing) return { action: "missing", taskId: parsed.taskId };
+  existing.task = await hydrateTask(ctx, existing.task);
+  if (existing.slug !== slug || existing.task.description !== title) {
+    throw new Error(
+      `任务编号 ${parsed.taskId} 已被 TaskView 任务 #${existing.task.id} 占用(标题:${existing.task.description});镜像 slug(${slug})与在册 slug 不一致,先裁决双方真源`,
+    );
+  }
+  await ensureTypeTag(ctx, existing.task, parsed.type);
+  const appliedTags = await syncStoryTags(ctx, existing.task, tags);
+  let deps = null;
+  if (dependsOn !== null) {
+    deps = await syncDependencies(ctx, existing.task, dependsOn, {
+      actor,
+      managed: items,
+      timestamp,
+    });
+  }
+  return {
+    action: "mirrored",
+    item: existing,
+    title,
+    deps,
+    tags: appliedTags,
+    state: taskState(ctx, existing.task),
+  };
+}
+
 export async function registerTask(
   ctx,
   {
