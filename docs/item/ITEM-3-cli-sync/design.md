@@ -75,3 +75,5 @@ normative_language: zh-CN
 
 | 日期 | 修订内容 | 原因 | 关联 |
 | ---- | -------- | ---- | ---- |
+| 2026-12-24 | PM 连接串改读 PM_DATABASE_URL 单链(独立库 studybuddy_pm_w4),取消 DATABASE_URL 回退;drizzle 迁移日志独立 schema drizzle_pm | 与 web 共库共日志致迁移撞表(建树脚本灌入 web 迁移) | plan 执行记录 |
+| 2026-12-24 | getCurrentSession 增可选 request 形参,优先取 request.headers | 接口轨直调无 next/headers request scope;契约语义不变 | plan 执行记录 |
