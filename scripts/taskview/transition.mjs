@@ -10,6 +10,10 @@ const USAGE =
 
 const ALLOWED_VALUE_KEYS = ["commit-sha", "evidence", "actor"];
 
+function isTaskViewUnreachable(error) {
+  return String(error?.message ?? "").includes("无法连接 TaskView");
+}
+
 async function main() {
   const { options, positionals } = parseOptions(
     process.argv.slice(2),
@@ -31,36 +35,44 @@ async function main() {
     );
   }
   const actor = resolveActor(options.actor);
-  const ctx = await createContext();
-  const result = await transitionTask(ctx, {
-    taskId,
-    nextState,
-    commitSha,
-    evidence: options.evidence,
-    actor,
-  });
-  if (options.json) {
-    process.stdout.write(
-      `${JSON.stringify(
-        {
-          task_id: taskId,
-          taskview_id: Number(result.task.id),
-          state: result.state,
-          changed: result.changed,
-        },
-        null,
-        2,
-      )}\n`,
-    );
-    return;
-  }
-  if (result.changed) {
-    process.stdout.write(
-      `状态已更新: ${taskId} -> ${result.state} (TaskView #${result.task.id})\n`,
-    );
-  } else {
-    process.stdout.write(
-      `状态未变化(幂等): ${taskId} 已是 ${result.state} (TaskView #${result.task.id})\n`,
+  // CHORE-23 批准的降级:TaskView 不可达时警告跳过,不阻断收束流程。
+  try {
+    const ctx = await createContext();
+    const result = await transitionTask(ctx, {
+      taskId,
+      nextState,
+      commitSha,
+      evidence: options.evidence,
+      actor,
+    });
+    if (options.json) {
+      process.stdout.write(
+        `${JSON.stringify(
+          {
+            task_id: taskId,
+            taskview_id: Number(result.task.id),
+            state: result.state,
+            changed: result.changed,
+          },
+          null,
+          2,
+        )}\n`,
+      );
+      return;
+    }
+    if (result.changed) {
+      process.stdout.write(
+        `状态已更新: ${taskId} -> ${result.state} (TaskView #${result.task.id})\n`,
+      );
+    } else {
+      process.stdout.write(
+        `状态未变化(幂等): ${taskId} 已是 ${result.state} (TaskView #${result.task.id})\n`,
+      );
+    }
+  } catch (error) {
+    if (!isTaskViewUnreachable(error)) throw error;
+    process.stderr.write(
+      `警告:TaskView 不可达,状态流转降级跳过:${taskId} -> ${nextState}(未写入)\n`,
     );
   }
 }
