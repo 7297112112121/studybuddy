@@ -480,7 +480,7 @@ jobs:
           echo "[prepare] 启动 agent-service"
           (
             pip3 install --quiet uv
-            cd agent-service
+            cd services/agent-service
             uv sync --frozen --no-dev
             AGENT_SERVICE_TOKEN="$AGENT_SERVICE_TOKEN" \
               NEXT_INTERNAL_URL=http://127.0.0.1:3000 \

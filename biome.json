@@ -24,7 +24,7 @@
       "!.codex",
       "!.dsh",
       "!.vscode",
-      "!agent-service",
+      "!services/agent-service",
       "!src/db/migrations",
       "!AGENTS.md",
       "!next-env.d.ts",
