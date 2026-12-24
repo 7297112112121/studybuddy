@@ -3,6 +3,7 @@ title: AXY-69 画像个性化生效
 description: 管理员把 agent 提示词占位字面量绑定到学生画像字段，学生新会话 AI 按画像回答，未绑定的由 AI 主动询问
 sidebar_position: 70
 status: approved
+role: admin
 depends: [AXY-68]
 epic: profile
 priority: P1

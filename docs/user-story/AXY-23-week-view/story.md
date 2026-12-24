@@ -3,6 +3,7 @@ title: AXY-23 日程周视图
 description: 日程以一周 7 天 × 24 小时时间网格摊开看,并在网格上直接创建与编辑条目
 sidebar_position: 12
 status: approved
+role: student
 depends: [AXY-22]
 epic: calendar
 priority: P1

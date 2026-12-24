@@ -3,6 +3,7 @@ title: AXY-32 管理员投送
 description: 管理员为已发布 agent 配置对全员生效的定时投送(一次性或周期,主动开口或静默执行后汇报),风险确认后生效
 sidebar_position: 80
 status: approved
+role: admin
 depends: [AXY-31]
 epic: agent
 priority: P1

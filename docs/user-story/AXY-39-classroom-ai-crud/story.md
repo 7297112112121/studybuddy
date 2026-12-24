@@ -3,6 +3,7 @@ title: AXY-39 课堂代码 AI 助手
 description: 对话中让 AI 新建/整理课堂代码并改写内容，编辑器即时呈现
 sidebar_position: 98
 status: approved
+role: student
 depends: [AXY-37]
 epic: classroom
 priority: P2

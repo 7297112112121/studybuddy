@@ -3,6 +3,7 @@ title: AXY-67 AI 提问卡片
 description: AI 在对话中需要用户选择或确认时以带选项的提问卡片向用户发问，用户点选或自行输入后 AI 继续
 sidebar_position: 68
 status: approved
+role: student
 depends: []
 epic: chat
 priority: P1

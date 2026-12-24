@@ -3,6 +3,7 @@ title: AXY-37 我的课堂多份代码
 description: 在"我的课堂"新建/命名/切换多份代码，各自保存与语言记忆
 sidebar_position: 94
 status: approved
+role: student
 depends: [AXY-36]
 epic: classroom
 priority: P2

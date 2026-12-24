@@ -3,6 +3,7 @@ title: AXY-65 系统预定义 agent 配置可修改
 description: 管理员添加的系统预定义 agent 不再只读，全部配置可像普通 agent 一样修改并保存
 sidebar_position: 66
 status: approved
+role: admin
 depends: [AXY-50]
 epic: agent
 priority: P1

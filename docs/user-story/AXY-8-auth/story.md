@@ -3,6 +3,7 @@ title: AXY-8 登录注册
 description: 登录 / 注册与会话守卫
 sidebar_position: 1
 status: approved
+role: student
 depends: []
 epic: auth
 priority: P0

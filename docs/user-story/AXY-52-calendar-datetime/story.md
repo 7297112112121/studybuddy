@@ -3,6 +3,7 @@ title: AXY-52 日程起止时间扩充到年月日
 description: 日程条目的启用时间范围支持年月日且可跨日，页面表单与 AI 日程管理同口径
 sidebar_position: 54
 status: approved
+role: student
 depends: [AXY-22, AXY-23, AXY-34, AXY-35]
 epic: calendar
 priority: P1

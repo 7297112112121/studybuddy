@@ -3,6 +3,7 @@ title: AXY-25 陪伴闲聊伙伴
 description: 有长期记忆的闲聊伙伴，接住吐槽、记得生活细节
 sidebar_position: 40
 status: approved
+role: student
 depends: [AXY-8]
 epic: chat
 priority: P1

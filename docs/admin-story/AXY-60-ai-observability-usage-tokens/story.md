@@ -3,6 +3,7 @@ title: AXY-60 AI 可观测：模型用量计数展示
 description: 管理员在 AI 观测页查看每次模型调用的输入/输出用量计数，并按来源与模型查看用量汇总
 sidebar_position: 62
 status: approved
+role: admin
 depends: [AXY-59]
 epic: observability
 priority: P1

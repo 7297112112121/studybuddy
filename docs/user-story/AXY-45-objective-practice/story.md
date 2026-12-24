@@ -3,6 +3,7 @@ title: AXY-45 客观题练习
 description: 学生逐题刷选择判断题，答完立刻知道对错
 sidebar_position: 47
 status: approved
+role: student
 depends: [AXY-44]
 epic: quiz
 priority: P1

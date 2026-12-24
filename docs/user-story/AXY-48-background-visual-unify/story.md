@@ -3,6 +3,7 @@ title: AXY-48 背景视觉统一治理
 description: 全站收敛为一套背景体系,星点与极光两套候选共享同一视觉语言
 sidebar_position: 50
 status: approved
+role: student
 depends: []
 epic: background
 priority: P1

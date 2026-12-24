@@ -3,6 +3,7 @@ title: AXY-22 个人日程日历
 description: 纯手动记录的个人日程日历,安排时间可带可不带
 sidebar_position: 11
 status: approved
+role: student
 depends: [AXY-8]
 epic: calendar
 priority: P0

@@ -3,6 +3,7 @@ title: AXY-62 对话按最新模型配置执行
 description: 管理员修改 agent 的模型配置（换模型、换密钥）后，用户的所有对话立即按新配置执行，无需新建对话
 sidebar_position: 64
 status: approved
+role: admin
 depends: []
 epic: chat
 priority: P1

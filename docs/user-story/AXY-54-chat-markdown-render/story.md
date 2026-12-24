@@ -3,6 +3,7 @@ title: AXY-54 聊天回复表格与代码排版
 description: 助手的日程表格、代码块等扩展语法按可读排版呈现
 sidebar_position: 56
 status: approved
+role: student
 depends: []
 epic: chat
 priority: P1

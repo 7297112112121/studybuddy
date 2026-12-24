@@ -3,6 +3,7 @@ title: AXY-68 用户中心学习画像
 description: 学生在用户中心填写并随时修改学习画像（学段/学科/课程体系），保存可靠保留
 sidebar_position: 69
 status: approved
+role: student
 depends: []
 epic: profile
 priority: P1

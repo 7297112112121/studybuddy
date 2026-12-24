@@ -3,6 +3,7 @@ title: AXY-46 主观题练习
 description: 学生答简答题，AI 按答案要点批改并给点评
 sidebar_position: 48
 status: approved
+role: student
 depends: [AXY-44]
 epic: quiz
 priority: P1
