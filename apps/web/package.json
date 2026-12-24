@@ -70,7 +70,7 @@
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^5.2.0",
     "@vitest/coverage-v8": "5.1.2",
-    "dpdm": "^4.3.0",
+    "dpdm": "^5.0.0",
     "drizzle-kit": "^1.0.0-rc.5",
     "jsdom": "^31.3.0",
     "knip": "^6.56.2",
