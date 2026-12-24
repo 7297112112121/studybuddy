@@ -58,6 +58,7 @@ sidebar_position: 1
 | [0052](typescript-7-native-compiler) | 2026-12-23 | TypeScript 升级至 7.1.2（原生编译器；根应用与 studybuddyui，website 保持 6.x） | 已接受 |
 | [0053](pdf-text-extraction) | 2026-12-23 | 课表 PDF 文本提取：pdfjs-dist 6.5.438（Node legacy 构建 + 本地 cMaps/标准字体；坐标经 viewport 变换归一） | 已接受 |
 | [0054](taskview-task-management) | 2026-12-24 | AI 开发任务管理：TaskView 手动/AI 登记替代 ai-state 事件流；移除 GitHub Actions 自动登记/准入/准出 | 已接受 |
+| [0056](mcp-official-sdk) | 2026-12-25 | AI 通道 MCP：@modelcontextprotocol/server 2.4（apps/pm 内置 /api/mcp streamable HTTP，复用 Bearer token 认证，工具参数复用两域 zod，直调应用层用例） | 已接受 |
 
 ## 现行技术栈速查
 
