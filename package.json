@@ -21,9 +21,6 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "docs:dev": "npm run start --workspace website",
-    "docs:build": "npm run build --workspace website",
-    "docs:serve": "npm run serve --workspace website",
     "ui": "npm run dev --workspace @studybuddy/ui-draft",
     "prepare": "git config core.hooksPath .githooks"
   },

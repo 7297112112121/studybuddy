@@ -1,7 +1,6 @@
 {
   "fileOnly": [
     "docs/**",
-    "website/**",
     "studybuddyui/**",
     "*.md",
     ".agents/**",

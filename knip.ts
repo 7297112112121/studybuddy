@@ -1,9 +1,8 @@
 import type { KnipConfig } from "knip";
 
 const config: KnipConfig = {
-  // website 文档站不参与分析（Docusaurus 自带工具链）；studybuddyui 为 UI 草稿
-  // 工作区（独立 Vite 工具链），均不纳入主应用死代码分析。
-  ignoreWorkspaces: ["website", "studybuddyui"],
+  // studybuddyui 为 UI 草稿工作区（独立 Vite 工具链），不纳入主应用死代码分析。
+  ignoreWorkspaces: ["studybuddyui"],
 
   ignoreDependencies: ["lint-staged", "@next/playwright"],
 

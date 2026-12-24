@@ -28,8 +28,7 @@
     "playwright-report",
     "reports",
     "studybuddyui",
-    "test-results",
-    "website"
+    "test-results"
   ],
   "mutate": ["src/feature/**", "!src/feature/**/*.md"],
   "plugins": ["@stryker-mutator/vitest-runner"],
