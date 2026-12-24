@@ -25,7 +25,7 @@
     "prepare": "git config core.hooksPath .githooks"
   },
   "lint-staged": {
-    "*.{js,mjs,ts,tsx}": ["biome check --write"]
+    "*.{js,mjs,ts,tsx}": ["biome check --write --no-errors-on-unmatched"]
   },
   "dependencies": {
     "@ai-sdk/react": "4.0.207",

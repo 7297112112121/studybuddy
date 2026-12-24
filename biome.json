@@ -10,7 +10,7 @@
     "includes": [
       "**",
       "!docs",
-      "!studybuddyui",
+      "!packages/studybuddyui",
       "!.next",
       "!out",
       "!build",

@@ -355,7 +355,7 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@31.3.0(@napi-rs/canvas@1.2.1)(@noble/hashes@2.4.0))(vite@8.4.4(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
-  studybuddyui:
+  packages/studybuddyui:
     dependencies:
       class-variance-authority:
         specifier: ^0.7.1

@@ -1,7 +1,7 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -51,11 +51,11 @@ yarn-error.log*
 next-env.d.ts
 
 # ui-draft workspace（studybuddyui）构建产物与副产物
-/studybuddyui/dist
-/studybuddyui/dist-ssr
-/studybuddyui/.vite
-/studybuddyui/**/*.local
-/studybuddyui/node_modules
+packages/studybuddyui/dist
+packages/studybuddyui/dist-ssr
+packages/studybuddyui/.vite
+packages/studybuddyui/**/*.local
+
 
 # playwright-mcp 本地产物
 .playwright-mcp/
