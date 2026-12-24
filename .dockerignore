@@ -1,8 +1,8 @@
-# 构建上下文只保留应用构建所需（package.json / pnpm-lock.yaml /
-# next.config.ts / tsconfig.json / next-env.d.ts / src/ / public/），
+# 构建上下文只保留应用构建所需（REF-4 起应用位于 apps/web/，随 COPY . . 全量进
+# 构建层；根级仅 package.json / pnpm-lock.yaml / pnpm-workspace.yaml / Dockerfile），
 # 其余仓库内容一律不进镜像构建。
 node_modules
-.next
+**/node_modules
 .git
 .github
 .githooks
@@ -11,29 +11,55 @@ node_modules
 .agents
 .dsh
 .env*
+.next
+**/.next
 
-# 工作区与文档（构建不需要）
-packages
+# 非应用项目与文档（构建不需要）
+services
 docs
-
-# 测试与工具链
 tests
 e2e
-test-results
-playwright.config.ts
-vitest.config.mts
-knip.ts
-biome.json
+
+# workspace 草稿包（仅 manifest 进 deps 层安装，产物与草稿源码不进镜像）
+packages/studybuddyui/node_modules
+packages/studybuddyui/dist
+packages/studybuddyui/dist-ssr
+packages/studybuddyui/.vite
+
+# 应用侧测试与工具链（镜像不含测试）
+apps/web/tests
+apps/web/e2e
+apps/web/playwright.config.ts
+apps/web/vitest.config.mts
+apps/web/vitest.config.endpoint.mts
+apps/web/knip.ts
+apps/web/coverage
+apps/web/reports
+apps/web/.stryker-tmp
+apps/web/test-results
+apps/web/playwright-report
+apps/web/blob-report
+apps/web/tsconfig.tsbuildinfo
+
+# 仓库级脚本（迁移执行件已随 apps/web/scripts 进镜像）
 scripts
-# 例外：容器内迁移执行件需进镜像（runner 阶段 COPY，见 scripts/db-migrate.mjs）
-!scripts/db-migrate.mjs
 
 # 部署编排自身（只被 compose 引用，不进镜像）
 compose.yaml
+compose.dev.yaml
 Caddyfile
 
 # 杂项
 .trivyignore
 tsconfig.tsbuildinfo
+coverage
+reports
+.stryker-tmp
+test-results
+playwright-report
+blob-report
 *.md
 LICENSE
+.dockerignore
+tmp
+handoff
