@@ -82,7 +82,7 @@ normative_language: zh-CN
 | L-06 | 初始文件约定(单文件 doc 的约定文件名/多文件包初始集) | 待确认 | 骨架期未定 | W2 T-02 实装时定并登记 |
 | L-07 | 导出区目录 env(EXPORT_DIR)与部署 compose 服务位 | 待后续故事 | 部署编排属开发者处置项 | 部署段(故事工作项) |
 | L-08 | ADR-0055(技术选型候选 A)正式落盘待审 | 待办 | design 步骤 1 已口头确认,ADR 文档未落 | design 收尾后落盘提请审批 |
-| L-09 | 根 .gitignore 是否覆盖 apps/pm 产物(node_modules/.next/.env) | 待核对 | 未核对根 .gitignore 通配 | 收束前核对 |
+| L-09 | 根 .gitignore 是否覆盖 apps/pm 产物(node_modules/.next/.env) | 已核销(2026-12-24) | check-ignore 四项全命中(node_modules/.next/.env/tsbuildinfo) | 无 |
 | L-10 | apps/pm/scripts/import-existing.mjs 为存量一次性导入工具,自托管部署导入执行完毕后删除(开发者裁定 2026-12-24) | 待部署段 | 部署灌库尚未执行,删除即无工具可用 | 部署段(故事工作项) |
 
 ## 5. 收束记录
