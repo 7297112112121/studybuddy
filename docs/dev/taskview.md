@@ -9,7 +9,7 @@ TaskView 是 AI 开发任务状态与依赖的唯一真源，替代已冻结的 
 
 ## 真源与约定
 
-- 项目：`studdy_buddy`（可用 `TASKVIEW_GOAL_NAME` / `TASKVIEW_GOAL_ID` 覆盖）。
+- 项目：`study-buddy`（可用 `TASKVIEW_GOAL_NAME` / `TASKVIEW_GOAL_ID` 覆盖）。
 - 状态列映射：`TODO` → `pending`、`In Progress` → `admitted`、`Done` → `exited`；列名不同时用 `TASKVIEW_STATUS_PENDING/ADMITTED/EXITED` 覆盖。
 - 任务标题：`[TYPE-N] <slug>`；类型标签：`type:<TYPE>`（`AXY/FIX/REF/PERF/CHORE/DOC/SKILL/CI/UI`）。
 - 状态机：`pending → admitted → exited`；`admitted` 在 PR 的 CI 全部通过后登记，`exited` 在 squash merge 后登记。
@@ -24,7 +24,7 @@ token 只保存在本机未入库文件（推荐 `~/.studybuddy/taskview.env`）
 TASKVIEW_URL=http://127.0.0.1:4501
 TASKVIEW_API_TOKEN=<TaskView API token>
 # 可选
-TASKVIEW_GOAL_NAME=studdy_buddy
+TASKVIEW_GOAL_NAME=study-buddy
 TASKVIEW_GOAL_ID=4
 ```
 
