@@ -8,7 +8,7 @@
 2. 生成诊断包（只读聚合，不修改源文件）：
 
 ```bash
-agent-service/.venv/Scripts/python.exe scripts/ai-acceptance/cli.py bundle \
+agent-service/.venv/Scripts/python.exe .agents/skills/ai_acceptance/scripts/ai-acceptance/cli.py bundle \
   --scenario-dir reports/ai-acceptance/<scenario> --out reports/ai-acceptance/<scenario>/bundle-<ts> \
   [--session-file <会话导出.json>] [--ui-artifacts <UI证据目录>]
 ```

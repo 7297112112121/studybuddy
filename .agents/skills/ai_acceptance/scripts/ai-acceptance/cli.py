@@ -1,10 +1,10 @@
 """AI 验收录制/回放与诊断聚合命令行入口（AXY-53）。
 
 用法（详细契约见 scripts/README.md）：
-  python scripts/ai-acceptance/cli.py proxy --mode record|replay|backfill --scenario <id>
+  python .agents/skills/ai_acceptance/scripts/ai-acceptance/cli.py proxy --mode record|replay|backfill --scenario <id>
       --scenario-dir <dir> [--upstream <url>] [--auth <path>] [--operator human|ai]
       [--purpose acceptance|ai-self-test] [--port <port>]
-  python scripts/ai-acceptance/cli.py bundle --scenario-dir <dir> --out <dir>
+  python .agents/skills/ai_acceptance/scripts/ai-acceptance/cli.py bundle --scenario-dir <dir> --out <dir>
       [--session-file <path>] [--ui-artifacts <dir>]
 """
 

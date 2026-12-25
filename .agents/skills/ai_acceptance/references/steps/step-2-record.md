@@ -7,7 +7,7 @@
 1. 后台启动录制代理（使用 agent-service 的 Python 环境）：
 
 ```bash
-agent-service/.venv/Scripts/python.exe scripts/ai-acceptance/cli.py proxy \
+agent-service/.venv/Scripts/python.exe .agents/skills/ai_acceptance/scripts/ai-acceptance/cli.py proxy \
   --mode record --scenario <scenario> --scenario-dir reports/ai-acceptance/<scenario> \
   --upstream <upstream> --auth reports/ai-acceptance/<scenario>/authorization.json \
   --operator human|ai --purpose acceptance|ai-self-test --port <代理端口>

@@ -36,4 +36,4 @@ discipline:
 ## 关联技能
 
 - 前置:无;需求来源为开发者的业务需求描述。
-- 后置:新技能入库后,`node scripts/check-discipline-bindings.mjs` 校验 discipline 声明与 `.agents/rules/` 文件名一致;分支创建归 worktree-create。
+- 后置:新技能入库后,`node .agents/skills/skill_create/scripts/check-discipline-bindings.mjs` 校验 discipline 声明与 `.agents/rules/` 文件名一致;分支创建归 worktree-create。
