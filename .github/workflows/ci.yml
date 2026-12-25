@@ -32,10 +32,7 @@ jobs:
     steps:
       - name: Classify changes
         id: tier
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/ci-classify-precheckout.sh
+        uses: ./.github/actions/classify-changes-precheckout
 
       - name: Docs-only shortcut
         if: steps.tier.outputs.tier == 'file-only'
@@ -99,10 +96,7 @@ jobs:
     steps:
       - name: Classify changes
         id: tier
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/ci-classify-precheckout.sh
+        uses: ./.github/actions/classify-changes-precheckout
 
       - name: Non-medium shortcut
         if: steps.tier.outputs.tier != 'medium'
@@ -128,16 +122,9 @@ jobs:
     name: Static checks
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Classify changes
+      - name: Checkout and classify changes
         id: tier
-        uses: ./.github/actions/classify-changes
-        with:
-          use-git-diff: "true"
+        uses: ./.github/actions/checkout-classify-changes
 
       - name: file-only shortcut
         if: steps.tier.outputs.tier == 'file-only'
@@ -170,16 +157,9 @@ jobs:
       matrix:
         shard: [ 1, 2, 3, 4, 5 ]
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Classify changes
+      - name: Checkout and classify changes
         id: tier
-        uses: ./.github/actions/classify-changes
-        with:
-          use-git-diff: "true"
+        uses: ./.github/actions/checkout-classify-changes
 
       - name: file-only shortcut
         if: steps.tier.outputs.tier == 'file-only'
@@ -211,16 +191,9 @@ jobs:
     name: PM checks
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Classify changes
+      - name: Checkout and classify changes
         id: tier
-        uses: ./.github/actions/classify-changes
-        with:
-          use-git-diff: "true"
+        uses: ./.github/actions/checkout-classify-changes
 
       - name: PM skip
         if: steps.tier.outputs.pm_changed != 'true' || steps.tier.outputs.tier == 'file-only'

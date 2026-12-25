@@ -1,0 +1,28 @@
+# checkout 前变更分级:gh api 按 SHA 直取 ci-classify-changes.mjs(本地文件未 checkout 不存在);
+# 拉取失败兜底 medium + agents/pm 双开。gate 与 docker 作业共用。
+name: Classify changes pre-checkout
+outputs:
+  tier:
+    value: ${{ steps.classify.outputs.tier }}
+  changed_src:
+    value: ${{ steps.classify.outputs.changed_src }}
+  changed_feature:
+    value: ${{ steps.classify.outputs.changed_feature }}
+  agents_changed:
+    value: ${{ steps.classify.outputs.agents_changed }}
+  pm_changed:
+    value: ${{ steps.classify.outputs.pm_changed }}
+runs:
+  using: composite
+  steps:
+    - id: classify
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        if ! gh api "repos/${GITHUB_REPOSITORY}/contents/.github/scripts/ci-classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/ci-classify-changes.mjs"; then
+          printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\npm_changed=true\n' >> "$GITHUB_OUTPUT"
+        else
+          node "$RUNNER_TEMP/ci-classify-changes.mjs"
+        fi
