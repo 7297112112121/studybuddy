@@ -1,9 +1,0 @@
-{
-  "scenario": "<场景标识，与 --scenario 一致>",
-  "task": "<任务编号，如 AXY-53>",
-  "model_config": "<模型配置显示名>",
-  "allowed_models": ["<允许的模型 ID>"],
-  "upstream": "https://<provider-origin>",
-  "max_live_calls": 6,
-  "allow_backfill": false
-}

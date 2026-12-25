@@ -149,8 +149,11 @@ async function main() {
       loadTierConfig(),
       listPullRequestFiles(),
     ]);
-    const tier = classify(files, config);
+    // 档位判定只看现存文件:API 模式含 removed 文件、git-diff 模式经
+    // --diff-filter=d 排除——同一 PR 两模式曾判出 medium/file-only 档位分裂,
+    // gate 等待分片从未产出的 blob 报告即红(壳化 PR 首遇)。删除文件不抬档。
     const existing = files.filter((file) => !file.removed).map((f) => f.path);
+    const tier = classify(existing, config);
     const changedSrc = existing.filter((path) =>
       /^(?:apps\/web\/)?src\/.*\.(ts|tsx)$/.test(path),
     );
