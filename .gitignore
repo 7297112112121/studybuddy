@@ -94,11 +94,10 @@ handoff/
 .pm/
 
 # —— PM 应用纳管工作副本(壳化,2026-12-25):真源在自托管管理服务,本地为 CLI 拉取副本 ——
-# 目录壳(.gitkeep)与 MCP 接入指引例外保留入库
+# 目录壳(.gitkeep)保留入库;接入指引迁 .github/mcp-client-setup.md(避免挡 link 壳替换)
 docs/**
 !docs/**/
 !docs/**/.gitkeep
-!docs/other/mcp-client-setup.md
 .agents/**
 !.agents/**/
 !.agents/**/.gitkeep
