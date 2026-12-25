@@ -37,11 +37,6 @@ pnpm dev:infra           # 本地基础设施(compose.dev.yaml:PostgreSQL 17 + R
 - **提交信息**:`Conventional Commits`(如 `feat:`、`fix:`、`chore:`),中文描述。
 - **版本管理**:语义化版本(SemVer,当前版本见 `package.json`)。
 - **输出语言**:面向用户的回复与提交说明使用中文。
-- **分支与流程**:见下方「研发流程纪律」。
-
-## 研发流程纪律
-
-对用户第一次输入会话进行流程分析,若分析得出不包含在流程结果的,向开发者主动请示提供建议,禁止擅自决定研发流程路线。分析得出流程路线后使用分支门禁技能开启分支/pr 分支;分支类型与流程路线映射、编号分配、feat 故事建树(`feat/AXY-<N>-<slug>`,proposal/design/实现同树同分支,完工一次性合并)见[.agents/rules/研发流程纪律.md](.agents/rules/研发流程纪律.md)。
 
 ## MCP 工具使用规则
 
