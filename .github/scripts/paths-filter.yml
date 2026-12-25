@@ -39,3 +39,4 @@ pm:
   - "Dockerfile.pm"
   - "compose.pm.yaml"
   - "scripts/deploy.sh"
+  - ".github/workflows/deploy-pm.yml"
