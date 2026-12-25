@@ -116,7 +116,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## 多窗口并行纪律
 
-- 工作树与分支创建、合并收束回归手工 git 操作(git worktree / git branch / PR);建树前手工双查 `git worktree list` 与 `.worktree-ports` 确认无占用;
+- 工作树与分支创建、合并收束回归手工 git 操作(git worktree / git branch / PR);建树前手工核对 `git worktree list` 确认无占用;
 - 主会话只承载跨树协调动作(story 澄清落盘、索引类翻转型小 PR、建树、收束、冲突协调);建树后任务由建树会话在本树内连续执行,收束时手工 PR 合并承载交接。
 
 <!-- BEGIN:nextjs-agent-upgrade -->
