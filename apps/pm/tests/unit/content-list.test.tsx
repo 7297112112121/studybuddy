@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 /**
- * 列表页组件测试(W4):目录分组渲染与导出编排。
+ * 列表页组件测试(W4→ITEM-5 两栏重构):导出编排保留(S-12);
+ * S-11 分组渲染断言已删除(开发者确认 2026-12-26)——分组形态
+ * 退役为文件树,同语义由 content-tree-client.test.tsx S-1 承载。
  * mock 边界:组件之相邻依赖是 store(组件测试 mock store,单测纪律)
  * 与 fetch(导出编排)。
  */
@@ -29,6 +31,9 @@ const storeState = vi.hoisted(() => ({
   ],
   loading: false,
   errorMessage: null,
+  /** ITEM-5 新增 slice 字段桩(桩面补齐,断言语义不变) */
+  filesByEntry: {},
+  loadEntryDetail: vi.fn(async () => {}),
   loadEntries: vi.fn(async () => {}),
   clearError: vi.fn(),
 }));
@@ -50,12 +55,6 @@ describe("列表页", () => {
   afterEach(() => {
     cleanup();
     fetchStub.mockReset();
-  });
-
-  it("S-11 按目录分组渲染内容项", () => {
-    render(<ContentListPageClient />);
-    expect(screen.getByText("docs/adr")).toBeTruthy();
-    expect(screen.getByText("ADR-0055")).toBeTruthy();
   });
 
   it("S-12 导出按钮:POST /api/exports 并呈现结果", async () => {

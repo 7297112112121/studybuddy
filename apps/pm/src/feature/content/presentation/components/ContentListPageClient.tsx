@@ -1,38 +1,14 @@
 "use client";
 
 /**
- * 列表页客户端组合层(UI-5):订阅 store + 纯展示与写编排。
- * 目录分组(Collapsible,AC-1)、新建(Dialog)、导出(AC-4)、删除确认
- * (AlertDialog,BR-02)、空状态。业务编排与 UI-5 前保持一致。
+ * 列表页客户端组合层(ITEM-5 M-04 两栏重构):header 导出/新建保留,
+ * 左侧内容文件树(ContentTreeClient)+ 右侧编辑区(EntryEditorPanel);
+ * 新建目录由固定枚举改文本输入(BR-05 放宽,D-07),建后直进编辑(D-04)。
  */
-import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import {
   Dialog,
   DialogContent,
@@ -44,13 +20,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
-import { useContentStore } from "../store";
 import {
   requestEntryCreate,
   requestEntryDelete,
   requestExport,
 } from "../../requests";
-import { ENTRY_DIRS, type EntryDir } from "../../validation";
+import { useContentStore } from "../store";
+import { ContentTreeClient, type SelectedFile } from "./ContentTreeClient";
+import { EntryEditorPanel } from "./EntryEditorPanel";
 
 function failureMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -58,14 +35,16 @@ function failureMessage(error: unknown): string {
 
 export function ContentListPageClient() {
   const entries = useContentStore((state) => state.entries);
-  const loading = useContentStore((state) => state.loading);
+  const filesByEntry = useContentStore((state) => state.filesByEntry);
   const errorMessage = useContentStore((state) => state.errorMessage);
   const loadEntries = useContentStore((state) => state.loadEntries);
+  const loadEntryDetail = useContentStore((state) => state.loadEntryDetail);
   const clearError = useContentStore((state) => state.clearError);
 
   const [notice, setNotice] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<SelectedFile | null>(null);
   const [creating, setCreating] = useState(false);
-  const [newDir, setNewDir] = useState<EntryDir>("docs/adr");
+  const [newDir, setNewDir] = useState("docs/other");
   const [newName, setNewName] = useState("");
   const [newContent, setNewContent] = useState("");
 
@@ -87,6 +66,7 @@ export function ContentListPageClient() {
     setNotice(null);
     try {
       await requestEntryDelete(id);
+      setSelectedFile((current) => (current?.entryId === id ? null : current));
       await loadEntries();
     } catch (error) {
       setNotice(failureMessage(error));
@@ -96,7 +76,7 @@ export function ContentListPageClient() {
   async function handleCreate(): Promise<void> {
     setNotice(null);
     try {
-      await requestEntryCreate({
+      const detail = await requestEntryCreate({
         dir: newDir,
         name: newName,
         type: "doc",
@@ -106,14 +86,29 @@ export function ContentListPageClient() {
       setNewName("");
       setNewContent("");
       await loadEntries();
+      // 建后直进编辑(D-04):先装载文件缓存再选中,保证编辑窗口
+      // 挂载时 initialContent 已就绪(面板状态仅在挂载时初始化)。
+      const firstPath = detail.files[0]?.path;
+      if (firstPath) {
+        await loadEntryDetail(detail.entry.id, { force: true });
+        setSelectedFile({ entryId: detail.entry.id, path: firstPath });
+      }
     } catch (error) {
       setNotice(failureMessage(error));
     }
   }
 
+  // 保存成功回调:强制刷新该条目文件缓存(D-02),树与窗口读最新内容。
+  function handleSaved(): void {
+    if (!selectedFile) {
+      return;
+    }
+    void loadEntryDetail(selectedFile.entryId, { force: true });
+  }
+
   return (
-    <div className="mx-auto w-full max-w-4xl p-8">
-      <header className="flex items-center justify-between">
+    <div className="flex h-full flex-col">
+      <header className="flex items-center justify-between px-6 py-4">
         <h1 className="text-xl font-semibold">内容纳管</h1>
         <div className="flex items-center gap-2">
           <Button
@@ -129,12 +124,12 @@ export function ContentListPageClient() {
         </div>
       </header>
       {notice ? (
-        <Alert role="status" className="mt-4">
+        <Alert role="status" className="mx-6">
           <AlertDescription>{notice}</AlertDescription>
         </Alert>
       ) : null}
       {errorMessage ? (
-        <Alert variant="destructive" className="mt-4">
+        <Alert variant="destructive" className="mx-6 mt-4">
           <AlertDescription>{errorMessage}</AlertDescription>
           <AlertAction>
             <Button
@@ -148,76 +143,43 @@ export function ContentListPageClient() {
           </AlertAction>
         </Alert>
       ) : null}
-      {loading ? (
-        <p className="mt-4 text-sm text-muted-foreground">加载中…</p>
-      ) : null}
-      {ENTRY_DIRS.map((dir) => {
-        const group = entries.filter((item) => item.dir === dir);
-        if (group.length === 0) {
-          return null;
-        }
-        return (
-          <Collapsible key={dir} defaultOpen className="mt-6">
-            <CollapsibleTrigger className="group flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-              {dir}
-              <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" />
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <ul className="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-                {group.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-center justify-between px-4 py-3"
-                  >
-                    <a
-                      href={`/entries/${item.id}`}
-                      className="text-sm font-medium transition-colors hover:text-primary"
-                    >
-                      {item.name}
-                    </a>
-                    <div className="flex items-center gap-3">
-                      <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">{`v${item.version}`}</span>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="text-muted-foreground hover:text-destructive"
-                          >
-                            删除
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>{`确认删除「${item.name}」?`}</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              删除后列表与导出不再包含该条目。
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>取消</AlertDialogCancel>
-                            <AlertDialogAction
-                              onClick={() => void handleDelete(item.id)}
-                            >
-                              删除
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </CollapsibleContent>
-          </Collapsible>
-        );
-      })}
-      {!loading && entries.length === 0 ? (
-        <p className="mt-8 text-sm text-muted-foreground">
-          暂无条目,点击右上角「新建」开始纳管。
-        </p>
-      ) : null}
+      <div className="flex min-h-0 flex-1">
+        <aside className="w-64 shrink-0 overflow-y-auto border-r border-border px-2 py-2">
+          <ContentTreeClient
+            entries={entries}
+            filesByEntry={filesByEntry}
+            selectedFile={selectedFile}
+            loadEntryDetail={(entryId) => {
+              void loadEntryDetail(entryId);
+            }}
+            onSelectFile={setSelectedFile}
+            onDeleteEntry={(entryId) => void handleDelete(entryId)}
+          />
+        </aside>
+        <section className="min-w-0 flex-1">
+          {selectedFile ? (
+            <EntryEditorPanel
+              key={`${selectedFile.entryId}:${selectedFile.path}`}
+              entryId={selectedFile.entryId}
+              path={selectedFile.path}
+              initialContent={
+                filesByEntry[selectedFile.entryId]?.find(
+                  (file) => file.path === selectedFile.path,
+                )?.content ?? ""
+              }
+              initialVersion={
+                entries.find((item) => item.id === selectedFile.entryId)
+                  ?.version ?? 0
+              }
+              onSaved={handleSaved}
+            />
+          ) : (
+            <p className="p-8 text-sm text-muted-foreground">
+              左侧选择文件开始编辑。
+            </p>
+          )}
+        </section>
+      </div>
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -232,18 +194,11 @@ export function ContentListPageClient() {
           >
             <div className="flex flex-col gap-2">
               <Label htmlFor="entry-dir">目录</Label>
-              <select
+              <Input
                 id="entry-dir"
                 value={newDir}
-                onChange={(e) => setNewDir(e.target.value as EntryDir)}
-                className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"
-              >
-                {ENTRY_DIRS.map((dir) => (
-                  <option key={dir} value={dir}>
-                    {dir}
-                  </option>
-                ))}
-              </select>
+                onChange={(e) => setNewDir(e.target.value)}
+              />
             </div>
             <div className="flex flex-col gap-2">
               <Label htmlFor="entry-name">名称</Label>
