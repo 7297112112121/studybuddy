@@ -300,14 +300,14 @@ elif [[ $no_install -eq 1 ]]; then
 else
   if (cd "$wt_path" && set -a && . ./.env && set +a && pnpm db:migrate >/dev/null 2>&1); then
     pass "数据库迁移(pnpm db:migrate)"
-    if [[ -f "$wt_path/scripts/seeds/dev-user.sql" ]]; then
-      if docker exec -i studybuddy-postgres psql -U studybuddy -d "studybuddy_w$w" -v ON_ERROR_STOP=1 < "$wt_path/scripts/seeds/dev-user.sql" >/dev/null 2>&1; then
-        pass "种子账户已写入(海渝;scripts/seeds/dev-user.sql)"
+    if [[ -f "$wt_path/.agents/skills/worktree-create/scripts/dev-user.sql" ]]; then
+      if docker exec -i studybuddy-postgres psql -U studybuddy -d "studybuddy_w$w" -v ON_ERROR_STOP=1 < "$wt_path/.agents/skills/worktree-create/scripts/dev-user.sql" >/dev/null 2>&1; then
+        pass "种子账户已写入(海渝;.agents/skills/worktree-create/scripts/dev-user.sql)"
       else
-        fail "种子账户写入失败(scripts/seeds/dev-user.sql)"
+        fail "种子账户写入失败(.agents/skills/worktree-create/scripts/dev-user.sql)"
       fi
     else
-      fail "缺少种子文件:scripts/seeds/dev-user.sql"
+      fail "缺少种子文件:.agents/skills/worktree-create/scripts/dev-user.sql"
     fi
   else
     fail "数据库迁移失败(pnpm db:migrate;进树查看,确认 .env 的 DATABASE_URL 指向 studybuddy_w$w)"

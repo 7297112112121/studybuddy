@@ -72,10 +72,10 @@ function matchesAny(filePath, patterns) {
 
 async function loadTierConfig() {
   if (USE_GIT_DIFF) {
-    return JSON.parse(readFileSync(".github/ci-tiers.json", "utf8"));
+    return JSON.parse(readFileSync(".github/scripts/ci-tiers.json", "utf8"));
   }
   const response = await fetch(
-    `https://api.github.com/repos/${REPO}/contents/.github/ci-tiers.json?ref=${REF}`,
+    `https://api.github.com/repos/${REPO}/contents/.github/scripts/ci-tiers.json?ref=${REF}`,
     { headers: { ...API_HEADERS, Accept: "application/vnd.github.raw" } },
   );
   if (!response.ok) {
@@ -160,7 +160,7 @@ async function main() {
     const agentsChanged = existing.some(
       (path) =>
         path.startsWith(".agents/") ||
-        path === "scripts/check-discipline-bindings.mjs",
+        path.endsWith("scripts/check-discipline-bindings.mjs"),
     );
     const pmChanged = existing.some((path) =>
       matchesAny(path, config.pm ?? []),

@@ -4,7 +4,7 @@
  * 可选与 baseline kill set 比较；kill set 回退即退出码 1（REJECT）。
  *
  * 用法：
- *   node scripts/tdd-econ-killset.mjs [--report reports/mutation/mutation.json]
+ *   node .agents/skills/plan_and_implement/scripts/tdd-econ-killset.mjs [--report reports/mutation/mutation.json]
  *     [--out reports/mutation/killset.json] [--baseline <killset.json>]
  */
 import fs from "node:fs";

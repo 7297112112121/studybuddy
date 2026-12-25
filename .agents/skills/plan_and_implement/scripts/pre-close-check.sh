@@ -2,7 +2,7 @@
 # 收口自检包(SKILL-8 波 1 产出):一键跑 format:check → lint → type-check → test:mutation(变更域窄口径) → kill-set 证书。
 # 一行结论 + 红项定位,关键汇报 ≤10 行;全绿才可声明「实现收口全绿」(硬门,见 plan_and_implement step-3)。
 # 不依赖本地基础设施(不含接口/e2e 轨,该两轨维持 CI 承载)。
-# 用法:bash scripts/pre-close-check.sh [--force-mutation]   (--force-mutation 全量重建增量文件)
+# 用法:bash .agents/skills/plan_and_implement/scripts/pre-close-check.sh [--force-mutation]   (--force-mutation 全量重建增量文件)
 # 可选环境变量 TDD_ECON_BASELINE=<baseline killset.json>：kill set 回退即拒绝(退出码 1)。
 # Stryker 只看 vitest 单测轨;FIX-15:默认按 CI PR 同款变更域窄口径(--mutate 变更的 src/feature 文件)+ --incremental
 # (增量文件 apps/web/reports/stryker-incremental.json 仅作加速缓存,缺失/过期不阻塞,冷跑变更域即可)+ dryRun 超时 15 分钟。
@@ -85,7 +85,7 @@ if (( skip_mutation == 0 )); then
       baseline_args=(--baseline "${TDD_ECON_BASELINE}")
     fi
     econ_log="$tmp/tdd-econ-killset.log"
-    node scripts/tdd-econ-killset.mjs --report apps/web/reports/mutation/mutation.json --out apps/web/reports/mutation/killset.json "${baseline_args[@]}" >"$econ_log" 2>&1
+    node .agents/skills/plan_and_implement/scripts/tdd-econ-killset.mjs --report apps/web/reports/mutation/mutation.json --out apps/web/reports/mutation/killset.json "${baseline_args[@]}" >"$econ_log" 2>&1
     rc=$?
     if (( rc == 0 )); then
       emit "PASS tdd-econ-killset($(tail -1 "$econ_log" | cut -c1-120))"
