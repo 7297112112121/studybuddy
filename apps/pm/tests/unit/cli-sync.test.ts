@@ -7,11 +7,11 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { loadConfig } from "../../cli/config.mjs";
 import { missingConfigGuide } from "../../cli/guide.mjs";
-import { selectChangedFiles } from "../../cli/sync-commit.mjs";
+import { commit, selectChangedFiles } from "../../cli/sync-commit.mjs";
 import { decideAction } from "../../cli/sync-pull.mjs";
 import { fingerprint, loadState } from "../../cli/state.mjs";
 import { link } from "../../cli/link.mjs";
@@ -140,6 +140,71 @@ describe("提交改动集选取(BR-07)", () => {
     await expect(
       selectChangedFiles({ "docs/a.md": "same" }, state),
     ).resolves.toEqual([]);
+  });
+});
+
+describe("提交同条目版本戳(BR-01,同轮自冲突修复)", () => {
+  it("同一 package 条目两文件同轮提交双双成功", async () => {
+    const root = mkdtempSync(join(tmpdir(), "pm-commit-"));
+    await mkdir(join(root, ".pm"), { recursive: true });
+    await writeFile(
+      join(root, ".pm", "state.json"),
+      JSON.stringify({
+        files: {
+          ".agents/skills/demo/SKILL.md": {
+            hash: await fingerprint("旧a"),
+            dir: ".agents/skills",
+            name: "demo",
+            path: "SKILL.md",
+            version: 1,
+          },
+          ".agents/skills/demo/ref.md": {
+            hash: await fingerprint("旧b"),
+            dir: ".agents/skills",
+            name: "demo",
+            path: "ref.md",
+            version: 1,
+          },
+        },
+      }),
+      "utf8",
+    );
+    await mkdir(join(root, ".agents", "skills", "demo"), { recursive: true });
+    await writeFile(
+      join(root, ".agents", "skills", "demo", "SKILL.md"),
+      "新a",
+      "utf8",
+    );
+    await writeFile(
+      join(root, ".agents", "skills", "demo", "ref.md"),
+      "新b",
+      "utf8",
+    );
+    // 服务桩:条目级版本戳(BR-01),版本不符拒绝——模拟真实服务端
+    let entryVersion = 1;
+    vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+      const body = JSON.parse(init.body) as { version: number };
+      if (body.version !== entryVersion) {
+        return {
+          json: async () => ({ ok: false, error: "CONCURRENT_CONFLICT" }),
+        };
+      }
+      entryVersion += 1;
+      return {
+        json: async () => ({ ok: true, data: { version: entryVersion } }),
+      };
+    });
+    try {
+      const result = await commit({
+        serverUrl: "http://stub",
+        token: "t",
+        repoRoot: root,
+      });
+      expect(result.failed).toEqual([]);
+      expect(result.committed).toHaveLength(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 
