@@ -1,19 +1,12 @@
 const REPO = process.env.GITHUB_REPOSITORY ?? "";
 const TOKEN = process.env.GITHUB_TOKEN ?? "";
 const RUN_ID = process.env.GITHUB_RUN_ID ?? "";
-const TIER = process.env.TIER ?? "medium";
-const E2E_SHARDS = Number(process.env.E2E_SHARD_TOTAL ?? "6");
 const POLL_INTERVAL_MS = 1000;
 const TIMEOUT_MS = 20 * 60 * 1000;
 
-function expectedJobs(tier) {
-  const names = ["Static checks"];
-  if (tier === "medium") {
-    for (let shard = 1; shard <= E2E_SHARDS; shard += 1) {
-      names.push(`E2E (${shard}/${E2E_SHARDS})`);
-    }
-  }
-  return names;
+function expectedJobs() {
+  // E2E 已移出 PR 校验轨(夜间流水线 e2e.yml),gate 只等静态检查阶段
+  return ["Static checks"];
 }
 
 async function listJobs() {
@@ -47,9 +40,9 @@ function sleep(ms) {
 }
 
 async function main() {
-  const expected = expectedJobs(TIER);
+  const expected = expectedJobs();
   const deadline = Date.now() + TIMEOUT_MS;
-  console.log(`校验门闸等待 tier=${TIER} 阶段作业: ${expected.join(", ")}`);
+  console.log(`校验门闸等待阶段作业: ${expected.join(", ")}`);
 
   for (;;) {
     const jobs = await listJobs();

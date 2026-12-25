@@ -1,7 +1,8 @@
 # PR 校验流水线(ADR-0018):零机密、两层互不重叠(运行时机密只存服务器本地 .env)。
 # 档位判定见 .github/scripts/ci-tiers.json:
-#   file-only → 内部短路跳过全量校验;light → 静态+接口检查;medium → 全量(单测分片+E2E)。
-# 单测分 5 片,E2E 分 6 片;合并报告与覆盖率门禁统一在 gate 作业判定。
+#   file-only → 内部短路跳过全量校验;light → 静态+接口检查;medium → 全量(单测分片)。
+# 单测分 5 片;合并报告与覆盖率门禁统一在 gate 作业判定。
+# E2E 已移出 PR 校验轨:夜间独立流水线(.github/workflows/e2e.yml)对 master 全量跑。
 name: CI
 
 on:
@@ -25,7 +26,6 @@ env:
   ROOT_ADMIN_PASSWORD: RootAdmin123
   AGENT_SERVICE_TOKEN: ci-only-agent-service-token-4f8a2c6e9d1b3a5c7e9f0a2b4d6c8e0f
   UNIT_SHARD_TOTAL: "5"
-  E2E_SHARD_TOTAL: "6"
 
 jobs:
   # 必需检查门闸:不 checkout、不起服务,file-only 秒级通过;
@@ -116,7 +116,6 @@ jobs:
         if: steps.tier.outputs.tier != 'file-only'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          TIER: ${{ steps.tier.outputs.tier }}
         run: node .github/scripts/gate-verify.mjs
 
   docker:
@@ -274,166 +273,6 @@ jobs:
           path: apps/web/.vitest/blob
           include-hidden-files: true
           retention-days: 1
-
-  # 合并分片 blob 报告、执行增量覆盖率阈值并渲染摘要(无 needs,轮询分片完成)
-  e2e:
-    name: E2E (${{ matrix.shard }}/6)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [ 1, 2, 3, 4, 5, 6 ]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Classify changes
-        id: tier
-        uses: ./.github/actions/classify-changes
-        with:
-          use-git-diff: "true"
-
-      - name: Non-medium shortcut
-        if: steps.tier.outputs.tier != 'medium'
-        run: echo "非 medium 档位:跳过 E2E"
-
-      - name: Start infra (async)
-        if: steps.tier.outputs.tier == 'medium'
-        run: nohup bash .github/scripts/start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
-
-      - name: Setup workspace
-        id: setup
-        if: steps.tier.outputs.tier == 'medium'
-        uses: ./.github/actions/setup-node-pnpm
-        with:
-          enabled: ${{ steps.tier.outputs.tier == 'medium' }}
-
-      # 构建 / Playwright 安装 / 基础设施就绪与迁移 / agent-service 启动并行准备
-      - name: Prepare services and build
-        if: steps.tier.outputs.tier == 'medium'
-        run: |
-          set -euo pipefail
-          echo "[prepare] 启动 build / Playwright 安装"
-          (
-            npm run build > "$RUNNER_TEMP/build.log" 2>&1
-          ) &
-          build_pid=$!
-          (
-            install_ok=0
-            for attempt in 1 2 3; do
-              if timeout --kill-after=10 240 pnpm --filter studybuddy exec playwright install --with-deps chromium \
-                > "$RUNNER_TEMP/playwright-install.log" 2>&1; then
-                install_ok=1
-                break
-              fi
-              echo "Playwright 安装第 $attempt 次失败或超时"
-              if [ "$attempt" != "3" ]; then
-                sleep 5
-              fi
-            done
-            if [ "$install_ok" != "1" ]; then
-              exit 1
-            fi
-          ) &
-          pw_pid=$!
-          echo "[prepare] 等待基础设施"
-          infra_ready=0
-          for _ in $(seq 1 60); do
-            if docker exec ci-postgres pg_isready -U studybuddy -d studybuddy >/dev/null 2>&1 \
-              && docker exec ci-redis redis-cli ping >/dev/null 2>&1; then
-              infra_ready=1
-              break
-            fi
-            sleep 1
-          done
-          if [ "$infra_ready" != "1" ]; then
-            cat "$RUNNER_TEMP/infra.log"
-            exit 1
-          fi
-          echo "[prepare] 数据库迁移"
-          migrate_ok=0
-          for attempt in 1 2 3; do
-            if npm run db:migrate > "$RUNNER_TEMP/migrate.log" 2>&1; then
-              migrate_ok=1
-              break
-            fi
-            echo "迁移尝试 $attempt 失败"
-            sleep 2
-          done
-          if [ "$migrate_ok" != "1" ]; then
-            cat "$RUNNER_TEMP/migrate.log"
-            exit 1
-          fi
-          echo "[prepare] 创建 agent 库"
-          agent_db=""
-          for _ in $(seq 1 10); do
-            if agent_db="$(
-              PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy \
-                -tAc "SELECT 1 FROM pg_database WHERE datname = 'studybuddy_agent'" 2>/dev/null
-            )"; then
-              break
-            fi
-            sleep 1
-          done
-          if [ "$agent_db" != "1" ]; then
-            PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy \
-              -c "CREATE DATABASE studybuddy_agent"
-          fi
-          echo "[prepare] 启动 agent-service"
-          (
-            pip3 install --quiet uv
-            cd services/agent-service
-            uv sync --frozen --no-dev
-            AGENT_SERVICE_TOKEN="$AGENT_SERVICE_TOKEN" \
-              NEXT_INTERNAL_URL=http://127.0.0.1:3000 \
-              nohup uv run uvicorn app:app --host 127.0.0.1 --port 8000 \
-              > uvicorn.log 2>&1 &
-            for _ in $(seq 1 60); do
-              if curl -sf http://127.0.0.1:8000/health >/dev/null; then
-                exit 0
-              fi
-              sleep 1
-            done
-            cat uvicorn.log
-            exit 1
-          ) &
-          agent_pid=$!
-          echo "[prepare] 等待 build"
-          if ! wait "$build_pid"; then
-            echo "build 失败"
-            cat "$RUNNER_TEMP/build.log"
-            exit 1
-          fi
-          echo "[prepare] 等待 Playwright 安装"
-          if ! wait "$pw_pid"; then
-            echo "Playwright 安装失败"
-            cat "$RUNNER_TEMP/playwright-install.log"
-            exit 1
-          fi
-          echo "[prepare] 等待 agent-service 就绪"
-          if ! wait "$agent_pid"; then
-            echo "agent-service 启动失败"
-            exit 1
-          fi
-          echo "build, playwright and agent-service ready"
-
-      - name: Collect apt cache
-        if: steps.tier.outputs.tier == 'medium'
-        run: mkdir -p ~/apt-cache && sudo cp -n /var/cache/apt/archives/*.deb ~/apt-cache/ || true
-
-      - name: Playwright E2E
-        if: steps.tier.outputs.tier == 'medium'
-        env:
-          E2E_SKIP_BUILD: "1"
-          E2E_WORKERS: "4"
-        run: pnpm --filter studybuddy exec playwright test --shard=${{ matrix.shard }}/6
-
-      - name: Stop infra
-        if: always() && steps.tier.outputs.tier == 'medium'
-        run: docker rm -f ci-postgres ci-redis || true
 
   # apps/pm 门控(CI-13):pm 变更才跑;静态检查+单测+构建,单测纯 mock 不连库
   pm-checks:
