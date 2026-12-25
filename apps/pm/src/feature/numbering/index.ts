@@ -6,12 +6,14 @@ export {
 export {
   createNumberingType,
   issueNumber,
+  issueNumberByKey,
   deleteNumberingType,
   updateNumberingBaseline,
 } from "./application/usecases/service";
 export {
   numberingTypeCreateInputSchema,
   numberingBaselineUpdateInputSchema,
+  numberingIssueByKeyInputSchema,
   TYPE_KEY_RE,
   BUILTIN_TYPE_KEYS,
   BASELINE_MIN,

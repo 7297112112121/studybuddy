@@ -26,6 +26,11 @@ export const numberingBaselineUpdateInputSchema = z.object({
   baselineMax: z.number().int().min(BASELINE_MIN),
 });
 
+/** POST /api/sync/numbering/issue 请求体:CLI 按 typeKey 取号(前缀约束同 BR-03) */
+export const numberingIssueByKeyInputSchema = z.object({
+  typeKey: z.string().regex(TYPE_KEY_RE),
+});
+
 // —— 响应 wire 契约 ——
 
 /** 类型视图(active 列表项;issuedCount 为已发编号数) */

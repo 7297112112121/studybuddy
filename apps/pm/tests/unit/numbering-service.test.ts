@@ -21,6 +21,7 @@ import {
   createNumberingType,
   deleteNumberingType,
   issueNumber,
+  issueNumberByKey,
   updateNumberingBaseline,
 } from "@/feature/numbering";
 
@@ -128,5 +129,28 @@ describe("编号域写用例", () => {
     await expect(deleteNumberingType("u1", "t1")).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
+  });
+
+  it("N-09 按 typeKey 定位 active 类型取号成功(CLI 通道)", async () => {
+    dbStub.select.mockReturnValueOnce(stubChain([{ id: "t1" }]));
+    const txSelect = vi.fn();
+    txSelect
+      .mockReturnValueOnce(stubChain([TYPE_ROW]))
+      .mockReturnValueOnce(stubChain([]));
+    const txInsert = vi.fn(() => ({ values: async () => ({}) }));
+    dbStub.transaction.mockImplementation(
+      async (cb: (tx: unknown) => unknown) =>
+        cb({ select: txSelect, insert: txInsert }),
+    );
+    const result = await issueNumberByKey("u1", { typeKey: "ITEM" });
+    expect(result.number).toBe(11);
+    expect(result.typeId).toBe("t1");
+  });
+
+  it("N-10 typeKey 无 active 类型抛 NOT_FOUND(不存在或已软删)", async () => {
+    dbStub.select.mockReturnValue(stubChain([]));
+    await expect(
+      issueNumberByKey("u1", { typeKey: "CHORE" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
