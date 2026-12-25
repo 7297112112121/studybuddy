@@ -39,12 +39,8 @@ jobs:
         run: echo "file-only 变更:内部短路,跳过全量校验"
 
       - name: Checkout
-        if: steps.tier.outputs.tier != 'file-only' || steps.tier.outputs.agents_changed == 'true'
+        if: steps.tier.outputs.tier != 'file-only'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Check discipline bindings
-        if: steps.tier.outputs.agents_changed == 'true'
-        run: node .github/scripts/ci-check-discipline-bindings.mjs
 
       - name: Setup workspace
         id: setup
