@@ -1,0 +1,72 @@
+name: E2E
+
+on:
+  schedule:
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-master
+  cancel-in-progress: true
+
+env:
+  DATABASE_URL: postgresql://studybuddy:studybuddy@localhost:5432/studybuddy
+  REDIS_URL: redis://localhost:6379
+  BETTER_AUTH_SECRET: ci-only-a3f8e21c94b7d60518e2f4a9c3b1d7e8065f2c4a9b8d3e1f7a5c0b9d8e2f4a31
+  BETTER_AUTH_URL: http://localhost:3000
+  ROOT_ADMIN_USERNAME: rootadmin
+  ROOT_ADMIN_PASSWORD: RootAdmin123
+  AGENT_SERVICE_TOKEN: ci-only-agent-service-token-4f8a2c6e9d1b3a5c7e9f0a2b4d6c8e0f
+
+jobs:
+  e2e:
+    name: E2E (${{ matrix.shard }}/6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ 1, 2, 3, 4, 5, 6 ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Start infra (async)
+        run: nohup bash .github/scripts/ci-start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
+
+      - name: Setup workspace
+        uses: ./.github/actions/setup-node-pnpm
+        with:
+          enabled: "true"
+
+      - name: Prepare services and build
+        run: bash .github/scripts/e2e-prepare.sh
+
+      - name: Collect apt cache
+        run: mkdir -p ~/apt-cache && sudo cp -n /var/cache/apt/archives/*.deb ~/apt-cache/ || true
+
+      - name: Playwright E2E
+        env:
+          E2E_SKIP_BUILD: "1"
+          E2E_WORKERS: "4"
+        run: pnpm --filter studybuddy exec playwright test --shard=${{ matrix.shard }}/6
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-failures-${{ matrix.shard }}
+          path: |
+            apps/web/test-results
+            apps/web/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Stop infra
+        if: always()
+        run: docker rm -f ci-postgres ci-redis || true

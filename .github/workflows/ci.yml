@@ -1,7 +1,3 @@
-# PR 校验流水线(ADR-0018):零机密、两层互不重叠(运行时机密只存服务器本地 .env)。
-# 档位判定见 .github/scripts/ci-tiers.json:
-#   file-only → 内部短路跳过全量校验;light → 静态+接口检查;medium → 全量(单测分片+E2E)。
-# 单测分 5 片,E2E 分 6 片;合并报告与覆盖率门禁统一在 gate 作业判定。
 name: CI
 
 on:
@@ -25,11 +21,8 @@ env:
   ROOT_ADMIN_PASSWORD: RootAdmin123
   AGENT_SERVICE_TOKEN: ci-only-agent-service-token-4f8a2c6e9d1b3a5c7e9f0a2b4d6c8e0f
   UNIT_SHARD_TOTAL: "5"
-  E2E_SHARD_TOTAL: "6"
 
 jobs:
-  # 必需检查门闸:不 checkout、不起服务,file-only 秒级通过;
-  # 其余档位轮询阶段作业结论(actions: read)。
   gate:
     name: Lint & Type-check & Test & Build
     runs-on: ubuntu-latest
@@ -37,19 +30,9 @@ jobs:
       contents: read
       actions: read
     steps:
-      # gate 在 checkout 前秒级分级,本地 composite action 未 checkout 不存在,
-      # 此处必须内联 gh api 按 SHA 直取脚本(拉取失败兜底 medium + agents/pm 双开)
       - name: Classify changes
         id: tier
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/.github/scripts/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
-            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\npm_changed=true\n' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          node "$RUNNER_TEMP/classify-changes.mjs"
+        uses: $/.github/actions/classify-changes-precheckout
 
       - name: Docs-only shortcut
         if: steps.tier.outputs.tier == 'file-only'
@@ -61,7 +44,7 @@ jobs:
 
       - name: Check discipline bindings
         if: steps.tier.outputs.agents_changed == 'true'
-        run: node .github/scripts/check-discipline-bindings.mjs
+        run: node .github/scripts/ci-check-discipline-bindings.mjs
 
       - name: Setup workspace
         id: setup
@@ -76,7 +59,7 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/wait-unit-shards.mjs
+        run: node .github/scripts/ci-wait-unit-shards.mjs
 
       - name: Download blob reports
         if: always() && steps.tier.outputs.tier != 'file-only'
@@ -90,23 +73,12 @@ jobs:
         if: always() && steps.tier.outputs.tier != 'file-only'
         env:
           CHANGED_SRC: ${{ steps.tier.outputs.changed_src }}
-        run: |
-          if [ -z "$CHANGED_SRC" ]; then
-            npm run test -- --merge-reports --reporter=minimal --reporter=json --outputFile.json=coverage/unit-results.json
-          else
-            args=""
-            while IFS= read -r f; do
-              [ -n "$f" ] && f="${f#apps/web/}" && args="$args --coverage.include $f"
-            done <<< "$CHANGED_SRC"
-            npm run test:report -- --merge-reports $args \
-              --reporter=minimal --reporter=json \
-              --outputFile.json=coverage/unit-results.json
-          fi
+        run: bash .github/scripts/ci-merge-unit-reports.sh
 
       - name: Render unit test summary
         if: always() && steps.tier.outputs.tier != 'file-only'
         continue-on-error: true
-        run: node .github/scripts/render-test-summary.mjs
+        run: node .github/scripts/ci-render-test-summary.mjs
 
       - name: Propagate unit shard failure
         if: always() && steps.wait-unit-shards.outcome == 'failure'
@@ -116,25 +88,15 @@ jobs:
         if: steps.tier.outputs.tier != 'file-only'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          TIER: ${{ steps.tier.outputs.tier }}
-        run: node .github/scripts/gate-verify.mjs
+        run: node .github/scripts/ci-gate-verify.mjs
 
   docker:
     name: Docker build
     runs-on: ubuntu-latest
     steps:
-      # docker 作业同 gate:checkout 前分级,须内联 gh api 直取脚本
       - name: Classify changes
         id: tier
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/.github/scripts/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
-            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\npm_changed=true\n' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          node "$RUNNER_TEMP/classify-changes.mjs"
+        uses: $/.github/actions/classify-changes-precheckout
 
       - name: Non-medium shortcut
         if: steps.tier.outputs.tier != 'medium'
@@ -156,21 +118,13 @@ jobs:
           --load
           -t studybuddy-app:pr .
 
-  # 静态检查:light + medium
   static:
     name: Static checks
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Classify changes
+      - name: Checkout and classify changes
         id: tier
-        uses: ./.github/actions/classify-changes
-        with:
-          use-git-diff: "true"
+        uses: $/.github/actions/checkout-classify-changes
 
       - name: file-only shortcut
         if: steps.tier.outputs.tier == 'file-only'
@@ -178,7 +132,7 @@ jobs:
 
       - name: Start infra (async)
         if: steps.tier.outputs.tier != 'file-only'
-        run: nohup bash .github/scripts/start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
+        run: nohup bash .github/scripts/ci-start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
 
       - name: Setup workspace
         id: setup
@@ -189,29 +143,7 @@ jobs:
 
       - name: Static and endpoint checks
         if: steps.tier.outputs.tier != 'file-only'
-        run: |
-          set -euo pipefail
-          (
-            npm run format:check
-            npm run lint
-            npm run type-check
-          ) &
-          static_pid=$!
-          infra_ready=0
-          for _ in $(seq 1 90); do
-            if docker exec ci-postgres pg_isready -U studybuddy -d studybuddy >/dev/null 2>&1 \
-              && docker exec ci-redis redis-cli ping >/dev/null 2>&1; then
-              infra_ready=1
-              break
-            fi
-            sleep 1
-          done
-          if [ "$infra_ready" != "1" ]; then
-            cat "$RUNNER_TEMP/infra.log"
-            exit 1
-          fi
-          npm run test:endpoint
-          wait "$static_pid"
+        run: bash .github/scripts/ci-static-checks.sh
 
       - name: Stop infra
         if: always() && steps.tier.outputs.tier != 'file-only'
@@ -225,16 +157,9 @@ jobs:
       matrix:
         shard: [ 1, 2, 3, 4, 5 ]
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Classify changes
+      - name: Checkout and classify changes
         id: tier
-        uses: ./.github/actions/classify-changes
-        with:
-          use-git-diff: "true"
+        uses: $/.github/actions/checkout-classify-changes
 
       - name: file-only shortcut
         if: steps.tier.outputs.tier == 'file-only'
@@ -251,20 +176,7 @@ jobs:
         if: steps.tier.outputs.tier != 'file-only'
         env:
           CHANGED_SRC: ${{ steps.tier.outputs.changed_src }}
-        run: |
-          if [ -z "$CHANGED_SRC" ]; then
-            echo "无 src 变更:退化纯单测,不跑覆盖率门禁"
-            npm run test -- --shard=${{ matrix.shard }}/5 --reporter=blob --reporter=minimal
-          else
-            args=""
-            while IFS= read -r f; do
-              [ -n "$f" ] && f="${f#apps/web/}" && args="$args --coverage.include $f"
-            done <<< "$CHANGED_SRC"
-            # 分片只采集覆盖率进 blob,覆盖率阈值统一在 gate 的 merge-reports 阶段判定;
-            # minimal reporter 失败时输出失败用例详情、通过时近静默,避免日志灌入上下文
-            npm run test:report -- --shard=${{ matrix.shard }}/5 --reporter=blob --reporter=minimal \
-              --coverage.thresholds.branches=0 $args
-          fi
+        run: bash .github/scripts/ci-unit-shard.sh ${{ matrix.shard }}
 
       - name: Upload blob report
         if: steps.tier.outputs.tier != 'file-only' && !cancelled()
@@ -275,181 +187,13 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
-  # 合并分片 blob 报告、执行增量覆盖率阈值并渲染摘要(无 needs,轮询分片完成)
-  e2e:
-    name: E2E (${{ matrix.shard }}/6)
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [ 1, 2, 3, 4, 5, 6 ]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Classify changes
-        id: tier
-        uses: ./.github/actions/classify-changes
-        with:
-          use-git-diff: "true"
-
-      - name: Non-medium shortcut
-        if: steps.tier.outputs.tier != 'medium'
-        run: echo "非 medium 档位:跳过 E2E"
-
-      - name: Start infra (async)
-        if: steps.tier.outputs.tier == 'medium'
-        run: nohup bash .github/scripts/start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
-
-      - name: Setup workspace
-        id: setup
-        if: steps.tier.outputs.tier == 'medium'
-        uses: ./.github/actions/setup-node-pnpm
-        with:
-          enabled: ${{ steps.tier.outputs.tier == 'medium' }}
-
-      # 构建 / Playwright 安装 / 基础设施就绪与迁移 / agent-service 启动并行准备
-      - name: Prepare services and build
-        if: steps.tier.outputs.tier == 'medium'
-        run: |
-          set -euo pipefail
-          echo "[prepare] 启动 build / Playwright 安装"
-          (
-            npm run build > "$RUNNER_TEMP/build.log" 2>&1
-          ) &
-          build_pid=$!
-          (
-            install_ok=0
-            for attempt in 1 2 3; do
-              if timeout --kill-after=10 240 pnpm --filter studybuddy exec playwright install --with-deps chromium \
-                > "$RUNNER_TEMP/playwright-install.log" 2>&1; then
-                install_ok=1
-                break
-              fi
-              echo "Playwright 安装第 $attempt 次失败或超时"
-              if [ "$attempt" != "3" ]; then
-                sleep 5
-              fi
-            done
-            if [ "$install_ok" != "1" ]; then
-              exit 1
-            fi
-          ) &
-          pw_pid=$!
-          echo "[prepare] 等待基础设施"
-          infra_ready=0
-          for _ in $(seq 1 60); do
-            if docker exec ci-postgres pg_isready -U studybuddy -d studybuddy >/dev/null 2>&1 \
-              && docker exec ci-redis redis-cli ping >/dev/null 2>&1; then
-              infra_ready=1
-              break
-            fi
-            sleep 1
-          done
-          if [ "$infra_ready" != "1" ]; then
-            cat "$RUNNER_TEMP/infra.log"
-            exit 1
-          fi
-          echo "[prepare] 数据库迁移"
-          migrate_ok=0
-          for attempt in 1 2 3; do
-            if npm run db:migrate > "$RUNNER_TEMP/migrate.log" 2>&1; then
-              migrate_ok=1
-              break
-            fi
-            echo "迁移尝试 $attempt 失败"
-            sleep 2
-          done
-          if [ "$migrate_ok" != "1" ]; then
-            cat "$RUNNER_TEMP/migrate.log"
-            exit 1
-          fi
-          echo "[prepare] 创建 agent 库"
-          agent_db=""
-          for _ in $(seq 1 10); do
-            if agent_db="$(
-              PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy \
-                -tAc "SELECT 1 FROM pg_database WHERE datname = 'studybuddy_agent'" 2>/dev/null
-            )"; then
-              break
-            fi
-            sleep 1
-          done
-          if [ "$agent_db" != "1" ]; then
-            PGPASSWORD=studybuddy psql -h localhost -U studybuddy -d studybuddy \
-              -c "CREATE DATABASE studybuddy_agent"
-          fi
-          echo "[prepare] 启动 agent-service"
-          (
-            pip3 install --quiet uv
-            cd services/agent-service
-            uv sync --frozen --no-dev
-            AGENT_SERVICE_TOKEN="$AGENT_SERVICE_TOKEN" \
-              NEXT_INTERNAL_URL=http://127.0.0.1:3000 \
-              nohup uv run uvicorn app:app --host 127.0.0.1 --port 8000 \
-              > uvicorn.log 2>&1 &
-            for _ in $(seq 1 60); do
-              if curl -sf http://127.0.0.1:8000/health >/dev/null; then
-                exit 0
-              fi
-              sleep 1
-            done
-            cat uvicorn.log
-            exit 1
-          ) &
-          agent_pid=$!
-          echo "[prepare] 等待 build"
-          if ! wait "$build_pid"; then
-            echo "build 失败"
-            cat "$RUNNER_TEMP/build.log"
-            exit 1
-          fi
-          echo "[prepare] 等待 Playwright 安装"
-          if ! wait "$pw_pid"; then
-            echo "Playwright 安装失败"
-            cat "$RUNNER_TEMP/playwright-install.log"
-            exit 1
-          fi
-          echo "[prepare] 等待 agent-service 就绪"
-          if ! wait "$agent_pid"; then
-            echo "agent-service 启动失败"
-            exit 1
-          fi
-          echo "build, playwright and agent-service ready"
-
-      - name: Collect apt cache
-        if: steps.tier.outputs.tier == 'medium'
-        run: mkdir -p ~/apt-cache && sudo cp -n /var/cache/apt/archives/*.deb ~/apt-cache/ || true
-
-      - name: Playwright E2E
-        if: steps.tier.outputs.tier == 'medium'
-        env:
-          E2E_SKIP_BUILD: "1"
-          E2E_WORKERS: "4"
-        run: pnpm --filter studybuddy exec playwright test --shard=${{ matrix.shard }}/6
-
-      - name: Stop infra
-        if: always() && steps.tier.outputs.tier == 'medium'
-        run: docker rm -f ci-postgres ci-redis || true
-
-  # apps/pm 门控(CI-13):pm 变更才跑;静态检查+单测+构建,单测纯 mock 不连库
   pm-checks:
     name: PM checks
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Classify changes
+      - name: Checkout and classify changes
         id: tier
-        uses: ./.github/actions/classify-changes
-        with:
-          use-git-diff: "true"
+        uses: $/.github/actions/checkout-classify-changes
 
       - name: PM skip
         if: steps.tier.outputs.pm_changed != 'true' || steps.tier.outputs.tier == 'file-only'

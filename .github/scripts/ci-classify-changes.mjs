@@ -163,7 +163,7 @@ async function main() {
     const agentsChanged = existing.some(
       (path) =>
         path.startsWith(".agents/") ||
-        path.endsWith("scripts/check-discipline-bindings.mjs"),
+        path.endsWith("scripts/ci-check-discipline-bindings.mjs"),
     );
     const pmChanged = existing.some((path) =>
       matchesAny(path, config.pm ?? []),

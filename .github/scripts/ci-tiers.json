@@ -18,10 +18,10 @@
     "apps/web/src/share/locales/**",
     "**/*.css",
     "scripts/**",
-    ".github/scripts/render-test-summary.mjs",
-    ".github/scripts/render-mutation-summary.mjs",
-    ".github/scripts/tdd-econ-killset.mjs",
-    ".github/scripts/check-discipline-bindings.mjs",
+    ".github/scripts/ci-render-test-summary.mjs",
+    ".github/scripts/mutation-render-summary.mjs",
+    ".github/scripts/mutation-tdd-econ-killset.mjs",
+    ".github/scripts/ci-check-discipline-bindings.mjs",
     "services/agent-service/**"
   ],
   "pm": ["apps/pm/**"]

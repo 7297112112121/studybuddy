@@ -11,7 +11,7 @@ docs:
   - ".gitignore"
   - ".gitattributes"
   - ".github/workflows/**"
-  - ".github/scripts/paths-filter.yml"
+  - ".github/scripts/deploy-paths-filter.yml"
   - ".github/dependabot.yml"
 code:
   - "**"
@@ -27,11 +27,8 @@ code:
   - "!.gitignore"
   - "!.gitattributes"
   - "!.github/workflows/**"
-  - "!.github/scripts/paths-filter.yml"
+  - "!.github/scripts/deploy-paths-filter.yml"
   - "!.github/dependabot.yml"
-  # pm 栈独立部署(治理段):pm 编排产物不触发 web Deploy;
-  # apps/pm 应用代码与 scripts/deploy.sh 不在排除内——pm 变更仍按 catch-all
-  # 触发 web Deploy(应用代码会进 web 镜像构建面,deploy.sh 为共用脚本)
   - "!Dockerfile.pm"
   - "!compose.pm.yaml"
 pm:
