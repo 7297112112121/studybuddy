@@ -38,8 +38,49 @@ export function isPackageRelativePath(p: string): boolean {
 }
 
 /**
- * BR-05 纳管目录清单(C-02 固定):docs/ 全部现存子目录+根文档归 docs/root,
- * .agents/rules 与 .agents/skills;扩充走另立故事改本清单。
+ * 纳管根段白名单(BR-05 修订,ITEM-5 D-06,proposal 1.1#6 经开发者批准):
+ * 目录动态化的业务语义项——前缀 docs/**、.agents/**;非业务默认值无。
+ */
+export const MANAGED_ROOT_SEGMENTS = ["docs", ".agents"] as const;
+
+/** 目录分段安全规则与 isPackageRelativePath 同源:每段非空/非上下级段/名字安全。 */
+function isSafeDirSegments(dir: string): boolean {
+  return dir
+    .split("/")
+    .every(
+      (segment) =>
+        segment.length > 0 &&
+        segment !== "." &&
+        segment !== ".." &&
+        NAME_SAFE_RE.test(segment),
+    );
+}
+
+/**
+ * BR-05 目录安全(ITEM-5 D-06 修订,原固定枚举退役为 UI 建议清单):
+ * 纳管前缀(docs/**、.agents/**)+ 分段安全 + 至少两级;违反时拒绝。
+ */
+export function isManagedDir(dir: string): boolean {
+  if (dir.length === 0 || dir.length > PACKAGE_PATH_MAX) {
+    return false;
+  }
+  if (dir.startsWith("/") || dir.endsWith("/")) {
+    return false;
+  }
+  const segments = dir.split("/");
+  if (segments.length < 2) {
+    return false;
+  }
+  const [root] = segments;
+  return (
+    (MANAGED_ROOT_SEGMENTS as readonly string[]).includes(root) &&
+    isSafeDirSegments(dir)
+  );
+}
+
+/**
+ * BR-05 纳管根目录建议清单(ITEM-5 起校验不再依赖,见 isManagedDir;
+ * 保留导出仅供 UI 新建对话框默认项与派生使用)。
  */
 export const ENTRY_DIRS = [
   "docs/adr",
@@ -55,18 +96,19 @@ export const ENTRY_DIRS = [
   ".agents/skills",
 ] as const;
 
-export type EntryDir = (typeof ENTRY_DIRS)[number];
+/** 目录标识(ITEM-5 D-06 放宽:由字面量联合放宽为 string,动态目录承载;B-01 适配面实现期盘点) */
+export type EntryDir = string;
 
 // —— 请求 wire 契约 ——
 
-/** GET /api/entries 查询参数 */
+/** GET /api/entries 查询参数(BR-05 放宽:目录动态化,校验同 isManagedDir) */
 export const entryListInputSchema = z.object({
-  dir: z.enum(ENTRY_DIRS).optional(),
+  dir: z.string().max(PACKAGE_PATH_MAX).refine(isManagedDir).optional(),
 });
 
-/** POST /api/entries 请求体:新建内容项(单文件文档或空多文件包) */
+/** POST /api/entries 请求体:新建内容项(单文件文档或空多文件包;目录动态化,BR-05 修订) */
 export const entryCreateInputSchema = z.object({
-  dir: z.enum(ENTRY_DIRS),
+  dir: z.string().max(PACKAGE_PATH_MAX).refine(isManagedDir),
   name: z.string().min(1).max(ENTRY_NAME_MAX).regex(NAME_SAFE_RE),
   type: z.enum(["doc", "package"]),
   /** 初始正文;多文件包缺省为空集,实现期定初始文件约定 */
@@ -119,9 +161,9 @@ export type ExportResult = {
 
 // —— CLI 同步 wire 契约(ITEM-3,D-10) ——
 
-/** POST /api/sync/commit 请求体:按 (dir,name) 定位聚合,携读取时版本戳(BR-02) */
+/** POST /api/sync/commit 请求体:按 (dir,name) 定位聚合,携读取时版本戳(BR-02);目录动态化同源放宽(BR-05 修订) */
 export const syncCommitInputSchema = z.object({
-  dir: z.enum(ENTRY_DIRS),
+  dir: z.string().max(PACKAGE_PATH_MAX).refine(isManagedDir),
   name: z.string().min(1).max(ENTRY_NAME_MAX).regex(NAME_SAFE_RE),
   path: z.string().max(PACKAGE_PATH_MAX).refine(isPackageRelativePath),
   content: z.string(),
