@@ -12,6 +12,7 @@ import type {
   EntryDetail,
   EntryDir,
   EntryView,
+  SyncPullEntry,
   SyncPullSnapshot,
 } from "@/feature/content/validation";
 
@@ -113,6 +114,7 @@ export async function listAllActive(): Promise<SyncPullSnapshot> {
       dir: row.dir as EntryDir,
       name: row.name,
       version: row.version,
+      type: row.type as SyncPullEntry["type"],
       files: filesByEntry.get(row.id) ?? [],
     })),
   };

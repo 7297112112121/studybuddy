@@ -135,6 +135,7 @@ export type SyncPullEntry = {
   dir: EntryDir;
   name: string;
   version: number;
+  type: "doc" | "package";
   files: SyncPullFile[];
 };
 export type SyncPullSnapshot = { entries: SyncPullEntry[] };

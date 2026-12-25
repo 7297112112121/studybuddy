@@ -107,7 +107,12 @@ async function main() {
       const skillDir = join(skillsRoot, skill);
       const files = await walk(skillDir, skillDir);
       const skillId = crypto.randomUUID();
-      const inserted = await insertPackage(client, ".agents/skills", skill);
+      const inserted = await insertPackage(
+        client,
+        ".agents/skills",
+        skill,
+        skillId,
+      );
       if (!inserted) continue;
       packageCount += 1;
       for (const rel of files) {
@@ -118,6 +123,21 @@ async function main() {
           VALUES (${crypto.randomUUID()}, ${skillId}, ${path}, ${content}, now())
           ON CONFLICT DO NOTHING`;
         fileCount += 1;
+      }
+    }
+    // .agents 根散件:rules/prompt/mcp 目录下根级文件一个 doc entry,dir=.agents/<子目录>
+    const agentsDirs = [".agents/rules", ".agents/prompt", ".agents/mcp"];
+    for (const agentsDir of agentsDirs) {
+      const dirFiles = (
+        await walk(join(repoRoot, agentsDir), join(repoRoot, agentsDir))
+      ).filter((rel) => !rel.includes("/"));
+      for (const rel of dirFiles) {
+        const name = rel.replace(/\.[^.]+$/, "");
+        const content = await readFile(join(repoRoot, agentsDir, rel), "utf8");
+        if (await insertDoc(client, agentsDir, name, content)) {
+          docCount += 1;
+          fileCount += 1;
+        }
       }
     }
     console.log(
@@ -143,10 +163,10 @@ async function insertDoc(client, dir, name, content) {
   return true;
 }
 
-async function insertPackage(client, dir, name) {
+async function insertPackage(client, dir, name, id) {
   const rows = await client`
     INSERT INTO entry (id, dir, name, type, status, version, created_by, updated_by, created_at, updated_at)
-    VALUES (${crypto.randomUUID()}, ${dir}, ${name}, 'package', 'active', 1, 'import', 'import', now(), now())
+    VALUES (${id}, ${dir}, ${name}, 'package', 'active', 1, 'import', 'import', now(), now())
     ON CONFLICT (dir, name) DO NOTHING
     RETURNING id`;
   return rows.length > 0 ? rows[0].id : null;
