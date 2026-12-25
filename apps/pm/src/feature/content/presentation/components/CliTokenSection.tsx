@@ -54,7 +54,7 @@ export function CliTokenSection(_props: CliTokenSectionProps) {
   }
 
   return (
-    <Card className="mt-6">
+    <Card>
       <CardHeader>
         <CardTitle className="text-base">CLI 令牌</CardTitle>
         <CardDescription>
