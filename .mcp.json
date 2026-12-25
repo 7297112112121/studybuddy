@@ -33,6 +33,11 @@
       "type": "stdio",
       "command": "cmd",
       "args": ["/c", "npx", "shadcn@latest", "mcp"]
+    },
+    "pm": {
+      "type": "http",
+      "url": "http://localhost:4510/api/mcp",
+      "headers": { "Authorization": "Bearer ${PM_TOKEN}" }
     }
   }
 }
