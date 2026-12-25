@@ -6,7 +6,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "@/config/db";
 import { API_ERROR, ApiError } from "@/config/error";
@@ -119,6 +119,31 @@ export async function issueNumber(
     }
     return { id, typeId, number: next, issuedAt: issuedAt.toISOString() };
   });
+}
+
+/**
+ * CLI 通道按 typeKey 取号(BR-02/BR-04,取号语义与 issueNumber 同一写链):
+ * active 类型按 key 定位,缺失或已软删归 NOT_FOUND,定位后委托 issueNumber
+ * (事务内 FOR UPDATE 锁行不变)。
+ */
+export async function issueNumberByKey(
+  userId: string,
+  input: { typeKey: string },
+): Promise<IssueNumberResult> {
+  const rows = await db
+    .select({ id: numberingType.id })
+    .from(numberingType)
+    .where(
+      and(
+        eq(numberingType.typeKey, input.typeKey),
+        eq(numberingType.status, "active"),
+      ),
+    );
+  const current = rows[0];
+  if (!current) {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  return issueNumber(userId, current.id);
 }
 
 /**
