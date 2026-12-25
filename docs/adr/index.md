@@ -59,7 +59,7 @@ sidebar_position: 1
 | [0053](pdf-text-extraction) | 2026-12-23 | 课表 PDF 文本提取：pdfjs-dist 6.5.438（Node legacy 构建 + 本地 cMaps/标准字体；坐标经 viewport 变换归一） | 已接受 |
 | [0054](taskview-task-management) | 2026-12-24 | AI 开发任务管理：TaskView 手动/AI 登记替代 ai-state 事件流；移除 GitHub Actions 自动登记/准入/准出 | 已接受 |
 | [0056](mcp-official-sdk) | 2026-12-25 | AI 通道 MCP：@modelcontextprotocol/server 2.4（apps/pm 内置 /api/mcp streamable HTTP，复用 Bearer token 认证，工具参数复用两域 zod，直调应用层用例） | 已接受 |
-| [0057](server-cache-aside-write-around) | 2026-12-25 | 服务端缓存：Cache-Aside + Write-Around（TTL 兜底 + 写后删键；仅 apps/web 服务层） | 提议 |
+| [0057](server-cache-aside-write-around) | 2026-12-25 | 服务端缓存：Cache-Aside + Write-Around（TTL 兜底 + 写后删键；仅 apps/web 服务层） | 已接受 |
 
 ## 现行技术栈速查
 

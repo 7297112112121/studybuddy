@@ -7,7 +7,7 @@ description: apps/web 服务层读路径 Cache-Aside、写路径 Write-Around，
 
 ## 状态
 
-提议（2026-12-25，待开发者批准）
+已接受（2026-12-25，裁决人：开发者）
 
 ## 日期
 
