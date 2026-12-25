@@ -2,14 +2,14 @@
  * 字段规则浮层：锚定输入框正下方的底层浮层容器，
  */
 import { CheckIcon, XIcon } from "lucide-react";
-import type { FieldRuleState } from "../../domain/utils";
+import type { FieldRuleState } from "../../domain/field-rules";
 
 type FieldRulesPopoverProps = {
   rules: FieldRuleState[];
   open: boolean;
 };
 
-export default function FieldRulesPopover(props: FieldRulesPopoverProps) {
+export default function AuthFieldRulesPopover(props: FieldRulesPopoverProps) {
   if (!props.open) {
     return null;
   }

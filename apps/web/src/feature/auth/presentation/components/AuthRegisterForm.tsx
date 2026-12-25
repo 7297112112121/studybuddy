@@ -1,10 +1,10 @@
 import type { SubmitEvent } from "react";
-import AccountField from "./AccountField";
-import PasswordField from "./PasswordField";
-import AgreementCheckbox from "./AgreementCheckbox";
-import SubmitButton from "./SubmitButton";
-import ViewSwitchLink from "./ViewSwitchLink";
-import ErrorAlert from "./ErrorAlert";
+import AuthAccountField from "./AuthAccountField";
+import AuthPasswordField from "./AuthPasswordField";
+import AuthAgreementCheckbox from "./AuthAgreementCheckbox";
+import AuthSubmitButton from "./AuthSubmitButton";
+import AuthViewSwitchLink from "./AuthViewSwitchLink";
+import AuthErrorAlert from "./AuthErrorAlert";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -16,7 +16,7 @@ import {
   accountRuleStates,
   confirmPasswordRuleStates,
   passwordRuleStates,
-} from "../../domain/utils";
+} from "../../domain/field-rules";
 
 type RegisterFormProps = {
   /** 表单值：状态机自有形状，跨视图保留由组合层持有。 */
@@ -37,18 +37,18 @@ type RegisterFormProps = {
   onSwitchView: (view: AuthView) => void;
 };
 
-export default function RegisterForm(props: RegisterFormProps) {
+export default function AuthRegisterForm(props: RegisterFormProps) {
   return (
     <form id="auth-register" noValidate onSubmit={props.onSubmit}>
       {props.errorKey !== null && (
-        <ErrorAlert
+        <AuthErrorAlert
           errorKey={props.errorKey}
           text={props.errorText ?? ""}
           onSwitchToLogin={() => props.onSwitchView("login")}
         />
       )}
       <div className="space-y-4">
-        <AccountField
+        <AuthAccountField
           id="register-account"
           value={props.values.account}
           invalid={props.errors.username !== undefined}
@@ -56,7 +56,7 @@ export default function RegisterForm(props: RegisterFormProps) {
           onChange={(value) => props.onFieldChange("account", value)}
         />
 
-        <PasswordField
+        <AuthPasswordField
           id="register-password"
           label="设置密码"
           value={props.values.password}
@@ -69,7 +69,7 @@ export default function RegisterForm(props: RegisterFormProps) {
         />
 
         {/* 确认密码的规则只有匹配一条,强度由「与 password 一致」间接保证。 */}
-        <PasswordField
+        <AuthPasswordField
           id="register-confirm"
           label="确认密码"
           value={props.values.confirmPassword}
@@ -83,7 +83,7 @@ export default function RegisterForm(props: RegisterFormProps) {
           onChange={(value) => props.onFieldChange("confirmPassword", value)}
         />
 
-        <AgreementCheckbox
+        <AuthAgreementCheckbox
           id="register-agreement"
           checked={props.values.agreementAccepted}
           invalid={props.errors.agreement !== undefined}
@@ -92,21 +92,21 @@ export default function RegisterForm(props: RegisterFormProps) {
           }
         />
 
-        <SubmitButton
+        <AuthSubmitButton
           submitting={props.submitting}
           pendingKey="submit.registering"
         >
           注册并进入
-        </SubmitButton>
+        </AuthSubmitButton>
       </div>
 
-      <ViewSwitchLink
+      <AuthViewSwitchLink
         target="login"
         prefix="已经有账号了？"
         onSwitch={props.onSwitchView}
       >
         去登录
-      </ViewSwitchLink>
+      </AuthViewSwitchLink>
     </form>
   );
 }

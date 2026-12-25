@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 
 import { AnonymousGate } from "@/app/_guards/SessionGate";
 import { ROUTES } from "@/config/routes";
-import { PromoColumn } from "@/feature/auth/presentation";
+import { AuthPromoColumn } from "@/feature/auth/presentation";
 
 /**
  * 认证页对爬虫关闭索引与跟进：登录注册非公开内容，组内页面（login/register）
@@ -26,7 +26,7 @@ export default function AuthLayout(props: LayoutProps<"/">) {
       {/* 背景不再组内挂载:认证页与全站同一候选,由根布局背景承载呈现(AXY-48)。 */}
       <main className="relative isolate min-h-dvh overflow-hidden text-foreground">
         <div className="mx-auto grid min-h-dvh w-full max-w-7xl items-center gap-14 px-6 py-12 lg:grid-cols-2 lg:gap-10">
-          <PromoColumn />
+          <AuthPromoColumn />
           {props.children}
         </div>
       </main>

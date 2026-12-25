@@ -6,8 +6,8 @@ import { useAuthForm } from "../actions/forms";
 import { viewHref, type AuthView } from "../routes";
 import AuthTabs from "./AuthTabs";
 import AuthTitle from "./AuthTitle";
-import LoginForm from "./LoginForm";
-import RegisterForm from "./RegisterForm";
+import AuthLoginForm from "./AuthLoginForm";
+import AuthRegisterForm from "./AuthRegisterForm";
 
 type AuthCardProps = {
   initialView: AuthView;
@@ -45,7 +45,7 @@ export default function AuthCard(props: AuthCardProps) {
           className="animate-in fade-in slide-in-from-bottom-2 [animation-duration:300ms] [animation-fill-mode:both] motion-reduce:animate-none"
         >
           {activeView === "login" ? (
-            <LoginForm
+            <AuthLoginForm
               values={form.values}
               errors={form.errors}
               errorKey={form.topError}
@@ -60,7 +60,7 @@ export default function AuthCard(props: AuthCardProps) {
               onSwitchView={switchView}
             />
           ) : (
-            <RegisterForm
+            <AuthRegisterForm
               values={form.values}
               errors={form.errors}
               errorKey={form.topError}

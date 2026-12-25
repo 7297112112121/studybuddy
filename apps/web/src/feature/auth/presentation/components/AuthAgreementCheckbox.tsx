@@ -9,7 +9,7 @@ type AgreementCheckboxProps = {
   onChange: (checked: boolean) => void;
 };
 
-export default function AgreementCheckbox(props: AgreementCheckboxProps) {
+export default function AuthAgreementCheckbox(props: AgreementCheckboxProps) {
   return (
     <div>
       <label

@@ -7,7 +7,7 @@ import { ROUTES } from "@/config/routes";
 import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
 import { Button } from "@/components/ui/button";
 
-export default function SignOutButton() {
+export default function AuthSignOutButton() {
   const router = useRouter();
   const t = useTranslations("auth.actions");
 

@@ -12,7 +12,7 @@ type SubmitButtonProps = {
   children: ReactNode;
 };
 
-export default function SubmitButton(props: SubmitButtonProps) {
+export default function AuthSubmitButton(props: SubmitButtonProps) {
   const t = useTranslations("auth");
   return (
     <Button

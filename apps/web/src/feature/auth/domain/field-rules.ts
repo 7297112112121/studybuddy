@@ -12,7 +12,7 @@ import {
 
 /**
  * 字段规则清单项（聚焦浮层实时侦测）。
- * label 为页面静态文案（与 AccountField 的 Label/hint 同约定，不入 auth.json）。
+ * label 为页面静态文案（与 AuthAccountField 的 Label/hint 同约定，不入 auth.json）。
  */
 export type FieldRuleState = {
   label: string;
