@@ -73,6 +73,7 @@ describe("listAllActive(全量投影,BR-04)", () => {
           dir: "docs/root",
           name: "guide",
           version: 3,
+          type: "doc",
           files: [{ path: "content.md", content: "正文" }],
         },
       ],

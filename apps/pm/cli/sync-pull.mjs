@@ -66,8 +66,11 @@ export async function pull(opts) {
   for (const entry of snapshot.entries) {
     for (const f of entry.files) {
       // 按条目类型投影:doc=单文件 <dir>/<name>.md;package=多文件 <dir>/<name>/<path>。
-      // 硬编码 "doc" 曾把包内文件全部压平到同一 .md 相互覆盖(部署验证期发现)。
-      serverFiles[projectionPath(entry.dir, entry.name, entry.type, f.path)] = {
+      // 硬编码 "doc" 曾把包内文件全部压平到同一 .md 相互覆盖(部署验证期发现);
+      // type 缺省按 doc 兜底(旧服务端快照无 type 字段)。
+      serverFiles[
+        projectionPath(entry.dir, entry.name, entry.type ?? "doc", f.path)
+      ] = {
         content: f.content,
         dir: entry.dir,
         name: entry.name,
