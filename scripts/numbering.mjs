@@ -1,13 +1,17 @@
 #!/usr/bin/env node
-// 任务取号:GitHub PR 扫描(标题/分支名)+ 冻结编号基线取 max+1。
-// 前身为 TaskView 取号件——TaskView 服务删除后(2026-12-25)独立化,
-// 原"TaskView 不可达回退 GitHub PR 扫描"的降级路径即唯一路径,算法不变。
+// 任务取号:pm 编号域唯一真源——POST /api/sync/numbering/issue 按 typeKey
+// 一号一取(事务内行锁,占用行落库)。GitHub PR 扫描与冻结基线已退役
+// (2026-12-26 编号真源收敛 pm,仓库回归版本管理);pm 不可达报错停,
+// 不降级不缓存——单一真源不允许旁路。
 
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { readFile } from "node:fs/promises";
 
 const TASK_TYPES = Object.freeze([
-  "AXY",
+  "USER",
+  "ADMIN",
+  "ITEM",
   "FIX",
   "REF",
   "PERF",
@@ -20,41 +24,56 @@ const TASK_TYPES = Object.freeze([
 
 const USAGE = "用法:node scripts/numbering.mjs next-id <TYPE>";
 
-function readBaseline() {
-  const file = new URL("./numbering-baseline.json", import.meta.url);
-  const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
-  return parsed?.max ?? {};
+/** CLI 配置(~/.studybuddy/.pm/config.json,与 pm CLI 同源,serverUrl+token)。 */
+async function loadCliConfig() {
+  const file = join(homedir(), ".studybuddy", ".pm", "config.json");
+  let raw;
+  try {
+    raw = await readFile(file, "utf8");
+  } catch {
+    throw new Error(
+      "pm CLI 配置缺失(~/.studybuddy/.pm/config.json):先经 pm cli config --server-url <地址> --token <令牌> 初始化",
+    );
+  }
+  const parsed = JSON.parse(raw);
+  if (
+    typeof parsed?.serverUrl !== "string" ||
+    parsed.serverUrl.length === 0 ||
+    typeof parsed?.token !== "string" ||
+    parsed.token.length === 0
+  ) {
+    throw new Error(
+      "pm CLI 配置不齐(缺 serverUrl 或 token):经 pm cli config 重新写入",
+    );
+  }
+  return parsed;
 }
 
-function scanGitHubMaxNumbers() {
-  const pattern = new RegExp(`(${TASK_TYPES.join("|")})-([1-9][0-9]*)`);
-  const raw = execFileSync(
-    "gh",
-    [
-      "pr",
-      "list",
-      "--state",
-      "all",
-      "--limit",
-      "500",
-      "--json",
-      "number,title,headRefName",
-    ],
-    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-  );
-  const max = {};
-  for (const pr of JSON.parse(raw)) {
-    const match =
-      pattern.exec(String(pr.title ?? "")) ??
-      pattern.exec(String(pr.headRefName ?? ""));
-    if (match) {
-      const value = Number(match[2]);
-      if (!max[match[1]] || value > max[match[1]]) {
-        max[match[1]] = value;
-      }
+/** 取号:POST issue 按 typeKey 一号一取;信封形 {ok,data}/{ok,error} 判别。 */
+async function issueFromPm(configPromise, type) {
+  const config = await configPromise;
+  const url = `${config.serverUrl.replace(/\/+$/, "")}/api/sync/numbering/issue`;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${config.token}`,
+    },
+    body: JSON.stringify({ typeKey: type }),
+  });
+  const body = await response.json();
+  if (!body.ok) {
+    if (body.error === "NOT_FOUND") {
+      throw new Error(
+        `编号类型 ${type} 不存在或已软删:先在 pm 管理页或 MCP 建类型`,
+      );
     }
+    if (body.error === "UNAUTHORIZED") {
+      throw new Error("pm 令牌无效:经 pm cli config 重写 token");
+    }
+    throw new Error(`pm 取号失败(${body.error})`);
   }
-  return max;
+  return body.data.number;
 }
 
 function nextId(rawType) {
@@ -66,10 +85,7 @@ function nextId(rawType) {
       `任务编号须形如 TYPE-N(可选类型:${TASK_TYPES.join("/")}),实际:${rawType || "<空>"}`,
     );
   }
-  const baseline = readBaseline();
-  const scanned = scanGitHubMaxNumbers();
-  const current = Math.max(baseline[type] ?? 0, scanned[type] ?? 0);
-  return `${type}-${current + 1}`;
+  return issueFromPm(loadCliConfig(), type);
 }
 
 const [command, rawType, ...rest] = process.argv.slice(2);
@@ -77,5 +93,14 @@ if (command !== "next-id" || !rawType || rest.length > 0) {
   process.stderr.write(`${USAGE}\n`);
   process.exitCode = 1;
 } else {
-  process.stdout.write(`${nextId(rawType)}\n`);
+  nextId(rawType)
+    .then((number) =>
+      process.stdout.write(`${rawType.toUpperCase()}-${number}\n`),
+    )
+    .catch((error) => {
+      process.stderr.write(
+        `${error instanceof Error ? error.message : String(error)}\n`,
+      );
+      process.exitCode = 1;
+    });
 }
