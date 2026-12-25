@@ -9,6 +9,7 @@ import { usePathname } from "next/navigation";
 const MENU_ITEMS = [
   { href: "/", label: "内容纳管" },
   { href: "/numbering", label: "编号管理" },
+  { href: "/cli-token", label: "CLI 令牌" },
 ] as const;
 
 export function AppSidebar() {

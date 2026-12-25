@@ -50,7 +50,6 @@ import {
   requestEntryDelete,
   requestExport,
 } from "../../requests";
-import { CliTokenSection } from "./CliTokenSection";
 import { ENTRY_DIRS, type EntryDir } from "../../validation";
 
 function failureMessage(error: unknown): string {
@@ -152,7 +151,6 @@ export function ContentListPageClient() {
       {loading ? (
         <p className="mt-4 text-sm text-muted-foreground">加载中…</p>
       ) : null}
-      <CliTokenSection />
       {ENTRY_DIRS.map((dir) => {
         const group = entries.filter((item) => item.dir === dir);
         if (group.length === 0) {

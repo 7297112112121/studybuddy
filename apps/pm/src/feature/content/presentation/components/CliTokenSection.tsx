@@ -14,7 +14,6 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 
 import { requestIssueCliToken } from "../../requests";
@@ -54,9 +53,8 @@ export function CliTokenSection(_props: CliTokenSectionProps) {
   }
 
   return (
-    <Card className="mt-6">
+    <Card>
       <CardHeader>
-        <CardTitle className="text-base">CLI 令牌</CardTitle>
         <CardDescription>
           供本机 CLI(pull/commit)使用;重新生成即覆盖旧令牌,明文仅显示一次。
         </CardDescription>
