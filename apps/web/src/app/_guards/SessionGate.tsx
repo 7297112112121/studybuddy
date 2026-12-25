@@ -17,7 +17,7 @@ import { useRouter } from "next/navigation";
 
 import { useStore } from "better-auth/react";
 
-import { authClient } from "@/feature/auth/presentation";
+import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
 
 type GateDirection = "authenticated" | "anonymous";
 
