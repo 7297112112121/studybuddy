@@ -81,7 +81,8 @@ export async function commit(opts) {
   const failed = [];
   const baseline = { ...state.files };
   for (const relativePath of changed) {
-    const base = state.files[relativePath];
+    // 从 baseline 读(随同条目提交刷新),state.files 是轮次开始时的快照
+    const base = baseline[relativePath];
     if (!base) {
       failed.push({
         path: relativePath,
@@ -119,6 +120,17 @@ export async function commit(opts) {
         hash: await fingerprint(localContents[relativePath]),
         version: body.data.version,
       };
+      // 版本戳是条目级:本文件提交已推进条目版本,同条目其余文件基线版本
+      // 同步刷新,避免同轮次后续文件带旧版本被服务端拒(CONCURRENT_CONFLICT)。
+      for (const [siblingPath, sibling] of Object.entries(baseline)) {
+        if (
+          siblingPath !== relativePath &&
+          sibling.dir === base.dir &&
+          sibling.name === base.name
+        ) {
+          baseline[siblingPath] = { ...sibling, version: body.data.version };
+        }
+      }
       committed.push({ path: relativePath, version: body.data.version });
     } else {
       failed.push({ path: relativePath, reason: body?.error ?? "SAVE_FAILED" });
