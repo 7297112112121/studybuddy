@@ -59,6 +59,7 @@ sidebar_position: 1
 | [0053](pdf-text-extraction) | 2026-12-23 | 课表 PDF 文本提取：pdfjs-dist 6.5.438（Node legacy 构建 + 本地 cMaps/标准字体；坐标经 viewport 变换归一） | 已接受 |
 | [0054](taskview-task-management) | 2026-12-24 | AI 开发任务管理：TaskView 手动/AI 登记替代 ai-state 事件流；移除 GitHub Actions 自动登记/准入/准出 | 已接受 |
 | [0056](mcp-official-sdk) | 2026-12-25 | AI 通道 MCP：@modelcontextprotocol/server 2.4（apps/pm 内置 /api/mcp streamable HTTP，复用 Bearer token 认证，工具参数复用两域 zod，直调应用层用例） | 已接受 |
+| [0057](server-cache-aside-write-around) | 2026-12-25 | 服务端缓存：Cache-Aside + Write-Around（TTL 兜底 + 写后删键；仅 apps/web 服务层） | 提议 |
 
 ## 现行技术栈速查
 
@@ -88,3 +89,4 @@ sidebar_position: 1
 | [0047](pnpm-package-manager) | pnpm 12 | packageManager 钉 12.29.0，跨 major 升级先核对迁移指南；工作区与设置真源 pnpm-workspace.yaml（不读 package.json#pnpm 与非 auth .npmrc）；装依赖一律 --frozen-lockfile；lockfile 进依赖文件独立分支纪律；CI 引入唯一经 pnpm/action-setup 钉 SHA | 迁移 lockfile、调 workspace 设置或升级 pnpm 时 |
 | [0050](ai-observability-self-built-context-snapshot) | 自研模型调用上下文快照 | 仅采集模型调用完整 token 上下文并集成管理端；不引入外部可观测平台或新容器；不做成本计算；采集不得阻塞对话，失败可丢弃；存储与数据流原则由后续 proposal 裁决，不得默认突破 ADR-0029 | 新增模型调用采集、快照存储/查询或管理端查看页时 |
 | [0053](pdf-text-extraction) | 课表 PDF 文本提取 | 唯一经 pdfjs-dist 6.5.438 Node legacy 构建提取（`cmaps`/`standard_fonts` 本地资源、viewport 变换归一坐标）；版本精确钉；`serverExternalPackages` + `outputFileTracingIncludes` 追踪资源；接入面唯一 `extractPdfPageTexts` | 换提取库、调整资源追踪、升级 pdfjs-dist 或扩展版式时 |
+| [0057](server-cache-aside-write-around) | 服务端缓存 Cache-Aside + Write-Around | 读未命中回源 PG 回填（带 TTL），写只写 PG + 事务提交后删键（幂等）；Redis 只存可重建/可过期数据（ADR-0016）；键含语言维度（ADR-0010）；读写唯一经封装入口禁绕过直写键；范围仅 apps/web 服务层，agent-service 与客户端缓存另立 | 新增缓存数据域、定键命名/TTL 分级或调失效策略时 |
