@@ -9,4 +9,4 @@
 - [ ] 「轻量级主控 + 按步细则(steps/ 拆分或单用途文件)」分离已实现?
 - [ ] 格式符合本地系统的 frontmatter 解析要求?
 
-全部通过后交付;入库后跑 `node scripts/check-discipline-bindings.mjs` 校验 discipline 声明(见 SKILL.md 关联技能)。
+全部通过后交付;入库后跑 `node .agents/skills/skill_create/scripts/check-discipline-bindings.mjs` 校验 discipline 声明(见 SKILL.md 关联技能)。

@@ -29,7 +29,7 @@ discipline:
 2. **单真源**:被拆分/被合并的原文件必须删除(git rm),禁止新旧并存;SKILL.md 及全库引用改为直链,拆完须核对无悬空引用。
 3. **行为语义不变**:只做文件重排与去重,不改流程步骤语义、不改门禁结论;frontmatter 的 description/discipline 不经开发者确认不变(触发语义是技能身份)。
 4. **不复制纪律正文**:纪律规则只写消费方式(指向 `.agents/rules/` 路径)与缺失行为。
-5. **校验关**:落盘后必跑 `node scripts/check-discipline-bindings.mjs` + 相对链接核对 + 体量复测,任一不过不交付。
+5. **校验关**:落盘后必跑 `node .agents/skills/skill_optimize/scripts/check-discipline-bindings.mjs` + 相对链接核对 + 体量复测,任一不过不交付。
 
 ## 流程
 

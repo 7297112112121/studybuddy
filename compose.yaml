@@ -67,7 +67,7 @@ services:
     volumes:
       - pg_data:/var/lib/postgresql/data
       # AXY-57：首次初始化时创建长期记忆独立库并启用 pgvector
-      - ./scripts/init-memory-db.sql:/docker-entrypoint-initdb.d/10-init-memory-db.sql:ro
+      - ./services/agent-service/scripts/init-memory-db.sql:/docker-entrypoint-initdb.d/10-init-memory-db.sql:ro
     deploy:
       resources:
         limits:

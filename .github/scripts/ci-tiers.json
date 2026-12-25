@@ -12,15 +12,17 @@
     ".gitignore",
     ".gitattributes",
     ".github/**",
-    "scripts/taskview/**",
-    "scripts/pre-close-check.sh",
-    "scripts/ci/**"
+    "scripts/taskview/**"
   ],
   "light": [
     "apps/web/src/config/preset-agents/**",
     "apps/web/src/share/locales/**",
     "**/*.css",
     "scripts/**",
+    ".github/scripts/render-test-summary.mjs",
+    ".github/scripts/render-mutation-summary.mjs",
+    ".github/scripts/tdd-econ-killset.mjs",
+    ".github/scripts/check-discipline-bindings.mjs",
     "services/agent-service/**"
   ],
   "pm": ["apps/pm/**"]

@@ -9,7 +9,7 @@ discipline:
 
 ## 定位
 
-开发侧验收流程技能：把“一次真实录制、多次离线回放、必要授权补录、凭诊断包定位”的 AI 功能验收路径固化为可执行步骤。工具本体在 `scripts/ai-acceptance/`，调用契约见 `scripts/README.md` 的 `ai-acceptance/cli.py` 行；本技能只写消费方式，不复制引擎实现逻辑。脚本调用遵循 `.agents/rules/脚本黑盒纪律.md`，缺失即停询问开发者。
+开发侧验收流程技能：把“一次真实录制、多次离线回放、必要授权补录、凭诊断包定位”的 AI 功能验收路径固化为可执行步骤。工具本体在 `.agents/skills/ai_acceptance/scripts/ai-acceptance/`，调用契约见 `scripts/README.md` 的 `ai-acceptance/cli.py` 行；本技能只写消费方式，不复制引擎实现逻辑。脚本调用遵循 `.agents/rules/脚本黑盒纪律.md`，缺失即停询问开发者。
 
 ## 开始时声明
 
@@ -21,7 +21,7 @@ discipline:
 2. **回放零真实调用**：`replay` 模式失配或缺失必须按 fail-closed 处理并回报，不得改走 `record/backfill` 绕过、不得修改录制文件伪造命中；授权补录只在开发者批准的清单范围内进行并计入上限。
 3. **操作者与用途如实标注**：人工驱动用 `--operator human`，AI 代操作用 `--operator ai`；用途取 `acceptance` 或 `ai-self-test`。真实调用超出上限或收到 `AUTHORIZATION_DENIED` 立即停止并报告。
 4. **baseUrl 可恢复**：切换模型配置 `baseUrl` 指向代理前记录原值；所有录制/回放/诊断结束（或转交人工时）必须恢复原值。
-5. **本机与黑盒**：脚本按 `.agents/rules/脚本黑盒纪律.md` 黑盒调用，禁止读/改 `scripts/ai-acceptance/` 源码；录制、诊断材料只落本机 `reports/`（gitignored），不入库、不外发，诊断包不含密钥。
+5. **本机与黑盒**：脚本按 `.agents/rules/脚本黑盒纪律.md` 黑盒调用，禁止读/改 `.agents/skills/ai_acceptance/scripts/ai-acceptance/` 源码；录制、诊断材料只落本机 `reports/`（gitignored），不入库、不外发，诊断包不含密钥。
 
 ## 工作流
 

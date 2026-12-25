@@ -7,7 +7,7 @@
 1. 后台启动回放代理（无需 `--auth`/`--upstream`；传入操作者便于事件标注）：
 
 ```bash
-agent-service/.venv/Scripts/python.exe scripts/ai-acceptance/cli.py proxy \
+agent-service/.venv/Scripts/python.exe .agents/skills/ai_acceptance/scripts/ai-acceptance/cli.py proxy \
   --mode replay --scenario <scenario> --scenario-dir reports/ai-acceptance/<scenario> \
   --operator ai --purpose ai-self-test --port <代理端口>
 ```
