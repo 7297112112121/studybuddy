@@ -1,11 +1,5 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(bash .agents/skills/worktree-pr/scripts/close-worktree.sh:*)",
-      "Bash(bash .agents/skills/worktree-pr/scripts/pre-pr-check.sh:*)",
-      "Bash(bash .agents/skills/worktree-pr/scripts/watch-pr.sh:*)",
-      "Bash(bash .agents/skills/worktree-pr/scripts/remove-worktree.sh:*)",
-      "Bash(bash .agents/skills/worktree-create/scripts/new-worktree.sh:*)"
-    ]
+    "allow": []
   }
 }
