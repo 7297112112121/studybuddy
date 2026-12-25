@@ -1,10 +1,3 @@
-/**
- * 单测分片等待（ADR-0048）：报告合并作业轮询 Unit tests 各分片直至全部完成。
- *
- * 环境变量：GITHUB_TOKEN / GITHUB_REPOSITORY / GITHUB_RUN_ID / UNIT_SHARD_TOTAL。
- * 任一分片未成功即非零退出。
- */
-
 const REPO = process.env.GITHUB_REPOSITORY ?? "";
 const TOKEN = process.env.GITHUB_TOKEN ?? "";
 const RUN_ID = process.env.GITHUB_RUN_ID ?? "";

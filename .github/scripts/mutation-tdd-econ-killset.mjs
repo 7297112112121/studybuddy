@@ -1,12 +1,3 @@
-#!/usr/bin/env node
-/**
- * 从 Stryker JSON 报告生成 per-test kill set（含 unique_kills），
- * 可选与 baseline kill set 比较；kill set 回退即退出码 1（REJECT）。
- *
- * 用法：
- *   node .github/scripts/tdd-econ-killset.mjs [--report reports/mutation/mutation.json]
- *     [--out reports/mutation/killset.json] [--baseline <killset.json>]
- */
 import fs from "node:fs";
 import path from "node:path";
 

@@ -1,13 +1,3 @@
-# PM 应用部署流水线(治理段,开发者裁决:与 web Deploy 独立成链、配置复用):
-#   push master → pm 相关变更检测 → 构建 pm 镜像 → Trivy 镜像门禁(ADR-0018 同纪律)
-#   → 推 TCR(ADR-0020,tag = 短 SHA)→ 服务器执行 deploy.sh <sha> pm → 健康检查。
-# 与 web Deploy(deploy.yml)的差异:无 dev/test 分环境——pm 单栈单环境,
-# 端口只绑宿主机回环,访问经 SSH 端口转发(开发者裁决,零公网暴露)。
-# 机密分界与 web 一致(ADR-0018):本流水线只接触 TCR 凭证与部署 SSH key,
-# 应用运行时机密只存服务器本地 .env,零过 CI。
-# 回滚 = Actions 页面重跑历史成功的 Deploy PM 运行(重放历史 tag 部署作业)。
-# 并发组独立于 deploy-master:web 与 pm 部署互不取消。
-
 name: Deploy PM
 
 on:
@@ -29,8 +19,6 @@ env:
   DEPLOY_DIR: /opt/studybuddy
 
 jobs:
-  # 变更检测:过滤器复用单源 .github/scripts/paths-filter.yml(开发者裁决:配置复用);
-  # pm 未命中即跳过(build 级联跳过),workflow_dispatch 强制全跑(回滚重放通道)
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
@@ -47,7 +35,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch'
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         with:
-          filters: .github/scripts/paths-filter.yml
+          filters: .github/scripts/deploy-paths-filter.yml
           list-files: json
 
       - name: Dispatch forces full run
@@ -126,10 +114,8 @@ jobs:
     environment: dev
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      # 代码交付方式与 web Deploy 一致:git archive 经 SSH tar 解包到部署目录
-      # (境内服务器不依赖 github.com 连通性,2026-11-14 纪事);服务器本地 .env 不受影响
       - name: Deploy over SSH
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
