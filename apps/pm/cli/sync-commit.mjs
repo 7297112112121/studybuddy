@@ -29,6 +29,8 @@ export async function selectChangedFiles(localContents, state) {
 const SCAN_ROOTS = [
   "docs",
   join(".agents", "rules"),
+  join(".agents", "prompt"),
+  join(".agents", "mcp"),
   join(".agents", "skills"),
 ];
 
