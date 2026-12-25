@@ -82,9 +82,9 @@ jobs:
 
       - name: Generate per-test kill set (unique_kills)
         if: hashFiles('reports/mutation/mutation.json') != ''
-        run: node .github/scripts/tdd-econ-killset.mjs --report apps/web/reports/mutation/mutation.json --out apps/web/reports/mutation/killset.json
+        run: node .github/scripts/mutation-tdd-econ-killset.mjs --report apps/web/reports/mutation/mutation.json --out apps/web/reports/mutation/killset.json
 
       - name: Render mutation test summary
         if: always()
         continue-on-error: true
-        run: node .github/scripts/render-mutation-summary.mjs
+        run: node .github/scripts/mutation-render-summary.mjs

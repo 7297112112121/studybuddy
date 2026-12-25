@@ -32,9 +32,9 @@ runs:
         GITHUB_TOKEN: ${{ github.token }}
       run: |
         if [ "$USE_GIT_DIFF" = "true" ]; then
-          node .github/scripts/classify-changes.mjs
-        elif ! gh api "repos/${GITHUB_REPOSITORY}/contents/.github/scripts/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
+          node .github/scripts/ci-classify-changes.mjs
+        elif ! gh api "repos/${GITHUB_REPOSITORY}/contents/.github/scripts/ci-classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/ci-classify-changes.mjs"; then
           printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\npm_changed=true\n' >> "$GITHUB_OUTPUT"
         else
-          node "$RUNNER_TEMP/classify-changes.mjs"
+          node "$RUNNER_TEMP/ci-classify-changes.mjs"
         fi

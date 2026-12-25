@@ -22,7 +22,7 @@ gh workflow run deploy-pm.yml --ref master
 gh run watch   # 或 gh run list --workflow deploy-pm.yml 定位 run
 ```
 
-适用:paths-filter.yml 自身改动(不在 pm 键内)、pm 过滤器修订前的 deploy-pm.yml 改动、Deploy 被取消后补发。
+适用:deploy-paths-filter.yml 自身改动(不在 pm 键内)、pm 过滤器修订前的 deploy-pm.yml 改动、Deploy 被取消后补发。
 
 ## 故障对照
 
@@ -30,7 +30,7 @@ gh run watch   # 或 gh run list --workflow deploy-pm.yml 定位 run
 | ----------------------------------- | ------------------------------------------------------------------------------------------------- |
 | 连续合并后 Deploy PM 显示 cancelled | 前次被取消属预期,重跑被取消的 run 或手动 dispatch                                                 |
 | Deploy over SSH 瞬时失败            | 服务器手工重放:`ssh studybuddy-dev "cd /opt/studybuddy && ./scripts/deploy.sh <sha> pm"`          |
-| pm_changed=false 但改了编排产物     | 核对 paths-filter.yml pm 键覆盖面;不在内则手动 dispatch                                           |
+| pm_changed=false 但改了编排产物     | 核对 deploy-paths-filter.yml pm 键覆盖面;不在内则手动 dispatch                                           |
 | 迁移失败                            | 看 migrate 容器日志:`ssh studybuddy-dev "docker logs studybuddy-pm-migrate-*"`;修后重放 deploy.sh |
 
 ## 本地验证(改部署编排后)

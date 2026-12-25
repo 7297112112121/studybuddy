@@ -1,5 +1,5 @@
 # 部署流水线第二层(ADR-0018 触发晋升;变更裁剪见 ADR-0018):
-#   push master → 变更检测(docs-only 跳过全链,判定见 .github/scripts/paths-filter.yml)
+#   push master → 变更检测(docs-only 跳过全链,判定见 .github/scripts/deploy-deploy-paths-filter.yml)
 #   → 构建 standalone 镜像 → Trivy 镜像门禁(ADR-0018,HIGH/CRITICAL 阻断)
 #   → 推 TCR(ADR-0020,tag = 短 SHA)→ 自动部署开发环境 → 健康检查
 #   → 自动部署测试环境 → 健康检查。
@@ -36,7 +36,7 @@ env:
 
 jobs:
   # ADR-0018 变更检测作业:最先执行,零机密、只读权限。过滤器单源
-  # .github/scripts/paths-filter.yml,跳过判定取合取 docs==true && code==false
+  # .github/scripts/deploy-deploy-paths-filter.yml,跳过判定取合取 docs==true && code==false
   # (兜底原则:未命中显式「镜像产物无差异」清单一律全跑)。
   changes:
     name: Detect changes
@@ -55,7 +55,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch'
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4(ADR-0018 例外,钉完整 SHA)
         with:
-          filters: .github/scripts/paths-filter.yml
+          filters: .github/scripts/deploy-deploy-paths-filter.yml
           list-files: json
           # 默认 some 模式是纯 OR,取反模式不生效(钉版源码 filter.ts:createRuleItem
           # 只在该量化器下区分极性);code 过滤器的 catch-all + 排除语义必须显式声明

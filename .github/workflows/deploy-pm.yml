@@ -29,7 +29,7 @@ env:
   DEPLOY_DIR: /opt/studybuddy
 
 jobs:
-  # 变更检测:过滤器复用单源 .github/scripts/paths-filter.yml(开发者裁决:配置复用);
+  # 变更检测:过滤器复用单源 .github/scripts/deploy-deploy-paths-filter.yml(开发者裁决:配置复用);
   # pm 未命中即跳过(build 级联跳过),workflow_dispatch 强制全跑(回滚重放通道)
   changes:
     name: Detect changes
@@ -47,7 +47,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch'
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         with:
-          filters: .github/scripts/paths-filter.yml
+          filters: .github/scripts/deploy-deploy-paths-filter.yml
           list-files: json
 
       - name: Dispatch forces full run
