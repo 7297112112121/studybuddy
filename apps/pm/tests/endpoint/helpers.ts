@@ -32,3 +32,53 @@ export function uniqueTypeKey(): string {
   }
   return key;
 }
+
+/**
+ * 会话登录基座:自注册唯一账户(已存在/达上限容忍)后经
+ * /sign-in/username 登录,汇出 cookie 头(跨用例复用)。
+ * 依赖调用侧已桩 next/headers 并注册 auth 路由(authed 直调基座见各测试文件)。
+ */
+export async function signInCookie(account: {
+  username: string;
+  password: string;
+}): Promise<string> {
+  const { POST: authPost } = await import("@/app/api/auth/[...all]/route");
+  const { POST: registerPost } = await import("@/app/api/auth/register/route");
+  const origin = { origin: "http://localhost:3000" };
+  await registerPost(
+    jsonRequest("/api/auth/register", "POST", {
+      username: account.username,
+      password: account.password,
+    }),
+  ).catch(() => undefined);
+  const response = await authPost(
+    jsonRequest(
+      "/api/auth/sign-in/username",
+      "POST",
+      {
+        username: account.username,
+        password: account.password,
+      },
+      origin,
+    ),
+  );
+  const cookies = response.headers.getSetCookie();
+  if (cookies.length === 0) {
+    throw new Error(
+      `登录失败:未取得会话 cookie status=${response.status} body=${await response.text()}`,
+    );
+  }
+  return cookies.map((c) => c.split(";")[0]).join("; ");
+}
+
+/** 会话直调基座:注入 headers 桩 cookie 并构造带 cookie 请求。 */
+export function authedRequest(
+  headersState: { value: Headers },
+  cookie: string,
+  path: string,
+  method: string,
+  body?: unknown,
+): Request {
+  headersState.value = new Headers({ cookie });
+  return jsonRequest(path, method, body, { cookie });
+}
