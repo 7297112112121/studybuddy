@@ -2,7 +2,6 @@
  * CLI 纯逻辑单测(ITEM-3;AC-1/2/3/5 的 CLI 侧判定与引导)。
  * 被测载体 apps/pm/cli/*.mjs(零依赖 node 原生,tsconfig allowJs 直导)。
  */
-import { execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -144,7 +143,7 @@ describe("提交改动集选取(BR-07)", () => {
   });
 });
 
-describe("工作树软链(S-16~S-18,BR-08/C-05)", () => {
+describe("工作树软链(S-16~S-17,BR-08/C-05)", () => {
   const mk = (root: string, rel: string, content = "x") =>
     mkdir(dirname(join(root, rel)), { recursive: true }).then(() =>
       writeFile(join(root, rel), content, "utf8"),
@@ -156,7 +155,7 @@ describe("工作树软链(S-16~S-18,BR-08/C-05)", () => {
     await expect(link({ mainRoot, worktreeRoot })).rejects.toThrow(/pull/);
   });
 
-  it("目标含 git 跟踪文件(未壳化)→拒绝(S-18/B-01)", async () => {
+  it("目标为纯壳(嵌套子目录+.gitkeep)→替换为链(壳化工作树常态)", async () => {
     const mainRoot = mkdtempSync(join(tmpdir(), "pm-main-"));
     const worktreeRoot = mkdtempSync(join(tmpdir(), "pm-wt-"));
     await mk(
@@ -164,10 +163,40 @@ describe("工作树软链(S-16~S-18,BR-08/C-05)", () => {
       join(".pm", "state.json"),
       '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"content.md","version":1}}}',
     );
-    await mk(worktreeRoot, join("docs", "a.md"));
-    execFileSync("git", ["init", "-q"], { cwd: worktreeRoot });
-    execFileSync("git", ["add", "docs/a.md"], { cwd: worktreeRoot });
-    await expect(link({ mainRoot, worktreeRoot })).rejects.toThrow(/壳化/);
+    await mk(mainRoot, join("docs", "a.md"), "投影正文");
+    await mk(worktreeRoot, join("docs", "adr", ".gitkeep"));
+    await mk(worktreeRoot, join("docs", "other", ".gitkeep"));
+    await mk(worktreeRoot, join(".agents", "rules", ".gitkeep"));
+    const result = await link({ mainRoot, worktreeRoot });
+    expect(result.linked).toEqual(["docs", ".agents"]);
+  });
+
+  it("目标含壳外真实内容(嵌套深处)→拒绝覆盖", async () => {
+    const mainRoot = mkdtempSync(join(tmpdir(), "pm-main-"));
+    const worktreeRoot = mkdtempSync(join(tmpdir(), "pm-wt-"));
+    await mk(
+      mainRoot,
+      join(".pm", "state.json"),
+      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"content.md","version":1}}}',
+    );
+    await mk(worktreeRoot, join("docs", "other", "real.md"));
+    await expect(link({ mainRoot, worktreeRoot })).rejects.toThrow(
+      /壳标记之外/,
+    );
+  });
+
+  it("目标含壳标记之外的内容→拒绝覆盖", async () => {
+    const mainRoot = mkdtempSync(join(tmpdir(), "pm-main-"));
+    const worktreeRoot = mkdtempSync(join(tmpdir(), "pm-wt-"));
+    await mk(
+      mainRoot,
+      join(".pm", "state.json"),
+      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"content.md","version":1}}}',
+    );
+    await mk(worktreeRoot, join("docs", "real.md"));
+    await expect(link({ mainRoot, worktreeRoot })).rejects.toThrow(
+      /壳标记之外/,
+    );
   });
 
   it("干净目标→docs 与 .agents 建链且可读(S-16)", async () => {
