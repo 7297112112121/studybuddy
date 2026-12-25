@@ -1,18 +1,5 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
-/**
- * CI Job Summary 渲染：变异测试杀死率（ADR-0037）。
- *
- * 输入：reports/mutation/mutation.json（stryker json reporter 产物）。
- * 记分公式与 mutation-testing-metrics 对齐：mutationScore =
- * (killed + timeout) / (killed + timeout + survived + noCoverage)，
- * runtime/compile 错误与 ignored 不入分母。
- *
- * 写入 $GITHUB_STEP_SUMMARY（追加 Markdown）；本地无该环境变量时直接空跑。
- * 纯报告步骤：产物缺失时写占位提示而非抛错，不反转变异测试结论
- * （门禁由 stryker thresholds.break 决定，见 stryker.config.json）。
- */
-
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (!summaryFile) {
   process.exit(0);
@@ -36,7 +23,6 @@ const counts = { killed: 0, timeout: 0, survived: 0, nocoverage: 0 };
 const survivors = [];
 for (const [file, entry] of Object.entries(report.files ?? {})) {
   for (const mutant of entry.mutants ?? []) {
-    // 报告 status 为首字母大写（Killed/Survived/…），归一小写后计数
     const status =
       typeof mutant.status === "string" ? mutant.status.toLowerCase() : "";
     if (status in counts) {

@@ -44,7 +44,6 @@ jobs:
         with:
           enabled: "true"
 
-      # 构建 / Playwright 安装 / 基础设施就绪与迁移 / agent-service 启动并行准备
       - name: Prepare services and build
         run: bash .github/scripts/e2e-prepare.sh
 

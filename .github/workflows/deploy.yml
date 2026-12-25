@@ -1,27 +1,13 @@
-# 部署流水线第二层(ADR-0018 触发晋升;变更裁剪见 ADR-0018):
-#   push master → 变更检测(docs-only 跳过全链,判定见 .github/scripts/deploy-deploy-paths-filter.yml)
-#   → 构建 standalone 镜像 → Trivy 镜像门禁(ADR-0018,HIGH/CRITICAL 阻断)
-#   → 推 TCR(ADR-0020,tag = 短 SHA)→ 自动部署开发环境 → 健康检查
-#   → 自动部署测试环境 → 健康检查。
-# 机密分界(ADR-0018):本流水线只接触 TCR 推送凭证与部署 SSH key(environment secret),
-# 应用运行时机密只存服务器本地 .env,零过 CI;PR 校验(ci.yml)零机密,两层互不重叠。
-# 回滚 = 在 Actions 页面重跑历史成功的 Deploy 运行(重放历史 tag 部署作业,ADR-0018);
-# workflow_dispatch 手动通道不受路径裁剪影响(无 push diff 可判定,一律全跑)。
-# ADR-0018 漂移防线:跳过的 push 由 changes 作业在 job summary 留痕;
-# docs 变更不进 standalone 镜像(ADR-0016),任何 app 相关提交必然触发全量部署。
-
 name: Deploy
 
 on:
   push:
     branches: [ master ]
-  # 手动入口:无新提交时重建环境 / 部署验证;亦是回滚重放的备用通道
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# 同流水线并发:新部署取消旧部署,避免堆积(ADR-0018)
 concurrency:
   group: deploy-master
   cancel-in-progress: true
@@ -29,15 +15,11 @@ concurrency:
 env:
   REGISTRY: ccr.ccs.tencentyun.com
   IMAGE: ccr.ccs.tencentyun.com/studybuddy/app
-  # 服务器禁 root SSH(PermitRootLogin no),部署走 ubuntu 账户;
-  # ubuntu 须在 docker 组(免 sudo 执行 compose),/opt/studybuddy 归 ubuntu 所有
+
   DEPLOY_USER: ubuntu
   DEPLOY_DIR: /opt/studybuddy
 
 jobs:
-  # ADR-0018 变更检测作业:最先执行,零机密、只读权限。过滤器单源
-  # .github/scripts/deploy-deploy-paths-filter.yml,跳过判定取合取 docs==true && code==false
-  # (兜底原则:未命中显式「镜像产物无差异」清单一律全跑)。
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
@@ -53,16 +35,13 @@ jobs:
       - name: Detect changes
         id: filter
         if: github.event_name != 'workflow_dispatch'
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4(ADR-0018 例外,钉完整 SHA)
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d 
         with:
-          filters: .github/scripts/deploy-deploy-paths-filter.yml
+          filters: .github/scripts/deploy-paths-filter.yml
           list-files: json
-          # 默认 some 模式是纯 OR,取反模式不生效(钉版源码 filter.ts:createRuleItem
-          # 只在该量化器下区分极性);code 过滤器的 catch-all + 排除语义必须显式声明
+
           predicate-quantifier: some-with-excludes
 
-      # 手动触发 = 回滚重放通道(ADR-0018):无 push diff 可判定,强制全跑,
-      # 不依赖 dorny 对 dispatch 事件的默认行为
       - name: Dispatch forces full run
         id: force
         if: github.event_name == 'workflow_dispatch'
@@ -70,8 +49,6 @@ jobs:
           echo "code=true" >> "$GITHUB_OUTPUT"
           echo "docs=false" >> "$GITHUB_OUTPUT"
 
-      # 决策留痕(ADR-0018 决策 4):每次 push 都会运行本作业,
-      # code=false 的跳过决策在此可见可审计——部署层跳过不留「凭空消失」记录
       - name: Record decision in job summary
         if: always()
         env:
@@ -102,12 +79,8 @@ jobs:
   build:
     name: Build & scan & push
     needs: changes
-    # ADR-0018:仅 docs-only 变更跳过;任何 app 相关路径(src、Dockerfile、
-    # package*.json、.trivyignore、scripts/、.github/workflows/deploy.yml 自身等)
-    # 都命中 catch-all code → 全量晋升
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    # TCR 推送凭证存于 dev 环境(ADR-0018 分环境隔离;dev/test 共居一台服务器)
     environment: dev
     outputs:
       short-sha: ${{ steps.meta.outputs.short-sha }}
@@ -126,13 +99,9 @@ jobs:
           username: ${{ secrets.TCR_USERNAME }}
           password: ${{ secrets.TCR_PASSWORD }}
 
-      # gha 缓存需要 docker-container 驱动的 builder(默认 docker 驱动不支持缓存导出)
       - name: Set up buildx builder
         run: docker buildx create --use --driver docker-container
 
-      # gha 缓存(runner 间复用构建层):层摘要跨运行稳定 → TCR 端去重生效,
-      # 推送从全量 ~20 分钟降到「仅变更层」。mode=max 缓存全部中间阶段(deps 层),
-      # 这是 pnpm install 产出可复用的关键。首次运行缓存为冷,仍需全量构建推送一次。
       - name: Build app image
         run: >-
           docker buildx build --target runner
@@ -140,8 +109,6 @@ jobs:
           --load
           -t ${{ env.IMAGE }}:${{ steps.meta.outputs.short-sha }} .
 
-      # 镜像门禁(ADR-0018):构建之后、推仓库之前,HIGH/CRITICAL 即失败;
-      # 无法立即修复的漏洞进 .trivyignore 显式豁免并注明原因
       - name: Trivy image gate
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -157,8 +124,6 @@ jobs:
 
   deploy-dev:
     name: Deploy dev
-    # needs 同时含 changes 与 build:build 跳过时本作业自动级联跳过,
-    # if 判定 code 是双保险(与 build 同源条件,ADR-0018)
     needs: [ changes, build ]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
@@ -166,13 +131,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # 原生 ssh 部署(ADR-0018):不用第三方 SSH action(供应链纪律);
-      # 服务器端执行 repo 内 scripts/deploy.sh,compose 文件即部署文档。
-      # 代码交付:运行器 git archive 后经本 SSH 通道 tar 解包到部署目录——
-      # 境内服务器不再依赖 github.com 连通性(2026-11-14 git fetch 443 超时
-      # 即此因);tar 只含 tracked 文件,服务器本地 .env 不受影响;
-      # 覆盖式解包不清理已删除文件,重命名/删除的旧文件可能残留(低影响)。
       - name: Deploy over SSH
         uses: ./.github/actions/deploy-over-ssh
         with:
@@ -185,19 +143,13 @@ jobs:
 
   deploy-test:
     name: Deploy test
-    # needs 必须同时含 build:job outputs 只传给直接依赖者,
-    # 仅 needs deploy-dev 时 needs.build.outputs.short-sha 为空(SHA 错位传参
-    # 会被 deploy.sh 参数校验拦下,2026-11-14 首次 test 部署即此症状)。
-    # changes 亦在列(ADR-0018 裁剪判定 + build 跳过时级联跳过的双保险)
     needs: [ changes, build, deploy-dev ]
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     environment: test
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # 代码交付方式说明见 deploy-dev 作业(git archive 经 SSH 传输)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 
       - name: Deploy over SSH
         uses: ./.github/actions/deploy-over-ssh
         with:

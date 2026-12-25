@@ -1,16 +1,5 @@
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 
-/**
- * CI Job Summary 渲染：单测覆盖率 + 用例指标（ADR-0036）。
- *
- * 输入（均由带覆盖率的单测步骤产出）：
- * - coverage/coverage-summary.json：v8 provider json-summary reporter，四指标总表；
- * - coverage/unit-results.json：vitest json reporter --outputFile，用例计数与失败清单。
- *
- * 写入 $GITHUB_STEP_SUMMARY（追加 Markdown）；本地无该环境变量时直接空跑。
- * 纯报告步骤：产物缺失时写占位提示而非抛错，不反转测试结论。
- */
-
 const summaryFile = process.env.GITHUB_STEP_SUMMARY;
 if (!summaryFile) {
   process.exit(0);

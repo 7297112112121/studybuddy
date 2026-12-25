@@ -1,9 +1,3 @@
-#!/usr/bin/env node
-// 纪律绑定校验:SKILL.md frontmatter discipline 字段声明引入的规则文件,与 .agents/rules/ 下实际文件全名对比。
-// 情况一:discipline 声明 A 文件,但 .agents/rules/ 下无 A 文件 → 报「A 文件实际不存在」,校验不通过;
-// 情况二:.agents/rules/ 下有 B 文件但无任何技能声明 → 无报错无提示,校验通过。
-// 用法:node .github/scripts/ci-check-discipline-bindings.mjs [--warn]
-//   --warn  只报告不退出非零
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
