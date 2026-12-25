@@ -37,9 +37,19 @@ jobs:
       contents: read
       actions: read
     steps:
+      # gate 在 checkout 前秒级分级,本地 composite action 未 checkout 不存在,
+      # 此处必须内联 gh api 按 SHA 直取脚本(拉取失败兜底 medium + agents/pm 双开)
       - name: Classify changes
         id: tier
-        uses: ./.github/actions/classify-changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/.github/scripts/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
+            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\npm_changed=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/classify-changes.mjs"
 
       - name: Docs-only shortcut
         if: steps.tier.outputs.tier == 'file-only'
@@ -113,9 +123,18 @@ jobs:
     name: Docker build
     runs-on: ubuntu-latest
     steps:
+      # docker 作业同 gate:checkout 前分级,须内联 gh api 直取脚本
       - name: Classify changes
         id: tier
-        uses: ./.github/actions/classify-changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/.github/scripts/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
+            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\npm_changed=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node "$RUNNER_TEMP/classify-changes.mjs"
 
       - name: Non-medium shortcut
         if: steps.tier.outputs.tier != 'medium'
