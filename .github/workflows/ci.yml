@@ -1,3 +1,7 @@
+# PR 校验流水线(ADR-0018):零机密、两层互不重叠(运行时机密只存服务器本地 .env)。
+# 档位判定见 .github/scripts/ci-tiers.json:
+#   file-only → 内部短路跳过全量校验;light → 静态+接口检查;medium → 全量(单测分片+E2E)。
+# 单测分 5 片,E2E 分 6 片;合并报告与覆盖率门禁统一在 gate 作业判定。
 name: CI
 
 on:
@@ -24,8 +28,8 @@ env:
   E2E_SHARD_TOTAL: "6"
 
 jobs:
-  # 必需检查门闸：不 checkout、不起服务，file-only 秒级通过；
-  # 其余档位轮询阶段作业结论（actions: read）。
+  # 必需检查门闸:不 checkout、不起服务,file-only 秒级通过;
+  # 其余档位轮询阶段作业结论(actions: read)。
   gate:
     name: Lint & Type-check & Test & Build
     runs-on: ubuntu-latest
@@ -35,19 +39,11 @@ jobs:
     steps:
       - name: Classify changes
         id: tier
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
-            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\npm_changed=true\n' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          node "$RUNNER_TEMP/classify-changes.mjs"
+        uses: ./.github/actions/classify-changes
 
       - name: Docs-only shortcut
         if: steps.tier.outputs.tier == 'file-only'
-        run: echo "file-only 变更：内部短路，跳过全量校验"
+        run: echo "file-only 变更:内部短路,跳过全量校验"
 
       - name: Checkout
         if: steps.tier.outputs.tier != 'file-only' || steps.tier.outputs.agents_changed == 'true'
@@ -55,36 +51,14 @@ jobs:
 
       - name: Check discipline bindings
         if: steps.tier.outputs.agents_changed == 'true'
-        run: node scripts/check-discipline-bindings.mjs
+        run: node .github/scripts/check-discipline-bindings.mjs
 
-      - name: Restore node_modules
+      - name: Setup workspace
+        id: setup
         if: steps.tier.outputs.tier != 'file-only'
-        id: node-modules
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/setup-node-pnpm
         with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
-
-      - name: Setup Node
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-
-      - name: Setup pnpm
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Install dependencies
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Save node_modules cache
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
+          enabled: ${{ steps.tier.outputs.tier != 'file-only' }}
 
       - name: Wait for unit shards
         id: wait-unit-shards
@@ -92,7 +66,7 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/ci/wait-unit-shards.mjs
+        run: node .github/scripts/wait-unit-shards.mjs
 
       - name: Download blob reports
         if: always() && steps.tier.outputs.tier != 'file-only'
@@ -122,7 +96,7 @@ jobs:
       - name: Render unit test summary
         if: always() && steps.tier.outputs.tier != 'file-only'
         continue-on-error: true
-        run: node scripts/render-test-summary.mjs
+        run: node .github/scripts/render-test-summary.mjs
 
       - name: Propagate unit shard failure
         if: always() && steps.wait-unit-shards.outcome == 'failure'
@@ -133,7 +107,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           TIER: ${{ steps.tier.outputs.tier }}
-        run: node scripts/ci/gate-verify.mjs
+        run: node .github/scripts/gate-verify.mjs
 
   docker:
     name: Docker build
@@ -141,19 +115,11 @@ jobs:
     steps:
       - name: Classify changes
         id: tier
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          if ! gh api "repos/${GITHUB_REPOSITORY}/contents/scripts/ci/classify-changes.mjs?ref=${GITHUB_SHA}" -H "Accept: application/vnd.github.raw" -H "X-GitHub-Api-Version: 2022-11-28" > "$RUNNER_TEMP/classify-changes.mjs"; then
-            printf 'tier=medium\nchanged_src<<EOF\nEOF\nchanged_feature<<EOF\nEOF\nagents_changed=true\npm_changed=true\n' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          node "$RUNNER_TEMP/classify-changes.mjs"
+        uses: ./.github/actions/classify-changes
 
       - name: Non-medium shortcut
         if: steps.tier.outputs.tier != 'medium'
-        run: echo "非 medium 档位：内部短路，跳过镜像构建"
+        run: echo "非 medium 档位:内部短路,跳过镜像构建"
 
       - name: Checkout
         if: steps.tier.outputs.tier == 'medium'
@@ -171,7 +137,7 @@ jobs:
           --load
           -t studybuddy-app:pr .
 
-  # 静态检查：light + medium
+  # 静态检查:light + medium
   static:
     name: Static checks
     runs-on: ubuntu-latest
@@ -183,47 +149,24 @@ jobs:
 
       - name: Classify changes
         id: tier
-        env:
-          USE_GIT_DIFF: "true"
-          GITHUB_BASE_REF: ${{ github.base_ref }}
-        run: node scripts/ci/classify-changes.mjs
+        uses: ./.github/actions/classify-changes
+        with:
+          use-git-diff: "true"
 
       - name: file-only shortcut
         if: steps.tier.outputs.tier == 'file-only'
-        run: echo "file-only 变更：跳过静态检查与接口测试"
+        run: echo "file-only 变更:跳过静态检查与接口测试"
 
       - name: Start infra (async)
         if: steps.tier.outputs.tier != 'file-only'
-        run: nohup bash scripts/ci/start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
+        run: nohup bash .github/scripts/start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
 
-      - name: Restore node_modules
+      - name: Setup workspace
+        id: setup
         if: steps.tier.outputs.tier != 'file-only'
-        id: node-modules
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/setup-node-pnpm
         with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
-
-      - name: Setup Node
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-
-      - name: Setup pnpm
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Install dependencies
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Save node_modules cache
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
+          enabled: ${{ steps.tier.outputs.tier != 'file-only' }}
 
       - name: Static and endpoint checks
         if: steps.tier.outputs.tier != 'file-only'
@@ -270,43 +213,20 @@ jobs:
 
       - name: Classify changes
         id: tier
-        env:
-          USE_GIT_DIFF: "true"
-          GITHUB_BASE_REF: ${{ github.base_ref }}
-        run: node scripts/ci/classify-changes.mjs
+        uses: ./.github/actions/classify-changes
+        with:
+          use-git-diff: "true"
 
       - name: file-only shortcut
         if: steps.tier.outputs.tier == 'file-only'
-        run: echo "file-only 变更：跳过单测分片"
+        run: echo "file-only 变更:跳过单测分片"
 
-      - name: Restore node_modules
+      - name: Setup workspace
+        id: setup
         if: steps.tier.outputs.tier != 'file-only'
-        id: node-modules
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/setup-node-pnpm
         with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
-
-      - name: Setup Node
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-
-      - name: Setup pnpm
-        if: steps.tier.outputs.tier != 'file-only'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Install dependencies
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Save node_modules cache
-        if: steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
+          enabled: ${{ steps.tier.outputs.tier != 'file-only' }}
 
       - name: Unit tests shard ${{ matrix.shard }}/5
         if: steps.tier.outputs.tier != 'file-only'
@@ -321,8 +241,8 @@ jobs:
             while IFS= read -r f; do
               [ -n "$f" ] && f="${f#apps/web/}" && args="$args --coverage.include $f"
             done <<< "$CHANGED_SRC"
-            # 分片只采集覆盖率进 blob，覆盖率阈值统一在 gate 的 merge-reports 阶段判定；
-            # minimal reporter 失败时输出失败用例详情、通过时近静默，避免日志灌入上下文
+            # 分片只采集覆盖率进 blob,覆盖率阈值统一在 gate 的 merge-reports 阶段判定;
+            # minimal reporter 失败时输出失败用例详情、通过时近静默,避免日志灌入上下文
             npm run test:report -- --shard=${{ matrix.shard }}/5 --reporter=blob --reporter=minimal \
               --coverage.thresholds.branches=0 $args
           fi
@@ -336,7 +256,7 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
-  # 合并分片 blob 报告、执行增量覆盖率阈值并渲染摘要（无 needs，轮询分片完成）
+  # 合并分片 blob 报告、执行增量覆盖率阈值并渲染摘要(无 needs,轮询分片完成)
   e2e:
     name: E2E (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
@@ -353,58 +273,24 @@ jobs:
 
       - name: Classify changes
         id: tier
-        env:
-          USE_GIT_DIFF: "true"
-          GITHUB_BASE_REF: ${{ github.base_ref }}
-        run: node scripts/ci/classify-changes.mjs
+        uses: ./.github/actions/classify-changes
+        with:
+          use-git-diff: "true"
 
       - name: Non-medium shortcut
         if: steps.tier.outputs.tier != 'medium'
-        run: echo "非 medium 档位：跳过 E2E"
+        run: echo "非 medium 档位:跳过 E2E"
 
       - name: Start infra (async)
         if: steps.tier.outputs.tier == 'medium'
-        run: nohup bash scripts/ci/start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
+        run: nohup bash .github/scripts/start-infra.sh </dev/null > "$RUNNER_TEMP/infra.log" 2>&1 &
 
-      - name: Restore node_modules
+      - name: Setup workspace
+        id: setup
         if: steps.tier.outputs.tier == 'medium'
-        id: node-modules
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/setup-node-pnpm
         with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
-
-      - name: Setup Node
-        if: steps.tier.outputs.tier == 'medium'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-
-      - name: Setup pnpm
-        if: steps.tier.outputs.tier == 'medium'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Install dependencies
-        if: steps.tier.outputs.tier == 'medium' && steps.node-modules.outputs.cache-hit != 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Save node_modules cache
-        if: steps.tier.outputs.tier == 'medium' && steps.node-modules.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
-
-      - name: Cache Playwright apt deps
-        if: steps.tier.outputs.tier == 'medium'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/apt-cache
-          key: playwright-apt-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-
-      - name: Seed apt cache into archives
-        if: steps.tier.outputs.tier == 'medium'
-        run: sudo cp -n ~/apt-cache/*.deb /var/cache/apt/archives/ || true
+          enabled: ${{ steps.tier.outputs.tier == 'medium' }}
 
       # 构建 / Playwright 安装 / 基础设施就绪与迁移 / agent-service 启动并行准备
       - name: Prepare services and build
@@ -530,7 +416,7 @@ jobs:
         if: always() && steps.tier.outputs.tier == 'medium'
         run: docker rm -f ci-postgres ci-redis || true
 
-  # apps/pm 门控（CI-13）：pm 变更才跑；静态检查+单测+构建，单测纯 mock 不连库
+  # apps/pm 门控(CI-13):pm 变更才跑;静态检查+单测+构建,单测纯 mock 不连库
   pm-checks:
     name: PM checks
     runs-on: ubuntu-latest
@@ -542,43 +428,20 @@ jobs:
 
       - name: Classify changes
         id: tier
-        env:
-          USE_GIT_DIFF: "true"
-          GITHUB_BASE_REF: ${{ github.base_ref }}
-        run: node scripts/ci/classify-changes.mjs
+        uses: ./.github/actions/classify-changes
+        with:
+          use-git-diff: "true"
 
       - name: PM skip
         if: steps.tier.outputs.pm_changed != 'true' || steps.tier.outputs.tier == 'file-only'
-        run: echo "无 apps/pm 变更：跳过 pm 门控"
+        run: echo "无 apps/pm 变更:跳过 pm 门控"
 
-      - name: Restore node_modules
+      - name: Setup workspace
+        id: setup
         if: steps.tier.outputs.pm_changed == 'true' && steps.tier.outputs.tier != 'file-only'
-        id: node-modules
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/setup-node-pnpm
         with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
-
-      - name: Setup Node
-        if: steps.tier.outputs.pm_changed == 'true' && steps.tier.outputs.tier != 'file-only'
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-
-      - name: Setup pnpm
-        if: steps.tier.outputs.pm_changed == 'true' && steps.tier.outputs.tier != 'file-only'
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Install dependencies
-        if: steps.tier.outputs.pm_changed == 'true' && steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Save node_modules cache
-        if: steps.tier.outputs.pm_changed == 'true' && steps.tier.outputs.tier != 'file-only' && steps.node-modules.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
+          enabled: ${{ steps.tier.outputs.pm_changed == 'true' && steps.tier.outputs.tier != 'file-only' }}
 
       - name: PM static, unit tests and build
         if: steps.tier.outputs.pm_changed == 'true' && steps.tier.outputs.tier != 'file-only'

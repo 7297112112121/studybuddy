@@ -1,5 +1,5 @@
-# 变异测试通道（ADR-0012 / ADR-0018）：移出 PR 默认校验轨，改为夜间增量 / 手动 / PR 标签触发。
-# 增量模式复用缓存中的 reports/stryker-incremental.json；门禁仍为 thresholds.break 70。
+# 变异测试通道(ADR-0012 / ADR-0018):移出 PR 默认校验轨,改为夜间增量 / 手动 / PR 标签触发。
+# 增量模式复用缓存中的 reports/stryker-incremental.json;门禁仍为 thresholds.break 70。
 name: Mutation
 
 on:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       base:
-        description: "对比基线 ref（留空则全量 src/feature/**）"
+        description: "对比基线 ref(留空则全量 src/feature/**)"
         required: false
         default: ""
   pull_request:
@@ -35,31 +35,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Setup Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - name: Setup workspace
+        id: setup
+        uses: ./.github/actions/setup-node-pnpm
         with:
-          node-version: 26
-
-      - name: Restore node_modules
-        id: node-modules
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
-
-      - name: Install dependencies
-        if: steps.node-modules.outputs.cache-hit != 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Save node_modules cache
-        if: steps.node-modules.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
+          enabled: "true"
 
       - name: Restore incremental mutation cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -102,9 +82,9 @@ jobs:
 
       - name: Generate per-test kill set (unique_kills)
         if: hashFiles('reports/mutation/mutation.json') != ''
-        run: node scripts/tdd-econ-killset.mjs --report apps/web/reports/mutation/mutation.json --out apps/web/reports/mutation/killset.json
+        run: node .github/scripts/tdd-econ-killset.mjs --report apps/web/reports/mutation/mutation.json --out apps/web/reports/mutation/killset.json
 
       - name: Render mutation test summary
         if: always()
         continue-on-error: true
-        run: node scripts/render-mutation-summary.mjs
+        run: node .github/scripts/render-mutation-summary.mjs

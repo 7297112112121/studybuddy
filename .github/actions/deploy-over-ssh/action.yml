@@ -1,0 +1,50 @@
+# SSH 部署 composite action(ADR-0018):git archive 经本 SSH 通道 tar 解包到部署目录,
+# 服务器端执行 deploy.sh。原生 ssh,不用第三方 SSH action(供应链纪律)。
+# 机密经 inputs 传入(composite 内不可用 secrets 上下文)。target=test 追加 ssh-keyscan
+# (与 dev 的 accept-new 双轨保持原两作业逐字行为)。
+name: Deploy over ssh
+inputs:
+  ssh-key:
+    description: "DEPLOY_SSH_KEY 私钥内容"
+    required: true
+  host:
+    description: "DEPLOY_HOST 服务器地址"
+    required: true
+  short-sha:
+    description: "镜像 tag 与部署参数(短 SHA)"
+    required: true
+  target:
+    description: "dev | test"
+    required: true
+  deploy-user:
+    description: "SSH 账户(ubuntu)"
+    required: true
+  deploy-dir:
+    description: "服务器部署目录(/opt/studybuddy)"
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Deploy ${{ inputs.target }} over SSH
+      shell: bash
+      env:
+        DEPLOY_SSH_KEY: ${{ inputs.ssh-key }}
+        DEPLOY_HOST: ${{ inputs.host }}
+        SHORT_SHA: ${{ inputs.short-sha }}
+        TARGET: ${{ inputs.target }}
+        DEPLOY_USER: ${{ inputs.deploy-user }}
+        DEPLOY_DIR: ${{ inputs.deploy-dir }}
+      run: |
+        mkdir -p ~/.ssh
+        printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+        chmod 600 ~/.ssh/deploy_key
+        if [ "$TARGET" = "test" ]; then
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+        fi
+        # accept-new:首次连接自动信任主机指纹(TOFU 信任模型);ConnectTimeout:22 端口
+        # 不可达时 15 秒内明确报错,而非挂满作业时限
+        git archive --format=tar HEAD | ssh -i ~/.ssh/deploy_key \
+          -o StrictHostKeyChecking=accept-new \
+          -o ConnectTimeout=15 \
+          "$DEPLOY_USER@$DEPLOY_HOST" \
+          "mkdir -p $DEPLOY_DIR && tar -xf - -C $DEPLOY_DIR && cd $DEPLOY_DIR && ./scripts/deploy.sh $SHORT_SHA $TARGET"

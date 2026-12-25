@@ -1,0 +1,42 @@
+# 工作区装配 composite action:node_modules 缓存恢复 → Node/pnpm 装配 → 依赖安装(仅缓存未命中) → 缓存保存。
+# enabled 由调用方按作业档位条件传入,与原各作业步骤 if 逐字一致;cache-hit 经输出透出供调用方兜底引用。
+name: Setup node pnpm
+inputs:
+  enabled:
+    description: "false=整段跳过(短路档位);true=执行装配"
+    required: true
+outputs:
+  cache-hit:
+    value: ${{ steps.node-modules.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - name: Restore node_modules
+      id: node-modules
+      if: inputs.enabled == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
+
+    - name: Setup Node
+      if: inputs.enabled == 'true'
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 26
+
+    - name: Setup pnpm
+      if: inputs.enabled == 'true'
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - name: Install dependencies
+      if: inputs.enabled == 'true' && steps.node-modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Save node_modules cache
+      if: inputs.enabled == 'true' && steps.node-modules.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml') }}
