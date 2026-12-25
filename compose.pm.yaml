@@ -1,0 +1,96 @@
+# PM 应用部署编排(治理段,开发者裁决):与 web 服务栈完全分离——
+# 独立 compose project(studybuddy-pm)+ 独立 PG 实例 + 独立数据卷。
+#
+# 访问模型(开发者裁决):端口只绑宿主机回环,开发者经本地 SSH 端口转发访问
+# (ssh studybuddy-dev -L 4510:127.0.0.1:4510)——CLI / MCP / 后台界面三通道
+# 统一走隧道,完全不对外公开。
+#
+# 凭据纪律(ADR-0022):机密只经服务器本地 .env 注入,不进仓库、不进镜像、
+# 不过 CI——POSTGRES_PASSWORD 与 web 部署共用部署目录既有值;
+# PM_BETTER_AUTH_SECRET 为 pm 独立机密(不与 web 共用);缺失 compose 插值 fail-fast。
+#
+# 本地体验:docker build -f Dockerfile.pm --target runner -t studybuddy-pm:local .
+# 后 export APP_PM_IMAGE=studybuddy-pm:local 直接 up。
+
+services:
+  pm-app:
+    image: ${APP_PM_IMAGE:?缺少 APP_PM_IMAGE——deploy.sh 注入(手工重放可先 export)}
+    restart: unless-stopped
+    env_file:
+      - path: ./.env
+        required: false
+    # environment 优先级高于 env_file:web 的 BETTER_AUTH_SECRET 不渗入 pm
+    environment:
+      HOSTNAME: 0.0.0.0
+      PORT: "4500"
+      PM_DATABASE_URL: postgresql://studybuddy:${POSTGRES_PASSWORD:?缺少 POSTGRES_PASSWORD——请在部署目录本地 .env 提供(ADR-0022)}@postgres:5432/pm
+      BETTER_AUTH_SECRET: ${PM_BETTER_AUTH_SECRET:?缺少 PM_BETTER_AUTH_SECRET——请在部署目录本地 .env 提供(pm 独立机密)}
+      BETTER_AUTH_URL: ${PM_BETTER_AUTH_URL:-http://localhost:4510}
+      EXPORT_DIR: /data/exports
+    ports:
+      # 只绑回环:公网零暴露,访问一律经 SSH 端口转发(开发者裁决)
+      - "127.0.0.1:${PM_PORT:-4510}:4500"
+    expose:
+      - "4500"
+    healthcheck:
+      # busybox wget 探 /login(未登录根路径 307 重定向,直探登录页 200)
+      test: [ "CMD", "wget", "-q", "--spider", "http://127.0.0.1:4500/login" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      # 导出快照持久化(EXPORT_DIR,BR-03):服务重启/重建不丢
+      - pm_exports:/data/exports
+    deploy:
+      resources:
+        limits:
+          # 内存限额防共驻互抢(共居 2核4G 纪律,同 web app)
+          memory: 1g
+
+  postgres:
+    # pm 独立实例(栈分离裁决连带:库也分离);pm 无向量检索需求,用轻量镜像
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: studybuddy
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?缺少 POSTGRES_PASSWORD——请在部署目录本地 .env 提供(ADR-0022)}
+      POSTGRES_DB: pm
+    ports:
+      # 维护通道(存量导入 / psql 排障):只绑回环,经 SSH 隧道使用
+      - "127.0.0.1:${PM_PG_PORT:-4511}:5432"
+    expose:
+      - "5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U studybuddy -d pm" ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    volumes:
+      - pm_data:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  # 一次性迁移服务:deploy.sh 在 up 之前 compose run --rm 执行;
+  # profile tools 使其不随 up -d 启动。镜像即 pm 镜像(内含迁移件,见 Dockerfile.pm),
+  # 记账表 drizzle_pm schema 与本地 pnpm --filter pm db:migrate 完全一致
+  migrate:
+    profiles: [ "tools" ]
+    image: ${APP_PM_IMAGE:?缺少 APP_PM_IMAGE——deploy.sh 注入(手工重放可先 export)}
+    working_dir: /app
+    command: [ "node", "db-migrate.mjs" ]
+    environment:
+      PM_DATABASE_URL: postgresql://studybuddy:${POSTGRES_PASSWORD:?缺少 POSTGRES_PASSWORD}@postgres:5432/pm
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pm_data:
+  pm_exports:

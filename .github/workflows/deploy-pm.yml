@@ -1,0 +1,146 @@
+# PM 应用部署流水线(治理段,开发者裁决:与 web Deploy 独立成链、配置复用):
+#   push master → pm 相关变更检测 → 构建 pm 镜像 → Trivy 镜像门禁(ADR-0018 同纪律)
+#   → 推 TCR(ADR-0020,tag = 短 SHA)→ 服务器执行 deploy.sh <sha> pm → 健康检查。
+# 与 web Deploy(deploy.yml)的差异:无 dev/test 分环境——pm 单栈单环境,
+# 端口只绑宿主机回环,访问经 SSH 端口转发(开发者裁决,零公网暴露)。
+# 机密分界与 web 一致(ADR-0018):本流水线只接触 TCR 凭证与部署 SSH key,
+# 应用运行时机密只存服务器本地 .env,零过 CI。
+# 回滚 = Actions 页面重跑历史成功的 Deploy PM 运行(重放历史 tag 部署作业)。
+# 并发组独立于 deploy-master:web 与 pm 部署互不取消。
+
+name: Deploy PM
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-pm-master
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ccr.ccs.tencentyun.com
+  IMAGE: ccr.ccs.tencentyun.com/studybuddy/pm
+  DEPLOY_USER: ubuntu
+  DEPLOY_DIR: /opt/studybuddy
+
+jobs:
+  # 变更检测:过滤器复用单源 .github/paths-filter.yml(开发者裁决:配置复用);
+  # pm 未命中即跳过(build 级联跳过),workflow_dispatch 强制全跑(回滚重放通道)
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      pm: ${{ steps.filter.outputs.pm || steps.force.outputs.pm }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Detect changes
+        id: filter
+        if: github.event_name != 'workflow_dispatch'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
+        with:
+          filters: .github/paths-filter.yml
+          list-files: json
+
+      - name: Dispatch forces full run
+        id: force
+        if: github.event_name == 'workflow_dispatch'
+        run: echo "pm=true" >> "$GITHUB_OUTPUT"
+
+      - name: Record decision in job summary
+        if: always()
+        env:
+          PM: ${{ steps.filter.outputs.pm || steps.force.outputs.pm }}
+          PM_FILES: ${{ steps.filter.outputs.pm_files }}
+        run: |
+          {
+            echo "## PM 变更检测"
+            echo ""
+            echo "| 过滤器 | 命中 |"
+            echo "| --- | --- |"
+            echo "| pm(apps/pm + 编排产物) | $PM |"
+            echo ""
+            echo "命中文件: $PM_FILES"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build & scan & push
+    needs: changes
+    if: needs.changes.outputs.pm == 'true'
+    runs-on: ubuntu-latest
+    environment: dev
+    outputs:
+      short-sha: ${{ steps.meta.outputs.short-sha }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compute image tag
+        id: meta
+        run: echo "short-sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Login to TCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.TCR_USERNAME }}
+          password: ${{ secrets.TCR_PASSWORD }}
+
+      - name: Set up buildx builder
+        run: docker buildx create --use --driver docker-container
+
+      - name: Build pm image
+        run: >-
+          docker buildx build --target runner
+          --cache-from type=gha --cache-to type=gha,mode=max
+          --load
+          -t ${{ env.IMAGE }}:${{ steps.meta.outputs.short-sha }}
+          -f Dockerfile.pm .
+
+      - name: Trivy image gate
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}:${{ steps.meta.outputs.short-sha }}
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: 1
+          version: v0.76.2
+
+      - name: Push to TCR
+        run: docker push ${{ env.IMAGE }}:${{ steps.meta.outputs.short-sha }}
+
+  deploy-pm:
+    name: Deploy pm
+    needs: [ changes, build ]
+    if: needs.changes.outputs.pm == 'true'
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # 代码交付方式与 web Deploy 一致:git archive 经 SSH tar 解包到部署目录
+      # (境内服务器不依赖 github.com 连通性,2026-11-14 纪事);服务器本地 .env 不受影响
+      - name: Deploy over SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          SHORT_SHA: ${{ needs.build.outputs.short-sha }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          git archive --format=tar HEAD | ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=15 \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "mkdir -p $DEPLOY_DIR && tar -xf - -C $DEPLOY_DIR && cd $DEPLOY_DIR && ./scripts/deploy.sh $SHORT_SHA pm"
