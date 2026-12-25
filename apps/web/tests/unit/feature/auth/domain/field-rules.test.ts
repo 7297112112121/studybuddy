@@ -1,8 +1,8 @@
 /**
- * 规则浮层实时拆解（src/auth/domain/utils.ts 模块作用域导出）。
+ * 规则浮层实时拆解（src/auth/domain/field-rules.ts 模块作用域导出）。
  *
  * 规则拆解必须与登录表单 schema（loginFormSchema）严格同真同假：
- * 全部通过 ⇔ schema 对应字段通过。规则文案为页面静态文案（与 AccountField
+ * 全部通过 ⇔ schema 对应字段通过。规则文案为页面静态文案（与 AuthAccountField
  * 的 Label/hint 同约定），不入 auth.json（messages 锁定测试锁 12 叶键结构）。
  */
 import { describe, expect, it } from "vitest";
@@ -12,7 +12,7 @@ import {
   accountRuleStates,
   confirmPasswordRuleStates,
   passwordRuleStates,
-} from "@/feature/auth/domain/utils";
+} from "@/feature/auth/domain/field-rules";
 
 /** 账户名规则全过 ⇔ 登录 schema 账户名字段通过（密码侧用合法固定值隔离）。 */
 function accountSchemaOk(account: string): boolean {

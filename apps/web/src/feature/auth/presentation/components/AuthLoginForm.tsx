@@ -1,8 +1,8 @@
 import type { SubmitEvent } from "react";
-import AccountField from "./AccountField";
-import PasswordField from "./PasswordField";
-import SubmitButton from "./SubmitButton";
-import ViewSwitchLink from "./ViewSwitchLink";
+import AuthAccountField from "./AuthAccountField";
+import AuthPasswordField from "./AuthPasswordField";
+import AuthSubmitButton from "./AuthSubmitButton";
+import AuthViewSwitchLink from "./AuthViewSwitchLink";
 import type { AuthFormErrors } from "@/feature/auth/validation";
 import type { AuthFormValues, AuthTopError } from "../actions/forms";
 import type { AuthView } from "../routes";
@@ -28,7 +28,7 @@ type LoginFormProps = {
   onSwitchView: (view: AuthView) => void;
 };
 
-export default function LoginForm(props: LoginFormProps) {
+export default function AuthLoginForm(props: LoginFormProps) {
   const accountInvalid = props.errors.account !== undefined;
   // 凭据不匹配仅密码框报红，账户框不报红，避免泄露账户探测面。
   const passwordInvalid =
@@ -38,14 +38,14 @@ export default function LoginForm(props: LoginFormProps) {
   return (
     <form id="auth-login" noValidate onSubmit={props.onSubmit}>
       <div className="space-y-4">
-        <AccountField
+        <AuthAccountField
           id="login-account"
           value={props.values.account}
           invalid={accountInvalid}
           onChange={(value) => props.onFieldChange("account", value)}
         />
 
-        <PasswordField
+        <AuthPasswordField
           id="login-password"
           label="密码"
           value={props.values.password}
@@ -61,21 +61,21 @@ export default function LoginForm(props: LoginFormProps) {
           </p>
         )}
 
-        <SubmitButton
+        <AuthSubmitButton
           submitting={props.submitting}
           pendingKey="submit.loggingIn"
         >
           登录
-        </SubmitButton>
+        </AuthSubmitButton>
       </div>
 
-      <ViewSwitchLink
+      <AuthViewSwitchLink
         target="register"
         prefix="还没有账号？"
         onSwitch={props.onSwitchView}
       >
         注册一个
-      </ViewSwitchLink>
+      </AuthViewSwitchLink>
     </form>
   );
 }

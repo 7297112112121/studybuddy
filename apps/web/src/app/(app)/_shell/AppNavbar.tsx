@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { SignOutButton } from "@/feature/auth/presentation";
+import AuthSignOutButton from "@/feature/auth/presentation/components/AuthSignOutButton";
 import { ROUTES } from "@/config/routes";
 
 /** 段位词汇：段名 → 落点路由，当前段由 pathname 判定。 */
@@ -52,7 +52,7 @@ export default function AppNavbar() {
           );
         })}
       </nav>
-      <SignOutButton />
+      <AuthSignOutButton />
     </header>
   );
 }

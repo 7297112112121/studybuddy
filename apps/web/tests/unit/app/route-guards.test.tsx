@@ -10,7 +10,7 @@
  *   `{ data: null, error }` 而非 reject——两种形态都覆盖）；
  * - `next/navigation.usePathname`：返回 '/'（全局壳 AppNavbar 段位判定）；
  * - next-intl：NextIntlClientProvider 注入真实 zh-CN 文案（全局壳渲染链
- *   AppNavbar/SignOutButton 消费，用例定位器维持真实中文形态）。
+ *   AppNavbar/AuthSignOutButton 消费，用例定位器维持真实中文形态）。
  *
  * 断言形态：未登录时受保护内容不进文档（会话门渲染 null）且
  * replace('/login') 被调；(auth) 布局已登录时 children 不在、门占位（正在
@@ -29,7 +29,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { AuthSession } from "@/feature/auth";
 import AuthLayout from "@/app/(auth)/layout";
 import AppLayout from "@/app/(app)/layout";
-import SignOutButton from "@/feature/auth/presentation/components/SignOutButton";
+import AuthSignOutButton from "@/feature/auth/presentation/components/AuthSignOutButton";
 import admin from "@/share/locales/zh-CN/admin.json";
 import auth from "@/share/locales/zh-CN/auth.json";
 import calendar from "@/share/locales/zh-CN/calendar.json";
@@ -77,7 +77,7 @@ function Children(): ReactElement {
 
 const children: ReactNode = <Children />;
 
-// 全局壳渲染链（AppNavbar/SignOutButton）消费 next-intl 文案：真实文案
+// 全局壳渲染链（AppNavbar/AuthSignOutButton）消费 next-intl 文案：真实文案
 // 注入 provider，用例定位器与断言维持真实中文形态。
 const messages = { admin, auth, calendar, chat, shell, workbench };
 
@@ -183,11 +183,11 @@ describe("B6：(app) 布局守卫（客户端拦截）", () => {
   });
 });
 
-describe("R11：SignOutButton 退出流程", () => {
+describe("R11：AuthSignOutButton 退出流程", () => {
   it("点击 → authClient.signOut 被调 → router.replace('/login')", async () => {
     signOut.mockResolvedValue({ data: null, error: null });
 
-    renderWithIntl(<SignOutButton />);
+    renderWithIntl(<AuthSignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "退出登录" }));
 
     await waitFor(() => {
@@ -202,7 +202,7 @@ describe("R11：SignOutButton 退出流程", () => {
       error: { code: "UNKNOWN_ERROR", message: "boom", status: 500 },
     });
 
-    renderWithIntl(<SignOutButton />);
+    renderWithIntl(<AuthSignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "退出登录" }));
 
     await waitFor(() => {
@@ -213,7 +213,7 @@ describe("R11：SignOutButton 退出流程", () => {
   it("signOut 真异常 reject → 仍 replace('/login')", async () => {
     signOut.mockRejectedValue(new Error("network down"));
 
-    renderWithIntl(<SignOutButton />);
+    renderWithIntl(<AuthSignOutButton />);
     fireEvent.click(screen.getByRole("button", { name: "退出登录" }));
 
     await waitFor(() => {

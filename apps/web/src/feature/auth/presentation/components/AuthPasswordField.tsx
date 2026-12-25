@@ -4,8 +4,8 @@ import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import type { FieldRuleState } from "../../domain/utils";
-import FieldRulesPopover from "./FieldRulesPopover";
+import type { FieldRuleState } from "../../domain/field-rules";
+import AuthFieldRulesPopover from "./AuthFieldRulesPopover";
 
 type PasswordFieldProps = {
   id: string;
@@ -20,7 +20,7 @@ type PasswordFieldProps = {
   rules?: FieldRuleState[];
 };
 
-export default function PasswordField(props: PasswordFieldProps) {
+export default function AuthPasswordField(props: PasswordFieldProps) {
   const [visible, setVisible] = useState<boolean>(false);
   const [rulesOpen, setRulesOpen] = useState<boolean>(false);
   const hintId = `${props.id}-hint`;
@@ -67,7 +67,7 @@ export default function PasswordField(props: PasswordFieldProps) {
           {visible ? <EyeOffIcon /> : <EyeIcon />}
         </Button>
         {props.rules !== undefined && (
-          <FieldRulesPopover rules={props.rules} open={rulesOpen} />
+          <AuthFieldRulesPopover rules={props.rules} open={rulesOpen} />
         )}
       </div>
       {props.hint !== undefined && (

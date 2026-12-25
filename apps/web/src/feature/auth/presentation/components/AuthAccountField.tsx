@@ -5,8 +5,8 @@ import { useState } from "react";
 import type { FocusEvent } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import type { FieldRuleState } from "../../domain/utils";
-import FieldRulesPopover from "./FieldRulesPopover";
+import type { FieldRuleState } from "../../domain/field-rules";
+import AuthFieldRulesPopover from "./AuthFieldRulesPopover";
 
 type AccountFieldProps = {
   id: string;
@@ -16,7 +16,7 @@ type AccountFieldProps = {
   rules?: FieldRuleState[];
 };
 
-export default function AccountField(props: AccountFieldProps) {
+export default function AuthAccountField(props: AccountFieldProps) {
   const [rulesOpen, setRulesOpen] = useState<boolean>(false);
 
   function handleFocus(event: FocusEvent<HTMLDivElement>): void {
@@ -48,7 +48,7 @@ export default function AccountField(props: AccountFieldProps) {
           className="h-11 rounded-xl bg-muted/60 focus-visible:border-aurora-aqua focus-visible:ring-aurora-aqua/30"
         />
         {props.rules !== undefined && (
-          <FieldRulesPopover rules={props.rules} open={rulesOpen} />
+          <AuthFieldRulesPopover rules={props.rules} open={rulesOpen} />
         )}
       </div>
     </div>

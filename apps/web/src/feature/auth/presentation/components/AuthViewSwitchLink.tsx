@@ -9,7 +9,7 @@ type ViewSwitchLinkProps = {
   children: ReactNode;
 };
 
-export default function ViewSwitchLink(props: ViewSwitchLinkProps) {
+export default function AuthViewSwitchLink(props: ViewSwitchLinkProps) {
   return (
     <p className="mt-4 text-center text-sm text-muted-foreground">
       {props.prefix}

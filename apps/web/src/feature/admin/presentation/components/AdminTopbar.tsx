@@ -19,7 +19,7 @@ export default function AdminTopbar({ username }: AdminTopbarProps) {
   const router = useRouter();
 
   // 退出统一送管理端登录页(管理端会话语境);真 reject 吞掉,finally
-  // 强制跳转(与主应用 SignOutButton 同形)。
+  // 强制跳转(与主应用 AuthSignOutButton 同形)。
   const handleSignOut = () => {
     void authClient
       .signOut()

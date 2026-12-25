@@ -1,7 +1,7 @@
-/** 登录/注册屏的宣传列（PromoColumn），线框图静态文案示意、非真实数据。 */
+/** 登录/注册屏的宣传列（AuthPromoColumn），线框图静态文案示意、非真实数据。 */
 import { CalendarCheck2Icon, CheckIcon } from "lucide-react";
 
-export default function PromoColumn() {
+export default function AuthPromoColumn() {
   return (
     <aside className="order-2 flex flex-col justify-center lg:order-1">
       <div className="animate-in fade-in slide-in-from-bottom-4 [animation-duration:600ms] [animation-fill-mode:both] motion-reduce:animate-none">

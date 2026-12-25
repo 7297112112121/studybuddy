@@ -114,7 +114,7 @@ export default function EntryForm({
       )}
 
       {/* 纯色品牌主按钮（全局主题内 primary 即 aurora-aqua），
-          外发光沿用 auth SubmitButton 手法；不用渐变（设计裁决：渐变不作按钮） */}
+          外发光沿用 auth AuthSubmitButton 手法；不用渐变（设计裁决：渐变不作按钮） */}
       <Button
         type="submit"
         disabled={form.isPending}
