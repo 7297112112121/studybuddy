@@ -107,13 +107,17 @@ function askUserData(status: AskUserData["status"]): AskUserData {
 }
 
 function historyWith(data: AskUserData) {
-  return [
-    {
-      id: "reply-1",
-      role: "assistant",
-      parts: [{ type: "data-ask-user", id: data.toolCallId, data }],
-    },
-  ];
+  return {
+    messages: [
+      {
+        id: "reply-1",
+        role: "assistant",
+        parts: [{ type: "data-ask-user", id: data.toolCallId, data }],
+      },
+    ],
+    usage: { usedTokens: 0 },
+    contextLimit: null,
+  };
 }
 
 beforeEach(() => {
@@ -169,7 +173,10 @@ describe("ChatThread AskUser 编排", () => {
   });
 
   it("S09 transport 遇 askUserAnswer 切换 /api/chat/ask-user,普通消息保留默认体", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     renderThread();
 
     const prepare = transportMock.options?.prepareSendMessagesRequest as (arg: {

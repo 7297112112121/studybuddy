@@ -16,6 +16,7 @@ import {
 
 import ChatAttachmentButton from "./ChatAttachmentButton";
 import ChatAttachmentChips from "./ChatAttachmentChips";
+import ChatContextUsageButton from "./ChatContextUsageButton";
 import ChatMessageList from "./ChatMessageList";
 import { useChatThread, type ChatTarget } from "./useChatThread";
 
@@ -32,6 +33,7 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
     handleAnswerAskUser,
     handleRemoveRetry,
     quizNotice,
+    contextUsage,
     attachments,
     value,
     setValue,
@@ -101,6 +103,10 @@ export default function ChatThread({ target }: { target: ChatTarget }) {
             accept={CHAT_ATTACHMENT_ALLOWED_EXTENSIONS.join(",")}
             disabled={busy}
             onFilesSelected={attachments.handleFilesSelected}
+          />
+          <ChatContextUsageButton
+            usedTokens={contextUsage.usedTokens}
+            contextLimit={contextUsage.contextLimit}
           />
           <span className="ml-auto text-xs text-muted-foreground">
             {value.length} / {CHAT_TEXT_MAX}

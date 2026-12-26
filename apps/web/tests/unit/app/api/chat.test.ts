@@ -20,7 +20,14 @@ import {
   subscribeSessionStream,
   triggerChat,
 } from "@/share/ai/agent-client";
-import { getChatSessionModelConfig } from "@/feature/model-config/application/usecases/queries";
+import {
+  getAgentModelConfig,
+  getChatSessionModelConfig,
+} from "@/feature/model-config/application/usecases/queries";
+import {
+  getChatContextUsage,
+  recordChatModelCallUsage,
+} from "@/feature/chat/application/usecases/context-usage";
 import { listAgentPublishStates } from "@/feature/agent-publish/application/usecases/queries";
 import { listAgentPreviews } from "@/feature/chat/application/usecases/previews";
 import { ensureSessionModelConfig } from "@/feature/chat/application/usecases/session-config-sync";
@@ -48,6 +55,11 @@ vi.mock("@/share/ai/agent-client", () => ({
 }));
 vi.mock("@/feature/model-config/application/usecases/queries", () => ({
   getChatSessionModelConfig: vi.fn(),
+  getAgentModelConfig: vi.fn(),
+}));
+vi.mock("@/feature/chat/application/usecases/context-usage", () => ({
+  recordChatModelCallUsage: vi.fn(),
+  getChatContextUsage: vi.fn(),
 }));
 vi.mock("@/feature/agent-publish/application/usecases/queries", () => ({
   listAgentPublishStates: vi.fn(),
@@ -88,6 +100,9 @@ beforeEach(() => {
   vi.mocked(logger.error).mockClear();
   vi.mocked(chatCreateSession).mockReset();
   vi.mocked(getChatSessionModelConfig).mockReset();
+  vi.mocked(getAgentModelConfig).mockReset().mockResolvedValue(null);
+  vi.mocked(recordChatModelCallUsage).mockReset();
+  vi.mocked(getChatContextUsage).mockReset().mockResolvedValue(null);
   // 发布状态清单仅 agt-1 已发布:AXY-31 缺行按未发布,agents 断言仅命中该行
   vi.mocked(listAgentPublishStates)
     .mockReset()
@@ -257,6 +272,7 @@ describe("POST /api/chat/sessions 会话创建", () => {
       model: "deepseek-chat",
       credentialId: "cred-1",
       baseUrl: null,
+      contextLimit: null,
       createdAt: "2026-12-07T10:00:00.000Z",
       updatedAt: "2026-12-07T10:00:00.000Z",
     });
@@ -317,7 +333,14 @@ describe("GET /api/chat/messages 会话历史", () => {
     expect(listSessionMessages).toHaveBeenCalledWith("agt-1", "s-1", "c=1", {
       limit: 10,
     });
-    expect(payload).toEqual({ ok: true, data: history });
+    expect(payload).toEqual({
+      ok: true,
+      data: {
+        messages: history,
+        usage: { usedTokens: 0 },
+        contextLimit: null,
+      },
+    });
   });
 
   it("limit 查询透传加工层", async () => {
@@ -432,7 +455,10 @@ describe("POST /api/chat 触发流式端点", () => {
       signal: request.signal,
       after: "evt-9",
     });
-    expect(createChatUiMessageStream).toHaveBeenCalledWith(agentBody);
+    const [streamArg, optionsArg] = vi.mocked(createChatUiMessageStream).mock
+      .calls[0]!;
+    expect(streamArg).toBe(agentBody);
+    expect(optionsArg?.onModelCallUsage).toBeTypeOf("function");
     expect(await response.text()).toBe("");
   });
 

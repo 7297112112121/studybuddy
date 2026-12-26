@@ -22,6 +22,10 @@ import {
   CHAT_ATTACHMENT_STATUS_PART,
   chatAttachmentStatusDataSchema,
 } from "@/share/ai/chat-attachment-events";
+import {
+  CHAT_CONTEXT_USAGE_PART,
+  chatContextUsageDataSchema,
+} from "@/share/ai/chat-context-usage-events";
 import { useCalendarStore } from "@/feature/calendar/presentation/store";
 import { useBankStore } from "@/feature/bank/presentation/store";
 import { usePlanStore } from "@/feature/plan/presentation/store";
@@ -46,8 +50,12 @@ export type ChatStreamEvents = {
     事件期可达),store 经 getState 直取,不自持 React 状态。 */
 export function createChatStreamEvents(input: {
   setQuizNotice: (notice: QuizNotice) => void;
+  setContextUsage: (usage: {
+    usedTokens: number;
+    contextLimit: number | null;
+  }) => void;
 }): ChatStreamEvents {
-  const { setQuizNotice } = input;
+  const { setQuizNotice, setContextUsage } = input;
   let setMessages:
     | ((updater: (prev: UIMessage[]) => UIMessage[]) => void)
     | null = null;
@@ -100,6 +108,17 @@ export function createChatStreamEvents(input: {
         const data = part.data as ClassroomChangedData | undefined;
         if (data) {
           void useClassroomStore.getState().onClassroomChanged(data);
+        }
+      }
+      // 上下文用量(transient,USER-1):增量累计后的真值,气泡即时更新;
+      // 载荷 schema 复验,解析失败静默忽略(非关键路径)
+      if (part.type === CHAT_CONTEXT_USAGE_PART) {
+        const usage = chatContextUsageDataSchema.safeParse(part.data);
+        if (usage.success) {
+          setContextUsage({
+            usedTokens: usage.data.usedTokens,
+            contextLimit: usage.data.contextLimit,
+          });
         }
       }
       // 附件失败状态(transient):对应附件部件标记失败态,失败提示

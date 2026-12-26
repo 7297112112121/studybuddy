@@ -32,6 +32,7 @@ const MODEL_CONFIG: ModelConfigView = {
   providerType: "openai",
   model: "gpt-x",
   baseUrl: "https://api.example.com",
+  contextLimit: null,
   credentialId: "cred-1",
   createdAt: "2026-12-01T00:00:00.000Z",
   updatedAt: "2026-12-01T00:00:00.000Z",

@@ -1,0 +1,1 @@
+ALTER TABLE "model_config" ADD COLUMN "context_limit" integer;

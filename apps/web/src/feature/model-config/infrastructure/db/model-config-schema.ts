@@ -3,7 +3,14 @@
  * 响应契约在 admin 域 response.ts(校验单一真源)。密钥不入 Next 库——
  * 落框架凭据存储(credentialId 关联,属主=管理员),模型配置行只持引用。
  */
-import { index, snakeCase, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  index,
+  integer,
+  snakeCase,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 const pgTable = snakeCase.table;
 
@@ -24,6 +31,8 @@ export const modelConfig = pgTable("model_config", {
   // 非密钥配置,与凭据 payload 的 base_url 同值(官方可选字段),Next 行
   // 持副本供表单回显,免读框架凭据
   baseUrl: text(),
+  // 上下文窗口 token 上限(USER-1):可空=未登记,空时用量气泡不计算百分比
+  contextLimit: integer(),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });

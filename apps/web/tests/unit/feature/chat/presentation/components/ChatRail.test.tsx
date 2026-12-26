@@ -45,9 +45,22 @@ const failureDispatch = vi.hoisted(() =>
 
 vi.mock("@/share/api/contract", () => ({
   useApiFailureHandler: () => failureDispatch,
-  // 线程挂载的历史读同经本切面,桩空载荷防未处理 rejection
-  requestContractResult: vi.fn(async () => ({ ok: true, data: [] })),
+  // 线程挂载的历史读同经本切面,按端点分发空载荷防未处理 rejection
+  requestContractResult: vi.fn(),
 }));
+
+const stubContractByRoute = (fn: ReturnType<typeof vi.fn>): void => {
+  fn.mockImplementation(async (url?: unknown) => {
+    const path = typeof url === "string" ? url : "";
+    if (path.includes("/api/chat/messages")) {
+      return {
+        ok: true,
+        data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+      } as never;
+    }
+    return { ok: true, data: [] } as never;
+  });
+};
 
 vi.mock("@ai-sdk/react", () => ({
   useChat: () => ({
@@ -61,10 +74,10 @@ vi.mock("@ai-sdk/react", () => ({
 }));
 
 beforeEach(() => {
-  // 预览/历史读统一走契约切面桩:默认空载荷,预览用例各自覆写
-  vi.mocked(requestContractResult)
-    .mockReset()
-    .mockResolvedValue({ ok: true, data: [] } as never);
+  // 预览/历史读统一走契约切面桩:按端点分发默认空载荷,预览用例各自覆写
+  const stub = vi.mocked(requestContractResult);
+  stub.mockReset();
+  stubContractByRoute(stub);
 });
 
 afterEach(() => {

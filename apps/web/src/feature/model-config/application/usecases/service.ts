@@ -54,6 +54,7 @@ export async function createModelConfig(
       credentialId: created.id,
       ownerId,
       baseUrl: input.baseUrl ?? null,
+      contextLimit: input.contextLimit ?? null,
     })
     .returning();
   return rowToView(row);
@@ -101,6 +102,11 @@ export async function updateModelConfig(
       providerType: input.providerType ?? row.providerType,
       model: input.model ?? row.model,
       baseUrl: input.baseUrl ?? row.baseUrl,
+      // 未提供保持旧值;显式 null = 清空(AC-8 清空可保存)
+      contextLimit:
+        input.contextLimit === undefined
+          ? row.contextLimit
+          : input.contextLimit,
       updatedAt: new Date(),
     })
     .where(eq(modelConfig.id, configId))

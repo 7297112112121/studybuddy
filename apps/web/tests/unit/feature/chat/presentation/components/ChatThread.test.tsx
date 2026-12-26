@@ -110,7 +110,10 @@ function rerenderThread(rerender: (ui: ReactElement) => void) {
 
 describe("ChatThread 聊天线程", () => {
   it("空消息列在历史落定后呈现迎接空态", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
 
     renderThread();
 
@@ -123,7 +126,10 @@ describe("ChatThread 聊天线程", () => {
     const history = [
       { id: "m-1", role: "user", parts: [{ type: "text", text: "历史一" }] },
     ];
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: history });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: history, usage: { usedTokens: 0 }, contextLimit: null },
+    });
 
     renderThread();
 
@@ -157,7 +163,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("双气泡按角色渲染文本", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.messages = [
       { id: "u-1", role: "user", parts: [{ type: "text", text: "在吗" }] },
       { id: "a-1", role: "assistant", parts: [{ type: "text", text: "在的" }] },
@@ -170,7 +179,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("发送接线:sendMessage 携文本与 agent/会话目标,输入清空", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     renderThread();
 
     fireEvent.change(screen.getByRole("textbox"), {
@@ -193,7 +205,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("失败态呈现重试行,点重试回调 regenerate", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.messages = [
       { id: "u-1", role: "user", parts: [{ type: "text", text: "在吗" }] },
       { id: "a-1", role: "assistant", parts: [{ type: "text", text: "" }] },
@@ -208,7 +223,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("assistant 气泡经 markdown 渲染,user 气泡保持纯文本", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.messages = [
       { id: "u-1", role: "user", parts: [{ type: "text", text: "**在吗**" }] },
       {
@@ -227,7 +245,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("历史落定与流式更新时消息列吸底滚动", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     const scrollSpy = vi.spyOn(HTMLElement.prototype, "scrollTop", "set");
     try {
       const { rerender } = renderThread();
@@ -256,7 +277,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("transport 指向自有触发端点", () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
 
     renderThread();
 
@@ -284,7 +308,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("空文本与纯空白不触发发送", () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     renderThread();
 
     fireEvent.click(screen.getByRole("button", { name: "发送" }));
@@ -302,7 +329,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("提交中状态发送禁用、占位切忙碌文案", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.status = "submitted";
 
     renderThread();
@@ -318,7 +348,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("发送文本去除首尾空白后上抛", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     renderThread();
     await screen.findByText("嗨,我是你的学习伙伴,聊点什么?");
 
@@ -336,7 +369,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("流式光标不挂 user 气泡:末条为 user 时无光标", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.status = "streaming";
     chatState.messages = [
       {
@@ -354,7 +390,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("流式态发送禁用、占位切忙碌文案,流式光标只挂在末条 assistant 气泡", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.status = "streaming";
     chatState.messages = [
       { id: "u-1", role: "user", parts: [{ type: "text", text: "在吗" }] },
@@ -380,7 +419,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("非流式态不呈现流式光标,气泡按角色挂对齐与配色样式类", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.messages = [
       { id: "u-1", role: "user", parts: [{ type: "text", text: "在吗" }] },
       { id: "a-1", role: "assistant", parts: [{ type: "text", text: "在的" }] },
@@ -404,7 +446,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("多轮消息下流式光标只挂最后一条 assistant", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.status = "streaming";
     chatState.messages = [
       { id: "u-1", role: "user", parts: [{ type: "text", text: "在吗" }] },
@@ -431,7 +476,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("流式失败只命中末条 assistant:前者保持正文,后者呈现失败行,输入禁用", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.messages = [
       { id: "u-1", role: "user", parts: [{ type: "text", text: "在吗" }] },
       {
@@ -461,7 +509,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("多段文本拼接为连续正文,非文本部件不计入正文", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.messages = [
       {
         id: "a-1",
@@ -486,7 +537,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("assistant 气泡按元素映射挂轻量排版样式类", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.messages = [
       {
         id: "a-1",
@@ -572,13 +626,17 @@ describe("ChatThread 聊天线程", () => {
           resolvers.push(() =>
             resolve({
               ok: true,
-              data: [
-                {
-                  id: `m-${sessionId}`,
-                  role: "user",
-                  parts: [{ type: "text", text: sessionId }],
-                },
-              ],
+              data: {
+                messages: [
+                  {
+                    id: `m-${sessionId}`,
+                    role: "user",
+                    parts: [{ type: "text", text: sessionId }],
+                  },
+                ],
+                usage: { usedTokens: 0 },
+                contextLimit: null,
+              },
             }),
           );
         }),
@@ -619,7 +677,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("滚动距底小于阈值保持吸底,更新后仍贴底滚动", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     const { container, rerender } = renderThread();
     await screen.findByText("嗨,我是你的学习伙伴,聊点什么?");
 
@@ -657,7 +718,10 @@ describe("ChatThread 聊天线程", () => {
   });
 
   it("滚动距底达到阈值解除吸底,更新后不再贴底滚动", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     const { container, rerender } = renderThread();
     await screen.findByText("嗨,我是你的学习伙伴,聊点什么?");
 

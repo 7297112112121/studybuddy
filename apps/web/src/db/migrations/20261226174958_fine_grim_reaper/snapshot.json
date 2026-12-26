@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "a4f29bea-55b9-47ae-9432-fd03c7af65f9",
+  "prevIds": [
+    "a7a6c55d-f1cd-477d-8a14-fac8f80c21ee"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "model_config",
+        "context_limit"
+      ],
+      "writes": [
+        "s|col|public.model_config.context_limit",
+        "n|col|public.model_config.context_limit",
+        "e|col|public.model_config.context_limit"
+      ],
+      "reads": [
+        "n|tbl|public.model_config",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "model_config",
+        "name": "context_limit",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

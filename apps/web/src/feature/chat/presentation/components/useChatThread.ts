@@ -23,6 +23,12 @@ import { useChatAttachments } from "./useChatAttachments";
 
 export type ChatTarget = { agentId: string; sessionId: string };
 
+/** 会话上下文用量(USER-1):累计消耗 + 绑定模型上下文上限(null=未登记)。 */
+export type ChatContextUsageState = {
+  usedTokens: number;
+  contextLimit: number | null;
+};
+
 /** 吸底判定:滚动距底小于该像素视为在底部。 */
 const PINNED_GAP = 40;
 
@@ -133,6 +139,10 @@ export function useChatThread(target: ChatTarget) {
     null,
   );
   const [quizNotice, setQuizNotice] = useState<QuizNotice>(null);
+  const [contextUsage, setContextUsage] = useState<ChatContextUsageState>({
+    usedTokens: 0,
+    contextLimit: null,
+  });
   const attachments = useChatAttachments();
   const handleApiFailure = useApiFailureHandler();
   const historyLoadSeq = useRef(0);
@@ -140,7 +150,7 @@ export function useChatThread(target: ChatTarget) {
   // 流式事件消费器(自持闭包,与渲染解耦):消息写回早于 useChat 返回物,
   // 首帧后经 effect 绑定,附件失败状态写回随之可达
   const streamEvents = useMemo(
-    () => createChatStreamEvents({ setQuizNotice }),
+    () => createChatStreamEvents({ setQuizNotice, setContextUsage }),
     [],
   );
 
@@ -164,7 +174,11 @@ export function useChatThread(target: ChatTarget) {
         });
         return;
       }
-      setMessages(toUiMessages(result.data));
+      setMessages(toUiMessages(result.data.messages));
+      setContextUsage({
+        usedTokens: result.data.usage.usedTokens,
+        contextLimit: result.data.contextLimit,
+      });
       setHistoryState("ready");
     });
   }, [target, setMessages, handleApiFailure]);
@@ -351,6 +365,7 @@ export function useChatThread(target: ChatTarget) {
     handleAnswerAskUser,
     handleRemoveRetry,
     quizNotice,
+    contextUsage,
     attachments,
     value,
     setValue,

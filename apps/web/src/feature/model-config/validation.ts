@@ -13,6 +13,12 @@ export const MODEL_CONFIG_NAME_MAX = 100;
 export const MODEL_CONFIG_MODEL_MAX = 200;
 export const MODEL_CONFIG_BASE_URL_MAX = 2000;
 
+/** 上下文窗口 token 上限(USER-1):可空=未登记;null=清空,缺省=保留旧值。 */
+const contextLimitSchema = z
+  .number()
+  .int("admin.error.contextLimitInvalid")
+  .nonnegative("admin.error.contextLimitInvalid");
+
 /** 模型配置创建:apiKey 必填;providerType 值域为框架凭据类型官方注册
  *  表,服务层动态校验,wire 层仅非空约束。 */
 export const modelConfigCreateSchema = z.object({
@@ -30,6 +36,7 @@ export const modelConfigCreateSchema = z.object({
     .string()
     .max(MODEL_CONFIG_BASE_URL_MAX, "admin.error.baseUrlTooLong")
     .optional(),
+  contextLimit: contextLimitSchema.nullable().optional(),
 });
 
 export type ModelConfigCreateInput = z.infer<typeof modelConfigCreateSchema>;
@@ -56,6 +63,7 @@ export const modelConfigUpdateSchema = z.object({
     .string()
     .max(MODEL_CONFIG_BASE_URL_MAX, "admin.error.baseUrlTooLong")
     .optional(),
+  contextLimit: contextLimitSchema.nullable().optional(),
 });
 
 export type ModelConfigUpdateInput = z.infer<typeof modelConfigUpdateSchema>;
@@ -69,6 +77,7 @@ export const modelConfigViewSchema = z.object({
   model: z.string(),
   credentialId: z.string(),
   baseUrl: z.string().nullable(),
+  contextLimit: z.number().int().nonnegative().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

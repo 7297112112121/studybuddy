@@ -102,6 +102,7 @@ const VIEW: ModelConfigView = {
   model: "deepseek-chat",
   credentialId: "cred-1",
   baseUrl: null,
+  contextLimit: null,
   createdAt: "2026-12-07T10:00:00",
   updatedAt: "2026-12-07T10:00:00",
 };

@@ -19,6 +19,8 @@ import { createChatUiMessageStream } from "@/share/ai/chat-stream";
 import { respondWith, withSessionApiContract } from "@/app/api/contract";
 import { extractAttachmentText } from "@/feature/chat/domain/chat-attachments";
 import { ensureSessionModelConfig } from "@/feature/chat/application/usecases/session-config-sync";
+import { recordChatModelCallUsage } from "@/feature/chat/application/usecases/context-usage";
+import { getAgentModelConfig } from "@/feature/model-config/application/usecases/queries";
 import {
   chatTriggerSchema,
   type ChatAttachmentInput,
@@ -34,6 +36,13 @@ export async function POST(request: Request): Promise<Response> {
     body = null;
   }
   let resolvedAttachments: ChatResolvedAttachment[] = [];
+  // 用量回调上下文(USER-1):契约操作内解析落定,流式响应段闭包取用
+  let usageCallbackContext: {
+    userId: string;
+    agentId: string;
+    sessionId: string;
+    contextLimit: number | null;
+  } | null = null;
   const result = await withSessionApiContract(
     request,
     body,
@@ -84,6 +93,15 @@ export async function POST(request: Request): Promise<Response> {
       // AXY-62 发送前收敛:会话配置快照对齐 agent 当前绑定(一致零写入,
       // 运行中跳过本轮),详见 session-config-sync
       await ensureSessionModelConfig(input.agentId, input.sessionId, cookie);
+      // 用量上限每请求解析一次(绑定→模型配置点查),解析失败按未配上限
+      // (null)呈现;用量回调每请求闭包持有
+      const modelConfig = await getAgentModelConfig(input.agentId);
+      usageCallbackContext = {
+        userId: _userId,
+        agentId: input.agentId,
+        sessionId: input.sessionId,
+        contextLimit: modelConfig?.contextLimit ?? null,
+      };
       // Msg 发送者名试点固定为 user,个性化署名归后续轮;重放位点取自
       // 触发前的持久化 checkpoint,订阅只重放本轮事件,上一轮残帧(已
       // 结束 run 的重放缓冲)全部位于位点之前被滤除
@@ -132,7 +150,25 @@ export async function POST(request: Request): Promise<Response> {
             data: { failed },
           });
         }
-        writer.merge(createChatUiMessageStream(result.data));
+        const usageContext = usageCallbackContext;
+        writer.merge(
+          createChatUiMessageStream(result.data, {
+            onModelCallUsage: usageContext
+              ? async ({ inputTokens, outputTokens }) => {
+                  const usedTokens = await recordChatModelCallUsage(
+                    usageContext.userId,
+                    usageContext.agentId,
+                    usageContext.sessionId,
+                    { inputTokens, outputTokens },
+                  );
+                  return {
+                    usedTokens,
+                    contextLimit: usageContext.contextLimit,
+                  };
+                }
+              : undefined,
+          }),
+        );
       },
     }),
   });

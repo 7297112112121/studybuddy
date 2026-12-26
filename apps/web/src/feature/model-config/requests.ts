@@ -32,6 +32,7 @@ export function fetchAdminCreateModelConfig(input: {
   model: string;
   apiKey: string;
   baseUrl?: string;
+  contextLimit?: number | null;
 }): Promise<ApiResult<ModelConfigView, ApiErrorCode>> {
   return requestContractResult<ModelConfigView>(
     API_ROUTES.adminModelConfigs,
@@ -53,6 +54,7 @@ export function fetchAdminUpdateModelConfig(
     model?: string;
     apiKey?: string;
     baseUrl?: string;
+    contextLimit?: number | null;
   },
 ): Promise<ApiResult<ModelConfigView, ApiErrorCode>> {
   return requestContractResult<ModelConfigView>(

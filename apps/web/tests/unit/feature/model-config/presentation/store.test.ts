@@ -57,6 +57,7 @@ const MODEL_CONFIG_VIEW = {
   model: "deepseek-chat",
   credentialId: "cred-1",
   baseUrl: null,
+  contextLimit: null,
   createdAt: "2026-12-07T10:00:00",
   updatedAt: "2026-12-07T10:00:00",
 };
@@ -131,6 +132,7 @@ const MODEL_VIEW_A = {
   model: "deepseek-chat",
   credentialId: "cred-1",
   baseUrl: null,
+  contextLimit: null,
   createdAt: "2026-12-07T10:00:00",
   updatedAt: "2026-12-07T10:00:00",
 };
@@ -150,6 +152,7 @@ describe("模型配置编辑切片", () => {
       model: "deepseek-chat",
       apiKey: "",
       baseUrl: "",
+      contextLimit: "",
     });
   });
 
@@ -203,7 +206,7 @@ describe("模型配置编辑切片", () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
-  it("更新保存 apiKey 留空提交,空 baseUrl 不携带", async () => {
+  it("更新保存 apiKey 留空提交,空 baseUrl 不携带,空上限折 null 携带", async () => {
     useModelConfigStore.setState({
       modelConfigs: [MODEL_VIEW_A],
       selectedModelConfigId: "cfg-1",
@@ -214,6 +217,7 @@ describe("模型配置编辑切片", () => {
         model: "deepseek-chat",
         apiKey: "",
         baseUrl: "",
+        contextLimit: "",
       },
     });
     const fetchMock = stubContractFetch({}, (_url, init) => {
@@ -234,6 +238,7 @@ describe("模型配置编辑切片", () => {
       providerType: "deepseek_credential",
       model: "deepseek-chat",
       apiKey: "",
+      contextLimit: null,
     });
   });
 
@@ -285,6 +290,7 @@ describe("模型配置编辑切片", () => {
         model: "deepseek-chat",
         apiKey: "",
         baseUrl: "",
+        contextLimit: "",
       },
     });
 
@@ -305,6 +311,7 @@ const MODEL_DRAFT_B = {
   model: "deepseek-chat",
   apiKey: "",
   baseUrl: "",
+  contextLimit: "",
 };
 
 describe("selectModelConfig 边界", () => {
@@ -316,6 +323,7 @@ describe("selectModelConfig 边界", () => {
       model: "m",
       apiKey: "k",
       baseUrl: "b",
+      contextLimit: "",
     };
     useModelConfigStore.setState({
       modelConfigs: [MODEL_VIEW_A],
@@ -346,6 +354,7 @@ describe("selectModelConfig 边界", () => {
       model: "deepseek-chat",
       apiKey: "",
       baseUrl: "",
+      contextLimit: "",
     });
   });
 
@@ -382,6 +391,7 @@ describe("createModelConfig 占位契约", () => {
       model: "",
       apiKey: "",
       baseUrl: "",
+      contextLimit: "",
     });
     expect(state.modelConfigSaveError).toBe(false);
     expect(state.modelConfigFieldErrors).toEqual([]);
@@ -397,6 +407,7 @@ describe("setModelConfigDraft 写回", () => {
       model: "deepseek-chat",
       apiKey: "",
       baseUrl: "",
+      contextLimit: "",
     };
     useModelConfigStore.setState({ modelConfigFieldErrors: ["name"] });
 
@@ -469,6 +480,7 @@ describe("saveModelConfigDraft 守卫与分支", () => {
         model: "deepseek-chat",
         apiKey: "",
         baseUrl: "https://api.x.com",
+        contextLimit: "",
       },
     });
     const fetchMock = stubContractFetch({}, (_url, init) => {
@@ -485,6 +497,7 @@ describe("saveModelConfigDraft 守卫与分支", () => {
     );
     expect(JSON.parse(String(patchCall?.[1]?.body))).toMatchObject({
       baseUrl: "https://api.x.com",
+      contextLimit: null,
     });
   });
 
@@ -564,6 +577,7 @@ describe("saveModelConfigDraft 守卫与分支", () => {
         model: "deepseek-chat",
         apiKey: "sk-new",
         baseUrl: "https://api.x.com",
+        contextLimit: "",
       },
     });
     const fetchMock = stubContractFetch({}, (_url, init) => {
@@ -588,12 +602,14 @@ describe("saveModelConfigDraft 守卫与分支", () => {
       model: "deepseek-chat",
       apiKey: "",
       baseUrl: "https://api.x.com",
+      contextLimit: "",
     });
     const postCall = fetchMock.mock.calls.find(
       (call) => (call[1]?.method ?? "GET") === "POST",
     );
     expect(JSON.parse(String(postCall?.[1]?.body))).toMatchObject({
       baseUrl: "https://api.x.com",
+      contextLimit: null,
     });
   });
 
@@ -609,6 +625,7 @@ describe("saveModelConfigDraft 守卫与分支", () => {
         model: "deepseek-chat",
         apiKey: "",
         baseUrl: "",
+        contextLimit: "",
       },
     });
 
@@ -639,6 +656,7 @@ describe("saveModelConfigDraft 守卫与分支", () => {
         model: "deepseek-chat",
         apiKey: "sk-new",
         baseUrl: "",
+        contextLimit: "",
       },
     });
 
@@ -790,6 +808,7 @@ describe("discardModelConfigDraft 边界", () => {
       ...MODEL_VIEW_A,
       id: "cfg-3",
       baseUrl: "https://api.x.com",
+      contextLimit: null,
     };
     useModelConfigStore.setState({
       modelConfigs: [withBaseUrl],
@@ -801,6 +820,7 @@ describe("discardModelConfigDraft 边界", () => {
         model: "",
         apiKey: "",
         baseUrl: "",
+        contextLimit: "",
       },
     });
 
@@ -819,6 +839,7 @@ describe("discardModelConfigDraft 边界", () => {
       model: "m",
       apiKey: "k",
       baseUrl: "b",
+      contextLimit: "",
     };
     useModelConfigStore.setState({
       modelConfigs: [MODEL_VIEW_A],

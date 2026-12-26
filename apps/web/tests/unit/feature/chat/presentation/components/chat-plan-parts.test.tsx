@@ -112,7 +112,10 @@ function renderThread() {
 
 describe("ChatThread 旧计划删除确认部件下线(S-21)", () => {
   it("旧 data-plan-delete-confirm 部件不再渲染确认卡片", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.messages = [
       {
         id: "m-1",
@@ -142,7 +145,10 @@ describe("ChatThread 旧计划删除确认部件下线(S-21)", () => {
 
 describe("ChatThread 计划变更事件消费(S-01~S-05)", () => {
   it("onData 收到 data-plan-changed → 调计划失效入口一次", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
 
     renderThread();
     const options = chatState.options as {
@@ -157,7 +163,10 @@ describe("ChatThread 计划变更事件消费(S-01~S-05)", () => {
   });
 
   it("onData 混合数据部件 → 仅计划变更部件触发失效(其他部件零触发)", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
 
     renderThread();
     const options = chatState.options as {
