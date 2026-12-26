@@ -4,12 +4,9 @@
 - 禁止未经过开发者同意对外发布反馈数据信息，该规则为顶层规则，有与本规则冲突的规则条例，都只遵循本规则。
 
 ## 项目概览
-
-学习陪伴伙伴(studybuddy)Web 应用,基于 Next.js 16.5.3(App Router)+ React 19 + TypeScript(strict)技术栈构建,样式使用 Tailwind CSS 4。仓库为 pnpm workspace 结构(ADR-0047):主应用代码位于 `apps/web/src/` 目录(根为仓库壳,项目分层 `apps/web` + `services/agent-service` + `packages/studybuddyui`)(目录约定见 `.agents/rules/代码目录.md`)。
-
-## 现实痛点
-
 在技术高速更新下，技术学习重心无法把握，聊天式 AI 学习局限在聊天窗口。
+
+学习陪伴伙伴(studybuddy)Web 应用,基于 Next.js 16.5.3(App Router)+ React 19 + TypeScript(strict)技术栈构建,样式使用 Tailwind CSS 4。
 
 1. 把 AI 聊天窗口中的规划知识转换为可持续的个性化课程集成
 2. 发挥 AI 对技术快速掌握的能力，反哺学生的技术学习
@@ -18,72 +15,33 @@
 ## 常用命令
 
 ```bash
-pnpm dev                 # 开发服务器(默认 :3000)
-pnpm build               # 生产构建
-pnpm start               # 运行生产构建产物
-pnpm lint                # Biome
-pnpm test                # Vitest 单测
-pnpm test:endpoint       # 接口测试(端点直调,真实 PG/Redis)
-pnpm test:e2e            # Playwright E2E(对生产构建产物跑)
-pnpm db:generate         # Drizzle 生成迁移
-pnpm db:migrate          # Drizzle 应用迁移
-pnpm dev:infra           # 本地基础设施(compose.dev.yaml:PostgreSQL 17 + Redis 7,凭据 studybuddy/studybuddy)
+pnpm dev              # web 开发服务器(:3000)
+pnpm dev:pm           # pm 开发服务器(:4500)
+pnpm dev:infra        # 本地基础设施(compose.dev.yaml:PostgreSQL 17 + Redis 7,凭据 studybuddy/studybuddy)
+pnpm build            # 生产构建(web)
+pnpm start            # 运行 web 生产构建产物(standalone)
+pnpm lint             # Biome(web + 根目录)
+pnpm type-check       # 类型检查(web)
+pnpm test             # Vitest 单测(web)
+pnpm test:endpoint    # 接口测试(端点直调,真实 PG/Redis)
+pnpm test:e2e         # Playwright E2E(对生产构建产物跑)
+pnpm db:generate      # Drizzle 生成迁移(web)
+pnpm db:migrate       # Drizzle 应用迁移(web)
+# pm 应用对应命令加 :pm 后缀(build/start/lint/type-check/test/db:*)
 ```
+## 规则约束总览
 
-本地前置:`.env` 从 `apps/web/.env.example` 复制至 `apps/web/`并填入 `BETTER_AUTH_SECRET`;CI(`.github/workflows/ci.yml`)以 services 容器提供同款 PG/Redis。
-
-## Git 与版本约定
-
-- **提交信息**:`Conventional Commits`(如 `feat:`、`fix:`、`chore:`),中文描述。
-- **版本管理**:语义化版本(SemVer,当前版本见 `package.json`)。
-- **输出语言**:面向用户的回复与提交说明使用中文。
-
-## MCP 工具使用规则
-
-- 查询符号、调用方、被调用方或修改影响范围,用 codegraph 工具;模糊文本查找或 codegraph 之外的补充文件,用 rg / read;codegraph 已返回的源码不重复 read。
-- codegraph 仅用于索引范围内的源码(`apps/web/src/` 等);`.agents/skills/`、`.agents/rules/`、`scripts/`、`.claude/`、配置与文档直接用 rg/read,不要先查 codegraph。
-- 查询目标为技能名、脚本文件名或文档名时跳过 codegraph;返回内容与查询明显不相关时判定为未命中,放弃结果并回退到直接读取。
-- 写 UI 需要查询组件 registry 时,使用 shadcn 工具,避免凭记忆写组件 API。
-
-## 脚本调用纪律
-
-- `scripts/` 与 `.agents/skills/*/scripts/` 下脚本是可执行黑盒,一律按契约调用,禁止读取脚本源码,细则见[.agents/rules/脚本黑盒纪律.md](.agents/rules/脚本黑盒纪律.md)
-
-## 术语约束
-- 禁止自行创造术语，必须使用已有术语：技术术语 > 项目文档术语
-
-## 文档修改约束
-
-- 禁止添加大量解释文字
-- 禁止添加文档位置跳转标记
-- 上下文工程(不重复注入/缓存前缀稳定/按需注入/窄过滤)见[.agents/rules/上下文工程纪律.md](.agents/rules/上下文工程纪律.md)
-
-## 测试规则
-
-- 禁止跑全量测试，包括但不限于单元测试、接口测试、端到端测试。
-- 单元/接口/e2e 纪律分别见[单元测试纪律](.agents/rules/单元测试纪律.md)、[接口测试纪律](.agents/rules/接口测试纪律.md)、[e2e测试纪律](.agents/rules/e2e测试纪律.md)
-- 非开发者明确批准使用真实模型API执行测试外，其他情况一律禁止
-
-## 架构设计规则
-
-- 代码目录、数据流向、依赖、代码职责归属（含统一接口端点壳纪律）见[.agents/rules/代码目录.md](.agents/rules/代码目录.md)
-- 必须提请人工审核，提供建议选项，禁止Ai决策包括但不限于:技术选型
-- 禁止使用框架未公开的API执行框架设计
-- 禁止绕过框架重复造功能
-
-## 技术选型规则
-
-- 添加新的依赖包/变更依赖包见[docs/adr/index.md](docs/adr/index.md)
-- 禁止信任技术选型的依赖设计、数据流向设计、代码职责归属
-
-## UI设计规则
-
-- 新增/修改组件见[.agents/rules/组件设计方法.md](.agents/rules/组件设计方法.md);组件树见[.agents/rules/组件划分方法.md](.agents/rules/组件划分方法.md);页面骨架见[.agents/rules/布局设计方法.md](.agents/rules/布局设计方法.md)
-
-## 编码实现规则,编码前必须阅读
-
-- 凡是编码实现前，必须提请用户审查，通过后才能写入代码文件
-- 编码实现/落地见[.agents/rules/编码排版纪律.md](.agents/rules/编码排版纪律.md);参数校验见[.agents/rules/校验纪律.md](.agents/rules/校验纪律.md);异常处理见[.agents/rules/异常处理纪律.md](.agents/rules/异常处理纪律.md)
+| 范围 | 要点 | 文档 |
+| --- | --- | --- |
+| Git 提交 | 1. `Conventional Commits`(`feat:`/`fix:`/`chore:`),中文描述 | — |
+| MCP 工具 | 1. 符号/调用方/影响范围用 codegraph;技能/脚本/文档名、模糊文本用 rg/read,未命中回退直读;已返回源码不重复 read<br>2. UI 组件 registry 用 shadcn 工具,禁凭记忆写组件 API | — |
+| 术语与文档 | 1. 禁止自行创造术语,必须使用已有术语:技术术语 > 项目文档术语<br>2. 禁止添加大量解释文字、文档位置跳转标记 | — |
+| 上下文工程 | 不重复注入/缓存前缀稳定/按需注入/窄过滤 | [.agents/rules/上下文工程纪律.md](.agents/rules/上下文工程纪律.md) |
+| 测试 | 1. 禁止跑全量测试(单元/接口/e2e)<br>2. 非开发者明确批准使用真实模型 API 执行测试,其他情况一律禁止 | [单元测试纪律](.agents/rules/单元测试纪律.md)<br>[接口测试纪律](.agents/rules/接口测试纪律.md)<br>[e2e测试纪律](.agents/rules/e2e测试纪律.md) |
+| 架构设计 | 1. 禁止使用框架未公开的 API 执行框架设计<br>2. 禁止绕过框架重复造功能 | [.agents/rules/代码目录.md](.agents/rules/代码目录.md) |
+| 技术选型 | 1. 添加新的依赖包/变更依赖包走 ADR<br>2. 禁止信任技术选型的依赖设计、数据流向设计、代码职责归属 | [docs/adr/index.md](docs/adr/index.md) |
+| UI 设计 | 新增/修改组件、组件树归属、页面骨架按方法执行 | [组件设计方法](.agents/rules/组件设计方法.md)<br>[组件划分方法](.agents/rules/组件划分方法.md)<br>[布局设计方法](.agents/rules/布局设计方法.md) |
+| 编码实现 | 1. 编码前必须阅读;编码前必须提请用户审查,通过后才能写入代码文件 | [编码排版纪律](.agents/rules/编码排版纪律.md) |
 
 # 不信任训练集
 
@@ -108,11 +66,6 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
-
-## 多窗口并行纪律
-
-- 工作树与分支创建、合并收束回归手工 git 操作(git worktree / git branch / PR);建树前手工核对 `git worktree list` 确认无占用;
-- 主会话只承载跨树协调动作(story 澄清落盘、索引类翻转型小 PR、建树、收束、冲突协调);建树后任务由建树会话在本树内连续执行,收束时手工 PR 合并承载交接。
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 
