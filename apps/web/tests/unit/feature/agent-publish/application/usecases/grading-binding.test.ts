@@ -3,7 +3,7 @@
  * 桩接相邻层(queries、agent-client、db、logger),证 BR-01 入口拒绝、
  * 单行 upsert 载荷与 EV-01 留痕、视图投影(unbound/bound/invalid 与可选
  * 清单合并);落库真值与端点行为归接口轨真依赖直调。预期新例全红(实现
- * 归 plan_and_implement 波次 W1-T3)。
+ * 归 product_implement 波次 W1-T3)。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
