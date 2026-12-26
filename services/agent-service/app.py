@@ -124,6 +124,7 @@ async def _agent_middlewares(
                 agent_id=agent_id,
                 session_key=session_id,
                 reporter=get_reporter(),
+                message_bus=REDIS_BUS,
             )
         )
     except Exception:  # noqa: BLE001
