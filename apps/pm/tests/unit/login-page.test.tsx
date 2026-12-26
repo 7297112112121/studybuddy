@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
- * 登录页组件测试(W4):注册提交走自有注册端点。
- * mock 边界:组件之相邻依赖是 fetch(vi.stubGlobal)与 better-auth 客户端
- * (vi.mock auth 客户端模块,登录链路不在本靶)。
+ * 登录页组件测试(FIX-22):登录提交走 Better Auth 客户端,注册入口已移除。
+ * mock 边界:组件之相邻依赖是 better-auth 客户端(vi.mock,登录跳转不在本靶;
+ * 用失败态承接,规避 jsdom 未实现的导航)。
  */
 import {
   cleanup,
@@ -13,12 +13,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const fetchStub = vi.hoisted(() => vi.fn());
-
-vi.stubGlobal("fetch", fetchStub);
+const signInUsername = vi.hoisted(() => vi.fn());
 
 vi.mock("@/feature/auth/infrastructure/better-auth.client", () => ({
-  authClient: { signIn: { username: vi.fn(async () => ({ error: null })) } },
+  authClient: { signIn: { username: signInUsername } },
 }));
 
 import { LoginPageClient } from "@/feature/auth/presentation/components/LoginPageClient";
@@ -26,31 +24,34 @@ import { LoginPageClient } from "@/feature/auth/presentation/components/LoginPag
 describe("登录页", () => {
   afterEach(() => {
     cleanup();
-    fetchStub.mockReset();
+    signInUsername.mockReset();
   });
 
-  it("S-10 注册提交:POST 自有注册端点并携带表单值", async () => {
-    fetchStub.mockResolvedValue(
-      new Response(JSON.stringify({ ok: true, data: { id: "u1" } }), {
-        headers: { "content-type": "application/json" },
-      }),
-    );
+  it("登录提交:经 Better Auth 客户端携带表单值,失败归一提示", async () => {
+    signInUsername.mockResolvedValue({ error: { message: "invalid" } });
     render(<LoginPageClient />);
-    fireEvent.click(screen.getByRole("button", { name: "没有账号?去注册" }));
     fireEvent.change(screen.getByLabelText("账户名"), {
       target: { value: "haiyu" },
     });
     fireEvent.change(screen.getByLabelText("密码"), {
-      target: { value: "12345678" },
+      target: { value: "123456asd" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "注册" }));
-    await waitFor(() => expect(fetchStub).toHaveBeenCalled());
-    const [url, init] = fetchStub.mock.calls[0];
-    expect(url).toBe("/api/auth/register");
-    expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toMatchObject({
-      username: expect.any(String),
-      password: expect.any(String),
-    });
+    fireEvent.click(screen.getByRole("button", { name: "登录" }));
+    await waitFor(() =>
+      expect(signInUsername).toHaveBeenCalledWith({
+        username: "haiyu",
+        password: "123456asd",
+      }),
+    );
+    expect(
+      await screen.findByText("登录失败,请核对账户名与密码"),
+    ).toBeDefined();
+  });
+
+  it("注册入口已移除:无注册切换与注册按钮", () => {
+    render(<LoginPageClient />);
+    expect(screen.queryByText("没有账号?去注册")).toBeNull();
+    expect(screen.queryByRole("button", { name: "注册" })).toBeNull();
+    expect(screen.queryByText("已有账号?去登录")).toBeNull();
   });
 });

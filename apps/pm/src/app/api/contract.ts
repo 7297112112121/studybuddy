@@ -1,7 +1,7 @@
 /**
  * 统一接口契约切面(PM):会话守卫、入参复验与错误翻译均为切面能力;
  * 响应体契约单一来源在 @/config/error。与 apps/web 同源同语义,
- * PM 期裁剪为有会话/无会话两变体(无 admin 变体,C-06 同权限)。
+ * PM 期裁剪为有会话/令牌两变体(无 admin 变体,C-06 同权限)。
  */
 import { NextResponse } from "next/server";
 
@@ -12,7 +12,6 @@ import {
   verifyToken,
   type PmAuthSession,
 } from "@/feature/auth";
-import { AUTH_ERROR_STATUS } from "@/feature/auth/error";
 import { logger } from "@/config/logger";
 import {
   API_ERROR,
@@ -22,7 +21,6 @@ import {
   type ApiErrorCode,
   type ApiResult,
 } from "@/config/error";
-import type { AuthErrorCode } from "@/feature/auth/error";
 import type { ContentErrorCode } from "@/feature/content/error";
 import { CONTENT_ERROR_STATUS } from "@/feature/content/error";
 import type { NumberingErrorCode } from "@/feature/numbering/error";
@@ -39,9 +37,8 @@ function directionFromRequest(request: Request): ContractDirection {
   return request.method === "GET" ? "read" : "write";
 }
 
-/** 统一接口错误码全集:公共技术码 + PM 三域码。 */
-type ContractErrorCode =
-  ApiErrorCode | AuthErrorCode | ContentErrorCode | NumberingErrorCode;
+/** 统一接口错误码全集:公共技术码 + PM 两域码。 */
+type ContractErrorCode = ApiErrorCode | ContentErrorCode | NumberingErrorCode;
 
 function fallbackCode(
   direction: ContractDirection,
@@ -84,16 +81,6 @@ export async function withSessionApiContract<TInput, TData>(
   return runContract(input, schema, direction, (data) =>
     operation(userId, data),
   );
-}
-
-/** 无会话公开变体:注册等预认证端点用,复验与错误翻译同一内核。 */
-export function withSessionlessApiContract<TInput, TData>(
-  request: Request,
-  input: unknown,
-  schema: z.ZodType<TInput>,
-  operation: (input: TInput) => Promise<TData>,
-): Promise<ApiResult<TData, ContractErrorCode>> {
-  return runContract(input, schema, directionFromRequest(request), operation);
 }
 
 /** Bearer 令牌提取:MCP/CLI 通道唯一凭证形(Authorization: Bearer <token>)。 */
@@ -175,7 +162,6 @@ export function respondWith<TError extends ContractErrorCode>(
 /** 错误码 → HTTP 状态合并点:新增码未补状态即编译报错。 */
 const ERROR_STATUS: Record<ContractErrorCode, number> = {
   ...API_ERROR_STATUS,
-  ...AUTH_ERROR_STATUS,
   ...CONTENT_ERROR_STATUS,
   ...NUMBERING_ERROR_STATUS,
 };

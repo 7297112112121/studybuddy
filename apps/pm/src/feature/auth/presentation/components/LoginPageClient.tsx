@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * 登录/注册页客户端组合层(UI-5):注册走自有注册端点(BR-04 上限由后端
- * 归一),登录走 Better Auth /sign-in/username;成功后进入列表页。
+ * 登录页客户端组合层(UI-5):登录走 Better Auth /sign-in/username,成功后
+ * 进入列表页。注册面已收敛——根管理员经环境变量注入(FIX-22),无注册入口。
  * 布局为单栏居中型,glass-card 承载深空暗色主题(ADR-0027)。
  */
 import { useState } from "react";
@@ -14,10 +14,7 @@ import { Label } from "@/components/ui/label";
 
 import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
 
-type Mode = "login" | "register";
-
 export function LoginPageClient() {
-  const [mode, setMode] = useState<Mode>("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -28,22 +25,6 @@ export function LoginPageClient() {
     setErrorMessage(null);
     setSubmitting(true);
     try {
-      if (mode === "register") {
-        const response = await fetch("/api/auth/register", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ username, password }),
-        });
-        const body = (await response.json()) as {
-          ok: boolean;
-          error?: string;
-          fieldErrors?: Record<string, string>;
-        };
-        if (!body.ok) {
-          setErrorMessage(body.fieldErrors?.username ?? body.error ?? null);
-          return;
-        }
-      }
       const result = await authClient.signIn.username({ username, password });
       if (result.error) {
         setErrorMessage("登录失败,请核对账户名与密码");
@@ -60,9 +41,7 @@ export function LoginPageClient() {
       <div className="glass-card w-full max-w-sm rounded-2xl border border-border p-8">
         <div className="mb-6 text-center">
           <h1 className="text-lg font-semibold">项目管理</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {mode === "login" ? "登录以继续" : "创建新账户"}
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">登录以继续</p>
         </div>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
@@ -81,9 +60,7 @@ export function LoginPageClient() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete={
-                mode === "login" ? "current-password" : "new-password"
-              }
+              autoComplete="current-password"
             />
           </div>
           {errorMessage ? (
@@ -92,22 +69,9 @@ export function LoginPageClient() {
             </Alert>
           ) : null}
           <Button type="submit" disabled={submitting} className="mt-2 w-full">
-            {submitting
-              ? mode === "login"
-                ? "登录中…"
-                : "注册中…"
-              : mode === "login"
-                ? "登录"
-                : "注册"}
+            {submitting ? "登录中…" : "登录"}
           </Button>
         </form>
-        <button
-          type="button"
-          onClick={() => setMode(mode === "login" ? "register" : "login")}
-          className="mt-4 w-full text-center text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          {mode === "login" ? "没有账号?去注册" : "已有账号?去登录"}
-        </button>
       </div>
     </main>
   );

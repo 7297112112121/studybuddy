@@ -1,6 +1,6 @@
 /**
  * 接口轨(编号域):AC 靶直调 route handler,真依赖落库真值。
- * 会话自注册唯一账户后经 /sign-in/username 取 cookie(dev-user.sql 为
+ * 会话经直插造号唯一账户后 /sign-in/username 取 cookie(dev-user.sql 为
  * apps/web 形态,与 pm 精简 auth-schema 不匹配,见 plan.md L-06);
  * 类型前缀唯一造号隔离,无 teardown;收尾关闭自建连接。
  * 内置类型依赖种子 SQL 已执行(C-04)。
@@ -31,23 +31,17 @@ import {
 import { POST as issuePost } from "@/app/api/numbering/types/[id]/issue/route";
 import { GET as issuedGet } from "@/app/api/numbering/types/[id]/issued/route";
 import { POST as authPost } from "@/app/api/auth/[...all]/route";
-import { POST as registerPost } from "@/app/api/auth/register/route";
-import { jsonRequest, uniqueTypeKey } from "./helpers";
+import { jsonRequest, seedAccount, uniqueTypeKey } from "./helpers";
 
 const ACCOUNT = {
   username: "pm_num_endpoint_test",
   password: "12345678",
 };
 
-/** 确保测试账户存在(已存在/达上限容忍)并登录,汇出 cookie 头(跨用例复用)。 */
+/** 确保测试账户存在(直插造号,已存在容忍)并登录,汇出 cookie 头(跨用例复用)。 */
 async function signInCookie(): Promise<string> {
   const origin = { origin: "http://localhost:3000" };
-  await registerPost(
-    jsonRequest("/api/auth/register", "POST", {
-      username: ACCOUNT.username,
-      password: ACCOUNT.password,
-    }),
-  ).catch(() => undefined);
+  await seedAccount(ACCOUNT);
   const response = await authPost(
     jsonRequest(
       "/api/auth/sign-in/username",
