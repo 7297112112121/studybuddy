@@ -29,6 +29,20 @@ pnpm db:generate      # Drizzle 生成迁移(web)
 pnpm db:migrate       # Drizzle 应用迁移(web)
 # pm 应用对应命令加 :pm 后缀(build/start/lint/type-check/test/db:*)
 ```
+
+## docs 目录
+
+| 目录 | 说明 |
+| --- | --- |
+| docs/adr/ | 技术选型文件 |
+| docs/bugfix/ | bug 修复记录 |
+| docs/other/ | 其他文件 |
+| docs/test/ | 测试文件 |
+| docs/story/{user,admin,dev}/ | 故事文件(AXY-N-slug/story.md) |
+| docs/sdd/{user,admin,dev}/ | sdd 流程文件(AXY-N-slug/{proposal,design,plan}.md) |
+
+禁止使用 index.md 做目录总览。
+
 ## 规则约束总览
 
 | 范围 | 要点 | 文档 |
