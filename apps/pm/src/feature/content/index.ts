@@ -10,11 +10,13 @@ export {
   deleteEntry,
   exportAll,
   commitFile,
+  renameEntry,
 } from "./application/usecases/service";
 export {
   entryListInputSchema,
   entryCreateInputSchema,
   entrySaveInputSchema,
+  renameMoveInputSchema,
   syncCommitInputSchema,
   ENTRY_DIRS,
   ENTRY_NAME_MAX,
@@ -23,6 +25,7 @@ export {
   type EntryDetail,
   type EntryFileView,
   type ExportResult,
+  type RenameMoveInput,
   type SyncCommitInput,
   type SyncPullEntry,
   type SyncPullFile,

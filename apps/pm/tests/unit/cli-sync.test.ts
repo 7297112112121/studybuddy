@@ -112,7 +112,7 @@ describe("提交改动集选取(BR-07)", () => {
           hash: "stale",
           dir: "docs",
           name: "a",
-          path: "content.md",
+          path: "a.md",
           version: 1,
         },
       },
@@ -132,7 +132,7 @@ describe("提交改动集选取(BR-07)", () => {
           hash,
           dir: "docs",
           name: "a",
-          path: "content.md",
+          path: "a.md",
           version: 2,
         },
       },
@@ -226,7 +226,7 @@ describe("工作树软链(S-16~S-17,BR-08/C-05)", () => {
     await mk(
       mainRoot,
       join(".pm", "state.json"),
-      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"content.md","version":1}}}',
+      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"a.md","version":1}}}',
     );
     await mk(mainRoot, join("docs", "a.md"), "投影正文");
     await mk(worktreeRoot, join("docs", "adr", ".gitkeep"));
@@ -242,7 +242,7 @@ describe("工作树软链(S-16~S-17,BR-08/C-05)", () => {
     await mk(
       mainRoot,
       join(".pm", "state.json"),
-      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"content.md","version":1}}}',
+      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"a.md","version":1}}}',
     );
     await mk(worktreeRoot, join("docs", "other", "real.md"));
     await expect(link({ mainRoot, worktreeRoot })).rejects.toThrow(
@@ -256,7 +256,7 @@ describe("工作树软链(S-16~S-17,BR-08/C-05)", () => {
     await mk(
       mainRoot,
       join(".pm", "state.json"),
-      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"content.md","version":1}}}',
+      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"a.md","version":1}}}',
     );
     await mk(worktreeRoot, join("docs", "real.md"));
     await expect(link({ mainRoot, worktreeRoot })).rejects.toThrow(
@@ -270,7 +270,7 @@ describe("工作树软链(S-16~S-17,BR-08/C-05)", () => {
     await mk(
       mainRoot,
       join(".pm", "state.json"),
-      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"content.md","version":1}}}',
+      '{"files":{"docs/a.md":{"hash":"h","dir":"docs","name":"a","path":"a.md","version":1}}}',
     );
     await mk(mainRoot, join("docs", "a.md"), "投影正文");
     const result = await link({ mainRoot, worktreeRoot });

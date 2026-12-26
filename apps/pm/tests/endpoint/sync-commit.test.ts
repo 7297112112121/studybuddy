@@ -76,14 +76,14 @@ describe("POST /api/sync/commit", () => {
     await db.insert(file).values({
       id: `f_c_${suffix}`,
       entryId,
-      path: "content.md",
+      path: "note.md",
       content: "旧",
     });
 
     const body = await commit(token, {
       dir: "docs/root",
       name,
-      path: "content.md",
+      path: "note.md",
       content: "CLI 提交正文",
       version: 1,
     });
@@ -113,7 +113,7 @@ describe("POST /api/sync/commit", () => {
     const body = await commit(token, {
       dir: "docs/root",
       name: `commit_conflict_${suffix}`,
-      path: "content.md",
+      path: "note.md",
       content: "旧版本",
       version: 4,
     });
@@ -126,7 +126,7 @@ describe("POST /api/sync/commit", () => {
     const body = await commit(token, {
       dir: "docs/root",
       name: `commit_missing_${uniqueSuffix()}`,
-      path: "content.md",
+      path: "note.md",
       content: "x",
       version: 1,
     });
@@ -139,7 +139,7 @@ describe("POST /api/sync/commit", () => {
     const body = await commit(token, {
       dir: "not-a-dir",
       name: "x",
-      path: "content.md",
+      path: "note.md",
       content: "x",
       version: 1,
     });

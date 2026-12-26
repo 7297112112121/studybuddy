@@ -8,8 +8,6 @@ import { z } from "zod";
 // —— 界限常量(建议,待确认:数值取惯用保守值,可随实现期调整) ——
 /** 内容项名称长度上限 */
 export const ENTRY_NAME_MAX = 100;
-/** 单文件文档的约定文件路径 */
-export const DOC_DEFAULT_PATH = "content.md";
 /** 内容项/文件路径名禁跨目录分隔符(防路径逃逸,建议,待确认) */
 export const NAME_SAFE_RE = /^[^/\\]+$/;
 /** 包内文件路径长度上限 */
@@ -111,11 +109,18 @@ export const entryCreateInputSchema = z.object({
   dir: z.string().max(PACKAGE_PATH_MAX).refine(isManagedDir),
   name: z.string().min(1).max(ENTRY_NAME_MAX).regex(NAME_SAFE_RE),
   type: z.enum(["doc", "package"]),
+  /** doc 初始文件真实文件名(缺省 `<name>.md`,可自定义,ITEM-7 D-01);package 不收 */
+  fileName: z
+    .string()
+    .min(1)
+    .max(ENTRY_NAME_MAX)
+    .regex(NAME_SAFE_RE)
+    .optional(),
   /** 初始正文;多文件包缺省为空集,实现期定初始文件约定 */
   content: z.string().optional(),
 });
 
-/** PUT /api/entries/[id] 请求体:保存携读取时版本戳(BR-01)与目标文件路径(doc 缺省约定名,包内可为子目录相对路径) */
+/** PUT /api/entries/[id] 请求体:保存携读取时版本戳(BR-01)与目标文件路径(缺省=该条目当前真实路径,ITEM-7 D-09;包内可为子目录相对路径) */
 export const entrySaveInputSchema = z.object({
   path: z
     .string()
@@ -125,6 +130,31 @@ export const entrySaveInputSchema = z.object({
   content: z.string(),
   version: z.number().int().positive(),
 });
+
+/** PATCH /api/entries/[id]/rename 请求体:重命名/移动(ITEM-7 D-03)——doc 改目录/文件名,package 改目录名;至少一个目标字段,携读取时版本戳(C-05) */
+export const renameMoveInputSchema = z
+  .object({
+    /** 新目录路径(doc/package 均可移动) */
+    dir: z.string().max(PACKAGE_PATH_MAX).refine(isManagedDir).optional(),
+    /** package 新目录名(整体重命名) */
+    name: z.string().min(1).max(ENTRY_NAME_MAX).regex(NAME_SAFE_RE).optional(),
+    /** doc 新文件名(真实文件名,单段) */
+    fileName: z
+      .string()
+      .min(1)
+      .max(ENTRY_NAME_MAX)
+      .regex(NAME_SAFE_RE)
+      .optional(),
+    version: z.number().int().positive(),
+  })
+  .refine(
+    (input) =>
+      input.dir !== undefined ||
+      input.name !== undefined ||
+      input.fileName !== undefined,
+    { message: "RENAME_TARGET_REQUIRED" },
+  );
+export type RenameMoveInput = z.infer<typeof renameMoveInputSchema>;
 
 // —— 响应 wire 契约 ——
 
@@ -137,6 +167,8 @@ export type EntryView = {
   status: "active" | "deleted";
   version: number;
   fileCount: number;
+  /** doc 的唯一文件真实文件名(ITEM-7 D-07,树分型直显;package 不设) */
+  fileName?: string;
   updatedAt: string;
 };
 

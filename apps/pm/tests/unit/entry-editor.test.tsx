@@ -32,7 +32,7 @@ const DETAIL = {
   files: [
     {
       id: "f1",
-      path: "content.md",
+      path: "note.md",
       content: "正文甲",
       updatedAt: "2026-12-24T00:00:00.000Z",
     },

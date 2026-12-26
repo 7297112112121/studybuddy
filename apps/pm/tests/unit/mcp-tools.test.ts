@@ -105,7 +105,7 @@ describe("MCP 工具面", () => {
   it("S-04 查询透传:get_entry 直调域用例并回结构化载荷(AC-1)", async () => {
     contentStub.getEntry.mockResolvedValue({
       entry: { id: "e1", name: "adr-1" },
-      files: [{ path: "content.md", content: "正文" }],
+      files: [{ path: "note.md", content: "正文" }],
     });
     const spec = mcpToolSpecs.find((t) => t.name === "get_entry");
     const outcome = await spec?.handler("u1", { id: "e1" });

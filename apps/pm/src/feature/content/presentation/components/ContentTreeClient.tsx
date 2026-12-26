@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * 内容文件树组件(ITEM-5 M-05,D-01/D-02):目录→条目→包内文件三层
- * 渲染,目录/包节点展开折叠;包节点首次展开经 loadEntryDetail 惰性
- * 装载包内文件(缓存于 store,二次展开不再发请求);点击文件回调
- * onSelectFile 切换编辑窗口;条目删除入口随节点呈现(确认弹窗沿,D-05)。
+ * 内容文件树组件(ITEM-5 M-05,D-01/D-02;ITEM-7 D-07 分型):目录按 type 分型
+ * 渲染——doc=真实文件名叶节点(点击直开编辑,无伪目录壳),package=目录+
+ * 包内文件叶,展开经 loadEntryDetail 惰性装载(缓存于 store);点击文件回调
+ * onSelectFile 切换编辑窗口;条目改名/移动与删除入口随节点呈现(确认弹窗沿,D-05)。
  */
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
@@ -44,10 +44,12 @@ export type ContentTreeClientProps = {
   /** 包内文件缓存(entryId → files),未装载的包条目无键 */
   filesByEntry: Record<string, EntryFileView[]>;
   selectedFile: SelectedFile | null;
-  /** 展开条目节点时装载包内文件(store 编排,组件不等待完成) */
-  loadEntryDetail: (entryId: string) => void;
+  /** 装载条目文件缓存(store 编排);doc 选中前须 await(编辑窗挂载读 initialContent) */
+  loadEntryDetail: (entryId: string) => Promise<void>;
   onSelectFile: (file: SelectedFile) => void;
   onDeleteEntry: (entryId: string) => void;
+  /** 重命名/移动入口(ITEM-7 D-03/大改,对话框编排归页面) */
+  onRenameEntry: (entryId: string) => void;
 };
 
 export function ContentTreeClient(props: ContentTreeClientProps) {
@@ -106,9 +108,11 @@ export function ContentTreeClient(props: ContentTreeClientProps) {
         open={openEntryIds.has(node.entry.id)}
         files={filesByEntry[node.entry.id] ?? []}
         selectedFile={props.selectedFile}
+        loadEntryDetail={props.loadEntryDetail}
         onToggleOpen={(nextOpen) => handleEntryToggle(node.entry.id, nextOpen)}
         onSelectFile={props.onSelectFile}
         onDeleteEntry={props.onDeleteEntry}
+        onRenameEntry={props.onRenameEntry}
         depth={depth}
       />
     );
@@ -157,12 +161,48 @@ function EntryNodeView(props: {
   open: boolean;
   files: EntryFileView[];
   selectedFile: SelectedFile | null;
+  loadEntryDetail: (entryId: string) => Promise<void>;
   onToggleOpen: (nextOpen: boolean) => void;
   onSelectFile: (file: SelectedFile) => void;
   onDeleteEntry: (entryId: string) => void;
+  onRenameEntry: (entryId: string) => void;
   depth: number;
 }) {
   const entry = props.node.entry;
+  // doc 分型(ITEM-7 D-07):文件即文件——直显真实文件名叶节点,点击直开编辑,
+  // 无伪目录壳;package 维持目录+包内文件叶。
+  if (entry.type === "doc") {
+    const docPath = entry.fileName ?? entry.name;
+    const docSelected =
+      props.selectedFile?.entryId === entry.id &&
+      props.selectedFile?.path === docPath;
+    return (
+      <div className="mt-0.5 flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => {
+            // F-2 回流(T-R2):先装载正文再选中,编辑窗挂载时 initialContent 已就绪
+            void Promise.resolve(props.loadEntryDetail(entry.id)).then(() => {
+              props.onSelectFile({ entryId: entry.id, path: docPath });
+            });
+          }}
+          className={`min-w-0 flex-1 truncate rounded px-2 py-1 text-left font-mono text-sm transition-colors ${
+            docSelected
+              ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+              : "hover:text-primary"
+          }`}
+          style={{ paddingLeft: `${props.depth * 12 + 20}px` }}
+        >
+          {docPath}
+        </button>
+        <TreeEntryActions
+          entry={entry}
+          onDeleteEntry={props.onDeleteEntry}
+          onRenameEntry={props.onRenameEntry}
+        />
+      </div>
+    );
+  }
   return (
     <Collapsible
       open={props.open}
@@ -181,32 +221,11 @@ function EntryNodeView(props: {
           )}
           <span className="truncate">{entry.name}</span>
         </CollapsibleTrigger>
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-6 px-1.5 text-xs text-muted-foreground hover:text-destructive"
-            >
-              删除
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{`确认删除「${entry.name}」?`}</AlertDialogTitle>
-              <AlertDialogDescription>
-                删除后树与导出不再包含该条目。
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>取消</AlertDialogCancel>
-              <AlertDialogAction onClick={() => props.onDeleteEntry(entry.id)}>
-                删除
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <TreeEntryActions
+          entry={entry}
+          onDeleteEntry={props.onDeleteEntry}
+          onRenameEntry={props.onRenameEntry}
+        />
       </div>
       <CollapsibleContent>
         {props.files.map((file) => {
@@ -233,5 +252,54 @@ function EntryNodeView(props: {
         })}
       </CollapsibleContent>
     </Collapsible>
+  );
+}
+
+/** 条目行尾动作组:重命名/移动入口(ITEM-7 D-03)+删除确认(沿 ITEM-5 D-05)。 */
+function TreeEntryActions(props: {
+  entry: EntryView;
+  onDeleteEntry: (entryId: string) => void;
+  onRenameEntry: (entryId: string) => void;
+}) {
+  return (
+    <span className="flex items-center gap-1">
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="h-6 px-1.5 text-xs text-muted-foreground hover:text-foreground"
+        onClick={() => props.onRenameEntry(props.entry.id)}
+      >
+        改名/移动
+      </Button>
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-6 px-1.5 text-xs text-muted-foreground hover:text-destructive"
+          >
+            删除
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{`确认删除「${props.entry.name}」?`}</AlertDialogTitle>
+            <AlertDialogDescription>
+              删除后树与导出不再包含该条目。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => props.onDeleteEntry(props.entry.id)}
+            >
+              删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </span>
   );
 }

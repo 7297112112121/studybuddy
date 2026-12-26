@@ -23,10 +23,10 @@ export function decideAction(s) {
   return s.localExists && s.localChanged ? "keep" : "delete";
 }
 
-/** 投影响应形见 feature/content/validation.ts SyncPullSnapshot。 */
+/** 投影响应形见 feature/content/validation.ts SyncPullSnapshot(ITEM-7 真名:doc=dir/真实文件名)。 */
 function projectionPath(dir, name, entryType, filePath) {
   return entryType === "doc"
-    ? `${dir}/${name}.md`
+    ? `${dir}/${filePath}`
     : `${dir}/${name}/${filePath}`;
 }
 
@@ -65,7 +65,7 @@ export async function pull(opts) {
   const serverFiles = {};
   for (const entry of snapshot.entries) {
     for (const f of entry.files) {
-      // 按条目类型投影:doc=单文件 <dir>/<name>.md;package=多文件 <dir>/<name>/<path>。
+      // 按条目类型投影(ITEM-7 真名):doc=单文件 <dir>/<真实文件名>;package=多文件 <dir>/<name>/<path>。
       // 硬编码 "doc" 曾把包内文件全部压平到同一 .md 相互覆盖(部署验证期发现);
       // type 缺省按 doc 兜底(旧服务端快照无 type 字段)。
       serverFiles[

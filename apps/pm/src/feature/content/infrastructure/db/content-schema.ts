@@ -50,7 +50,7 @@ export const file = pgTable(
     entryId: text()
       .notNull()
       .references(() => entry.id, { onDelete: "cascade" }),
-    /** 包内相对路径;单文件文档恒为约定名(如 content.md)。 */
+    /** 包内相对路径;doc=真实文件名(ITEM-7 D-02,存量经迁移回填),package=包内路径。 */
     path: text().notNull(),
     content: text().notNull(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

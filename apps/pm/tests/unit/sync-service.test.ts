@@ -61,7 +61,7 @@ describe("listAllActive(全量投影,BR-04)", () => {
         {
           id: "f1",
           entryId: "e1",
-          path: "content.md",
+          path: "guide.md",
           content: "正文",
           updatedAt: new Date(0),
         },
@@ -74,7 +74,7 @@ describe("listAllActive(全量投影,BR-04)", () => {
           name: "guide",
           version: 3,
           type: "doc",
-          files: [{ path: "content.md", content: "正文" }],
+          files: [{ path: "guide.md", content: "正文" }],
         },
       ],
     });
@@ -99,7 +99,7 @@ describe("commitFile(逐文件提交,BR-02/Boundary-3)", () => {
       commitFile("u1", {
         dir: "docs/root",
         name: "guide",
-        path: "content.md",
+        path: "guide.md",
         content: "新正文",
         version: 3,
       }),
@@ -113,7 +113,7 @@ describe("commitFile(逐文件提交,BR-02/Boundary-3)", () => {
       commitFile("u1", {
         dir: "docs/root",
         name: "guide",
-        path: "content.md",
+        path: "guide.md",
         content: "旧版本写入",
         version: 2,
       }),
@@ -126,7 +126,7 @@ describe("commitFile(逐文件提交,BR-02/Boundary-3)", () => {
       commitFile("u1", {
         dir: "docs/root",
         name: "missing",
-        path: "content.md",
+        path: "guide.md",
         content: "x",
         version: 1,
       }),
