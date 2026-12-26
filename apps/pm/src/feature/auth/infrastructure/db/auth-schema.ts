@@ -15,7 +15,7 @@ import {
 
 const pgTable = snakeCase.table;
 
-/** 账户名唯一索引名:BR-04/唯一冲突判定引用同一常量,防漂移。 */
+/** 账户名唯一索引名:账户名唯一约束(根管理员注入与登录判定共用)。 */
 export const USER_USERNAME_INDEX_NAME = "user_username";
 
 export const user = pgTable(

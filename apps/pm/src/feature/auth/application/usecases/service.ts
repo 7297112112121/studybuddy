@@ -1,61 +1,16 @@
 /**
- * 认证域用例(D-01):注册(BR-04 账号总数 ≤3)与会话读取。
- * 注册在单事务内直插 user + credential account(密码经 better-auth/crypto
- * hashPassword,与核心同参数 scrypt,永不存明文);登录由 better-auth
+ * 认证域用例(D-01):会话读取与 CLI 令牌。注册面已收敛——根管理员经
+ * 环境变量注入(见 infrastructure/root-admin),登录由 better-auth
  * /sign-in/username 端点承载(挂载于 /api/auth/[...all])。
  */
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
-import { hashPassword } from "better-auth/crypto";
 
 import { db } from "@/config/db";
 import { account, auditLog, cliToken, user } from "@/db/schema";
 import { auth } from "@/feature/auth/infrastructure/better-auth.server";
-import { ApiError } from "@/config/error";
-import { AUTH_ERROR, PG_UNIQUE_VIOLATION } from "@/feature/auth/error";
-
-/** 注册:BR-04 账号上限校验 → 建 user + credential account */
-export async function registerAccount(input: {
-  username: string;
-  password: string;
-}): Promise<{ id: string; username: string }> {
-  const rows = await db.select({ total: user.id }).from(user);
-  if (rows.length >= 3) {
-    throw new ApiError(AUTH_ERROR.ACCOUNT_LIMIT);
-  }
-  const userId = randomUUID();
-  try {
-    await db.insert(user).values({
-      id: userId,
-      name: input.username,
-      username: input.username,
-    });
-    await db.insert(account).values({
-      id: randomUUID(),
-      userId,
-      providerId: "credential",
-      accountId: userId,
-      password: await hashPassword(input.password),
-    });
-  } catch (error) {
-    // drizzle 将驱动错误包装在 cause 链上:顶层与 cause 均查 PG 唯一冲突码
-    // (ITEM-3 执行记录:接口轨真库首验暴露,顶层判定漏读包装层)
-    const pgCode = (
-      error as { code?: string; cause?: { code?: string } } | undefined
-    )?.code;
-    const causeCode = (error as { cause?: { code?: string } } | undefined)
-      ?.cause?.code;
-    if (pgCode === PG_UNIQUE_VIOLATION || causeCode === PG_UNIQUE_VIOLATION) {
-      throw new ApiError("INVALID_INPUT", {
-        username: "auth.error.usernameTaken",
-      });
-    }
-    throw error;
-  }
-  return { id: userId, username: input.username };
-}
 
 export type PmAuthSession = {
   user: { id: string; username: string };
