@@ -88,7 +88,7 @@ handoff/
 .piston-build/
 
 # tdd-eval 本地产物（度量输出与临时工作区；AI 忽略/只读清单见 tdd-eval/AI_IGNORE.md）
-/.agents/skills/plan_and_implement/references/tdd-eval/out/
+/.agents/skills/product_implement/references/tdd-eval/out/
 
 # PM CLI 本地基线状态(ITEM-3,proposal D-05)
 .pm/

@@ -2,7 +2,7 @@
  * 批改执行目标解析单测(AXY-51,resolveGradingTarget):桩接相邻查询层
  * (@/feature/agent-publish/application/usecases/queries、@/feature/model-config/
  * application/usecases/queries),证绑定语义三不可用臂与 bound 装配臂;
- * 落库真值与端点行为归接口轨真依赖直调。预期全红(实现归 plan_and_implement)。
+ * 落库真值与端点行为归接口轨真依赖直调。预期全红(实现归 product_implement)。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

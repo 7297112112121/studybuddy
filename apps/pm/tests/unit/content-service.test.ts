@@ -298,7 +298,7 @@ describe("内容域写用例", () => {
     await expect(access(join(exportDir, "docs", "root"))).rejects.toThrow();
   });
 
-  // —— ITEM-7 重命名/移动(D-03/C-05;骨架期 renameEntry 为红靶,实现归 plan_and_implement) ——
+  // —— ITEM-7 重命名/移动(D-03/C-05;骨架期 renameEntry 为红靶,实现归 product_implement) ——
 
   it("S-19 doc 改文件名:版本+1 且审计留痕(D-03 正常臂,红靶)", async () => {
     stubSelectRows(

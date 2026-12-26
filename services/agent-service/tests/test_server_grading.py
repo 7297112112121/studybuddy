@@ -2,7 +2,7 @@
 与模型调用以桩替换,access 为直注桩对象,经端点函数直调)。回执 wire 形
 真值表=Next 侧 agentGradingResultSchema(src/share/ai/agent-client.ts,
 pointText camelCase 逐字对齐,改动须两侧同步)。AXY-51:载荷增 agent_id,
-批改消息组装含绑定 agent system_prompt(实现归 plan_and_implement,预期红)。"""
+批改消息组装含绑定 agent system_prompt(实现归 product_implement,预期红)。"""
 
 import pytest
 from fastapi import HTTPException

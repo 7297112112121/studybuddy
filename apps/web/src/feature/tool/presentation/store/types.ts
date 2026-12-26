@@ -108,7 +108,7 @@ export interface ToolCredentialSlice {
   toolCredentialSaveError: boolean;
   /** 写回联网搜索密钥输入草稿并清空错误态。 */
   setToolCredentialApiKey: (value: string) => void;
-  /** 保存联网搜索密钥(AXY-58 骨架,实现归 plan_and_implement)。 */
+  /** 保存联网搜索密钥(AXY-58 骨架,实现归 product_implement)。 */
   saveToolCredential: () => Promise<ApiResult<
     AdminToolView,
     ApiErrorCode | AiErrorCode

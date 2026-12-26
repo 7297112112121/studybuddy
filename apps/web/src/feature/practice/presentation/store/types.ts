@@ -66,10 +66,10 @@ export interface GradingSlice {
   } | null;
   /** 提交简答批改(AXY-46):AI 批改回执经三值推导单事务落定,失败不落定
    *  (submitError,作答保留可重试,BR-05);回执落 graded。
-   *  TODO(AXY-46):实现编排主体(plan_and_implement)。 */
+   *  TODO(AXY-46):实现编排主体(product_implement)。 */
   submitGrading: () => Promise<void>;
   /** 批改未返回后的原样重试(同提交批改,不清作答,BR-05)。
-   *  TODO(AXY-46):实现重试编排(plan_and_implement)。 */
+   *  TODO(AXY-46):实现重试编排(product_implement)。 */
   retryGrading: () => Promise<void>;
 }
 

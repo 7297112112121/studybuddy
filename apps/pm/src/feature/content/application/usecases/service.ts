@@ -132,7 +132,7 @@ export async function createEntry(
 /**
  * 保存内容(BR-01):版本戳与服务端一致才写入并递增+留痕;
  * 不一致抛 CONCURRENT_CONFLICT(409),客户端提示覆盖(以最新为底重存)或放弃。
- * path 缺省语义 ITEM-7 D-09=该条目当前真实路径(待 plan_and_implement 接线,
+ * path 缺省语义 ITEM-7 D-09=该条目当前真实路径(待 product_implement 接线,
  * 现沿用约定名兜底为红靶);多文件包显式传路径(AC-3)。
  */
 export async function saveEntry(

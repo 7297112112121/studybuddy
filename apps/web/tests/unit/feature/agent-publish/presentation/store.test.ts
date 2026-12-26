@@ -2,7 +2,7 @@
  * 批改绑定切片编排单测(feature/agent-publish/presentation/store):
  * 桩接请求层(@/feature/agent-publish/requests),证装载/保存编排的状态
  * 收敛——成功写视图清态、失败臂不抛出收敛状态、在途禁点;呈现归组件
- * 基线轨,落库真值归接口轨。预期全红(编排实现归 plan_and_implement)。
+ * 基线轨,落库真值归接口轨。预期全红(编排实现归 product_implement)。
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
