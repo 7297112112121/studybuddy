@@ -95,7 +95,8 @@ function renderThread(
   chatState.messages = initialMessages ?? [];
   chatApi.fetchChatMessages.mockResolvedValue({
     ok: true,
-    data: history ?? [],
+    data:
+      { messages: history, usage: { usedTokens: 0 }, contextLimit: null } ?? [],
   });
   return render(
     <NextIntlClientProvider locale="zh-CN" messages={{ chat: chatMessages }}>

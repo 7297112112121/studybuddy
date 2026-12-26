@@ -99,7 +99,10 @@ function renderThread() {
 
 describe("ChatThread 旧删除确认部件下线(S-21)", () => {
   it("旧 data-calendar-delete-confirm 部件不再渲染确认卡片", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
     chatState.messages = [
       {
         id: "m-1",
@@ -125,7 +128,10 @@ describe("ChatThread 旧删除确认部件下线(S-21)", () => {
 
 describe("ChatThread 变更事件消费(S-01/02)", () => {
   it("onData 收到 data-calendar-changed → 调日历失效入口一次", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
 
     renderThread();
     const options = chatState.options as {
@@ -140,7 +146,10 @@ describe("ChatThread 变更事件消费(S-01/02)", () => {
   });
 
   it("onData 其他数据部件 → 不触发日历失效", async () => {
-    chatApi.fetchChatMessages.mockResolvedValue({ ok: true, data: [] });
+    chatApi.fetchChatMessages.mockResolvedValue({
+      ok: true,
+      data: { messages: [], usage: { usedTokens: 0 }, contextLimit: null },
+    });
 
     renderThread();
     const options = chatState.options as {
