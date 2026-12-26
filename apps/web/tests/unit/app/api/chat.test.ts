@@ -257,6 +257,7 @@ describe("POST /api/chat/sessions 会话创建", () => {
       model: "deepseek-chat",
       credentialId: "cred-1",
       baseUrl: null,
+      contextLimit: null,
       createdAt: "2026-12-07T10:00:00.000Z",
       updatedAt: "2026-12-07T10:00:00.000Z",
     });

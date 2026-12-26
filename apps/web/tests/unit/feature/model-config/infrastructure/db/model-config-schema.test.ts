@@ -18,10 +18,11 @@ describe("model_config 表", () => {
   const config = getTableConfig(modelConfig);
   const cols = columnMap(modelConfig);
 
-  it("表名为 model_config,列集恰为 9 列(snake_case 烘焙)", () => {
+  it("表名为 model_config,列集恰为 10 列(snake_case 烘焙)", () => {
     expect(config.name).toBe("model_config");
     expect(config.columns.map((c) => c.name).sort()).toEqual([
       "base_url",
+      "context_limit",
       "created_at",
       "credential_id",
       "id",

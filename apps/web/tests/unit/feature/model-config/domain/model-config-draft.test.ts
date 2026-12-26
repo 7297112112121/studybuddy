@@ -15,6 +15,7 @@ const VALID_DRAFT: ModelConfigDraft = {
   model: "deepseek-chat",
   apiKey: "sk-xxx",
   baseUrl: "",
+  contextLimit: "",
 };
 
 describe("invalidModelConfigDraftKeys 模型配置草稿提交门", () => {
@@ -66,6 +67,7 @@ describe("invalidModelConfigDraftKeys 模型配置草稿提交门", () => {
       model: "",
       apiKey: "",
       baseUrl: "",
+      contextLimit: "",
     };
     expect(invalidModelConfigDraftKeys(blank, true)).toEqual([
       "name",

@@ -158,6 +158,7 @@ describe("setAgentPublishState 发布转换", () => {
       providerType: "openai",
       model: "gpt-test",
       baseUrl: null,
+      contextLimit: null,
       credentialId: "cred-1",
       createdAt: "2026-12-09T10:00:00",
       updatedAt: "2026-12-09T10:00:00",
