@@ -21,6 +21,7 @@ export function rowToView(row: ModelConfigRow): ModelConfigView {
     providerType: row.providerType,
     model: row.model,
     baseUrl: row.baseUrl,
+    contextLimit: row.contextLimit,
     credentialId: row.credentialId,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),

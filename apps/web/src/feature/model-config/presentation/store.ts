@@ -107,6 +107,8 @@ export const useModelConfigStore = create<ModelConfigState>()((set, get) => ({
         model: config.model,
         apiKey: "",
         baseUrl: config.baseUrl ?? "",
+        contextLimit:
+          config.contextLimit === null ? "" : String(config.contextLimit),
       },
       modelConfigSaveError: false,
       modelConfigFieldErrors: [],
@@ -124,6 +126,7 @@ export const useModelConfigStore = create<ModelConfigState>()((set, get) => ({
         model: "",
         apiKey: "",
         baseUrl: "",
+        contextLimit: "",
       },
       modelConfigSaveError: false,
       modelConfigFieldErrors: [],
@@ -161,6 +164,11 @@ export const useModelConfigStore = create<ModelConfigState>()((set, get) => ({
       apiKey: modelConfigDraft.apiKey,
       baseUrl:
         modelConfigDraft.baseUrl === "" ? undefined : modelConfigDraft.baseUrl,
+      // 空串 = 清空(null);非空折数字,非法文本折 null 由契约拦截
+      contextLimit:
+        modelConfigDraft.contextLimit === ""
+          ? null
+          : Number(modelConfigDraft.contextLimit),
     };
     if (isPlaceholder) {
       const result = await fetchAdminCreateModelConfig(input);
@@ -179,6 +187,8 @@ export const useModelConfigStore = create<ModelConfigState>()((set, get) => ({
           model: view.model,
           apiKey: "",
           baseUrl: view.baseUrl ?? "",
+          contextLimit:
+            view.contextLimit === null ? "" : String(view.contextLimit),
         },
         modelConfigSaveError: false,
       });
@@ -252,6 +262,8 @@ export const useModelConfigStore = create<ModelConfigState>()((set, get) => ({
         model: config.model,
         apiKey: "",
         baseUrl: config.baseUrl ?? "",
+        contextLimit:
+          config.contextLimit === null ? "" : String(config.contextLimit),
       },
       modelConfigSaveError: false,
       modelConfigFieldErrors: [],

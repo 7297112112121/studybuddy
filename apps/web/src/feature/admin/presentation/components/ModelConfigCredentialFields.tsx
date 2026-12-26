@@ -63,6 +63,29 @@ export default function ModelConfigCredentialFields({
           className="h-10 rounded-lg border border-input bg-muted/60 px-3 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
+      <div className="flex flex-col gap-1">
+        <Label
+          className="text-xs text-muted-foreground"
+          htmlFor="mc-context-limit"
+        >
+          {t("mc.contextLimit")}
+        </Label>
+        <input
+          id="mc-context-limit"
+          type="number"
+          min={0}
+          step={1}
+          value={draft.contextLimit}
+          placeholder={t("mc.contextLimitPlaceholder")}
+          onChange={(event) =>
+            onDraftChange({
+              ...draft,
+              contextLimit: event.target.value,
+            })
+          }
+          className="h-10 rounded-lg border border-input bg-muted/60 px-3 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+        />
+      </div>
     </>
   );
 }
