@@ -23,6 +23,13 @@ import {
   calendarChangedDataSchema,
 } from "@/share/ai/calendar-events";
 import {
+  CHAT_CONTEXT_USAGE_PART,
+  CONTEXT_USAGE_EVENT,
+  chatContextUsageDataSchema,
+  contextUsageEventPayloadSchema,
+  type ChatContextUsageData,
+} from "@/share/ai/chat-context-usage-events";
+import {
   CLASSROOM_CHANGED_EVENT,
   CLASSROOM_CHANGED_PART,
   classroomChangedDataSchema,
@@ -44,13 +51,19 @@ import {
 const AI_REPLY_FAILED = "AI_REPLY_FAILED";
 
 /** 流转换器可选上下文:续流时注入已知 AskUser 提问定义(TOOL_RESULT_END
- *  只带 metadata,需借 questions 构造完整 data-ask-user 部件)。 */
+ *  只带 metadata,需借 questions 构造完整 data-ask-user 部件);用量回调
+ *  (USER-1)承接逐调用用量增量累计落库并回累计值,失败回 null 不阻断流。 */
 export type ChatStreamOptions = {
   askUserInvocations?: Array<{
     toolCallId: string;
     replyId: string;
     questions: AskUserQuestion[];
   }>;
+  onModelCallUsage?: (usage: {
+    callId: string;
+    inputTokens: number;
+    outputTokens: number;
+  }) => Promise<ChatContextUsageData | null>;
 };
 
 type AskUserConversionState = {
@@ -74,7 +87,7 @@ export function createChatUiMessageStream(
       for await (const payload of sseDataFrames(agentBody)) {
         const event = agentEventSchema.safeParse(payload);
         if (!event.success) continue;
-        const chunks = convertEvent(event.data, state);
+        const chunks = await convertEvent(event.data, state, options);
         for (const chunk of chunks) {
           writer.write(chunk);
         }
@@ -89,10 +102,11 @@ export function createChatUiMessageStream(
   });
 }
 
-function convertEvent(
+async function convertEvent(
   event: AgentEvent,
   state: AskUserConversionState,
-): UIMessageChunk[] {
+  options?: ChatStreamOptions,
+): Promise<UIMessageChunk[]> {
   switch (event.type) {
     case "REQUIRE_EXTERNAL_EXECUTION":
       return convertRequireExternalExecution(event, state);
@@ -213,6 +227,29 @@ function convertEvent(
               } as UIMessageChunk,
             ]
           : [];
+      }
+      // 逐调用用量(USER-1):回调做增量累计落库后回累计值,transient
+      // 下发气泡即时更新;载荷非法或回调失败(含落库失败)零产出,气泡
+      // 停留旧值,不阻断消息流
+      if (event.name === CONTEXT_USAGE_EVENT) {
+        const payload = contextUsageEventPayloadSchema.safeParse(event.value);
+        if (!payload.success || options?.onModelCallUsage === undefined) {
+          return [];
+        }
+        try {
+          const data = await options.onModelCallUsage(payload.data);
+          return data === null
+            ? []
+            : [
+                {
+                  type: CHAT_CONTEXT_USAGE_PART,
+                  data: chatContextUsageDataSchema.parse(data),
+                  transient: true,
+                } as UIMessageChunk,
+              ];
+        } catch {
+          return [];
+        }
       }
       return [];
   }

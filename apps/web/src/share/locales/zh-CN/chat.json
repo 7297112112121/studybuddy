@@ -13,6 +13,12 @@
     "failed": "这个文件无法读取,移除后重新附上再发送",
     "removeRetry": "移除重试"
   },
+  "contextUsage": {
+    "button": "上下文用量",
+    "title": "上下文用量",
+    "used": "已使用 {used}",
+    "usedOfLimit": "已使用 {used} / {limit}"
+  },
   "agent": {
     "label": "学习伙伴",
     "loadFailed": "学习伙伴装载失败,点击重试",

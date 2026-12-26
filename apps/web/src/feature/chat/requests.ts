@@ -10,13 +10,13 @@ import {
   chatAgentPreviewViewsSchema,
   chatAgentViewsSchema,
   chatInterruptResultSchema,
-  chatMessageViewsSchema,
+  chatMessagesViewSchema,
   chatSessionCreatedViewSchema,
   chatSessionViewsSchema,
   type ChatAgentPreviewView,
   type ChatAgentView,
   type ChatInterruptResult,
-  type ChatMessageView,
+  type ChatMessagesView,
   type ChatSessionView,
 } from "@/feature/chat/validation";
 
@@ -68,16 +68,16 @@ export function fetchChatCreateSession(
   );
 }
 
-/** 读端点:取指定会话的历史消息最新一页(缺省 10 条),载荷经响应契约
-    schema 复验为 UI message 视图。 */
+/** 读端点:取指定会话的历史消息最新一页(缺省 10 条)并附带会话累计
+    消耗与上下文上限(USER-1),载荷经响应契约 schema 复验。 */
 export function fetchChatMessages(
   agentId: string,
   sessionId: string,
-): Promise<ApiResult<ChatMessageView[], ApiErrorCode>> {
-  return requestContractResult<ChatMessageView[]>(
+): Promise<ApiResult<ChatMessagesView, ApiErrorCode>> {
+  return requestContractResult<ChatMessagesView>(
     `${API_ROUTES.chatMessages}?agentId=${encodeURIComponent(agentId)}&sessionId=${encodeURIComponent(sessionId)}`,
     undefined,
-    chatMessageViewsSchema,
+    chatMessagesViewSchema,
   );
 }
 

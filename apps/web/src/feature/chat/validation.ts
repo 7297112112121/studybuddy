@@ -304,6 +304,15 @@ export const chatAgentViewsSchema = z.array(chatAgentViewSchema);
 export const chatSessionViewsSchema = z.array(chatSessionViewSchema);
 export const chatMessageViewsSchema = z.array(chatMessageViewSchema);
 
+/** 会话历史读端点响应视图(USER-1):消息页 + 会话累计消耗(未落库折 0)
+    + 绑定模型上下文上限(null=未登记,前端不计百分比)。 */
+export const chatMessagesViewSchema = z.object({
+  messages: chatMessageViewsSchema,
+  usage: z.object({ usedTokens: z.number().int().nonnegative() }),
+  contextLimit: z.number().int().nonnegative().nullable(),
+});
+export type ChatMessagesView = z.infer<typeof chatMessagesViewSchema>;
+
 /** 会话创建回执契约:新会话资源 id。 */
 export const chatSessionCreatedViewSchema = z.object({ id: z.string() });
 
