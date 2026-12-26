@@ -78,6 +78,8 @@ export function RenameEntryDialog(props: RenameEntryDialogProps) {
         version: current.version,
       });
       props.onClose();
+    } catch {
+      // 失败保持开启,提示由页面编排侧折算承载;对话框吞异常避免 unhandled rejection
     } finally {
       setSubmitting(false);
     }
