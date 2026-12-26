@@ -10,11 +10,20 @@ export type EntryCreateInput = {
   dir: string;
   name: string;
   type: "doc" | "package";
+  /** doc 初始文件真实文件名(缺省 `<name>.md>`,ITEM-7 D-01);package 不传 */
+  fileName?: string;
   content?: string;
 };
 export type EntrySaveInput = {
   path?: string;
   content: string;
+  version: number;
+};
+/** 重命名/移动载荷(ITEM-7 D-03):至少一个目标字段 */
+export type EntryRenameInput = {
+  dir?: string;
+  name?: string;
+  fileName?: string;
   version: number;
 };
 
@@ -82,6 +91,20 @@ export async function requestEntryDelete(entryId: string): Promise<void> {
   await unwrap<undefined>(
     await fetch(`/api/entries/${encodeURIComponent(entryId)}`, {
       method: "DELETE",
+    }),
+  );
+}
+
+/** 重命名/移动写:PATCH /api/entries/[id]/rename(ITEM-7 D-03,冲突 409 由调用方折算提示) */
+export async function requestEntryRename(
+  entryId: string,
+  input: EntryRenameInput,
+): Promise<EntryView> {
+  return unwrap<EntryView>(
+    await fetch(`/api/entries/${encodeURIComponent(entryId)}/rename`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(input),
     }),
   );
 }

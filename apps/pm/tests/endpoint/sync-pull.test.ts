@@ -90,7 +90,7 @@ describe("GET /api/sync/pull", () => {
     await db.insert(file).values({
       id: `f_${suffix}`,
       entryId: activeId,
-      path: "content.md",
+      path: "note.md",
       content: "投影正文",
     });
 
@@ -114,9 +114,7 @@ describe("GET /api/sync/pull", () => {
       (e) => e.name === `pull_active_${suffix}`,
     );
     expect(target?.version).toBe(2);
-    expect(target?.files).toEqual([
-      { path: "content.md", content: "投影正文" },
-    ]);
+    expect(target?.files).toEqual([{ path: "note.md", content: "投影正文" }]);
   });
 });
 

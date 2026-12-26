@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 
 import { db } from "@/config/db";
 import { auditLog, entry, file } from "@/db/schema";
@@ -17,15 +17,16 @@ import { API_ERROR, ApiError } from "@/config/error";
 import { logger } from "@/config/logger";
 import { CONTENT_ERROR, PG_UNIQUE_VIOLATION } from "@/feature/content/error";
 import {
-  DOC_DEFAULT_PATH,
   type EntryDetail,
   type EntryView,
   type ExportResult,
+  type RenameMoveInput,
   type SyncCommitInput,
 } from "@/feature/content/validation";
 
-/** 审计动作词汇(EV-01~03) */
+/** 审计动作词汇(EV-01~03;entry.renamed 为 ITEM-7 新增) */
 const AUDIT_ENTRY_SAVED = "entry.saved";
+const AUDIT_ENTRY_RENAMED = "entry.renamed";
 const AUDIT_ENTRY_DELETED = "entry.deleted";
 const AUDIT_EXPORT_RUN = "export.run";
 
@@ -56,20 +57,21 @@ async function writeAudit(
   });
 }
 
-/** 新建内容项:建 entry(active,version=1)+初始 file(doc 缺省约定路径)+留痕 */
+/** 新建内容项:建 entry(active,version=1)+初始 file(doc 初始文件名=fileName 缺省 `<name>.md`,ITEM-7 D-01)+留痕 */
 export async function createEntry(
   userId: string,
   input: {
     dir: string;
     name: string;
     type: "doc" | "package";
+    fileName?: string;
     content?: string;
   },
 ): Promise<EntryDetail> {
   const entryId = randomUUID();
   const fileId = randomUUID();
   const now = new Date();
-  const initialPath = DOC_DEFAULT_PATH;
+  const initialPath = input.fileName ?? `${input.name}.md`;
   try {
     await db.insert(entry).values({
       id: entryId,
@@ -130,7 +132,8 @@ export async function createEntry(
 /**
  * 保存内容(BR-01):版本戳与服务端一致才写入并递增+留痕;
  * 不一致抛 CONCURRENT_CONFLICT(409),客户端提示覆盖(以最新为底重存)或放弃。
- * path 缺省为 doc 约定路径(多文件包显式传路径,AC-3)。
+ * path 缺省语义 ITEM-7 D-09=该条目当前真实路径(待 plan_and_implement 接线,
+ * 现沿用约定名兜底为红靶);多文件包显式传路径(AC-3)。
  */
 export async function saveEntry(
   userId: string,
@@ -145,7 +148,19 @@ export async function saveEntry(
   if (current.version !== input.version) {
     throw new ApiError(CONTENT_ERROR.CONCURRENT_CONFLICT);
   }
-  const targetPath = input.path ?? DOC_DEFAULT_PATH;
+  // 缺省路径=条目当前真实路径(ITEM-7 D-09):doc 取其唯一文件,包须显式传路径
+  let targetPath = input.path;
+  let ownedRows: (typeof file.$inferSelect)[] | undefined;
+  if (targetPath === undefined) {
+    if (current.type !== "doc") {
+      throw new ApiError(API_ERROR.INVALID_INPUT);
+    }
+    ownedRows = await db.select().from(file).where(eq(file.entryId, entryId));
+    targetPath = ownedRows[0]?.path;
+    if (targetPath === undefined) {
+      throw new ApiError(API_ERROR.INVALID_INPUT);
+    }
+  }
   const now = new Date();
   await db
     .update(entry)
@@ -155,10 +170,12 @@ export async function saveEntry(
       updatedAt: now,
     })
     .where(eq(entry.id, entryId));
-  const fileRows = await db
-    .select()
-    .from(file)
-    .where(and(eq(file.entryId, entryId), eq(file.path, targetPath)));
+  const fileRows = ownedRows
+    ? ownedRows.filter((f) => f.path === targetPath)
+    : await db
+        .select()
+        .from(file)
+        .where(and(eq(file.entryId, entryId), eq(file.path, targetPath)));
   if (fileRows.length > 0) {
     await db
       .update(file)
@@ -219,10 +236,11 @@ export async function exportAll(userId: string): Promise<ExportResult> {
     for (const row of entryRows) {
       const owned = fileRows.filter((f) => f.entryId === row.id);
       for (const f of owned) {
+        // 真名映射(ITEM-7 D-04):doc=dir/path,package=dir/name/path;空包不落文件
         const target =
           row.type === "package"
             ? join(exportDir, row.dir, row.name, f.path)
-            : join(exportDir, row.dir, `${row.name}.md`);
+            : join(exportDir, row.dir, f.path);
         await mkdir(dirname(target), { recursive: true });
         await writeFile(target, f.content, "utf8");
         written.add(relative(exportDir, target));
@@ -266,6 +284,118 @@ async function removeOrphans(
       await rm(full);
     }
   }
+}
+
+/**
+ * 重命名/移动(ITEM-7 D-03/C-05):doc 改目录/文件名,package 改目录名;
+ * 版本戳比对(C-05 并发)+版本+1+audit_log 留痕;目标路径被包内既有文件
+ * 占用时拒绝且不覆盖(PATH_CONFLICT,含同名自指)。
+ */
+export async function renameEntry(
+  userId: string,
+  entryId: string,
+  input: RenameMoveInput,
+): Promise<EntryView> {
+  const rows = await db.select().from(entry).where(eq(entry.id, entryId));
+  const current = rows[0];
+  if (!current || current.status === "deleted") {
+    throw new ApiError(API_ERROR.NOT_FOUND);
+  }
+  if (current.version !== input.version) {
+    throw new ApiError(CONTENT_ERROR.CONCURRENT_CONFLICT);
+  }
+  const nextDir = input.dir ?? current.dir;
+  const nextName =
+    current.type === "package" ? (input.name ?? current.name) : current.name;
+  const now = new Date();
+  // doc 文件名变更:目标与包内既有路径(含自身当前路径)冲突即拒(BR-01/S-23)
+  let owned: (typeof file.$inferSelect)[] | undefined;
+  if (current.type === "doc") {
+    owned = await db.select().from(file).where(eq(file.entryId, entryId));
+    if (
+      input.fileName !== undefined &&
+      owned.some((f) => f.path === input.fileName)
+    ) {
+      throw new ApiError(CONTENT_ERROR.PATH_CONFLICT);
+    }
+  }
+  // 跨条目占用(回流轮 T-R1,F-1):根路径投影 doc=dir/fileName、package=dir/name,
+  // 目标根与同目录其他 active 条目根相等即拒;目标根=现根(no-op)跳过。
+  const ownPath = current.type === "doc" ? (owned?.[0]?.path ?? "") : undefined;
+  const targetRoot =
+    current.type === "doc"
+      ? `${nextDir}/${input.fileName ?? ownPath}`
+      : `${nextDir}/${nextName}`;
+  const currentRoot =
+    current.type === "doc"
+      ? `${current.dir}/${ownPath}`
+      : `${current.dir}/${current.name}`;
+  if (targetRoot !== currentRoot) {
+    const neighbors = await db
+      .select()
+      .from(entry)
+      .where(
+        and(
+          eq(entry.dir, nextDir),
+          eq(entry.status, "active"),
+          ne(entry.id, entryId),
+        ),
+      );
+    const docNeighborIds = neighbors
+      .filter((n) => n.type === "doc")
+      .map((n) => n.id);
+    const neighborFiles =
+      docNeighborIds.length > 0
+        ? await db
+            .select()
+            .from(file)
+            .where(inArray(file.entryId, docNeighborIds))
+        : [];
+    const occupiedRoots = new Set<string>();
+    for (const n of neighbors) {
+      if (n.type === "package") {
+        occupiedRoots.add(`${n.dir}/${n.name}`);
+      }
+    }
+    for (const f of neighborFiles) {
+      const owner = neighbors.find((n) => n.id === f.entryId);
+      if (owner) {
+        occupiedRoots.add(`${owner.dir}/${f.path}`);
+      }
+    }
+    if (occupiedRoots.has(targetRoot)) {
+      throw new ApiError(CONTENT_ERROR.PATH_CONFLICT);
+    }
+  }
+  await db
+    .update(entry)
+    .set({
+      dir: nextDir,
+      name: nextName,
+      version: current.version + 1,
+      updatedBy: userId,
+      updatedAt: now,
+    })
+    .where(eq(entry.id, entryId));
+  if (owned !== undefined && input.fileName !== undefined) {
+    const target = owned[0];
+    await db
+      .update(file)
+      .set({ path: input.fileName, updatedAt: now })
+      .where(eq(file.id, target.id));
+  }
+  await writeAudit(userId, AUDIT_ENTRY_RENAMED, entryId);
+  return toView(
+    {
+      ...current,
+      dir: nextDir,
+      name: nextName,
+      version: current.version + 1,
+      updatedBy: userId,
+      updatedAt: now,
+    },
+    owned === undefined ? 1 : owned.length,
+  );
 }
 
 /**

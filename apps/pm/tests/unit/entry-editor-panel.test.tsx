@@ -37,7 +37,7 @@ const LATEST_DETAIL = {
   files: [
     {
       id: "f1",
-      path: "content.md",
+      path: "note.md",
       content: "最新文",
       updatedAt: "2026-12-25T00:00:00.000Z",
     },
@@ -52,7 +52,7 @@ function renderPanel(onSaved?: () => void) {
   return render(
     <EntryEditorPanel
       entryId="e1"
-      path="content.md"
+      path="note.md"
       initialContent="正文甲"
       initialVersion={1}
       onSaved={onSaved}
@@ -77,7 +77,7 @@ describe("内嵌编辑窗口", () => {
     await waitFor(() => expect(saveMock).toHaveBeenCalled());
     expect(saveMock.mock.calls[0]).toEqual([
       "e1",
-      { path: "content.md", content: "正文乙", version: 1 },
+      { path: "note.md", content: "正文乙", version: 1 },
     ]);
     expect(await screen.findByText("已保存")).toBeTruthy();
     expect(onSaved).toHaveBeenCalled();
@@ -106,7 +106,7 @@ describe("内嵌编辑窗口", () => {
     await waitFor(() => expect(saveMock).toHaveBeenCalledTimes(2));
     expect(saveMock.mock.calls[1]).toEqual([
       "e1",
-      { path: "content.md", content: "正文甲", version: 3 },
+      { path: "note.md", content: "正文甲", version: 3 },
     ]);
     expect(await screen.findByText("已保存")).toBeTruthy();
   });

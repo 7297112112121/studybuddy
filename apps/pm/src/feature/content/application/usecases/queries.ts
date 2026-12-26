@@ -31,16 +31,21 @@ export async function listEntries(
         : eq(entry.status, "active"),
     );
   const fileRows = await db.select().from(file);
-  return rows.map((row) => ({
-    id: row.id,
-    dir: row.dir as EntryView["dir"],
-    name: row.name,
-    type: row.type,
-    status: row.status,
-    version: row.version,
-    fileCount: fileRows.filter((f) => f.entryId === row.id).length,
-    updatedAt: row.updatedAt.toISOString(),
-  }));
+  return rows.map((row) => {
+    const owned = fileRows.filter((f) => f.entryId === row.id);
+    return {
+      id: row.id,
+      dir: row.dir as EntryView["dir"],
+      name: row.name,
+      type: row.type,
+      status: row.status,
+      version: row.version,
+      fileCount: owned.length,
+      // doc 唯一文件真实文件名(ITEM-7 D-07,树分型直显)
+      fileName: row.type === "doc" ? owned[0]?.path : undefined,
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  });
 }
 
 /** 读取单条详情(含全部组成文件);不存在或已删除归 NOT_FOUND(切面) */
@@ -67,6 +72,8 @@ export async function getEntry(
       status: current.status,
       version: current.version,
       fileCount: fileRows.length,
+      // doc 唯一文件真实文件名(ITEM-7 D-07)
+      fileName: current.type === "doc" ? fileRows[0]?.path : undefined,
       updatedAt: current.updatedAt.toISOString(),
     },
     files: fileRows.map((f) => ({

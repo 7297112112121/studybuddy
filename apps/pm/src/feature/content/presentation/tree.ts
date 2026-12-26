@@ -62,5 +62,30 @@ function sortTree(node: ContentDirNode): void {
 }
 
 function nodeKey(node: ContentTreeNode): string {
-  return node.type === "dir" ? node.segment : node.entry.name;
+  // doc 条目按真实文件名排序(ITEM-7 D-07/C-04,树显文件名)
+  return node.type === "dir"
+    ? node.segment
+    : (node.entry.fileName ?? node.entry.name);
+}
+
+/**
+ * 条目改名/移动后选中文件路径跟随(回流轮 T-R3,F-3):doc 的树路径=真实
+ * 文件名,换名后须切到新名(缺 fileName 回退条目名);package 整体改名/移动
+ * 不改包内相对路径,选中路径保持。非选中条目由调用方短路。
+ */
+export function selectedPathAfterRename(
+  entry: EntryView,
+  previousPath?: string,
+): string {
+  return entry.type === "doc"
+    ? (entry.fileName ?? entry.name)
+    : (previousPath ?? "");
+}
+
+/** 新建条目文件尾缀选项(回流轮 T-R5,开发者裁定):默认 .md。 */
+export const FILE_SUFFIX_OPTIONS = [".md", ".json", ".mdx"] as const;
+
+/** 新建条目文件名合成(回流轮 T-R5):文件名称+尾缀下拉值。 */
+export function composeFileName(base: string, suffix: string): string {
+  return `${base}${suffix}`;
 }
