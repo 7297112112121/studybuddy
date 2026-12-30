@@ -46,8 +46,8 @@
     "*.{js,mjs,ts,tsx}": ["biome check --write --no-errors-on-unmatched"]
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "lint-staged": "^17.7.0"
+    "@biomejs/biome": "2.6.12",
+    "lint-staged": "^17.7.1"
   },
   "packageManager": "pnpm@12.29.0"
 }
