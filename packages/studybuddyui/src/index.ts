@@ -1,24 +1,40 @@
 /**
  * @studybuddy/ui 桶导出（词汇机器清单）：库的公开词汇面，导出成员即
  * ui组件术语词条（登记于 .agents/rules/术语表.md），新组件沉库先登记
- * 词条再进本清单；锁定测试见 index.test.ts。
+ * 词条再进本清单；锁定测试见 tests/unit/index.test.ts。
+ * 组件按功能族分目录：backgrounds（背景）/ form（表单）/ overlay（弹层）/
+ * ui（基础展示）。
  */
 
-// button
-export { Button, buttonVariants } from "./components/button/button";
+// backgrounds（背景体系）
+export { default as AuroraBackground } from "./components/backgrounds/aurora-background";
+export { default as StarsBackground } from "./components/backgrounds/stars-background";
+export { default as WhiteArtBackground } from "./components/backgrounds/white-art-background";
 
-// card
+// ui（基础展示）
+export { Button, buttonVariants } from "./components/ui/button";
+export { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "./components/ui/card";
 export {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "./components/card/card";
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "./components/ui/alert";
+export {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  tabsListVariants,
+} from "./components/ui/tabs";
+export { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./components/ui/collapsible";
+export { default as Markdown } from "./components/ui/markdown";
 
-// select
+// form（表单族）
+export { Input } from "./components/form/input";
+export { Label } from "./components/form/label";
+export { Textarea } from "./components/form/textarea";
+export { Switch } from "./components/form/switch";
 export {
   Select,
   SelectContent,
@@ -30,26 +46,9 @@ export {
   SelectSeparator,
   SelectTrigger,
   SelectValue,
-} from "./components/select/select";
+} from "./components/form/select";
 
-// aurora-background（默认导出组件，随背景体系沉库）
-export { default as AuroraBackground } from "./components/aurora-background/aurora-background";
-
-// stars-background
-export { default as StarsBackground } from "./components/stars-background/stars-background";
-
-// white-art-background
-export { default as WhiteArtBackground } from "./components/white-art-background/white-art-background";
-
-// alert
-export {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "./components/alert/alert";
-
-// alert-dialog
+// overlay（弹层族）
 export {
   AlertDialog,
   AlertDialogAction,
@@ -63,16 +62,7 @@ export {
   AlertDialogPortal,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "./components/alert-dialog/alert-dialog";
-
-// collapsible
-export {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "./components/collapsible/collapsible";
-
-// dialog
+} from "./components/overlay/alert-dialog";
 export {
   Dialog,
   DialogClose,
@@ -84,36 +74,10 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
-} from "./components/dialog/dialog";
-
-// input
-export { Input } from "./components/input/input";
-
-// label
-export { Label } from "./components/label/label";
-
-// markdown
-export { default as Markdown } from "./components/markdown/markdown";
-
-// switch
-export { Switch } from "./components/switch/switch";
-
-// tabs
-export {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  tabsListVariants,
-} from "./components/tabs/tabs";
-
-// textarea
-export { Textarea } from "./components/textarea/textarea";
-
-// tooltip
+} from "./components/overlay/dialog";
 export {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "./components/tooltip/tooltip";
+} from "./components/overlay/tooltip";

@@ -12,8 +12,12 @@ studybuddyui/
 ├── src/
 │   ├── index.ts        # 桶导出（词汇机器清单）
 │   ├── tokens/         # 设计 token 真源（@theme + CSS 变量）
-│   └── components/     # 一目录一语义组件
-└── tests/              # 单测（镜像 apps/web、apps/pm 目录风格，@/ 别名引 src）
+│   └── components/     # 按功能族收拢：
+│       ├── backgrounds/   # 背景体系（三变体 + backgrounds.css）
+│       ├── form/          # 表单族（input/textarea/label/select/switch）
+│       ├── overlay/       # 弹层族（dialog/alert-dialog/tooltip）
+│       └── ui/            # 基础展示族（button/card/alert/tabs/collapsible/markdown）
+└── tests/              # 单测（镜像 src 族结构，@/ 别名引 src）
 ```
 
 ## 约束
