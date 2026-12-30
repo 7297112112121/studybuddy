@@ -1,0 +1,8 @@
+@import "tailwindcss";
+/* token 与背景类真源直引包内文件（相对路径，与 app 的 @import "@studybuddy/ui/*" 同源） */
+@import "../src/tokens/tokens.css";
+@import "../src/components/backgrounds/backgrounds.css";
+/* 只扫预览页用到的类 */
+@source "./main.tsx";
+/* 组件源码内的 cva/类名字符串一并扫描 */
+@source "../src";
