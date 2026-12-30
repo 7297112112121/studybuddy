@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
+    "@studybuddy/ui": "workspace:*",
     "better-auth": "^1.7.30",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",

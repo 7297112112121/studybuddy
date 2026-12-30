@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@ai-sdk/react": "4.0.207",
+    "@studybuddy/ui": "workspace:*",
     "@better-auth/redis-storage": "1.7",
     "@codemirror/lang-cpp": "^6.0.3",
     "@codemirror/lang-java": "^6.0.3",
