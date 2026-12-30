@@ -3,8 +3,8 @@
 import type { ChangeEvent } from "react";
 import { useTranslations } from "next-intl";
 
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
+import { Input } from "@studybuddy/ui";
+import { Switch } from "@studybuddy/ui";
 
 import EntryFieldRow from "./EntryFieldRow";
 

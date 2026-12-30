@@ -3,7 +3,7 @@
 /** 条目表单字段块（纯展示）：标签 + 控件 + 字段错误行的同构排版。 */
 import { useTranslations } from "next-intl";
 
-import { Label } from "@/components/ui/label";
+import { Label } from "@studybuddy/ui";
 
 import type { ReactNode } from "react";
 

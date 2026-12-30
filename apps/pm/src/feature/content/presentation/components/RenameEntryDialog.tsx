@@ -7,16 +7,16 @@
  */
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@studybuddy/ui";
+import { Input } from "@studybuddy/ui";
+import { Label } from "@studybuddy/ui";
 
 import type { EntryView } from "../../validation";
 

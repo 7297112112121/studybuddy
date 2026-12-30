@@ -8,7 +8,7 @@
  */
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 import type { GradingPointView } from "@/feature/practice/validation";
 import type { PracticeGradingResult } from "@/feature/practice/validation";
 

@@ -7,8 +7,8 @@
  */
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Button } from "@studybuddy/ui";
+import { Label } from "@studybuddy/ui";
 
 export type ToolCredentialFieldsProps = {
   hasCredential: boolean;

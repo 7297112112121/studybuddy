@@ -39,7 +39,6 @@
     "db:migrate": "pnpm run db:migrate:web",
     "db:migrate:web": "pnpm --filter studybuddy db:migrate",
     "db:migrate:pm": "pnpm --filter pm db:migrate",
-    "ui": "npm run dev --workspace @studybuddy/ui-draft",
     "prepare": "git config core.hooksPath .githooks"
   },
   "lint-staged": {

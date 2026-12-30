@@ -9,6 +9,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/share/i18n/request.ts");
 
 const nextConfig: NextConfig = {
+  // UI 组件库 workspace 包（TS 源码直出）须经 transpilePackages 编译
+  transpilePackages: ["@studybuddy/ui"],
   // 静态类型化路由：从 app/ 目录结构生成路由联合（.next/types/routes.d.ts，
   // 含 API route handlers），端点路径字面量经 next 的 Route 类型在编译期校验
   typedRoutes: true,

@@ -10,7 +10,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@studybuddy/ui";
 
 type AgentDangerousConfirmDialogProps = {
   open: boolean;

@@ -7,14 +7,14 @@
  */
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@studybuddy/ui";
 
 import { authClient } from "../../infrastructure/better-auth.client";
 

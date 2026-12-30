@@ -6,9 +6,9 @@
  */
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@studybuddy/ui";
+import { Input } from "@studybuddy/ui";
+import { Textarea } from "@studybuddy/ui";
 
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 

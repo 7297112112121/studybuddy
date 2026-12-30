@@ -8,10 +8,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Alert } from "@studybuddy/ui";
+import { Button } from "@studybuddy/ui";
+import { Input } from "@studybuddy/ui";
+import { Label } from "@studybuddy/ui";
 import { ROUTES } from "@/config/routes";
 import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
 

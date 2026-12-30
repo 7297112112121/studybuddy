@@ -6,8 +6,8 @@ import type {
   AdminAgentView,
   AgentChatConfigView,
 } from "@/feature/admin/validation";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Label } from "@studybuddy/ui";
+import { Switch } from "@studybuddy/ui";
 
 type AgentInviteConfigFieldsProps = {
   draft: AdminAgentView;

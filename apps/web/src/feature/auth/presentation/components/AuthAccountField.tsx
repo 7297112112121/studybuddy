@@ -3,8 +3,8 @@
  */
 import { useState } from "react";
 import type { FocusEvent } from "react";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
+import { Label } from "@studybuddy/ui";
+import { Input } from "@studybuddy/ui";
 import type { FieldRuleState } from "../../domain/field-rules";
 import AuthFieldRulesPopover from "./AuthFieldRulesPopover";
 

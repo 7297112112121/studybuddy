@@ -1,0 +1,92 @@
+/* 背景候选组件样式（Aurora/Stars/WhiteArt 三变体随组件沉库）：
+   共享渐变底、纸底、星层动画与网格纱装饰类，全局唯一于此。
+   apps 经 `@import "@studybuddy/ui/backgrounds.css"` 引入。
+
+   共享渐变底（AXY-48 背景候选统一视觉语言，BR-02）：星点/极光两候选
+   根容器同挂本底，差异仅限候选装饰层本体。 */
+.stars-sky {
+  background: radial-gradient(
+    ellipse at 50% 115%,
+    color-mix(in oklab, var(--aurora-indigo-deep) 60%, var(--aurora-ink)) 0%,
+    var(--aurora-ink) 62%
+  );
+}
+
+/* 水墨留白候选纸底（UI-4）：浅色宣纸渐变与细纸纹；浅色候选不沿用
+   .stars-sky 深色共享底，自有纸底类。 */
+.ink-paper {
+  background-color: #f5f2ea;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgb(31 35 40 / 3%) 0 1px,
+      transparent 1px 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgb(31 35 40 / 2%) 0 1px,
+      transparent 1px 6px
+    ),
+    radial-gradient(ellipse at 50% 40%, #fbfaf6 0%, #efeae0 70%, #e6dfd2 100%);
+}
+
+.stars-layer {
+  position: absolute;
+  left: 0;
+  background: transparent;
+  animation-name: star-drift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes star-drift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2000px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stars-layer {
+    animation: none;
+  }
+}
+
+/* 管理员动画开关关闭：与系统「减少动态效果」媒体查询并列，任一命中即静止 */
+[data-animation="off"] .stars-layer {
+  animation: none;
+}
+
+.aurora-veil {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--aurora-aqua) 5%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--aurora-magenta) 5%, transparent) 1px,
+      transparent 1px
+    ),
+    radial-gradient(
+      color-mix(in oklab, oklch(1 0 0) 8%, transparent) 1px,
+      transparent 1px
+    );
+  background-size:
+    64px 64px,
+    64px 64px,
+    3px 3px;
+  -webkit-mask-image: radial-gradient(
+    ellipse 70% 60% at 50% 45%,
+    black,
+    transparent 78%
+  );
+  mask-image: radial-gradient(
+    ellipse 70% 60% at 50% 45%,
+    black,
+    transparent 78%
+  );
+}

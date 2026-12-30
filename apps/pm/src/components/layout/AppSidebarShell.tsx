@@ -6,7 +6,7 @@
  */
 import { PanelLeftClose } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 
 import { AppSidebar } from "./AppSidebar";
 import { useSidebarCollapsed } from "./use-sidebar-collapsed";

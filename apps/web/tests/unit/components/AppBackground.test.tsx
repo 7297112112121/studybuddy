@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 
-import AppBackground from "@/components/AppBackground";
+import AppBackground from "@/feature/site-background/presentation/components/AppBackground";
 import { DEFAULT_BACKGROUND_CANDIDATE } from "@/config/background";
 
 // 桩:Canvas 烘焙成功路径(星层渲染依赖客户端烘焙,细节断言归 StarsBackground.test)

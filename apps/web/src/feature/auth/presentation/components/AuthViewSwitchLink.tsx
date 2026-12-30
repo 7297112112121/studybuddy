@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 import type { AuthView } from "../routes";
 
 type ViewSwitchLinkProps = {

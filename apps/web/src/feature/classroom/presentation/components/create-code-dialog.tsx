@@ -10,16 +10,16 @@ import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@studybuddy/ui";
+import { Input } from "@studybuddy/ui";
+import { Label } from "@studybuddy/ui";
 import { createClassroomCodeInputSchema } from "@/feature/classroom/validation";
 import type { CreateCodeOutcome } from "@/feature/classroom/presentation/store";
 

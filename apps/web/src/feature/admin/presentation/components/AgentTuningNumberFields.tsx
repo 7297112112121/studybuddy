@@ -7,7 +7,7 @@ import type {
   AgentChatConfigView,
   AgentContextConfigView,
 } from "@/feature/admin/validation";
-import { Label } from "@/components/ui/label";
+import { Label } from "@studybuddy/ui";
 
 type AgentTuningNumberFieldsProps = {
   draft: AdminAgentView;

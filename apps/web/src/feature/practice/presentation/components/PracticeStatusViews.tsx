@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 import { ROUTES } from "@/config/routes";
 import type { PracticeScope } from "@/feature/practice/presentation/store";
 

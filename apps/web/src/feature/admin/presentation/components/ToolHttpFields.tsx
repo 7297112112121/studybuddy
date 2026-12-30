@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { Label } from "@/components/ui/label";
+import { Label } from "@studybuddy/ui";
 import type { ToolDraft } from "@/feature/tool/domain/tool-draft";
 
 type ToolHttpFieldsProps = {

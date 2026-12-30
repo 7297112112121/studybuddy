@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { ROUTES } from "@/config/routes";
 import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 
 export default function AuthSignOutButton() {
   const router = useRouter();

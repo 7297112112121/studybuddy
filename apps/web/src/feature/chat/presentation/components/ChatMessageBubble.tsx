@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import Markdown from "@/components/Markdown";
+import { Markdown } from "@studybuddy/ui";
 import type { ChatAttachmentPart } from "@/feature/chat/domain/chat-messages";
 
 import ChatAttachmentFailed from "./ChatAttachmentFailed";

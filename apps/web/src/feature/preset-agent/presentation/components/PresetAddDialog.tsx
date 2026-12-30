@@ -18,7 +18,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@studybuddy/ui";
 import { usePresetAgentsStore } from "@/feature/preset-agent/presentation/store";
 
 import PresetConfigItem from "./PresetConfigItem";

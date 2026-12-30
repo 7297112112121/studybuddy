@@ -4,7 +4,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 import { CodeViewer } from "@/feature/classroom/presentation/components/code-viewer";
 import { classroomCodeHref } from "@/feature/classroom/presentation/routes";
 

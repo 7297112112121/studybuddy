@@ -48,8 +48,17 @@ describe("globals.css 界面风格作用域(极简白)", () => {
 });
 
 describe("globals.css 毛玻璃基线不回退", () => {
+  // :root 语义 token 真源随 ADR-0027 语义块沉库至 @studybuddy/ui/tokens.css,
+  // 本断言随真源迁移改读包内 tokens.css(路径相对 apps/web cwd)。
   it(":root 默认语义主色仍取自品牌 aqua(毛玻璃基线)", () => {
-    const rootBlock = ruleBlock(css, ":root {");
+    const tokens = readFileSync(
+      resolve(
+        process.cwd(),
+        "../../packages/studybuddyui/src/tokens/tokens.css",
+      ),
+      "utf8",
+    );
+    const rootBlock = ruleBlock(tokens, ":root {");
     expect(rootBlock).not.toBeNull();
     expect(rootBlock).toContain("--primary: var(--aurora-aqua)");
   });
