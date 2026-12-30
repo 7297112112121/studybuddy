@@ -1,40 +1,22 @@
-# studybuddyui
+# @studybuddy/ui
 
-studybuddy 的布局、组件与背景草稿工作区。
-
-> **已冻结(2026-12-18,SKILL-16)**:本工作区转为设计档案,只读——不再新增/升级/删除条目;SDD 内 UI 产出直落主项目 `src/`(见 product_design 步骤 7),既有条目仅作视觉参考。
+studybuddy 的 workspace UI 组件库包：设计 token 真源、实现与测试同置的组件、桶导出。
 
 ## 目录结构
 
 ```
 studybuddyui/
-├── index.html
 ├── package.json
 ├── tsconfig.json
-├── vite.config.ts
-├── src/
-├── components/
-│   └── <条目名>/
-│       ├── prompt.md
-│       └── <效果代码>
-├── layouts/
-│   └── <条目名>/
-│       ├── prompt.md
-│       └── <效果代码>
-└── backgrounds/
-    └── <条目名>/
-        ├── prompt.md
-        └── <效果代码>
+└── src/
+    ├── index.ts        # 桶导出（词汇机器清单）
+    ├── tokens/         # 设计 token 真源（@theme + CSS 变量）
+    └── components/     # 一目录一语义组件（实现 + 测试同置）
 ```
 
-## AI使用约束
+## 约束
 
-- 对 AI 说:「参考布局 / 组件 / 背景」。
-- 启动项目后,通过截图查看布局 / 组件 / 背景效果,禁止直接阅读代码。
-- 看中某个 UI 时,阅读其 `prompt.md`,而不是代码。
-- 仅当用户认为偏差大时,才允许阅读代码。
-
-## 项目约束
-
-- 不对任何模块公开接口。
-- 禁止直接引用 `components/`、`layouts/` 与 `backgrounds/` 下的代码。
+- apps/web 与 apps/pm 以 `workspace:*` 导入本包组装页面，禁止在 app 侧盲盒自造既有词汇对应的组件；
+- 库只收跨故事复用的稳定视觉词汇，随故事按需增长；
+- 组件沉库必同步登记 `.agents/rules/术语表.md` 的 ui组件术语词条；
+- UI 内零业务规则：业务数据由调用方传入，删掉全部 UI 不影响业务建模成立。
