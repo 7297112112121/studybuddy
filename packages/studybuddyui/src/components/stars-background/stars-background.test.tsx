@@ -11,7 +11,7 @@ import { cleanup, render } from "@testing-library/react";
 import StarsBackground, {
   createStarLayerTexture,
   type StarLayerConfig,
-} from "@/components/StarsBackground";
+} from "./stars-background";
 
 // 桩态:录制型 canvas 2D 上下文,按调用序记录绘制操作供确定性比对
 const opLogs: string[][] = [];
@@ -59,7 +59,7 @@ afterEach(() => {
   cleanup();
 });
 
-describe("StarsBackground(tests/unit/components/StarsBackground)", () => {
+describe("StarsBackground(src/components/stars-background)", () => {
   it("① 默认渲染 3 组星层,本体/副本共 6 个纹理承载节点", () => {
     stubCanvasSuccess();
     const { container } = render(<StarsBackground />);
@@ -127,7 +127,7 @@ describe("StarsBackground(tests/unit/components/StarsBackground)", () => {
 
   it("⑧ reduce-motion 静态降级声明存在于 globals.css", () => {
     const css = readFileSync(
-      resolve(process.cwd(), "src/app/globals.css"),
+      resolve(process.cwd(), "src/components/backgrounds/backgrounds.css"),
       "utf8",
     );
 

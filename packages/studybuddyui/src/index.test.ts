@@ -10,6 +10,9 @@ import * as UI from "./index";
 const EXPECTED_EXPORTS = [
   "Button",
   "buttonVariants",
+  "AuroraBackground",
+  "StarsBackground",
+  "WhiteArtBackground",
   "Card",
   "CardAction",
   "CardContent",

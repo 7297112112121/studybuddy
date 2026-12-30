@@ -5,9 +5,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 
-import WhiteArtBackground from "@/components/WhiteArtBackground";
+import WhiteArtBackground from "./white-art-background";
 
-describe("WhiteArtBackground(tests/unit/components/WhiteArtBackground)", () => {
+describe("WhiteArtBackground(src/components/white-art-background)", () => {
   it("① 渲染水墨留白装饰结构:white-art-sky 根与墨晕笔触装饰层在场", () => {
     const { container } = render(<WhiteArtBackground />);
 

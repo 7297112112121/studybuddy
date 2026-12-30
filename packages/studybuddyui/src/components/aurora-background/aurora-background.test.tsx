@@ -6,9 +6,9 @@
 import { describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 
-import AuroraBackground from "@/components/AuroraBackground";
+import AuroraBackground from "./aurora-background";
 
-describe("AuroraBackground(tests/unit/components/AuroraBackground)", () => {
+describe("AuroraBackground(src/components/aurora-background)", () => {
   it("① 渲染极光装饰结构:aurora-sky 根与 aurora-veil 网格纱在场", () => {
     const { container } = render(<AuroraBackground />);
 

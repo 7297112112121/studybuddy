@@ -32,6 +32,15 @@ export {
   SelectValue,
 } from "./components/select/select";
 
+// aurora-background（默认导出组件，随背景体系沉库）
+export { default as AuroraBackground } from "./components/aurora-background/aurora-background";
+
+// stars-background
+export { default as StarsBackground } from "./components/stars-background/stars-background";
+
+// white-art-background
+export { default as WhiteArtBackground } from "./components/white-art-background/white-art-background";
+
 // alert
 export {
   Alert,

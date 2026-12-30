@@ -10,13 +10,15 @@
  * 本体差异;三候选共同遵守 aria-hidden、不拦截指针与 fixed -z-10 约定。
  */
 import {
+  AuroraBackground,
+  StarsBackground,
+  WhiteArtBackground,
+} from "@studybuddy/ui";
+
+import {
   DEFAULT_BACKGROUND_CANDIDATE,
   type BackgroundCandidate,
 } from "@/config/background";
-
-import AuroraBackground from "@/components/AuroraBackground";
-import StarsBackground from "@/components/StarsBackground";
-import WhiteArtBackground from "@/components/WhiteArtBackground";
 
 type AppBackgroundProps = {
   /** 背景候选业务键;缺省取全站默认候选(构建期常量)。 */
