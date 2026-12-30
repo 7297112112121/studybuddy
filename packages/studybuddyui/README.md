@@ -8,10 +8,12 @@ studybuddy 的 workspace UI 组件库包：设计 token 真源、实现与测试
 studybuddyui/
 ├── package.json
 ├── tsconfig.json
-└── src/
-    ├── index.ts        # 桶导出（词汇机器清单）
-    ├── tokens/         # 设计 token 真源（@theme + CSS 变量）
-    └── components/     # 一目录一语义组件（实现 + 测试同置）
+├── vitest.config.mts
+├── src/
+│   ├── index.ts        # 桶导出（词汇机器清单）
+│   ├── tokens/         # 设计 token 真源（@theme + CSS 变量）
+│   └── components/     # 一目录一语义组件
+└── tests/              # 单测（镜像 apps/web、apps/pm 目录风格，@/ 别名引 src）
 ```
 
 ## 约束

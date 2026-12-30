@@ -5,7 +5,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Select, SelectTrigger, SelectValue } from "./select";
+import { Select, SelectTrigger, SelectValue } from "@/components/select/select";
 
 afterEach(() => {
   cleanup();

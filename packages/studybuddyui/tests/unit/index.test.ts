@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import * as UI from "./index";
+import * as UI from "@/index";
 
 const EXPECTED_EXPORTS = [
   "Button",

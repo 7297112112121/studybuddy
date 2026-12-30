@@ -11,7 +11,7 @@ import { cleanup, render } from "@testing-library/react";
 import StarsBackground, {
   createStarLayerTexture,
   type StarLayerConfig,
-} from "./stars-background";
+} from "@/components/stars-background/stars-background";
 
 // 桩态:录制型 canvas 2D 上下文,按调用序记录绘制操作供确定性比对
 const opLogs: string[][] = [];

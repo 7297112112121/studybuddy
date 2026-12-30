@@ -5,7 +5,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Button } from "./button";
+import { Button } from "@/components/button/button";
 
 afterEach(() => {
   cleanup();

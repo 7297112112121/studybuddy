@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Switch } from "./switch";
+import { Switch } from "@/components/switch/switch";
 
 afterEach(() => {
   cleanup();

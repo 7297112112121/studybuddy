@@ -11,7 +11,7 @@ import {
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogTitle,
-} from "./alert-dialog";
+} from "@/components/alert-dialog/alert-dialog";
 
 afterEach(() => {
   cleanup();

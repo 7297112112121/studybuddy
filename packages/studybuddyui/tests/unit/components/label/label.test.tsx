@@ -4,7 +4,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Label } from "./label";
+import { Label } from "@/components/label/label";
 
 afterEach(() => {
   cleanup();

@@ -5,7 +5,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { Tooltip, TooltipProvider, TooltipTrigger } from "./tooltip";
+import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/tooltip/tooltip";
 
 afterEach(() => {
   cleanup();
