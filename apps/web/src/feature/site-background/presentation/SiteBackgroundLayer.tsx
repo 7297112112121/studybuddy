@@ -8,7 +8,7 @@
  */
 import { connection } from "next/server";
 
-import AppBackground from "@/components/AppBackground";
+import AppBackground from "@/feature/site-background/presentation/components/AppBackground";
 import { getSiteBackgroundConfig } from "@/feature/site-background/application/usecases/queries";
 import { resolveSiteBackgroundConfig } from "@/feature/site-background/domain/site-background";
 

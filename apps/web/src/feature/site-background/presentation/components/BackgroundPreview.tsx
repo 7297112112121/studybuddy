@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import AppBackground from "@/components/AppBackground";
+import AppBackground from "@/feature/site-background/presentation/components/AppBackground";
 import type { BackgroundCandidate } from "@/config/background";
 
 type BackgroundPreviewProps = {

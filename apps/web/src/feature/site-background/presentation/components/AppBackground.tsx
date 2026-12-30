@@ -14,9 +14,9 @@ import {
   type BackgroundCandidate,
 } from "@/config/background";
 
-import AuroraBackground from "./AuroraBackground";
-import StarsBackground from "./StarsBackground";
-import WhiteArtBackground from "./WhiteArtBackground";
+import AuroraBackground from "@/components/AuroraBackground";
+import StarsBackground from "@/components/StarsBackground";
+import WhiteArtBackground from "@/components/WhiteArtBackground";
 
 type AppBackgroundProps = {
   /** 背景候选业务键;缺省取全站默认候选(构建期常量)。 */
