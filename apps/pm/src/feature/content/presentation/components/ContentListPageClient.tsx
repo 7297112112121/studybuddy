@@ -7,25 +7,25 @@
  */
 import { useEffect, useState } from "react";
 
-import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Alert, AlertAction, AlertDescription } from "@studybuddy/ui";
+import { Button } from "@studybuddy/ui";
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@studybuddy/ui";
+import { Input } from "@studybuddy/ui";
+import { Label } from "@studybuddy/ui";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+} from "@studybuddy/ui";
+import { Textarea } from "@studybuddy/ui";
 
 import {
   requestEntryCreate,

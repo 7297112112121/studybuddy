@@ -12,9 +12,9 @@ import {
   AlertAction,
   AlertDescription,
   AlertTitle,
-} from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+} from "@studybuddy/ui";
+import { Button } from "@studybuddy/ui";
+import { Textarea } from "@studybuddy/ui";
 
 import { requestEntryDetail, requestEntrySave } from "../../requests";
 

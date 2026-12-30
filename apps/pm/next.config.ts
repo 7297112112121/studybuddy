@@ -5,6 +5,8 @@ import type { NextConfig } from "next";
  * standalone 自托管、cacheComponents、Tailwind 4 turbopack),无 i18n(D-12)。
  */
 const nextConfig: NextConfig = {
+  // UI 组件库 workspace 包（TS 源码直出）须经 transpilePackages 编译
+  transpilePackages: ["@studybuddy/ui"],
   typedRoutes: true,
   output: "standalone",
   cacheComponents: true,

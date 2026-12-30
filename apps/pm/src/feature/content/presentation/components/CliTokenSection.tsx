@@ -7,14 +7,9 @@
  */
 import { useState } from "react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from "@/components/ui/card";
+import { Alert, AlertDescription } from "@studybuddy/ui";
+import { Button } from "@studybuddy/ui";
+import { Card, CardContent, CardDescription, CardHeader } from "@studybuddy/ui";
 
 import { requestIssueCliToken } from "../../requests";
 

@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription } from "@studybuddy/ui";
 
 import { requestEntryDetail } from "../../requests";
 import { EntryEditorPanel } from "./EntryEditorPanel";
