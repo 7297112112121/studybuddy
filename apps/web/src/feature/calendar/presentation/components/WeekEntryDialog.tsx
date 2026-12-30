@@ -9,14 +9,14 @@
  */
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+} from "@studybuddy/ui";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@studybuddy/ui";
 
 import type {
   CalendarDisplayItem,

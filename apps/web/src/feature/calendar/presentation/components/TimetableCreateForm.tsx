@@ -6,7 +6,7 @@
  */
 import { useTranslations } from "next-intl";
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@studybuddy/ui";
 
 import TimetableManualForm from "./TimetableManualForm";
 import TimetablePdfUploadForm from "./TimetablePdfUploadForm";

@@ -7,7 +7,7 @@
 import { useTranslations } from "next-intl";
 import { useStore } from "better-auth/react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 import { authClient } from "@/feature/auth/infrastructure/better-auth.client";
 
 import AddCardDialog from "./AddCardDialog";

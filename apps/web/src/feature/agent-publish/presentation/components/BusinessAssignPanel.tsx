@@ -18,7 +18,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@studybuddy/ui";
 
 import AgentListColumn from "./AgentListColumn";
 import BusinessIntroColumn from "./BusinessIntroColumn";

@@ -19,7 +19,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@studybuddy/ui";
 import {
   ANIMATED_BACKGROUND_CANDIDATES,
   BACKGROUND_CANDIDATES,

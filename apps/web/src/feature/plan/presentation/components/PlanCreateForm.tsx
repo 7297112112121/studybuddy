@@ -2,9 +2,9 @@
 
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@studybuddy/ui";
+import { Input } from "@studybuddy/ui";
+import { Label } from "@studybuddy/ui";
 
 type PlanCreateFormProps = {
   draft: string;

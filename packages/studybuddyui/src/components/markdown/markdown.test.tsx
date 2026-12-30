@@ -1,11 +1,12 @@
 /**
  * Markdown 组件测试(零桩直测):GFM 表格、横向滚动容器、代码块
  * 语言标签、删除线/待办清单/自动链接渲染与裸 HTML 转义。
+ * 自 apps/web/tests/unit/components/Markdown.test.tsx 随组件沉库迁入。
  */
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import Markdown from "@/components/Markdown";
+import Markdown from "./markdown";
 
 afterEach(() => {
   cleanup();

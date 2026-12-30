@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import { Label } from "@/components/ui/label";
+import { Label } from "@studybuddy/ui";
 import type { CredentialTypeItem } from "@/share/ai/agent-client";
 import type { ModelConfigDraft } from "@/feature/model-config/domain/model-config-draft";
 

@@ -8,7 +8,7 @@
 import { useTranslations } from "next-intl";
 
 import type { DispatchRuleView } from "@/feature/dispatch/validation";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@studybuddy/ui";
 
 type DispatchSectionProps = {
   rules: DispatchRuleView[];

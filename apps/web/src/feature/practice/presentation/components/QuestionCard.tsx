@@ -10,8 +10,8 @@
 import type { BankQuestionView } from "@/feature/bank/validation";
 import { useTranslations } from "next-intl";
 
-import Markdown from "@/components/Markdown";
-import { Textarea } from "@/components/ui/textarea";
+import { Markdown } from "@studybuddy/ui";
+import { Textarea } from "@studybuddy/ui";
 import { PRACTICE_SUBJECTIVE_ANSWER_MAX } from "@/feature/practice/validation";
 
 type QuestionCardProps = {

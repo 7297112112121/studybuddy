@@ -8,8 +8,8 @@ import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@studybuddy/ui";
+import { Dialog, DialogContent, DialogTitle } from "@studybuddy/ui";
 import type { CalendarEntryView } from "@/feature/calendar/validation";
 import { formatPlanEntryTime } from "../../domain/linear";
 

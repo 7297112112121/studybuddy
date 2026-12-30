@@ -4,8 +4,8 @@ import { useTranslations } from "next-intl";
 
 import type { AdminAgentView } from "@/feature/admin/validation";
 import type { ModelConfigView } from "@/feature/model-config/validation";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Label } from "@studybuddy/ui";
+import { Switch } from "@studybuddy/ui";
 
 type AgentBasicFieldsProps = {
   draft: AdminAgentView;

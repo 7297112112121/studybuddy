@@ -12,7 +12,7 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+} from "@studybuddy/ui";
 
 import AgentDangerousConfirmDialog from "./AgentDangerousConfirmDialog";
 import AgentDangerousRatioFields from "./AgentDangerousRatioFields";

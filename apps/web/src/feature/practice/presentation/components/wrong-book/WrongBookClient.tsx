@@ -9,7 +9,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 import { useWrongBookStore } from "@/feature/practice/presentation/wrong-book-store";
 import WrongReviewCard from "./WrongReviewCard";
 import WrongStatsPanel from "./WrongStatsPanel";

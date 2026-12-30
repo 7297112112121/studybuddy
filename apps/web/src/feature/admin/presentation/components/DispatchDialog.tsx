@@ -19,7 +19,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+} from "@studybuddy/ui";
 
 import DispatchActionFields from "./DispatchActionFields";
 import DispatchScheduleFields from "./DispatchScheduleFields";

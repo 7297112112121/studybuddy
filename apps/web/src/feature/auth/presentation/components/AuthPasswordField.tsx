@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { FocusEvent } from "react";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Label } from "@studybuddy/ui";
+import { Input } from "@studybuddy/ui";
+import { Button } from "@studybuddy/ui";
 import type { FieldRuleState } from "../../domain/field-rules";
 import AuthFieldRulesPopover from "./AuthFieldRulesPopover";
 

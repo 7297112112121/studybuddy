@@ -4,7 +4,7 @@
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 
 import type { RecentClassroomCardProps } from "./contracts";
 

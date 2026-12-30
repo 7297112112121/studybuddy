@@ -6,7 +6,7 @@
  */
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 
 import { CollectEntryModal } from "./CollectEntryModal";
 import { PlanEntryFlowGrid } from "./PlanEntryFlowGrid";

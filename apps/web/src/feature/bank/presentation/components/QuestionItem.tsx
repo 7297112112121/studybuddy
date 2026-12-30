@@ -17,7 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+} from "@studybuddy/ui";
 import type { BankQuestionView } from "@/feature/bank/validation";
 
 export default function QuestionItem({

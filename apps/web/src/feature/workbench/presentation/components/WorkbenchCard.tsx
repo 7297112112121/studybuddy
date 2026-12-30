@@ -3,7 +3,7 @@
 /** 工作台卡片壳(纯展示):标题 + 上移/下移/移除操作 + 内容区。 */
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 
 import type { WorkbenchCardProps } from "./contracts";
 

@@ -3,14 +3,14 @@
 /** 添加卡片弹窗:列出尚未添加的卡片并可点击追加到末尾。 */
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@studybuddy/ui";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@studybuddy/ui";
 
 import type { AddCardDialogProps } from "./contracts";
 
